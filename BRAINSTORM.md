@@ -38,6 +38,44 @@ Nothing waiting. Run 1's findings are all fixed, decided or moved to Ideas
 
 _Not thought through yet._
 
+- **Workout logging, phases 2 to 4.** (3 Dec 2026; Glenn: "Let's plan how
+  we can log a workout … The log should help with modifying the next
+  workout, use progressive overloading, and think of any methods on how to
+  improve the next workout, the safety and whatever needed to reach their
+  goals. On Studio, we are going to add a way to add "numbers" (example
+  barbel squats pr 230 lbs) and hopefully we can reuse that here", then
+  "Start with phase 1"; phase 1, the fuller log, is built: NEURALBRAIN,
+  build 1.0.178.) Glenn's answers to the plan's questions: effort is rated
+  **for the whole session** (1 to 10), not set by set; **the trainer
+  accepts** Coach IQ's next time, the program never changes by itself;
+  **any pain stops that exercise progressing, and 4 or more, or pain twice
+  in a row, tells the trainer** and offers to add it to Limitations (the
+  trainer confirms); Studio's numbers are **entered by the client's
+  trainer**.
+  - **Phase 2, Next time.** On each exercise, Coach IQ's suggestion for the
+    next session with a one-line why, for the trainer to accept or change.
+    By goal: for muscle and endurance, reps first, then the weight once
+    every set reaches the top of the range, reps back to the bottom; for
+    strength, from the client's working 1RM estimated from recent sets;
+    bodyweight and timed, more reps or about 5 s, then the harder version.
+    Stalls (no change in 3 sessions) suggest a variation, another rep scheme
+    or the next block (periodization.md). Safety: no progression on pain,
+    a broken form or missed reps (held; missed three times, 5–10% less);
+    lighter back after two weeks or more with no log; never more than about
+    10% a week on a lift; a lighter week suggested when the session effort
+    climbs while performance stays flat and readiness is low for 2–3 weeks.
+    The same swap every time offers to put it into the program; real
+    session times tune that client's timings. Progress towards the goal:
+    the 1RM trend for strength, hard sets per muscle a week for size,
+    effort × minutes and measurements for fat loss.
+  - **Phase 3, clients log too**, in the same shape: Studio's /me for its
+    members (a Studio prompt) and Coach's /me for Coach's own clients
+    (Ideas, /me for Coach's own clients).
+  - **Phase 4, numbers shared with Studio**: prompt 7 in
+    docs/STUDIO-PROMPTS.md. Their numbers come into Coach as 1RMs marked
+    *From Studio*; new bests from logged sessions go back.
+  - Later: heart rate for the session from Oura or Whoop (the health
+    trackers idea below).
 - **Health trackers, starting with Oura.** (21 Oct 2026; Glenn: "With the
   measurements, let's integrate with health tracker devices such as Oura,
   Whoop, and Fitbit. Let's go with them one by one and see what's possible.

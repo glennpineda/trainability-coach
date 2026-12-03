@@ -1903,7 +1903,9 @@ copy didn't keep the muscles.
 ### 5.7 Logging a session
 
 After a session, write down how it went: what was done, and, where you
-like, each set's reps and weight. Every trainer of the client sees it, with
+like, each set as it went, what was changed, any pain, how the client came
+in and how hard the session was. Only the ticks are needed; everything else
+is optional. Every trainer of the client sees it, with
 who logged it. Only the trainer who logged a session can change or delete
 it.
 
@@ -1914,16 +1916,42 @@ it.
    in, and Today then shows it as **Logged**.
 2. Under its exercises, tap **Log this session**. The **Log Day A** box
    opens. **Day of the session** starts on today; change it if it was
-   another day.
-3. Each exercise starts ticked, done as planned, with the plan under its
+   another day. Under it, **Started** and **Finished** are the times of the
+   session (filled in from Today's session when you came from there). With
+   both, it says how long it took beside the plan, such as *Took 64 min ·
+   the plan is about 60 min*.
+3. **How Avery came in**: tap 1 to 5 for **Sleep** (1 poor, 5 great),
+   **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very sore) and
+   **Stress** (1 low, 5 high). Tap a number again to take it off.
+4. Each exercise starts ticked, done as planned, with the plan under its
    name, such as *As planned: 3 × 8 at 135 lb*. For an exercise that wasn't
    done, tap the tick to take it off; it shows *Not done*.
-4. To write what was actually done, tap the exercise's name. It opens set
+5. To write what was actually done, tap the exercise's name. It opens set
    by set, each filled in from the plan: change any set's **reps** or
    weight, tap **Another set** for one more, or the **X** to take one off.
-5. **Add a note** under an exercise for anything worth remembering, such as
-   how a knee felt, and add a **Note on the session** if you like.
-6. Tap **Save the session**. It says *Day A logged.* **Cancel** leaves
+   An exercise written as a time (such as *30–45 s*) asks for each set's
+   seconds, and one written as a distance (such as *500 m*) its distance.
+   - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
+     about half the weight; it is kept but never counted.
+   - The warning sign beside a set marks that the **form broke down** on
+     it. Tap it again to take it off.
+6. Under each exercise:
+   - **Something was changed**: tap what (**Swapped for another**, **Made
+     easier**, **Made harder**, **Less range**, **Different tempo** or
+     **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
+     easy**, **Equipment busy**, **Not at this place** or **Short on
+     time**). For a swap, an easier or a harder version, choose the
+     exercise that was done: the library's easier or harder versions are
+     offered, or write its name in the box and tap it. *Done instead:* shows
+     it, with **Choose another**. **Nothing was changed** takes it all off.
+   - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
+     and **How bad, 1 to 10?**. **No pain** takes it off.
+   - **Add a note** for anything worth remembering, such as how a knee felt.
+7. **How it went**: **How hard was the whole session?** from 1 (very easy)
+   to 10 (as hard as it gets), and **For Avery, the session was** **Too
+   easy**, **About right** or **Too hard**. Add a **Note on the session** if
+   you like.
+8. Tap **Save the session**. It says *Day A logged.* **Cancel** leaves
    without saving.
 
 **What it is used for.**
@@ -1932,8 +1960,12 @@ it.
   as *Last time (Oct 19): 3 × 8 at 135 lb*. When every set was done at the
   planned weight to the top of the planned reps, Coach IQ suggests going a
   little heavier: *Coach IQ: every set was done last time; try about 140
-  lb.* (about 2.5% more, at least 5 lb or 2.5 kg).
-- A set of 10 reps or fewer that beats the client's best 1RM for a lift
+  lb.* (about 2.5% more, at least 5 lb or 2.5 kg). It doesn't suggest more
+  after the exercise was changed, hurt, or the form broke down on a working
+  set. What was changed and any pain show beside *Last time*.
+- An exercise swapped for another counts for the one that was done: its
+  last time, its chart and any new 1RM are under that exercise.
+- A set of 10 reps or fewer (never a warm-up set) that beats the client's best 1RM for a lift
   from the library becomes a new estimated 1RM in their **Fitness tests**
   (4.10), with the note *From the session on* and its date. If the session
   is changed or deleted, that 1RM goes with it.
@@ -1942,8 +1974,10 @@ it.
 
 **Seeing them.** On the client's page, the **Programs** tab (4.3) lists
 **Logged sessions** under the programs, newest first: the day, the program
-and day, how many exercises were done (such as *3 of 3 done*) and who
-logged it. Tap one to see each exercise as it went and the notes. Yours
+and day, how many exercises were done (such as *3 of 3 done*), how hard it
+was (such as *effort 8/10*), *pain* if anything hurt, and who logged it.
+Tap one to see each exercise as it went, what was changed, any pain, the
+notes, and **Came in**, **Effort**, **For them** and **Took**. Yours
 have **Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
 program and tap Log this session under a day.*

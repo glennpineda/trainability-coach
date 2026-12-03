@@ -8,6 +8,14 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A fuller session log.** Logging a session can now keep when it started
+  and finished (beside the plan's length), how the client came in (sleep,
+  energy, soreness, stress), sets written as a time or a distance, warm-up
+  sets, a set where the form broke down, what was changed on an exercise
+  and why, pain (where, and how bad), how hard the whole session was, and
+  whether it was too easy, about right or too hard. All of it is optional.
+  Coach IQ doesn't suggest going heavier after a change, pain or the form
+  breaking down, and a swapped exercise counts for the one that was done.
 - **Payouts for paid work in Coach.** A Coach account now asks your country
   of residence, and every trainer can connect where they're paid, from the
   account menu's Payouts or right after joining: on Stripe's own form where

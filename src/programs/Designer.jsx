@@ -12,7 +12,7 @@ import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { aOrAn, kindsWords, plural } from "../lib/words";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { LogSession } from "./LogSession";
-import { entryText, nextLoadKg } from "../lib/workout-log";
+import { entryText, nextLoadKg, changeText, painText } from "../lib/workout-log";
 import { Toast } from "../chrome/Toast";
 import { minutesWords } from "../lib/session-time";
 import { SegRow } from "../chrome/SegRow";
@@ -475,6 +475,8 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
                           <div className="text-xs mt-0.5" style={muted}>
                             <History size={12} className="inline mr-1 align-[-1px]" aria-hidden="true" />
                             Last time ({shortDay(e.lastTime.doneOn)}): {entryText(e.lastTime.entry, units)}
+                            {e.lastTime.entry.done && e.lastTime.entry.change && <span style={{ color: "#B7791F" }}> · {changeText(e.lastTime.entry)}</span>}
+                            {e.lastTime.entry.pain && <span style={{ color: "var(--ember)" }}> · {painText(e.lastTime.entry)}</span>}
                           </div>
                         )}
                         {e.lastTime && nextLoadKg(e.lastTime.entry, units) && (

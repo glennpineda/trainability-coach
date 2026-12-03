@@ -609,6 +609,10 @@ const COLUMNS = [
   ["coach_measurements", "height", "REAL NULL"],
   /* The Studio session a log was made from, on Today (Glenn, 19 Oct 2026: "Log from Today"). */
   ["coach_workout_logs", "appointment_id", "VARCHAR(64) NOT NULL DEFAULT ''"],
+  /* A logged session's details (the fuller log, phase 1; Glenn, 3 Dec 2026):
+     how they came in, how hard it was, how it went, when it started and
+     ended, and the plan's minutes (workout-logs.js checkDetails). */
+  ["coach_workout_logs", "details", "VARCHAR(1000) NOT NULL DEFAULT '{}'"],
   /* A program made step by step (Glenn, 20 Oct 2026: "Answering one question
      at a time"): each day's own session length and the muscle groups it is
      to work more (programs.js, MUSCLE_GROUPS, a JSON list), and the part of

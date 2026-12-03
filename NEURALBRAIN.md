@@ -22,6 +22,30 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A fuller session log: workout logging, phase 1** (3 Dec 2026; Glenn: "Let's plan how we can log a workout, extending the workout programs we design here. We need to log sets, reps/time but also any modifications made, rating and whatever you can think a person should log while they are working out. The log should help with modifying the next workout, use progressive overloading, and think of any methods on how to improve the next workout, the safety and whatever needed to reach their goals. On Studio, we are going to add a way to add "numbers" (example barbel squats pr 230 lbs) and hopefully we can reuse that here to improve their programs in the future.", then, to the plan's four questions: "1. For the whole session 2. Trainer accepts 3. Yes 4. Their trainer enters these numbers", and "Start with phase 1"). Build 1.0.178.
+
+**The plan.** Five phases: a fuller log for trainers (this), Coach IQ's Next time with safety rules, clients logging on /me, numbers shared with Studio, heart rate from trackers later. Phases 2 to 4 are in BRAINSTORM, Ideas, **Workout logging, phases 2 to 4**, with Glenn's answers; Studio's numbers are prompt 7 in docs/STUDIO-PROMPTS.md. Glenn's answers: effort is **one rating for the whole session** (Foster's session RPE, 1 to 10, the CR-10 scale's words), read as "for the whole session" rather than reps in reserve set by set; Next time is **accepted by the trainer**; any pain stops an exercise progressing, and 4 or more or twice in a row tells the trainer (phase 2); Studio's numbers are **entered by the client's trainer**.
+
+**Studio first.** Studio's main (065890a14) has no workout log, no session rating and no numbers, so there was nothing to copy; this builds on Coach's own log (Run 1, I-14, build 1.0.145 onward), keeping its tick-or-open-each-set way. The chips copy the new program's steps (ProgramSteps' small chips).
+
+**What a log now keeps** (src/lib/workout-log.js, shared by the page and the server; all optional):
+- **The session's `details`** (a new column, `coach_workout_logs.details`, VARCHAR(1000) JSON, db.js COLUMNS): `readiness` (sleep, energy, soreness, stress, 1 to 5 each: READINESS with each end's words), `effort` (1 to 10, EFFORT), `felt` (easy, right, hard: *Too easy*, *About right*, *Too hard*), `start` and `end` (HH:MM; `minutesBetween`, past midnight too), and `plannedMinutes`, worked out on the server when the session is saved (the day's minutes, else session-time.js's sessionSeconds and partSeconds of the warm-up and cool-down) so it stays what the plan said that day.
+- **Each set** is reps, a time or a distance, whichever the exercise is written in (`measureOf`, read from the reps text as session-time.js reads it: min or s a time; m, km, yd, mi or cal a distance with its unit), kept as `seconds` or `distance` beside `reps` and `weightKg`; `plannedOf` now carries `measure` and `unit`, and `setsToFill` fills a time or distance with the top of the planned one (`topAmount`). `warmup: true` marks a warm-up set (warm-up-sets.md), never counted in `setsDone`, the next load or a 1RM; `form: true` a set where the form broke down.
+- **`change`** on an entry: `{ kind, reason, exerciseId?, exerciseName? }`, kinds swapped, easier, harder, range, tempo, equipment (CHANGES), reasons pain, too-hard, too-easy, busy, not-here, time (REASONS). The exercise is kept only for swapped, easier and harder (CHANGED_TO), and only when the route finds its name (the library's, or the trainer's own via library.privateBrief: `changedNames` in server/index.js); an id sent with another kind, or one nobody knows, is dropped.
+- **`pain`** on an entry: `{ joints, level }`, the joints Limitations knows (PAIN_JOINTS, a copy of coach-iq.js JOINTS that a test holds equal) and 1 to 10.
+
+**What it changes.** `doneExerciseId`: a swapped exercise counts for the one that was done, in `lastByExercise` (so the program's *Last time* follows the real lift), the estimated 1RM from a session (`newBests`) and the lift charts. `nextLoadKg` returns nothing after a change, pain, or a working set where the form broke down (a warm-up set's form doesn't count). `entryText` reads times (*45 s*, *1 min 30 s*) and distances, and says *(a warm-up set; form broke down on one set)*; `changeText` (*Swapped for Goblet squat (equipment busy)*), `painText` (*Pain in the knees and lower back, 4 out of 10*) and `detailsWords` (for Billy, with each scale's ends spelled out) say the rest.
+
+**Server** (server/workout-logs.js): `check(body, program, names)` checks each set's seconds (whole, 0 to 7200) and distance (0 to 100000), refuses a set list of only warm-ups (*a warm-up set needs a working set after it*), a change kind or reason not on the lists, a change to the same exercise as planned, a joint not on the list, and pain outside 1 to 10; `checkDetails` the readiness (*Sleep: choose 1 to 5.*), effort (*How hard was the session: choose 1 to 10.*), felt and times (*Write the times as hours and minutes.*). Insert and update write `details`. New route `GET /api/exercises/:id/steps` (server/index.js): the library's easier versions (`easierOf`) and harder ones (`harder`), for Made easier and Made harder. Billy's client read (`sessions`) now has `cameIn`, `effort`, `felt`, `took`, and each exercise's `changed` and `pain`.
+
+**Page** (src/programs/LogSession.jsx, LogForm rewritten): **Started** and **Finished** under **Day of the session**, filled in from Today's session (TodayCard passes its start and duration), with *Took 64 min · the plan is about 60 min*; **How Avery came in**, four rows of 1 to 5 (`Scale`), the chosen end's word under each label; each exercise's sets with a box for reps, seconds or distance (by `measure`) and the weight, a warning-sign button for **Form broke down** (aria-pressed, amber when on), **A warm-up set** (added at the top at half the working weight and 10 reps, as the principle says), and under each exercise **Add a note**, **Something was changed** (the CHANGES chips; for a swap, easier or harder, `PickExercise`: the library's steps as chips and a search of `/programs-find`, then *Done instead:* with **Choose another**; then **Why?**) and **Pain** (**Where did it hurt?**, **How bad, 1 to 10?**), with **Nothing was changed** and **No pain** to take them off; **How it went**, the 1 to 10 effort with its word and **For Avery, the session was**. The client's **Logged sessions** (src/clients/ClientPrograms.jsx) shows *effort 8/10* and *pain* on the line, each exercise's change (amber) and pain (red), and `SessionDetails`: **Came in** (*Sleep 2/5 · Energy 3/5 …*), **Effort**, **For them**, **Took**. The designer's *Last time* adds the change and pain.
+
+**What turned out differently.** The first screenshots at phone width ran off the right edge: the day and two time boxes in one row, and the set rows with two buttons, were wider than a 390 px screen; the day now has its own row, the times share one, and the set boxes may shrink (`minmax(0,1fr)`, `min-w-0`). Four quick taps on the readiness scales kept only the last (each built on the same old state); they now update from the latest (`setReadiness`). The 1 to 10 scales are a size smaller so they fit on one line inside an exercise.
+
+**Before this: build 1.0.177 rebuilt.** This session's container had been replaced, and the payouts build (1.0.177, committed but never pushed, as Glenn hadn't said "push") was gone with it, scratchpad and all. It was rebuilt from the session's own record: every file the work wrote and every scripted edit replayed in order onto 1.0.176, which matched what the edits expected. All 20 payout tests passed as before, the docs and button checks were clean, and it was committed again with the same message (38be060).
+
+**Tested.** `npm test`: 31 tests, all passing: the 20 payout tests, 7 for the log's rules (test/workout-log.test.mjs: measures, filling, warm-ups, no next load after a change, pain or broken form, swaps, words, the joints matching Limitations') and 4 through the real server (test/workout-log-flow.test.mjs: a Coach account, a client kept in Coach, a program Coach IQ built; a session with every part saved and read back; the estimated 1RM going to the lift it was swapped for, from the working sets only; twelve kinds of nonsense refused in words; a change to a session keeping its parts). In the browser against the stand-in Studio, at 390 and 1280 width: the form's top, sets with a warm-up and form broken down, a change with pain, a swap with the search, how it went, and the client's logged session opened; no page errors. **Not tested**: a Studio trainer's session (needs Studio's fixture), and Today's times filled in from a real Studio session.
+
 **Payouts at sign-up: Coach's own v2 accounts, Global Payouts for the rest, a W-8BEN, and a gate on paid work** (9 Nov 2026; Glenn: "Goal: prepare Trainability Coach's trainer sign-up so every trainer sets up payouts when they join", with the steps: account basics with country of residence; payout setup chosen by country, reusing an existing Studio account, a Stripe Connect account through hosted onboarding "that supports direct charges with an application fee (Coach's planned model); if Studio's existing accounts can't do that, tell me before changing anything", else a Global Payouts recipient marked "contractor - paid by Trainability" with a W-8BEN before the first payout, "Get the supported-country list from Stripe (API/docs), not a hard-coded list"; status on the profile "Not started / Needs info / Verified / Payouts on, kept in sync with Stripe webhooks"; finish later "but block accepting paid work until it's verified"; test mode only, keys server-side, "Store only Stripe IDs and statuses, never bank details", "Don't change how Studio 3 trainer payouts work today"; then, after the report, "Let's go with B", "E-signed form seems to be better here", "I'll give you the test keys we use for Studio now later", a question answered (only the Stripe connection is apart; team trainers still sign in with Studio and see their Studio clients), and "Build it"). Build 1.0.177. Not from Next up.
 
 **Read first, reported before building** (Studio main at 401a1d8): Coach is its own repository with no Stripe code; its sign-up was Coach accounts (name, email, password; a Studio email refused). Studio's trainers have **v1 Express accounts** it creates (`stripe.accounts.create({ type: "express", business_type: "individual", capabilities card_payments + transfers })`, server/index.js, /api/connect/onboard), onboarded with account links, kept in `stripe_connect_accounts` (ids and flags), synced by `account.updated` re-reading the account; locations link **Standard** accounts by Connect OAuth; charges are **destination charges** on Studio's platform (`transfer_data.destination`, `application_fee_amount`, `on_behalf_of`; payments-stripe.js). Stripe's docs: "Direct charges aren't recommended for legacy v1 Express and Custom accounts — switch to v2 accounts, or use destination charges" (docs.stripe.com/connect/charges), so reusing a Studio account and direct charges can't both hold; reuse would also put Coach on Studio's platform keys and need Studio to share account ids. Global Payouts needs Treasury and a US or UK sender (docs.stripe.com/global-payouts). Three choices offered; Glenn chose **B**: Coach's own v2 accounts for direct charges, team trainers making a separate Coach payout account if they take paid work in Coach. Stripe's own W-8 collection is private preview and written for Connect accounts (docs.stripe.com/connect/w8-w9-tax-forms; Global Payouts collects no TINs, docs.stripe.com/global-payouts/tax-reporting), so Coach takes the W-8BEN itself, e-signed, as Glenn chose.
@@ -2419,7 +2443,9 @@ copy didn't keep the muscles.
 #### 5.7 Logging a session
 
 After a session, write down how it went: what was done, and, where you
-like, each set's reps and weight. Every trainer of the client sees it, with
+like, each set as it went, what was changed, any pain, how the client came
+in and how hard the session was. Only the ticks are needed; everything else
+is optional. Every trainer of the client sees it, with
 who logged it. Only the trainer who logged a session can change or delete
 it.
 
@@ -2430,16 +2456,42 @@ it.
    in, and Today then shows it as **Logged**.
 2. Under its exercises, tap **Log this session**. The **Log Day A** box
    opens. **Day of the session** starts on today; change it if it was
-   another day.
-3. Each exercise starts ticked, done as planned, with the plan under its
+   another day. Under it, **Started** and **Finished** are the times of the
+   session (filled in from Today's session when you came from there). With
+   both, it says how long it took beside the plan, such as *Took 64 min ·
+   the plan is about 60 min*.
+3. **How Avery came in**: tap 1 to 5 for **Sleep** (1 poor, 5 great),
+   **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very sore) and
+   **Stress** (1 low, 5 high). Tap a number again to take it off.
+4. Each exercise starts ticked, done as planned, with the plan under its
    name, such as *As planned: 3 × 8 at 135 lb*. For an exercise that wasn't
    done, tap the tick to take it off; it shows *Not done*.
-4. To write what was actually done, tap the exercise's name. It opens set
+5. To write what was actually done, tap the exercise's name. It opens set
    by set, each filled in from the plan: change any set's **reps** or
    weight, tap **Another set** for one more, or the **X** to take one off.
-5. **Add a note** under an exercise for anything worth remembering, such as
-   how a knee felt, and add a **Note on the session** if you like.
-6. Tap **Save the session**. It says *Day A logged.* **Cancel** leaves
+   An exercise written as a time (such as *30–45 s*) asks for each set's
+   seconds, and one written as a distance (such as *500 m*) its distance.
+   - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
+     about half the weight; it is kept but never counted.
+   - The warning sign beside a set marks that the **form broke down** on
+     it. Tap it again to take it off.
+6. Under each exercise:
+   - **Something was changed**: tap what (**Swapped for another**, **Made
+     easier**, **Made harder**, **Less range**, **Different tempo** or
+     **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
+     easy**, **Equipment busy**, **Not at this place** or **Short on
+     time**). For a swap, an easier or a harder version, choose the
+     exercise that was done: the library's easier or harder versions are
+     offered, or write its name in the box and tap it. *Done instead:* shows
+     it, with **Choose another**. **Nothing was changed** takes it all off.
+   - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
+     and **How bad, 1 to 10?**. **No pain** takes it off.
+   - **Add a note** for anything worth remembering, such as how a knee felt.
+7. **How it went**: **How hard was the whole session?** from 1 (very easy)
+   to 10 (as hard as it gets), and **For Avery, the session was** **Too
+   easy**, **About right** or **Too hard**. Add a **Note on the session** if
+   you like.
+8. Tap **Save the session**. It says *Day A logged.* **Cancel** leaves
    without saving.
 
 **What it is used for.**
@@ -2448,8 +2500,12 @@ it.
   as *Last time (Oct 19): 3 × 8 at 135 lb*. When every set was done at the
   planned weight to the top of the planned reps, Coach IQ suggests going a
   little heavier: *Coach IQ: every set was done last time; try about 140
-  lb.* (about 2.5% more, at least 5 lb or 2.5 kg).
-- A set of 10 reps or fewer that beats the client's best 1RM for a lift
+  lb.* (about 2.5% more, at least 5 lb or 2.5 kg). It doesn't suggest more
+  after the exercise was changed, hurt, or the form broke down on a working
+  set. What was changed and any pain show beside *Last time*.
+- An exercise swapped for another counts for the one that was done: its
+  last time, its chart and any new 1RM are under that exercise.
+- A set of 10 reps or fewer (never a warm-up set) that beats the client's best 1RM for a lift
   from the library becomes a new estimated 1RM in their **Fitness tests**
   (4.10), with the note *From the session on* and its date. If the session
   is changed or deleted, that 1RM goes with it.
@@ -2458,8 +2514,10 @@ it.
 
 **Seeing them.** On the client's page, the **Programs** tab (4.3) lists
 **Logged sessions** under the programs, newest first: the day, the program
-and day, how many exercises were done (such as *3 of 3 done*) and who
-logged it. Tap one to see each exercise as it went and the notes. Yours
+and day, how many exercises were done (such as *3 of 3 done*), how hard it
+was (such as *effort 8/10*), *pain* if anything hurt, and who logged it.
+Tap one to see each exercise as it went, what was changed, any pain, the
+notes, and **Came in**, **Effort**, **For them** and **Took**. Yours
 have **Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
 program and tap Log this session under a day.*

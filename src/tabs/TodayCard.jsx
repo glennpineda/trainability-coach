@@ -240,7 +240,7 @@ export function TodayCard({ onOpenProgram, onOpenClient, onSignedOut }) {
       {logError && <p className="px-4 pb-3 text-sm" role="alert" style={{ color: "var(--ember)" }}>{logError}</p>}
       {body}
       {logging && (
-        <LogSession program={logging.program} day={null} units={units} appointmentId={String(logging.a.id)} date={logging.a.date}
+        <LogSession program={logging.program} day={null} units={units} appointmentId={String(logging.a.id)} date={logging.a.date} start={logging.a.start} duration={logging.a.duration}
           onClose={() => setLogging(null)} onSaved={() => { setLogging(null); load(); }} />
       )}
     </section>

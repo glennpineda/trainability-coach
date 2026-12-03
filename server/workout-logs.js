@@ -1,7 +1,9 @@
 import { all, get, run } from "./db.js";
 import { insertWithNewId, isId } from "./ids.js";
 import { isRealDay } from "../src/lib/date.js";
-import { MAX_SETS, plannedOf, setsDone } from "../src/lib/workout-log.js";
+import { MAX_SETS, plannedOf, setsDone, doneExerciseId, CHANGES, CHANGED_TO, REASONS, READINESS, EFFORT, FELT } from "../src/lib/workout-log.js";
+import { sessionSeconds, partSeconds } from "../src/lib/session-time.js";
+import { JOINTS } from "./coach-iq.js";
 import { MAX_REPS, brzycki } from "../src/lib/fitness-tests.js";
 import { exerciseById } from "./library.js";
 import * as fitnessTests from "./fitness-tests.js";
@@ -20,11 +22,12 @@ const now = () => new Date().toISOString();
 /* The latest day a trainer may pick: tomorrow by UTC (measurements.js). */
 const latestDay = () => new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 const parse = (s) => { try { return JSON.parse(s || "[]"); } catch { return []; } };
+const parseObject = (s) => { try { const v = JSON.parse(s || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 
 function shape(r, trainerId) {
   return {
     id: r.id, clientId: r.client_id, programId: r.program_id, programName: r.program_name, dayId: r.day_id, dayName: r.day_name,
-    doneOn: r.done_on, entries: parse(r.entries), note: r.note || "", units: r.units, loggedBy: r.trainer_name, appointmentId: r.appointment_id || null,
+    doneOn: r.done_on, entries: parse(r.entries), details: parseObject(r.details), note: r.note || "", units: r.units, loggedBy: r.trainer_name, appointmentId: r.appointment_id || null,
     mine: r.trainer_id === trainerId, createdAt: r.created_at,
   };
 }
@@ -42,23 +45,68 @@ export async function loggedAppointments(ids) {
   return new Map(rows.map(r => [r.appointment_id, r.id]));
 }
 
-/** Each exercise's latest logged entry for a client: exerciseId → { doneOn, entry, units }. */
+/** Each exercise's latest logged entry for a client: exerciseId → { doneOn, entry, units }.
+    An exercise swapped for another counts for the one that was done. */
 export async function lastByExercise(clientId) {
   const out = new Map();
   for (const log of await logsOf(clientId, null)) {
-    for (const e of log.entries) if (e.exerciseId && !out.has(e.exerciseId)) out.set(e.exerciseId, { doneOn: log.doneOn, entry: e, units: log.units });
+    for (const e of log.entries) {
+      const id = e.done ? doneExerciseId(e) : e.exerciseId;
+      if (id && !out.has(id)) out.set(id, { doneOn: log.doneOn, entry: e, units: log.units });
+    }
   }
   return out;
 }
 
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
 
+const has = (list, k) => list.some(([key]) => key === k);
+const wholeIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** The session's details as sent, checked: `{ details }` or `{ error }`. */
+export function checkDetails(d = {}, day = null) {
+  const out = {};
+  if (d && typeof d !== "object") return { error: "That didn't save. Try again." };
+  const readiness = {};
+  for (const [k, label] of READINESS) {
+    const v = num(d?.readiness?.[k]);
+    if (v === null) continue;
+    if (!wholeIn(v, 1, 5)) return { error: `${label}: choose 1 to 5.` };
+    readiness[k] = v;
+  }
+  if (Object.keys(readiness).length) out.readiness = readiness;
+  const effort = num(d?.effort);
+  if (effort !== null) {
+    if (!EFFORT[effort] || !Number.isInteger(effort)) return { error: "How hard was the session: choose 1 to 10." };
+    out.effort = effort;
+  }
+  if (d?.felt) {
+    if (!has(FELT, d.felt)) return { error: "How it went: choose one of the three." };
+    out.felt = d.felt;
+  }
+  for (const k of ["start", "end"]) {
+    if (!d?.[k]) continue;
+    if (!HHMM.test(String(d[k]))) return { error: "Write the times as hours and minutes." };
+    out[k] = d[k];
+  }
+  /* How long the plan said, kept as it was on the day (the program may change). */
+  if (day) {
+    const planned = day.minutes || Math.round((sessionSeconds(day.exercises) + partSeconds(day.warmup) + partSeconds(day.cooldown)) / 60);
+    if (planned) out.plannedMinutes = planned;
+  }
+  return { details: out };
+}
+
 /**
  * What the page sent, checked: `{ row }` or `{ error }`. `program` is the
  * full program the day is from (programs.full), whose exercises the entries
  * must be; their names and plans are taken from it, not from the page.
+ * `names` gives the name of each exercise one was changed to, looked up by
+ * the route (the library's, or the trainer's own): an id it doesn't know
+ * isn't kept.
  */
-export function check(body = {}, program) {
+export function check(body = {}, program, names = new Map()) {
   const doneOn = String(body.doneOn || "");
   if (!isRealDay(doneOn)) return { error: "Choose the day of the session." };
   if (doneOn > latestDay() || doneOn < "1990-01-01") return { error: "Choose a day that has been, not one still to come." };
@@ -74,21 +122,50 @@ export function check(body = {}, program) {
       if (s.sets.length > MAX_SETS) return { error: `${e.name}: at most ${MAX_SETS} sets.` };
       sets = [];
       for (const x of s.sets) {
-        const reps = num(x?.reps), kg = num(x?.weightKg);
+        const reps = num(x?.reps), kg = num(x?.weightKg), seconds = num(x?.seconds), distance = num(x?.distance);
         if (reps !== null && !(Number.isInteger(reps) && reps >= 0 && reps <= 200)) return { error: `${e.name}: write each set's reps as a whole number.` };
         if (kg !== null && !(Number.isFinite(kg) && kg >= 0 && kg <= 600)) return { error: `${e.name}: a weight of that doesn't look right. Check it and try again.` };
-        sets.push({ reps, weightKg: kg === null ? null : Math.round(kg * 100) / 100 });
+        if (seconds !== null && !wholeIn(seconds, 0, 7200)) return { error: `${e.name}: write each set's time in whole seconds.` };
+        if (distance !== null && !(Number.isFinite(distance) && distance >= 0 && distance <= 100000)) return { error: `${e.name}: a distance of that doesn't look right. Check it and try again.` };
+        sets.push({
+          reps, weightKg: kg === null ? null : Math.round(kg * 100) / 100,
+          ...(seconds !== null ? { seconds } : {}), ...(distance !== null ? { distance: Math.round(distance * 100) / 100 } : {}),
+          ...(x?.warmup ? { warmup: true } : {}), ...(x?.form ? { form: true } : {}),
+        });
       }
+      if (sets.every(x => x.warmup)) return { error: `${e.name}: a warm-up set needs a working set after it.` };
+    }
+    let change = null;
+    if (s.change) {
+      if (!has(CHANGES, s.change.kind)) return { error: `${e.name}: choose what was changed.` };
+      if (s.change.reason && !has(REASONS, s.change.reason)) return { error: `${e.name}: choose why it was changed.` };
+      const to = CHANGED_TO.has(s.change.kind) ? String(s.change.exerciseId || "") : "";
+      if (to && to === e.exerciseId) return { error: `${e.name}: choose a different exercise from the one planned.` };
+      change = {
+        kind: s.change.kind, reason: s.change.reason || "",
+        ...(to && names.get(to) ? { exerciseId: to, exerciseName: names.get(to) } : {}),
+      };
+    }
+    let pain = null;
+    if (s.pain) {
+      const joints = Array.isArray(s.pain.joints) ? [...new Set(s.pain.joints)] : [];
+      if (joints.some(j => !JOINTS.includes(j))) return { error: `${e.name}: choose where it hurt from the list.` };
+      const level = num(s.pain.level);
+      if (level !== null && !wholeIn(level, 1, 10)) return { error: `${e.name}: choose how bad the pain was, 1 to 10.` };
+      if (joints.length || level !== null) pain = { joints, level };
     }
     entries.push({
       peId: e.id, exerciseId: e.exerciseId, name: e.name,
       planned: plannedOf(e),
       done: s.done !== false, sets, note: typeof s.note === "string" ? s.note.trim().slice(0, 300) : "",
+      ...(change ? { change } : {}), ...(pain ? { pain } : {}),
     });
   }
   if (!entries.length) return { error: "This day has no exercises to log." };
+  const checked = checkDetails(body.details || {}, day);
+  if (checked.error) return { error: checked.error };
   return { row: {
-    programId: program.id, programName: program.name, dayId: day.id, dayName: day.name, doneOn, entries,
+    programId: program.id, programName: program.name, dayId: day.id, dayName: day.name, doneOn, entries, details: checked.details,
     appointmentId: typeof body.appointmentId === "string" ? body.appointmentId.slice(0, 64) : "",
     note: typeof body.note === "string" ? body.note.trim().slice(0, 1000) : "", units: body.units === "metric" ? "metric" : "imperial",
   } };
@@ -97,10 +174,10 @@ export function check(body = {}, program) {
 export async function add(clientId, trainer, row) {
   const at = now();
   const id = await insertWithNewId("workoutLog", (newId) => run(
-    `INSERT INTO coach_workout_logs (id, client_id, trainer_id, trainer_name, program_id, program_name, day_id, day_name, done_on, entries, note, units, appointment_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO coach_workout_logs (id, client_id, trainer_id, trainer_name, program_id, program_name, day_id, day_name, done_on, entries, details, note, units, appointment_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [newId, clientId, trainer.id, String(trainer.name || "").slice(0, 120), row.programId, row.programName.slice(0, 120), row.dayId, row.dayName.slice(0, 120),
-      row.doneOn, JSON.stringify(row.entries), row.note, row.units, row.appointmentId || "", at, at]));
+      row.doneOn, JSON.stringify(row.entries), JSON.stringify(row.details || {}), row.note, row.units, row.appointmentId || "", at, at]));
   await newBests(id, clientId, trainer, row);
   return id;
 }
@@ -109,8 +186,8 @@ export async function update(id, trainer, row) {
   const r = await logById(id);
   if (!r) return "not_found";
   if (r.trainer_id !== trainer.id) return "not_yours";
-  await run(`UPDATE coach_workout_logs SET done_on = ?, entries = ?, note = ?, units = ?, updated_at = ? WHERE id = ?`,
-    [row.doneOn, JSON.stringify(row.entries), row.note, row.units, now(), id]);
+  await run(`UPDATE coach_workout_logs SET done_on = ?, entries = ?, details = ?, note = ?, units = ?, updated_at = ? WHERE id = ?`,
+    [row.doneOn, JSON.stringify(row.entries), JSON.stringify(row.details || {}), row.note, row.units, now(), id]);
   await dropBests(id);
   await newBests(id, r.client_id, trainer, row);
   return "done";
@@ -141,7 +218,8 @@ async function bestsOf(clientId) {
 async function newBests(logId, clientId, trainer, row) {
   const bests = await bestsOf(clientId);
   for (const e of row.entries) {
-    const x = exerciseById(e.exerciseId);
+    /* The lift the sets were done on: the one it was swapped for, if any. */
+    const x = exerciseById(doneExerciseId(e));
     if (!x) continue;
     let top = null;
     for (const s of setsDone(e)) {

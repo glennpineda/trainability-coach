@@ -26,7 +26,7 @@ import * as push from "./push.js";
 import * as measurements from "./measurements.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
-import { entryText } from "../src/lib/workout-log.js";
+import { entryText, changeText, painText, detailsWords } from "../src/lib/workout-log.js";
 import * as progressPhotos from "./progress-photos.js";
 import { previousOf, rowsOf, heightBy } from "../src/lib/measures.js";
 
@@ -1128,6 +1128,18 @@ app.get("/api/clients/:client/sessions", asSignedIn("GET /clients/sessions", asy
   res.set("Cache-Control", "private, no-store");
   res.json(await sessionsAnswer(req.params.client, user));
 }));
+/* The names of the exercises a session's entries were changed to: the
+   library's, or the trainer's own; an id neither knows is left out. */
+const changedNames = async (user, body) => {
+  const out = new Map();
+  for (const e of Array.isArray(body?.entries) ? body.entries : []) {
+    const id = typeof e?.change?.exerciseId === "string" ? e.change.exerciseId.slice(0, 64) : "";
+    if (!id || out.has(id)) continue;
+    const name = library.exerciseById(id)?.name || (await library.privateBrief(user.id, id))?.name;
+    if (name) out.set(id, name);
+  }
+  return out;
+};
 const loggedProgram = async (user, programId, clientId) => {
   const program = await programs.programOf(user.id, String(programId || ""));
   return program && program.client_id === clientId ? programs.full(user.id, program, { withCheck: false }) : null;
@@ -1136,7 +1148,7 @@ app.post("/api/clients/:client/sessions", asSignedIn("POST /clients/sessions", a
   if (!await ownClient(req, res, user, req.params.client)) return;
   const full = await loggedProgram(user, req.body?.programId, req.params.client);
   if (!full) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
-  const checked = workoutLogs.check(req.body, full);
+  const checked = workoutLogs.check(req.body, full, await changedNames(user, req.body));
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
   await workoutLogs.add(req.params.client, user, checked.row);
   res.json(await sessionsAnswer(req.params.client, user));
@@ -1152,7 +1164,7 @@ app.put("/api/sessions/:id", asSignedIn("PUT /sessions", async (req, res, user) 
   if (row.trainer_id !== user.id) return res.status(403).json({ error: "Only the trainer who logged a session can change it.", code: "not_yours" });
   const full = await loggedProgram(user, row.program_id, row.client_id);
   if (!full) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
-  const checked = workoutLogs.check({ ...req.body, dayId: row.day_id }, full);
+  const checked = workoutLogs.check({ ...req.body, dayId: row.day_id }, full, await changedNames(user, req.body));
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
   await workoutLogs.update(row.id, user, checked.row);
   res.json(await sessionsAnswer(row.client_id, user));
@@ -2000,6 +2012,16 @@ app.get("/api/program-exercises/:id/swaps", asSignedIn("GET /program-exercises/s
   res.json(await programs.swapsFor(user.id, program, row.exercise_id));
 }));
 
+/* An exercise's easier and harder versions in the library, for a logged
+   session's "Made easier" and "Made harder" (the fuller log, phase 1). */
+app.get("/api/exercises/:id/steps", asSignedIn("GET /exercises/steps", async (req, res) => {
+  const x = library.exerciseById(String(req.params.id || ""));
+  res.set("Cache-Control", "private, no-store");
+  if (!x) return res.json({ easier: [], harder: [] });
+  const named = (id) => { const y = library.exerciseById(id); return y ? { id: y.id, name: y.name } : null; };
+  res.json({ easier: library.easierOf(x.id).map(named).filter(Boolean), harder: (x.harder || []).map(named).filter(Boolean) });
+}));
+
 /* Finding an exercise to add: their own names first, then their own
    exercises, then the library (library.findExercise, as Billy finds them). */
 app.get("/api/programs-find", asSignedIn("GET /programs-find", async (req, res, user) => {
@@ -2115,7 +2137,11 @@ app.post("/api/assistant", async (req, res) => {
           /* Their logged sessions (Run 1, I-14; Glenn: "Billy can read them"), the latest 12. */
           sessions: (await workoutLogs.logsOf(client.id, user.id)).slice(0, 12).map(l => ({
             doneOn: l.doneOn, program: l.programName, day: l.dayName, loggedBy: l.mine ? "the trainer" : l.loggedBy, ...(l.note ? { note: l.note } : {}),
-            exercises: l.entries.map(e => ({ [e.name]: entryText(e, u), ...(e.note ? { note: e.note } : {}) })),
+            ...detailsWords(l.details),
+            exercises: l.entries.map(e => ({
+              [e.name]: entryText(e, u), ...(e.note ? { note: e.note } : {}),
+              ...(e.change ? { changed: changeText(e) } : {}), ...(e.pain ? { pain: painText(e) } : {}),
+            })),
           })),
         };
       },

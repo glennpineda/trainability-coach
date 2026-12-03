@@ -4,7 +4,7 @@ import { apiRequest } from "../lib/api";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { LogSession } from "../programs/LogSession";
-import { entryText, setsDone } from "../lib/workout-log";
+import { entryText, setsDone, doneExerciseId, doneExerciseName, changeText, painText, detailsWords, EFFORT, READINESS } from "../lib/workout-log";
 import { Trend } from "./Trend";
 
 /*
@@ -20,8 +20,10 @@ function liftCharts(sessions, units) {
       if (!top) continue;
       const kg = units === "metric" ? 1 : 2.20462262;
       const value = units === "metric" ? Math.round(top * 2) / 2 : Math.round(top * kg);
-      if (!byLift.has(e.exerciseId)) byLift.set(e.exerciseId, { key: e.exerciseId, label: e.name, points: new Map() });
-      const pts = byLift.get(e.exerciseId).points;
+      /* Under the lift the sets were done on, when it was swapped for another. */
+      const id = doneExerciseId(e);
+      if (!byLift.has(id)) byLift.set(id, { key: id, label: doneExerciseName(e), points: new Map() });
+      const pts = byLift.get(id).points;
       pts.set(log.doneOn, Math.max(pts.get(log.doneOn) || 0, value));
     }
   }
@@ -50,6 +52,23 @@ function LiftProgress({ sessions, units }) {
 }
 
 const dayText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+
+/* How they came in, how hard it was, how it went and how long it took (the fuller log, phase 1). */
+function SessionDetails({ details }) {
+  const w = detailsWords(details);
+  const lines = [
+    w.cameIn && ["Came in", READINESS.filter(([k]) => details.readiness?.[k]).map(([k, label]) => `${label} ${details.readiness[k]}/5`).join(" · ")],
+    details?.effort && ["Effort", `${details.effort} out of 10, ${EFFORT[details.effort].toLowerCase()}`],
+    w.felt && ["For them", w.felt],
+    w.took && ["Took", w.took],
+  ].filter(Boolean);
+  if (!lines.length) return null;
+  return (
+    <dl className="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-0.5 text-xs mt-2" style={{ color: "var(--iron)" }}>
+      {lines.map(([k, v]) => <React.Fragment key={k}><dt className="font-medium">{k}</dt><dd className="cx-wrap">{v}</dd></React.Fragment>)}
+    </dl>
+  );
+}
 
 /*
  * Their logged sessions (Run 1, I-14), newest first, by any of their
@@ -106,7 +125,8 @@ function Sessions({ client, onSignedOut }) {
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{dayText(log.doneOn)}</span>
                     <span className="block text-xs" style={muted}>
-                      {log.programName}, {log.dayName} · {done} of {log.entries.length} done · logged by {log.mine ? "you" : log.loggedBy}
+                      {log.programName}, {log.dayName} · {done} of {log.entries.length} done{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
+                      {log.entries.some(e => e.pain) ? " · pain" : ""} · logged by {log.mine ? "you" : log.loggedBy}
                     </span>
                   </span>
                   <ChevronDown size={16} className="flex-none mt-1" style={{ ...muted, transform: isOpen ? "rotate(180deg)" : undefined }} aria-hidden="true" />
@@ -118,10 +138,13 @@ function Sessions({ client, onSignedOut }) {
                         <li key={e.peId}>
                           <span className="font-medium" style={e.done ? undefined : muted}>{e.name}</span>
                           <span style={muted}> · {entryText(e, log.units || units)}</span>
+                          {e.done && e.change && <span className="block text-xs" style={{ color: "#B7791F" }}>{changeText(e)}</span>}
+                          {e.pain && <span className="block text-xs" style={{ color: "var(--ember)" }}>{painText(e)}</span>}
                           {e.note && <span className="block text-xs cx-wrap" style={muted}>{e.note}</span>}
                         </li>
                       ))}
                     </ul>
+                    <SessionDetails details={log.details} />
                     {log.note && <p className="text-xs mt-2 cx-wrap" style={muted}>{log.note}</p>}
                     {log.mine && (
                       <div className="flex gap-2 mt-2">

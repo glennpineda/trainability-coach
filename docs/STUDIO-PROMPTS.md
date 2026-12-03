@@ -170,6 +170,30 @@ scoped keys, not a shared database".
 >
 > Ask me the fee first.
 
+## 7. Numbers: a member's lifts and bests, shared with Coach
+
+> Members' **numbers**: their bests, such as *Barbell back squat, 230 lb,
+> 1 rep*. Their trainer enters them (Glenn, 3 Dec 2026: "Their trainer
+> enters these numbers"), on the member's profile; the member sees them on
+> /me. Please keep each in one shape Coach can read and write, through the
+> key (prompt 1):
+>
+> - the exercise: Coach's library id where there is one (Coach can list
+>   its library through the key, so Studio's picker uses the same names),
+>   and its name;
+> - the kind: a 1RM, a rep max (*5 at 200 lb*), a time, a distance, or reps;
+> - the value with its unit, and the reps for a rep max;
+> - the day, how it was got (**tested**, **estimated** or **from a
+>   session**), and who entered it.
+>
+> Coach reads a member's numbers to set their programs' weights (a 1RM in
+> Coach, marked *From Studio*), and sends back a new best a logged session
+> beats (estimated, from the session), which Studio keeps marked as
+> Coach's. A number is never deleted by the other app.
+>
+> Check Studio first for anything like this already (a PR, a best, a
+> lift). Ask me before anything that needs an id prefix.
+
 ## 6. Later: paying trainers outside the team
 
 > Phase two of the Programs add-on. Trainers outside the team (Coach
