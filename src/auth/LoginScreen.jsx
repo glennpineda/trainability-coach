@@ -37,8 +37,8 @@ function Field({ label, children }) {
  * Coach's own accounts (Glenn, 18 Oct 2026) come in here too: an email with
  * a Coach account goes to the same password step ("coach"), checked on
  * Coach's server; any other email that isn't a team account is offered a
- * Coach account, or, for a client, their own page in Studio (Coach has no
- * client sign-in yet). This screen never sees a hash, and a wrong email and
+ * Coach account, or, for a client, their own page: Coach's /me for a client
+ * a Coach trainer keeps (phase 3), Studio's for everybody else. This screen never sees a hash, and a wrong email and
  * a wrong password get the same answer by design.
  */
 export function LoginScreen({ onLogin, onSignup, offline }) {
@@ -187,11 +187,16 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
               <button type="button" onClick={() => { setMode("signup"); setError(""); }} className="cx-btn-primary w-full py-2.5 text-base flex items-center justify-center gap-2">
                 <UserPlus size={18} aria-hidden="true" /> Create a Coach account
               </button>
+              {/* A client: their trainer's app decides which page is theirs,
+                  and nothing here may say which (phase 3, Coach's own /me). */}
               <p className="text-sm pt-1" style={{ color: "var(--iron)" }}>
-                Training with us as a client? Your own page is in Studio.
+                Training as a client? Your trainer keeps you in Coach or in Studio.
               </p>
+              <a href={`/me#email=${encodeURIComponent(email)}`} className="cx-btn-row w-full justify-center">
+                <UserRound size={16} className="shrink-0" aria-hidden="true" /> My page in Coach
+              </a>
               <a href={`${STUDIO_URL}me`} className="cx-btn-row w-full justify-center">
-                <UserRound size={16} aria-hidden="true" /> Go to my page
+                <UserRound size={16} className="shrink-0" aria-hidden="true" /> My page in Studio
               </a>
               <button type="button" onClick={backToEmail} className="cx-quiet w-full text-sm">Use a different email</button>
             </div>

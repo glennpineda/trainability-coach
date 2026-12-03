@@ -26,7 +26,8 @@ import * as push from "./push.js";
 import * as measurements from "./measurements.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
-import { entryText, changeText, painText, detailsWords } from "../src/lib/workout-log.js";
+import * as portal from "./client-portal.js";
+import { entryText, changeText, painText, detailsWords, doneExerciseId, doneExerciseName } from "../src/lib/workout-log.js";
 import * as numbers from "../src/lib/numbers.js";
 import * as progressPhotos from "./progress-photos.js";
 import { previousOf, rowsOf, heightBy } from "../src/lib/measures.js";
@@ -1186,6 +1187,7 @@ const ownSession = async (req, res, user) => {
 app.put("/api/sessions/:id", asSignedIn("PUT /sessions", async (req, res, user) => {
   const row = await ownSession(req, res, user);
   if (!row) return;
+  if (row.logged_by === "client") return res.status(403).json({ error: `${row.trainer_name} logged this one, so only they can change it.`, code: "not_yours" });
   if (row.trainer_id !== user.id) return res.status(403).json({ error: "Only the trainer who logged a session can change it.", code: "not_yours" });
   const full = await loggedProgram(user, row.program_id, row.client_id);
   if (!full) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
@@ -1198,8 +1200,200 @@ app.delete("/api/sessions/:id", asSignedIn("DELETE /sessions", async (req, res, 
   const row = await ownSession(req, res, user);
   if (!row) return;
   const done = await workoutLogs.remove(row.id, user.id);
-  if (done === "not_yours") return res.status(403).json({ error: "Only the trainer who logged a session can delete it.", code: "not_yours" });
+  if (done === "not_yours") return res.status(403).json({ error: row.logged_by === "client" ? `${row.trainer_name} logged this one, so only they can delete it.` : "Only the trainer who logged a session can delete it.", code: "not_yours" });
   res.json(await sessionsAnswer(row.client_id, user));
+}));
+
+/* -------------------------------------------------------------- /me
+
+   A client kept in Coach on their own page (client-portal.js; workout
+   logging, phase 3, Glenn 3 Dec 2026: "Both together", codes by "Text and
+   email", the log "The same as the trainer", and pain told by "Push
+   notification + program"). Studio's /me, step for step: a code by text or
+   email, its own cookie (cx_client) that no trainer route reads, and
+   nothing saying whether an address is on file. What they see: their
+   trainer's current programs for them (not put away), and their sessions;
+   what they do: log a session in the same shape their trainer does, and
+   delete one they logged. Next time, Coach IQ and the trainer's notes on
+   Coach IQ stay the trainer's. */
+const meSession = async (req) => portal.clientSessionFor(cookieOf(req, portal.CLIENT_COOKIE));
+const asClient = (what, fn, { chosen = true } = {}) => async (req, res) => {
+  try {
+    res.set("Cache-Control", "private, no-store");
+    const me = await meSession(req);
+    if (!me) {
+      if (cookieOf(req, portal.CLIENT_COOKIE)) res.append("Set-Cookie", portal.clearCookie());
+      return res.status(401).json({ error: "Not signed in", code: "signed_out" });
+    }
+    if (me.renewed) res.append("Set-Cookie", portal.cookieFor(req, cookieOf(req, portal.CLIENT_COOKIE)));
+    if (chosen && !me.client) return res.status(409).json({ error: "Choose who you are first.", code: "choose" });
+    await fn(req, res, me);
+  } catch (err) {
+    console.error(`${what} failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+};
+const trainerNameOf = async (id) => (await db.get(`SELECT name FROM coach_accounts WHERE id = ? OR studio_user_id = ? LIMIT 1`, [id, id]))?.name || "";
+const meClient = (c) => ({ id: c.id, firstName: c.first_name, lastName: c.last_name });
+/* Their trainer's programs for them, as the client reads them: the plan and
+   their last time, never Coach IQ's suggestions or the trainer's checks. */
+const programForClient = (full) => {
+  const ex = (e) => ({ id: e.id, exerciseId: e.exerciseId, name: e.name, superset: !!e.superset, technique: e.technique || "", drops: e.drops ?? null,
+    sets: e.sets, reps: e.reps, load: e.load, loadKg: e.loadKg ?? null, effort: e.effort, tempo: e.tempo, restText: e.restText, rest: e.rest ?? null,
+    note: e.note, primary: e.primary || [], secondary: e.secondary || [], ...(e.lastTime ? { lastTime: e.lastTime } : {}) });
+  const brief = (list) => (list || []).map(e => ({ id: e.id, name: e.name, sets: e.sets, reps: e.reps, note: e.note }));
+  return { id: full.id, name: full.name, clientId: full.clientId, clientName: full.clientName, goalLabel: full.goalLabel, kindLabel: full.kindLabel,
+    notes: full.notes || "", updatedAt: full.updatedAt,
+    days: full.days.map(d => ({ id: d.id, name: d.name, notes: d.notes || "", minutes: d.minutes ?? null, warmup: brief(d.warmup), cooldown: brief(d.cooldown), exercises: d.exercises.map(ex) })) };
+};
+const myPrograms = async (c) => {
+  const rows = await db.all(`SELECT * FROM coach_programs WHERE client_id = ? AND trainer_id = ? AND archived = 0 ORDER BY updated_at DESC, id`, [c.id, c.trainer_id]);
+  const out = [];
+  for (const r of rows) out.push(programForClient(await programs.full(c.trainer_id, r, { withCheck: false })));
+  return out;
+};
+const meAnswer = async (me) => {
+  if (!me.client) return { choose: me.choices.map(meClient) };
+  const c = me.client;
+  return { client: meClient(c), trainerName: await trainerNameOf(c.trainer_id), units: await trainerSettings.unitsOf(c.trainer_id),
+    programs: await myPrograms(c), sessions: await workoutLogs.logsOf(c.id, null), ...(me.choices.length > 1 ? { others: true } : {}) };
+};
+
+app.post("/api/me/code", async (req, res) => {
+  try {
+    const email = String(req.body?.email || "").trim().slice(0, 190);
+    if (!portal.emailKey(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Type the email address your trainer has for you.", code: "invalid" });
+    const out = await portal.requestCode(req, { email, channel: req.body?.channel === "text" ? "text" : "email" });
+    if (out.limited) {
+      res.set("Retry-After", String(out.retryAfter));
+      return res.status(429).json({ error: "Too many codes asked for. Wait a few minutes and try again.", code: "rate_limited" });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(`POST /me/code failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+app.post("/api/me/verify", async (req, res) => {
+  try {
+    const out = await portal.verifyCode(req, { email: String(req.body?.email || ""), typed: req.body?.code });
+    if (out.error) return res.status(400).json({ error: out.error, code: out.code });
+    res.append("Set-Cookie", portal.cookieFor(req, out.token));
+    res.set("Cache-Control", "private, no-store");
+    const me = await portal.clientSessionFor(out.token);
+    res.json(await meAnswer(me));
+  } catch (err) {
+    console.error(`POST /me/verify failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+app.get("/api/me", asClient("GET /me", async (req, res, me) => res.json(await meAnswer(me)), { chosen: false }));
+app.post("/api/me/choose", asClient("POST /me/choose", async (req, res, me) => {
+  if (!await portal.chooseClient(me, String(req.body?.clientId || ""))) return res.status(400).json({ error: "Choose one of the names shown.", code: "invalid" });
+  res.json(await meAnswer(await meSession(req)));
+}, { chosen: false }));
+app.post("/api/me/logout", async (req, res) => {
+  try { await portal.endSession(cookieOf(req, portal.CLIENT_COOKIE)); } catch (err) { console.error(`POST /me/logout failed: ${err.message}`); }
+  res.append("Set-Cookie", portal.clearCookie());
+  res.json({ ok: true });
+});
+/* The log form's two lookups, as the trainer's: easier and harder versions, and finding what was done instead (the library only). */
+app.get("/api/me/exercises/:id/steps", asClient("GET /me/exercises/steps", async (req, res) => {
+  const x = library.exerciseById(String(req.params.id || ""));
+  if (!x) return res.json({ easier: [], harder: [] });
+  const named = (id) => { const y = library.exerciseById(id); return y ? { id: y.id, name: y.name } : null; };
+  res.json({ easier: library.easierOf(x.id).map(named).filter(Boolean), harder: (x.harder || []).map(named).filter(Boolean) });
+}));
+app.get("/api/me/programs-find", asClient("GET /me/programs-find", async (req, res, me) => {
+  const out = await library.findExercise(me.client.trainer_id, String(req.query.q || "").slice(0, 120));
+  res.json({ found: (out.found || []).map(x => ({ id: x.id, name: x.theirName || x.name })) });
+}));
+/* Pain told to the trainer by push when it's 4 or more, or on the same exercise the time before (as Next time's alert). */
+async function tellPain(c, row) {
+  const { byExercise } = await workoutLogs.historyOf(c.id);
+  const name = `${c.first_name} ${c.last_name}`.trim();
+  for (const e of row.entries) {
+    if (!e.pain) continue;
+    const before = (byExercise.get(doneExerciseId(e)) || []).filter(x => x.entry?.done)[1];
+    const twice = !!before?.entry?.pain;
+    if (!twice && !((e.pain.level || 0) >= 4)) continue;
+    const exercise = doneExerciseName(e) || "an exercise";
+    await push.pushTo(c.trainer_id, "client_pain", {
+      title: `${name}: pain during ${exercise}`,
+      body: `${painText(e)}${twice ? ", and the session before" : ""}, in their own log. Check with them before the next session.`,
+      url: "/", tag: `pain-${c.id}-${row.doneOn}`,
+    });
+  }
+}
+app.post("/api/me/sessions", asClient("POST /me/sessions", async (req, res, me) => {
+  const c = me.client;
+  const program = await programs.programOf(c.trainer_id, String(req.body?.programId || ""));
+  if (!program || program.client_id !== c.id || Number(program.archived)) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
+  const full = await programs.full(c.trainer_id, program, { withCheck: false });
+  const names = new Map();
+  for (const e of Array.isArray(req.body?.entries) ? req.body.entries : []) {
+    const id = typeof e?.change?.exerciseId === "string" ? e.change.exerciseId.slice(0, 64) : "";
+    const x = id && library.exerciseById(id);
+    if (x) names.set(id, x.name);
+  }
+  const checked = workoutLogs.check(req.body, full, names);
+  if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  const name = `${c.first_name} ${c.last_name}`.trim();
+  await workoutLogs.add(c.id, { id: c.trainer_id, name }, checked.row, { byClient: true });
+  await tellPain(c, checked.row);
+  res.json(await meAnswer(me));
+}));
+app.delete("/api/me/sessions/:id", asClient("DELETE /me/sessions", async (req, res, me) => {
+  const done = await workoutLogs.removeByClient(String(req.params.id || ""), me.client.id);
+  if (done === "not_found") return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (done === "not_yours") return res.status(403).json({ error: "Your trainer logged this one, so only they can delete it.", code: "not_yours" });
+  res.json(await meAnswer(me));
+}));
+
+/* The same for Studio's /me (docs/STUDIO-PROMPTS.md, prompt 8; phase 3):
+   a client a Trainability trainer trains is kept in Studio, so Studio asks
+   for their current programs here and sends their logged sessions back,
+   server to server with the client link's secret, in the shape /me uses.
+   Every trainer's programs for them, each with its trainer's name and units. */
+app.get("/api/client-link/programs", linkRoute("client-link programs", async (req, res) => {
+  const clientId = linked(req, res);
+  if (!clientId) return;
+  const rows = await db.all(`SELECT * FROM coach_programs WHERE client_id = ? AND archived = 0 ORDER BY updated_at DESC, id`, [clientId]);
+  const out = [];
+  for (const r of rows) {
+    out.push({ ...programForClient(await programs.full(r.trainer_id, r, { withCheck: false })),
+      /* Studio names its own trainers from the id. */
+      trainerId: r.trainer_id, units: await trainerSettings.unitsOf(r.trainer_id) });
+  }
+  res.json({ programs: out, sessions: await workoutLogs.logsOf(clientId, null) });
+}));
+app.post("/api/client-link/sessions", linkRoute("client-link log", async (req, res) => {
+  const clientId = linked(req, res);
+  if (!clientId) return;
+  const program = await db.get(`SELECT * FROM coach_programs WHERE id = ? AND client_id = ? AND archived = 0`, [String(req.body?.programId || ""), clientId]);
+  if (!program) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
+  const full = await programs.full(program.trainer_id, program, { withCheck: false });
+  const names = new Map();
+  for (const e of Array.isArray(req.body?.entries) ? req.body.entries : []) {
+    const id = typeof e?.change?.exerciseId === "string" ? e.change.exerciseId.slice(0, 64) : "";
+    const x = id && library.exerciseById(id);
+    if (x) names.set(id, x.name);
+  }
+  const checked = workoutLogs.check(req.body, full, names);
+  if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  const name = String(req.body?.clientName || program.client_name || "").trim().slice(0, 120) || "The client";
+  await workoutLogs.add(clientId, { id: program.trainer_id, name }, checked.row, { byClient: true });
+  const [first, ...rest] = name.split(" ");
+  await tellPain({ id: clientId, first_name: first, last_name: rest.join(" "), trainer_id: program.trainer_id }, checked.row);
+  res.json({ sessions: await workoutLogs.logsOf(clientId, null) });
+}));
+app.delete("/api/client-link/sessions/:id", linkRoute("client-link log delete", async (req, res) => {
+  const clientId = linked(req, res);
+  if (!clientId) return;
+  const done = await workoutLogs.removeByClient(String(req.params.id || ""), clientId);
+  if (done === "not_found") return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (done === "not_yours") return res.status(403).json({ error: "Your trainer logged this one, so only they can delete it.", code: "not_yours" });
+  res.json({ sessions: await workoutLogs.logsOf(clientId, null) });
 }));
 
 /* A client's fitness tests (server/fitness-tests.js), as measurements: only
@@ -2600,6 +2794,8 @@ try {
   /* Attachments left in a composer and never sent (Run 1, O-6). */
   messages.sweepUnsent().catch(err => console.warn("Unsent attachments weren't swept:", err.message));
   setInterval(() => messages.sweepUnsent().catch(() => {}), 6 * 3600 * 1000).unref();
+  /* /me's old codes and sessions (client-portal.js). */
+  setInterval(() => portal.cleanup().catch(() => {}), 6 * 3600 * 1000).unref();
   console.log(`Database: ${db.describe()}`);
 } catch (err) {
   console.error(`Database not ready (${db.describe()}): ${err.message}`);

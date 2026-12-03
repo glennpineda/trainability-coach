@@ -126,7 +126,7 @@ function Sessions({ client, onSignedOut }) {
                     <span className="block font-medium">{dayText(log.doneOn)}</span>
                     <span className="block text-xs" style={muted}>
                       {log.programName}, {log.dayName} · {done} of {log.entries.length} done{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
-                      {log.entries.some(e => e.pain) ? " · pain" : ""} · logged by {log.mine ? "you" : log.loggedBy}
+                      {log.entries.some(e => e.pain) ? " · pain" : ""} · {log.byClient ? `logged by ${log.loggedBy.split(" ")[0]} on their page` : `logged by ${log.mine ? "you" : log.loggedBy}`}
                     </span>
                   </span>
                   <ChevronDown size={16} className="flex-none mt-1" style={{ ...muted, transform: isOpen ? "rotate(180deg)" : undefined }} aria-hidden="true" />

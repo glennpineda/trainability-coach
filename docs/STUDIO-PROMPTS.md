@@ -238,6 +238,97 @@ scoped keys, not a shared database".
 > lift). Ask me before anything that needs an id prefix, and test it as
 > trainer, admin, master and client (/me).
 
+## 8. Logging a session on /me, into Coach
+
+> Trainers write programs in Coach, and a client logs how a session went:
+> their trainer does it in Coach, and now the client can too, on their own
+> page. Coach has it for clients kept in Coach (its own /me, build 1.0.181);
+> please add the same on **Studio's /me**, for a member or client whose
+> trainer writes their programs in Coach. Everything is kept in Coach, so
+> their trainer sees it there and Coach's suggestions for next time use it.
+> Studio stores nothing of it.
+>
+> **The link.** Server to server, with the client link's secret: the
+> `COACH_LINK_SECRET` setting, the same value on both apps, sent as
+> `Authorization: Bearer <secret>` to Coach's address (`src/chrome/coach-url.js`
+> has it for the browser; the server needs its own setting, `COACH_ORIGIN`).
+> Add the setting if Studio doesn't have it yet, and say so in DEPLOYMENT.md.
+> Never from the browser: the page asks Studio, and Studio asks Coach for
+> the signed-in client only.
+>
+> - `GET /api/client-link/programs?clientId=<Studio client id>` answers
+>   `{ programs, sessions }`. Each program: `id`, `name`, `goalLabel`,
+>   `kindLabel`, `notes`, `updatedAt`, `trainerId` (a Studio user id: name
+>   the trainer from it), `units` (`imperial` or `metric`, the trainer's),
+>   and `days`: each `id`, `name`, `notes`, `minutes`, `warmup` and
+>   `cooldown` (`name`, `sets`, `reps`, `note`), and `exercises`: `id`,
+>   `exerciseId`, `name`, `sets`, `reps`, `load`, `loadKg`, `effort`,
+>   `tempo`, `restText`, `technique`, `superset`, `note`, and `lastTime`
+>   (`doneOn`, `entry`) when there is one. `sessions`: what was logged,
+>   newest first, each `id`, `doneOn`, `programName`, `dayName`, `entries`,
+>   `details`, `note`, `loggedBy` (a name), `byClient` (true when the client
+>   logged it).
+> - `POST /api/client-link/sessions` with `clientId`, `clientName` (as
+>   their trainer would write it) and the session: `programId`, `dayId`,
+>   `doneOn` (YYYY-MM-DD, not after today), `units`, `note`, `details` and
+>   `entries`, the shape below. Answers `{ sessions }`, or 400 with
+>   `{ error }` in words to show as they are (*Sleep: choose 1 to 5.*), or
+>   404 when the program is gone.
+> - `DELETE /api/client-link/sessions/<id>?clientId=…`: only a session the
+>   client logged; one their trainer logged answers 403 with words.
+>
+> **The page.** On /me, their programs from Coach, newest first, each day
+> by day (tabs for the days), each exercise with its sets × reps, weight,
+> rest and note, and *Last time (Mon, Nov 30): 10, 9, 8 at 30 lb*. Coach's
+> own /me is the one to copy (its `src/me/MePage.jsx`): *Hi Avery*, then
+> *Your program from Casey Lane. Log a session when you train on your own,
+> and Casey sees how it went.*, a **Log this session** button on each day,
+> and **Your sessions** at the end with a bin on the ones they logged
+> (*Delete this session?*, **Delete** / **Keep it**, *Your trainer will no
+> longer see it.*). If prompt 4's Programs tab is there, this is that tab;
+> if not, make it.
+>
+> **The form** is Coach's, said to the client (Coach's
+> `src/programs/LogSession.jsx` with `self`, and the lists in its
+> `src/lib/workout-log.js`: copy that file rather than retyping them, so
+> both apps agree). All of it optional but the day:
+>
+> - **Day of the session**; **Started** and **Finished** (hours and
+>   minutes), beside the plan's length.
+> - **How you came in**: Sleep, Energy, Soreness, Stress, each 1 to 5.
+> - **The exercises**, each ticked as done as planned. Untick one not done;
+>   tap one to write each set: reps and weight, or seconds, or a distance,
+>   as the exercise is measured; **A warm-up set**; a set where the form
+>   broke down. Per exercise, **Add a note**, **Something was changed**
+>   (what: Swapped for another, Made easier, Made harder, Less range,
+>   Different tempo, Different equipment; why:
+>   Pain, Too hard, Too easy, Equipment busy, Not at this place, Short on
+>   time; an easier, harder or other exercise found by name through
+>   Coach's library, prompt 7's copy) and **Pain** (where: Neck, Shoulders,
+>   Elbows, Wrists, Upper back, Lower back, Hips, Knees, Ankles, Feet; how
+>   bad, 1 to 10).
+> - **How it went**: *How hard was the whole session?* 1 to 10, and *For
+>   you, the session was* **Too easy**, **About right** or **Too hard**; a
+>   **Note on the session**.
+> - **Save the session**, then *Upper logged.*
+>
+> Each entry sent: `{ peId, done, note, sets: [{ reps, weightKg, seconds,
+> distance, warmup, form }] | null, change: { kind, reason, exerciseId },
+> pain: { joints, level } }`; `details`: `{ readiness: { sleep, energy,
+> soreness, stress }, effort, felt, start, end }`. Weights go in kg, from
+> the program's `units`.
+>
+> **Pain** of 4 or more, or twice running, is Coach's to tell the trainer
+> (a notification on their phone); Studio says nothing more than the saved
+> session.
+>
+> A member of staff looking at somebody's /me sees the programs and
+> sessions but can't log or delete, as every change there is refused for a
+> look. Only the client's own programs, from Coach, by their client id.
+> MANUAL-CLIENT.md gets the tab and the form; Billy on /me may answer from
+> it. Test as a client and a member on /me, and as staff looking, against a
+> stand-in Coach (never the live one).
+
 ## 6. Later: paying trainers outside the team
 
 > Phase two of the Programs add-on. Trainers outside the team (Coach

@@ -183,10 +183,11 @@ As in Studio:
 
 ## Email
 
-Coach sends two emails: a Coach account's temporary password, when Forgot
-password? is used (`server/accounts.js`, `resetPassword`), and a client's
+Coach sends three emails: a Coach account's temporary password, when Forgot
+password? is used (`server/accounts.js`, `resetPassword`), a client's
 notice that their trainer sent them a message (`server/messages.js`,
-`noticeEmail`; see Messages). Both are sent
+`noticeEmail`; see Messages), and a client's sign-in code for /me (see The
+client's page). All are sent
 by `server/email.js`, Studio's own mailer cut down, with Studio's settings:
 
 | Setting | |
@@ -209,6 +210,45 @@ the signature's hexagon and wordmark (`public/trainability-logo.png`,
 `public/trainability-wordmark.png`, Studio's own files), are fetched from
 `APP_ORIGIN`, so they show only once that is a real address.
 
+## The client's page (/me)
+
+A client kept in Coach (`coach_clients`) signs in at `/me`, copied from
+Studio's client page (its `server/client-portal.js` and CodeSignIn): an
+email or a text with a six-digit code, no password (`server/client-portal.js`).
+The code is kept as a hash for ten minutes and five tries; three codes an
+address in 15 minutes and twenty a network in an hour; a code row is made
+for any address, so nothing says which are known. The session (cookie
+`cx_client`, `coach_client_sessions`, the token's sha256) lasts 90 days from
+the last visit, apart from trainers' (`cx_session`), and ends when the client
+is archived. Two clients at one address choose which they are.
+
+On the page (`src/me/MePage.jsx`): their trainer's current programs (Coach
+IQ's workings left out) with each exercise's last time, and logging a session
+in the trainer's own form (`src/programs/LogSession.jsx`), kept in
+`coach_workout_logs` with `logged_by = 'client'`. Only the client may change
+or delete those. Pain of 4 or more, or pain on one exercise twice running,
+pushes `client_pain` to the trainer (see Notifications).
+
+| Route | |
+|---|---|
+| `POST /api/me/code` | `{ email, channel: "email" \| "text" }`. Always 200 unless too many (429). |
+| `POST /api/me/verify` | `{ email, code }`: sets the cookie, answers the page or `{ choose }`. |
+| `GET /api/me`, `POST /api/me/choose`, `POST /api/me/logout` | The page; who they are, of two at one address; signing out. |
+| `GET /api/me/exercises/:id/steps`, `GET /api/me/programs-find` | For the log's exercise picker. |
+| `POST /api/me/sessions`, `DELETE /api/me/sessions/:id` | Logging and deleting their own sessions. |
+
+Codes by text go through Twilio (`server/sms.js`, Studio's own settings);
+with it unset, or the client has no phone, the code goes by email. With
+neither set, it is written to the server's log.
+
+| Setting | |
+|---|---|
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | The Twilio account. |
+| `TWILIO_FROM` or `TWILIO_MESSAGING_SERVICE_SID` | The number, or the messaging service, texts come from. |
+| `SMS_COUNTRY_CODE` | For numbers written without one; 1 if unset. |
+| `TWILIO_ALLOWLIST` | While set, only these numbers are texted (testing). |
+| `MESSAGES_OFF=on` | Nothing is texted. |
+
 ## Messages
 
 A trainer writes to a client on the Messages tab, with pictures, videos (up
@@ -228,6 +268,9 @@ Coach's, as the client it has signed in, through the **client link**:
 | `GET /api/client-link/conversations?clientId=…` | The client's conversations, the latest first, each with its last message and how many are unread. |
 | `GET /api/client-link/conversations/:id?clientId=…` | One conversation's messages, oldest first, marked read. A program comes in full (`program.days`, as printed); a picture or video has a `url` signed for an hour (`/api/files/:id?exp=…&sig=…`), for the client's browser to load straight from Coach. |
 | `POST /api/client-link/conversations/:id/messages` | The client's answer: `{ clientId, clientName, text }`. Words only, for now. |
+| `GET /api/client-link/programs?clientId=…` | The client's programs, as /me shows them, each with its `trainerId` and `units`, and their `sessions`. |
+| `POST /api/client-link/sessions` | A session the client logged on Studio's /me: `{ clientId, clientName, programId, dayId, doneOn, units, entries, details }`. Answers `{ sessions }`. Studio's prompt is 8 in `docs/STUDIO-PROMPTS.md`. |
+| `DELETE /api/client-link/sessions/:id?clientId=…` | Deleting one of the client's own. |
 
 Every call carries `Authorization: Bearer <COACH_LINK_SECRET>`, the same
 secret set on both apps; without it set on Coach the link is off (503).
@@ -253,7 +296,8 @@ prompt is 7 in `docs/STUDIO-PROMPTS.md`.
 Web push, as Studio's (`server/push.js`, `public/push-sw.js`, the account
 menu's Notifications): a trainer turns it on per device, and is told when a
 client writes in Messages (`client_message`, sent from the client link's
-reply route). Rows are `coach_push_subscriptions`, one per trainer and
+reply route) or logs pain in their own session (`client_pain`, from /me or
+the client link). A Coach account is offered only `client_pain`. Rows are `coach_push_subscriptions`, one per trainer and
 browser. Off until the keys are set:
 
 | Setting | |

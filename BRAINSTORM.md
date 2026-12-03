@@ -45,7 +45,7 @@ _Not thought through yet._
   goals. On Studio, we are going to add a way to add "numbers" (example
   barbel squats pr 230 lbs) and hopefully we can reuse that here", then
   "Start with phase 1"; phase 1, the fuller log, is built: NEURALBRAIN,
-  build 1.0.178; phase 2's Next time, build 1.0.180.) Glenn's answers to the plan's questions: effort is rated
+  build 1.0.178; phase 2's Next time, build 1.0.180; phase 3, build 1.0.181.) Glenn's answers to the plan's questions: effort is rated
   **for the whole session** (1 to 10), not set by set; **the trainer
   accepts** Coach IQ's next time, the program never changes by itself;
   **any pain stops that exercise progressing, and 4 or more, or pain twice
@@ -57,15 +57,19 @@ _Not thought through yet._
     timings; progress towards the goal (the 1RM trend for strength, hard
     sets per muscle a week for size, effort × minutes and measurements for
     fat loss); a stall suggesting the next block (periodization.md).
-  - **Phase 3, clients log too**, in the same shape: Studio's /me for its
-    members (a Studio prompt) and Coach's /me for Coach's own clients
-    (Ideas, /me for Coach's own clients).
+  - **Phase 3, clients log too**: built (NEURALBRAIN, build 1.0.181);
+    Studio's half waits on prompt 8 in docs/STUDIO-PROMPTS.md.
   - **Phase 4, numbers shared with Studio**: prompt 7 in
     docs/STUDIO-PROMPTS.md; Coach's library for it is served (build
     1.0.179, `GET /api/library-link/exercises`). Their numbers come into Coach as 1RMs marked
     *From Studio*; new bests from logged sessions go back.
   - Later: heart rate for the session from Oura or Whoop (the health
     trackers idea below).
+- **Messages for Coach's own clients.** The rest of "/me for Coach's own
+  clients" (20 Oct 2026; Glenn: "We also need to enable /me for Coach
+  clients as well."): their page is built (NEURALBRAIN, build 1.0.181), with
+  programs and logging; "perhaps their Messages", which today reach only
+  clients kept in Studio, is not.
 - **Health trackers, starting with Oura.** (21 Oct 2026; Glenn: "With the
   measurements, let's integrate with health tracker devices such as Oura,
   Whoop, and Fitbit. Let's go with them one by one and see what's possible.
@@ -209,20 +213,6 @@ _Not thought through yet._
     programs on /me, paying the trainer, later paying online trainers).
     Coach's half after each: the queue, taking a request into the steps, the
     approval, sending to Studio.
-
-- **/me for Coach's own clients.** (20 Oct 2026; Glenn: "We also need to enable
-  /me for Coach clients as well.") Clients kept in Coach (a Coach account's,
-  ids `cli…`) aren't in Studio, and Studio's notes say people outside the
-  business must never reach it, so they get Coach's own /me at
-  trainabilitycoach.com/me, copied from Studio's (its server/client-portal.js
-  and MANUAL-CLIENT.md): sign in with a six-digit code by text or email, no
-  password, its own cookie and session table apart from trainers', the code
-  hashed and spent after five wrong tries, nothing saying whether an address
-  is known, ninety days from the last visit. To start: their programs (the
-  same tab Studio's /me gets), and perhaps their Messages, which today can't
-  reach a client kept in Coach. A client a team trainer trains in Studio, and
-  every gym member, keeps Studio's /me. Studio first for every screen and
-  message.
 
 - **Retest reminders for fitness tests (Run 1, I-7).** (19 Oct 2026; Glenn:
   "Keep it in Ideas") A **Retest every** setting, off by default, like

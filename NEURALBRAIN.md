@@ -22,6 +22,26 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Clients log too: Coach's /me and Studio's prompt 8, workout logging phase 3** (3 Dec 2026; Glenn: "Start phase 3", then, to the four questions: the order "Both together" (Coach's own /me and the Studio prompt at once), codes by "Text and email", the client's log "The same as the trainer (Recommended)", and pain "Push notification + program (Recommended)"). Build 1.0.181. This also does the Ideas item **/me for Coach's own clients** (20 Oct 2026; Glenn: "We also need to enable /me for Coach clients as well.").
+
+**Studio first.** Studio's main (065890a14) has the client page this copies: `server/client-portal.js` (the code sign-in) and `src/components/CodeSignIn.jsx` (its screens), and its texting in `server/sms.js` (Twilio's REST API with its own settings). Copied: a six-digit code by email or text, kept as `sha256(id:code)`, ten minutes and five tries, three codes an address in 15 minutes and twenty a network in an hour, a code row written for any address so nothing says whether it is known (an unknown address's row has the hash `none`), a newer code replacing the older, 90-day sessions renewed by use and kept as the token's sha256, and the screens' steps and words (*Clients sign in with a six-digit code, not a password.*, **Email me a code**, **Text me a code**, **I have a code**, *Enter your code*, **Send another code**, **Use a different email**, *Which one are you?*). Studio has no client logging at all, so the logging was Coach's own form reused, and the pain notification Coach's own push.
+
+**Texting** (new `server/sms.js`, from Studio's): `SMS_CONFIGURED` (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM or TWILIO_MESSAGING_SERVICE_SID), `toE164` (SMS_COUNTRY_CODE, 1 if unset), `plainForSms`, `sendSms({ to, body })` answering `{ sent, reason }`, MESSAGES_OFF and TWILIO_ALLOWLIST as Studio's.
+
+**Signing in** (new `server/client-portal.js`): `coach_client_codes` (id, email, code_hash, channel, attempts, ip, created_at, expires_at, used_at; indexed on email) and `coach_client_sessions` (token_hash, email, client_id, created_at, expires_at, user_agent), in db.js TABLES. `signInClients(email)` finds `coach_clients` with that address (trimmed, any case), not archived; one session is one email, and with two clients at it (a client of two trainers) `chooseClient` picks which. `requestCode`: a text goes to the clients' phones, or by email when there is none or texting isn't set up; with neither it writes *Client sign-in code for … (texts are off here)* or *(email is off here)* to the log, as Studio's. The email is Coach's emailShell (*Your sign-in code*, the code in a panel). `verifyCode` answers the five errors word for word: *That code doesn't go with this email address. Check the address.*, *That code was replaced by a newer one. Use the newest code we sent.*, *That code is no longer valid. Ask for another.*, *Too many wrong codes. Ask for another.*, *That code doesn't match. Check it and try again.* `clientSessionFor` drops a session whose client has been archived. The cookie is `cx_client`, apart from trainers' `cx_session`, and `cleanup()` runs every six hours.
+
+**The routes** (server/index.js, the /me block): POST /api/me/code (*Type the email address your trainer has for you.*; 429 *Too many codes asked for. Wait a few minutes and try again.*), POST /api/me/verify (sets the cookie), GET /api/me, POST /api/me/choose (*Choose one of the names shown.*), POST /api/me/logout, GET /api/me/exercises/:id/steps and /api/me/programs-find (the log's exercise picker), POST /api/me/sessions and DELETE /api/me/sessions/:id (*Your trainer logged this one, so only they can delete it.*). `asClient` answers 401 *Not signed in* (clearing the cookie) and 409 *Choose who you are first.* The page (`meAnswer`): the client, their trainer's name (`trainerNameOf`: a Coach account by id or by its linked Studio id), the trainer's units, their current programs through `programForClient` (Coach IQ's workings and Next time stripped, *Last time* kept), and their sessions. A client's cookie reaches nothing of the trainer's (401).
+
+**The log** (server/workout-logs.js): a new column `coach_workout_logs.logged_by` (VARCHAR(10), '' or 'client'); `add(…, { byClient })` keeps the client's full name as who logged it and the trainer's id as the trainer; `shape` gives `byClient`, and `mine` is false for one; `update` and `remove` refuse a client's log (`not_yours`), and `removeByClient` lets the client delete only their own. A trainer's PUT or DELETE of one answers 403 *Avery Stone logged this one, so only they can change it.* (or *delete it.*). Coach IQ's Next time reads a client's session like any other.
+
+**Pain** (server/push.js): a new kind `client_pain` (*Pain in a client's own log*, *When a client logs pain of 4 or more out of 10 themselves, or pain on the same exercise twice running.*). `kindsFor`: a Coach account now has `client_pain` only (so Notifications appears in its account menu for the first time), a Trainability trainer both. `tellPain` pushes *Avery Stone: pain during Arnold press* with how bad and where (and *, and the session before* when twice), *in their own log. Check with them before the next session.* The program's red box (phase 2) shows it as for any session. A device turned on before this build keeps only `client_message` ticked; the trainer ticks the new one in Notifications.
+
+**For Studio's /me** (the client link, `COACH_LINK_SECRET`): GET /api/client-link/programs?clientId= (`{ programs: [... with trainerId and units], sessions }`), POST /api/client-link/sessions (clientId, clientName and the session; logged as the client's, pain told) and DELETE /api/client-link/sessions/:id?clientId=. **docs/STUDIO-PROMPTS.md, 8. Logging a session on /me, into Coach**: the routes and shapes, the page copying Coach's, the form with every label (the change kinds as LogSession has them: Swapped for another, Made easier, Made harder, Less range, Different tempo, Different equipment, which the first draft had wrong), entries and details, pain left to Coach, the staff view read-only, MANUAL-CLIENT, and testing against a stand-in Coach.
+
+**The page** (new `src/me/MePage.jsx`, opened by src/main.jsx for `/me`): the sign-in on the hexagon ground in a white card, as the trainers' sign-in; the email taken from `#email=` when it comes from there. Signed in: a `cx-headbar` with the badge, the wordmark and **Sign out** (the first try put the words straight on the dark ground, hard to read), *Hi Avery*, *Your program from Casey Lane. Log a session when you train on your own, and Casey sees how it went.*, each program a day at a time with its warm-up, exercises (*Last time* under each) and cool-down and **Log this session**, then **Your sessions** with *logged by you* or the trainer's name, and a bin on the client's own (*Delete this session?*, **Delete** / **Keep it**, *…Your trainer will no longer see it.*). The form is `LogForm` with `self`: *How you came in*, *For you, the session was*, saving to /me/sessions; toast *Day A logged.* src/auth/LoginScreen.jsx's client words became *Training as a client? Your trainer keeps you in Coach or in Studio.* with **My page in Coach** and **My page in Studio** stacked full width (side by side, the icons shrank). The trainer sees *Last time (Dec 3, logged by Avery)* in the designer and *logged by Avery on their page* on the client's Programs tab.
+
+**Tested.** test/me-flow.test.mjs, 8 tests through the real server with a fake Studio and a fake push service (PUSH_FAKE_ORIGIN, VAPID keys made in the test), codes read from the server's log: the same answer for a known and an unknown address and nothing sent for the unknown, three an address then 429; a wrong, a replaced and the right code; their program without Coach IQ and 401 on the trainer's routes; a session logged on /me kept as theirs with an effort of 11 refused, and pain of 5 pushed to the trainer; the trainer seeing it and refused changing or deleting it, the client deleting only their own; two people at one address choosing (409 before, 400 for a name not shown), and archiving one signing them out (a second Coach account was needed: one trainer's two clients can't share an address, `addClient` answers *already*; and the test now waits for a code newer than those already logged, since the newest in the log was sometimes the one before); Studio's link routes with and without the secret. `npm test`: 56, all passing; check-ui, build, check-docs. Screenshots at phone width (desktop for the page) on a scratch server with the stand-in Studio, sent to Glenn: the sign-in screen's client words, /me's sign-in, the code sent, the page, logging with pain, the sessions, and the trainer's designer. **Not tested**: a real text or email (no Twilio or mail server here), Studio's side (prompt 8 not yet run in Studio), and a Studio trainer's client (needs Studio's fixture). **For the host**: Twilio's settings (README, The client's page) for texts. MANUAL 5.8 is new, and 2.1, 3.5 and chapter 10 changed with it. The Ideas item's "perhaps their Messages" is not done and stays in BRAINSTORM, Ideas, as **Messages for Coach's own clients**.
+
 **Next time: workout logging, phase 2** (3 Dec 2026; Glenn: "Push then phase 2", after the plan's answers "2. Trainer accepts 3. Yes": Coach IQ's next time is the trainer's to take, the program never changes by itself, and any pain stops progression, 4 or more or twice in a row telling the trainer and offering Limitations). Build 1.0.180. **Studio first**: Studio's main (065890a14) has no logging, no progression and nothing like a suggestion for the next session, so this was designed fresh, in Coach's existing parts (Coach IQ's Lightbulb lines, `cx-btn-row`, `ConfirmDialog`, the designer's toast).
 
 **The rules** (new `src/lib/next-time.js`, pure, shared): `nextTime({ e, goal, history, oneRmKg, harder, today, units })` reads that exercise's logged entries, newest first, and answers `{ action, why, weightKg?, reps?, exerciseId?, exerciseName?, backTo?, alert? }` or null. In order: **pain** holds it (*Pain in the knees, 5 out of 10 last time. Keep it as it is, or choose an easier version.*), with an `alert` `{ joints, level, doneOn, twice }` when the level is 4 or more or the session before had pain too; **the plan has moved on** since that session (its reps text or planned weight differs from the entry's `planned`): null, the trainer has answered it already, so a suggestion taken goes away by itself; **more than 14 days away** (`AWAY_DAYS`): `back`, about 10% lighter (*Last done 4 weeks ago, at 200 lb: start back about 10% lighter.*), or hold when the plan is already that light; **a change** last time (unless it was swapped into this very exercise): hold; **the form broke down** on a working set: hold; a **distance**: null. Without a weight (bodyweight or timed): every set at the top goes to the `harder` version when there is one (for time, only once the top is 60 s or more), else `reps` (+2 reps, or about +5 s); a miss holds. With a weight: missed reps hold, and 3 sessions running missed at the same weight (`MISSES_TO_DROP`) go `down` about 5%; every set at the top goes `up`: strength and power from the client's estimated 1RM × `percentForReps(top)` (the rep with two to spare), others +2.5%; at least one step (5 lb or 2.5 kg, `toStep` rounds), never more than × 1.10 (`MAX_JUMP`), and for a rep range not strength, *starting again at {bottom} reps* (`backTo`); 3 sessions at the same weight with no more reps is a `stall` (*try another rep scheme, or Swap for a variation*); otherwise hold, aiming for the top. `lighterWeek(logs, today)`: the last three sessions with an effort, within 21 days, each rated no easier than the one before, rising overall and the last 7 or more; in two of them they came in tired or sore (sleep and energy 2.5 or under on average, or soreness 4 or more); and no lift's weight went up from the first to the last: *A lighter week could help: about 40% fewer sets at the same weights.* `steadySwap(entries)`: the same exercise swapped in 2 or 3 times running.
@@ -615,6 +635,7 @@ own chapter here as it arrives.
    - [5.5 Days, order and supersets](#55-days-order-and-supersets)
    - [5.6 Printing it for the client](#56-printing-it-for-the-client)
    - [5.7 Logging a session](#57-logging-a-session)
+   - [5.8 Your client's own page](#58-your-clients-own-page)
 6. [Asking Billy](#6-asking-billy)
    - [6.1 Opening Billy](#61-opening-billy)
    - [6.2 Asking a question](#62-asking-a-question)
@@ -765,9 +786,11 @@ the rest added), **Keep both** (the Coach one is renamed *Where I usually
 train (Coach)*), or **Keep only the Trainability one**. A place not kept is
 put away with its answers, and programs that used it use the one kept.
 
-**A client.** Coach has no sign-in for clients yet. Under the Coach account
-button the box says *Training with us as a client? Your own page is in
-Studio.*, with **Go to my page**, which opens it.
+**A client.** Clients don't sign in here; they have a page of their own.
+Under the Coach account button the box says *Training as a client? Your
+trainer keeps you in Coach or in Studio.*, with two buttons: **My page in
+Coach**, which opens the client's page here with their email filled in
+(5.8), and **My page in Studio**, which opens Studio's.
 
 If the email and password do not match, the box says *That email and password
 don't match.* in red under **Keep me logged in**, and nothing else happens.
@@ -1083,8 +1106,8 @@ appear once your Coach account is linked to your Trainability account
      *Matches this device* or *Dark · High contrast*.
    - **Notifications** — news from Coach on this phone or computer (see
      *Notifications*, below). The line under it says *On for this device* or
-     *Off on this device*. It isn't there with a Coach account, which has
-     nothing to be told yet, or while Coach's server isn't set up for them.
+     *Off on this device*. It isn't there while Coach's server isn't set up
+     for them.
    - **Log out** — signs you out (2.5).
    - **The last line** is the version the app is on, such as
      *Version 1.0.1 · Caesious*. If you ever report a problem, say which
@@ -1095,20 +1118,30 @@ or press Esc on a keyboard.
 
 ##### Notifications
 
-Coach can tell you when a client writes to you in Messages (chapter 7), with
-a notification on your phone or computer, even when Coach isn't open. It is
+Coach can tell you when a client writes to you in Messages (chapter 7), or
+logs pain on their own page (5.8), with a notification on your phone or
+computer, even when Coach isn't open. It is
 turned on for one device at a time: do it on each one you want told.
 
 1. Open your account menu and tap **Notifications**.
 2. Tap **On**. Your phone or computer asks whether Coach may show
    notifications; tap **Allow**. (If you tap **Don't Allow** there, it can only
    be changed in the browser's own settings, so the box says so.)
-3. It says what you will be told about: *Messages from clients. When a client
-   writes to you in Messages: who, and the start of what they wrote.*
+3. It says what you will be told about, with a tick beside each; tap one
+   to take it off or put it back:
+   - **Messages from clients**: *When a client writes to you in Messages:
+     who, and the start of what they wrote.*
+   - **Pain in a client's own log**: *When a client logs pain of 4 or more
+     out of 10 themselves, or pain on the same exercise twice running.*
+
+   A Coach account has only the second, so it says it in a line instead.
+   If you turned notifications on before 1.0.181, only messages are
+   ticked: open **Notifications** and tick the pain one.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
    seconds.*
 
-Tapping a notification opens Coach on that client's conversation.
+Tapping a message's notification opens Coach on that client's
+conversation; a pain one opens Coach.
 
 To stop them on this device, open **Notifications** again and tap **Off**.
 
@@ -2591,9 +2624,77 @@ weeks*. Only lifts logged with a weight on two days or more are there; with
 none it says *A chart needs a lift logged with a weight on two days or
 more.* Tap **Hide progress** to put it away.
 
-<div style="page-break-after: always;"></div>
+#### 5.8 Your client's own page
 
----
+A client kept in Coach (a Coach account's clients) has a page of their own
+at **trainabilitycoach.com/me**. On it they see the programs you have
+designed for them and log the sessions they train on their own, in the
+same box you use (5.7). A client a Trainability trainer keeps in Studio
+uses Studio's own page instead.
+
+**What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
+session when you train on your own, and Casey sees how it went.* Then each
+program, a day at a time (a button for each day), with its exercises as
+you wrote them, the warm-up and cool-down, and *Last time* under each
+exercise. Coach IQ's notes, *Next time* and your own workings are never on
+it. With no program yet it says *Casey Lane hasn't given you a program here
+yet.* Under the programs, **Your sessions** lists every session logged,
+yours and theirs, with who logged it.
+
+**How a client signs in.** No password: a six-digit code.
+
+1. They open **trainabilitycoach.com/me** (or tap **My page in Coach** on
+   the sign-in screen, 2.1). It says *Your programs and sessions with your
+   trainer.* and *Clients sign in with a six-digit code, not a password.*
+2. They type the email address you have for them (4.6) and tap **Email me
+   a code** or **Text me a code**. A text goes to the phone you have for
+   them, or by email if there isn't one.
+3. It says *Enter your code* and *If avery@example.com belongs to a client
+   here, a six-digit code is on its way … It lasts ten minutes.* The words
+   are the same for an address nobody has, so a stranger can't find out who
+   is a client.
+4. They type the code and tap **Sign in**. **Send another code** sends a
+   fresh one (only the newest works); **Use a different email** goes back.
+   Already have a code? **I have a code** on the first screen.
+
+They stay signed in on that device for 90 days from their last visit.
+**Sign out** is at the top of their page. If two of your clients (or a
+client of yours and of another trainer) share an email address, it asks
+*Which one are you?* with each name.
+
+If a code is wrong, it says so: *That code doesn't match. Check it and try
+again.* After five wrong tries, *Too many wrong codes. Ask for another.*
+An old code says *That code is no longer valid. Ask for another.* Asking
+for too many codes says *Too many codes asked for. Wait a few minutes and
+try again.*
+
+Archiving a client (4.5) signs them out of their page.
+
+**When they log a session.**
+
+1. They tap **Log this session** under a day. The box is the one you use
+   (5.7), with their words: *How you came in* and *For you, the session
+   was*.
+2. They tap **Save the session**. It says *Day A logged.*
+3. On their page it shows under **Your sessions**, *logged by you*, with a
+   bin to delete it (*Delete this session?*, then **Delete** or **Keep
+   it**). They can't change or delete one you logged.
+
+On your side:
+
+- On the client's **Programs** tab (4.3), it is in **Logged sessions**,
+  *logged by Avery on their page*. You can open it but not change or
+  delete it: *Avery Stone logged this one, so only they can change it.*
+- In the program, *Last time* says who logged it, such as *Last time (Dec
+  3, logged by Avery): 3 × 10 at 30 lb*. Coach IQ's *Next time* uses it
+  like any other session.
+- **Pain.** If they log pain of 4 or more out of 10, or pain on the same
+  exercise two sessions running, you get a notification (3.5): *Avery
+  Stone: pain during Arnold press*, with how bad and where, and *Check
+  with them before the next session.* The program shows the same red box
+  as for a session you log (5.7).
+
+<div style="page-break-after: always;"></div>
 
 ### 6. Asking Billy
 
@@ -3009,7 +3110,7 @@ seen by every trainer of that client (4.7 to 4.10).
 | A client's limitations, measurements, photos and tests (4.7–4.10) | ✅ | ✅ | ✅ |
 | Design and print programs (chapter 5) | ✅ | ✅ | ✅ |
 | Send a program to a client (5.5) and Messages (chapter 7) | ✅ | ✅ | ❌ |
-| Notifications (3.5) | ✅ | ✅ | ❌ |
+| Notifications (3.5) | ✅ | ✅ | ✅ pain only |
 | My equipment and My exercises (3.7, 3.8) | ✅ | ✅ | ✅ |
 | Set the equipment at a place in Studio for every trainer (3.7) | ❌ | ✅ | ❌ |
 | Suggest one of your own exercises for the library (3.8) | ✅ | ✅ | ✅ |

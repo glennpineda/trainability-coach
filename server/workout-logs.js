@@ -28,7 +28,8 @@ function shape(r, trainerId) {
   return {
     id: r.id, clientId: r.client_id, programId: r.program_id, programName: r.program_name, dayId: r.day_id, dayName: r.day_name,
     doneOn: r.done_on, entries: parse(r.entries), details: parseObject(r.details), note: r.note || "", units: r.units, loggedBy: r.trainer_name, appointmentId: r.appointment_id || null,
-    mine: r.trainer_id === trainerId, createdAt: r.created_at,
+    /* Logged by the client on /me (phase 3): theirs to change, not the trainer's. */
+    byClient: r.logged_by === "client", mine: r.trainer_id === trainerId && r.logged_by !== "client", createdAt: r.created_at,
   };
 }
 
@@ -52,7 +53,7 @@ export async function lastByExercise(clientId) {
   for (const log of await logsOf(clientId, null)) {
     for (const e of log.entries) {
       const id = e.done ? doneExerciseId(e) : e.exerciseId;
-      if (id && !out.has(id)) out.set(id, { doneOn: log.doneOn, entry: e, units: log.units });
+      if (id && !out.has(id)) out.set(id, { doneOn: log.doneOn, entry: e, units: log.units, ...(log.byClient ? { byClient: true } : {}) });
     }
   }
   return out;
@@ -191,13 +192,18 @@ export function check(body = {}, program, names = new Map()) {
   } };
 }
 
-export async function add(clientId, trainer, row) {
+/**
+ * `trainer` is `{ id, name }`: the trainer it is logged for, and the name it
+ * shows as logged by. A client logging on /me (phase 3) passes their
+ * program's trainer and their own name, with `byClient`.
+ */
+export async function add(clientId, trainer, row, { byClient = false } = {}) {
   const at = now();
   const id = await insertWithNewId("workoutLog", (newId) => run(
-    `INSERT INTO coach_workout_logs (id, client_id, trainer_id, trainer_name, program_id, program_name, day_id, day_name, done_on, entries, details, note, units, appointment_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO coach_workout_logs (id, client_id, trainer_id, trainer_name, program_id, program_name, day_id, day_name, done_on, entries, details, note, units, appointment_id, logged_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [newId, clientId, trainer.id, String(trainer.name || "").slice(0, 120), row.programId, row.programName.slice(0, 120), row.dayId, row.dayName.slice(0, 120),
-      row.doneOn, JSON.stringify(row.entries), JSON.stringify(row.details || {}), row.note, row.units, row.appointmentId || "", at, at]));
+      row.doneOn, JSON.stringify(row.entries), JSON.stringify(row.details || {}), row.note, row.units, row.appointmentId || "", byClient ? "client" : "", at, at]));
   await newBests(id, clientId, trainer, row);
   return id;
 }
@@ -205,7 +211,7 @@ export async function add(clientId, trainer, row) {
 export async function update(id, trainer, row) {
   const r = await logById(id);
   if (!r) return "not_found";
-  if (r.trainer_id !== trainer.id) return "not_yours";
+  if (r.trainer_id !== trainer.id || r.logged_by === "client") return "not_yours";
   await run(`UPDATE coach_workout_logs SET done_on = ?, entries = ?, details = ?, note = ?, units = ?, updated_at = ? WHERE id = ?`,
     [row.doneOn, JSON.stringify(row.entries), JSON.stringify(row.details || {}), row.note, row.units, now(), id]);
   await dropBests(id);
@@ -216,7 +222,17 @@ export async function update(id, trainer, row) {
 export async function remove(id, trainerId) {
   const r = await logById(id);
   if (!r) return "not_found";
-  if (r.trainer_id !== trainerId) return "not_yours";
+  if (r.trainer_id !== trainerId || r.logged_by === "client") return "not_yours";
+  await dropBests(id);
+  await run(`DELETE FROM coach_workout_logs WHERE id = ?`, [id]);
+  return "done";
+}
+
+/** A session the client logged on /me, deleted by them: "done", "not_found" or "not_yours". */
+export async function removeByClient(id, clientId) {
+  const r = await logById(id);
+  if (!r || r.client_id !== clientId) return "not_found";
+  if (r.logged_by !== "client") return "not_yours";
   await dropBests(id);
   await run(`DELETE FROM coach_workout_logs WHERE id = ?`, [id]);
   return "done";

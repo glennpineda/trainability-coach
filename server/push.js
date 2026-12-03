@@ -16,8 +16,12 @@ import { messagesOff } from "./email.js";
  * - `client_message` — a client answered or wrote to the trainer in Messages
  *   (from Studio's client page, through the client link).
  *
- * A Coach account has no clients who can write (they read on Trainability's
- * client page), so it has nothing to turn on yet.
+ * - `client_pain` — a client logged their own session on /me (workout
+ *   logging, phase 3) with pain of 4 or more, or pain on the same exercise
+ *   two sessions running (Glenn, 3 Dec 2026: "Push notification + program").
+ *
+ * A Coach account's clients don't write in Messages (they read on
+ * Trainability's client page), so only `client_pain` is theirs.
  *
  * **Off unless the keys are set.** VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY
  * (`npx web-push generate-vapid-keys`), with VAPID_SUBJECT, a mailto: or
@@ -44,10 +48,11 @@ const PUSH_HOSTS = [
 /* What each reads as where it is turned on. */
 export const PUSH_KIND_WORDS = {
   client_message: { label: "Messages from clients", detail: "When a client writes to you in Messages: who, and the start of what they wrote." },
+  client_pain: { label: "Pain in a client's own log", detail: "When a client logs pain of 4 or more out of 10 themselves, or pain on the same exercise twice running." },
 };
 
-/** What a trainer's device may carry: nothing for a Coach account yet. */
-export const kindsFor = (user) => (user?.coachAccount ? [] : ["client_message"]);
+/** What a trainer's device may carry: a Coach account's clients can log pain, but not write. */
+export const kindsFor = (user) => (user?.coachAccount ? ["client_pain"] : ["client_message", "client_pain"]);
 export const kindChoices = (user) => kindsFor(user).map(kind => ({ kind, ...PUSH_KIND_WORDS[kind] }));
 
 export const pushConfigured = () =>

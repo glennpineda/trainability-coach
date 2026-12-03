@@ -544,6 +544,29 @@ const SCHEMA = [
     created_at VARCHAR(32) NOT NULL,
     expires_at VARCHAR(32) NOT NULL
   )`,
+  /* A client kept in Coach signing in on /me (client-portal.js; workout
+     logging, phase 3, 3 Dec 2026), Studio's client_signin_codes and
+     client_sessions: a code row for any address that asks (the asking
+     budget too), and a session as its token's hash, apart from a trainer's. */
+  `CREATE TABLE IF NOT EXISTS coach_client_codes (
+    id VARCHAR(64) PRIMARY KEY,
+    email VARCHAR(190) NOT NULL,
+    code_hash VARCHAR(64) NOT NULL,
+    channel VARCHAR(10) NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    ip VARCHAR(64) NOT NULL DEFAULT '',
+    created_at VARCHAR(32) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    used_at VARCHAR(32) NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS coach_client_sessions (
+    token_hash VARCHAR(64) PRIMARY KEY,
+    email VARCHAR(190) NOT NULL,
+    client_id VARCHAR(40) NOT NULL DEFAULT '',
+    created_at VARCHAR(32) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    user_agent VARCHAR(250) NOT NULL DEFAULT ''
+  )`,
 ];
 
 /*
@@ -613,6 +636,8 @@ const COLUMNS = [
      how they came in, how hard it was, how it went, when it started and
      ended, and the plan's minutes (workout-logs.js checkDetails). */
   ["coach_workout_logs", "details", "VARCHAR(1000) NOT NULL DEFAULT '{}'"],
+  /* Who logged it (phase 3): '' its trainer, 'client' the client on /me. */
+  ["coach_workout_logs", "logged_by", "VARCHAR(10) NOT NULL DEFAULT ''"],
   /* A program made step by step (Glenn, 20 Oct 2026: "Answering one question
      at a time"): each day's own session length and the muscle groups it is
      to work more (programs.js, MUSCLE_GROUPS, a JSON list), and the part of
@@ -642,6 +667,7 @@ const INDEXES = [
   ["coach_conversations", ["client_id"]],
   ["coach_measurements", ["client_id"]],
   ["coach_workout_logs", ["client_id"]],
+  ["coach_client_codes", ["email"]],
   ["coach_fitness_tests", ["client_id"]],
   ["coach_progress_photos", ["client_id"]],
   ["coach_limitations", ["client_id"]],

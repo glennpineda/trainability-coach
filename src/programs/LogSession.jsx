@@ -93,24 +93,24 @@ function Scale({ n, value, onChange, label, words = null }) {
 
 /* The exercise it was changed to: the library's easier or harder versions
    for those, and a search of the library and the trainer's own for any. */
-function PickExercise({ kind, exerciseId, value, onPick }) {
+function PickExercise({ kind, exerciseId, value, onPick, base = "" }) {
   const [steps, setSteps] = useState(null);
   const [q, setQ] = useState("");
   const [found, setFound] = useState([]);
   useEffect(() => {
     let alive = true;
     if (kind === "swapped" || !exerciseId) { setSteps({ easier: [], harder: [] }); return undefined; }
-    apiRequest("GET", `/exercises/${encodeURIComponent(exerciseId)}/steps`).then(o => alive && setSteps(o)).catch(() => alive && setSteps({ easier: [], harder: [] }));
+    apiRequest("GET", `${base}/exercises/${encodeURIComponent(exerciseId)}/steps`).then(o => alive && setSteps(o)).catch(() => alive && setSteps({ easier: [], harder: [] }));
     return () => { alive = false; };
-  }, [kind, exerciseId]);
+  }, [kind, exerciseId, base]);
   useEffect(() => {
     let alive = true;
     if (q.trim().length < 2) { setFound([]); return undefined; }
     const t = setTimeout(() => {
-      apiRequest("GET", `/programs-find?q=${encodeURIComponent(q.trim())}`).then(o => alive && setFound((o.found || []).filter(x => x.id !== exerciseId).slice(0, 6))).catch(() => {});
+      apiRequest("GET", `${base}/programs-find?q=${encodeURIComponent(q.trim())}`).then(o => alive && setFound((o.found || []).filter(x => x.id !== exerciseId).slice(0, 6))).catch(() => {});
     }, 250);
     return () => { alive = false; clearTimeout(t); };
-  }, [q, exerciseId]);
+  }, [q, exerciseId, base]);
   if (value) {
     return (
       <p className="text-xs flex flex-wrap items-center gap-x-2">
@@ -142,8 +142,10 @@ function PickExercise({ kind, exerciseId, value, onPick }) {
 /* A small heading inside the form. */
 const Part = ({ children }) => <h3 className="text-xs uppercase tracking-wide mt-1" style={muted}>{children}</h3>;
 
-function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, onClose, onSaved }) {
+function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, self = false, onClose, onSaved }) {
   const first = (program.clientName || "").split(" ")[0] || "the client";
+  /* The client logging their own session on /me (phase 3): the same form, said to them, through /me's routes. */
+  const base = self ? "/me" : "";
   const was = new Map((existing?.entries || []).map(e => [e.peId, e]));
   const [doneOn, setDoneOn] = useState(existing?.doneOn || date || todayIso());
   const [note, setNote] = useState(existing?.note || "");
@@ -194,7 +196,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     }));
     try {
       const body = { programId: program.id, dayId: day.id, doneOn, note, units, entries, details, ...(appointmentId ? { appointmentId } : {}) };
-      const out = existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
+      const out = self ? await apiRequest("POST", "/me/sessions", body)
+        : existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
       onSaved?.(out);
     } catch (err) {
       setError(err.message || "That didn't save. Try again.");
@@ -230,7 +233,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         </div>
         <div className="overflow-y-auto overflow-x-hidden px-4 pb-2 grid gap-3 min-w-0">
           <p className="text-sm" style={muted}>
-            {program.name} · {first}. Each exercise is ticked as done as planned; untick one that wasn&apos;t done, or tap it to write each set as it went. Everything else is optional.
+            {program.name}{self ? "" : ` · ${first}`}. Each exercise is ticked as done as planned; untick one that wasn&apos;t done, or tap it to write each set as it went. Everything else is optional.
           </p>
           <label className="grid gap-1 text-xs" style={muted}>Day of the session
             <input type="date" className="cx-input" style={{ color: "var(--ink)" }} max={todayIso()} value={doneOn} onChange={e => setDoneOn(e.target.value)} />
@@ -249,7 +252,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             </p>
           )}
 
-          <Part>How {first} came in</Part>
+          <Part>{self ? "How you came in" : `How ${first} came in`}</Part>
           <div className="grid gap-2">
             {READINESS.map(([k, label, lo, hi]) => (
               <div key={k} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
@@ -327,7 +330,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       <Chips label={`${r.e.name}: what was changed`} options={CHANGES} value={r.change?.kind || null}
                         onChange={(kind) => set(i, { change: kind ? { kind, reason: r.change?.reason || "" } : null })} />
                       {r.change && CHANGED_TO.has(r.change.kind) && (
-                        <PickExercise kind={r.change.kind} exerciseId={r.e.exerciseId}
+                        <PickExercise base={base} kind={r.change.kind} exerciseId={r.e.exerciseId}
                           value={r.change.exerciseId ? { id: r.change.exerciseId, name: r.change.exerciseName } : null}
                           onPick={(x) => set(i, { change: { ...r.change, exerciseId: x?.id || "", exerciseName: x?.name || "" } })} />
                       )}
@@ -375,7 +378,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           <div className="grid gap-1.5 text-xs" style={muted}>
             <span><span className="font-medium" style={{ color: "var(--ink)" }}>How hard was the whole session?</span>{details.effort ? ` ${details.effort}: ${EFFORT[details.effort]}` : " 1 very easy · 10 as hard as it gets"}</span>
             <Scale n={10} label="How hard the whole session was, 1 to 10" value={details.effort} words={(v) => EFFORT[v]} onChange={(effort) => setDetail({ effort })} />
-            <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>For {first}, the session was</span>
+            <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>{self ? "For you, the session was" : `For ${first}, the session was`}</span>
             <Chips label="How the session was for them" options={FELT} value={details.felt} onChange={(felt) => setDetail({ felt })} />
           </div>
           <label className="grid gap-1 text-xs" style={muted}>Note on the session (optional)

@@ -55,6 +55,7 @@ own chapter here as it arrives.
    - [5.5 Days, order and supersets](#55-days-order-and-supersets)
    - [5.6 Printing it for the client](#56-printing-it-for-the-client)
    - [5.7 Logging a session](#57-logging-a-session)
+   - [5.8 Your client's own page](#58-your-clients-own-page)
 6. [Asking Billy](#6-asking-billy)
    - [6.1 Opening Billy](#61-opening-billy)
    - [6.2 Asking a question](#62-asking-a-question)
@@ -205,9 +206,11 @@ the rest added), **Keep both** (the Coach one is renamed *Where I usually
 train (Coach)*), or **Keep only the Trainability one**. A place not kept is
 put away with its answers, and programs that used it use the one kept.
 
-**A client.** Coach has no sign-in for clients yet. Under the Coach account
-button the box says *Training with us as a client? Your own page is in
-Studio.*, with **Go to my page**, which opens it.
+**A client.** Clients don't sign in here; they have a page of their own.
+Under the Coach account button the box says *Training as a client? Your
+trainer keeps you in Coach or in Studio.*, with two buttons: **My page in
+Coach**, which opens the client's page here with their email filled in
+(5.8), and **My page in Studio**, which opens Studio's.
 
 If the email and password do not match, the box says *That email and password
 don't match.* in red under **Keep me logged in**, and nothing else happens.
@@ -523,8 +526,8 @@ appear once your Coach account is linked to your Trainability account
      *Matches this device* or *Dark · High contrast*.
    - **Notifications** — news from Coach on this phone or computer (see
      *Notifications*, below). The line under it says *On for this device* or
-     *Off on this device*. It isn't there with a Coach account, which has
-     nothing to be told yet, or while Coach's server isn't set up for them.
+     *Off on this device*. It isn't there while Coach's server isn't set up
+     for them.
    - **Log out** — signs you out (2.5).
    - **The last line** is the version the app is on, such as
      *Version 1.0.1 · Caesious*. If you ever report a problem, say which
@@ -535,20 +538,30 @@ or press Esc on a keyboard.
 
 #### Notifications
 
-Coach can tell you when a client writes to you in Messages (chapter 7), with
-a notification on your phone or computer, even when Coach isn't open. It is
+Coach can tell you when a client writes to you in Messages (chapter 7), or
+logs pain on their own page (5.8), with a notification on your phone or
+computer, even when Coach isn't open. It is
 turned on for one device at a time: do it on each one you want told.
 
 1. Open your account menu and tap **Notifications**.
 2. Tap **On**. Your phone or computer asks whether Coach may show
    notifications; tap **Allow**. (If you tap **Don't Allow** there, it can only
    be changed in the browser's own settings, so the box says so.)
-3. It says what you will be told about: *Messages from clients. When a client
-   writes to you in Messages: who, and the start of what they wrote.*
+3. It says what you will be told about, with a tick beside each; tap one
+   to take it off or put it back:
+   - **Messages from clients**: *When a client writes to you in Messages:
+     who, and the start of what they wrote.*
+   - **Pain in a client's own log**: *When a client logs pain of 4 or more
+     out of 10 themselves, or pain on the same exercise twice running.*
+
+   A Coach account has only the second, so it says it in a line instead.
+   If you turned notifications on before 1.0.181, only messages are
+   ticked: open **Notifications** and tick the pain one.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
    seconds.*
 
-Tapping a notification opens Coach on that client's conversation.
+Tapping a message's notification opens Coach on that client's
+conversation; a pain one opens Coach.
 
 To stop them on this device, open **Notifications** again and tap **Off**.
 
@@ -2031,9 +2044,77 @@ weeks*. Only lifts logged with a weight on two days or more are there; with
 none it says *A chart needs a lift logged with a weight on two days or
 more.* Tap **Hide progress** to put it away.
 
-<div style="page-break-after: always;"></div>
+### 5.8 Your client's own page
 
----
+A client kept in Coach (a Coach account's clients) has a page of their own
+at **trainabilitycoach.com/me**. On it they see the programs you have
+designed for them and log the sessions they train on their own, in the
+same box you use (5.7). A client a Trainability trainer keeps in Studio
+uses Studio's own page instead.
+
+**What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
+session when you train on your own, and Casey sees how it went.* Then each
+program, a day at a time (a button for each day), with its exercises as
+you wrote them, the warm-up and cool-down, and *Last time* under each
+exercise. Coach IQ's notes, *Next time* and your own workings are never on
+it. With no program yet it says *Casey Lane hasn't given you a program here
+yet.* Under the programs, **Your sessions** lists every session logged,
+yours and theirs, with who logged it.
+
+**How a client signs in.** No password: a six-digit code.
+
+1. They open **trainabilitycoach.com/me** (or tap **My page in Coach** on
+   the sign-in screen, 2.1). It says *Your programs and sessions with your
+   trainer.* and *Clients sign in with a six-digit code, not a password.*
+2. They type the email address you have for them (4.6) and tap **Email me
+   a code** or **Text me a code**. A text goes to the phone you have for
+   them, or by email if there isn't one.
+3. It says *Enter your code* and *If avery@example.com belongs to a client
+   here, a six-digit code is on its way … It lasts ten minutes.* The words
+   are the same for an address nobody has, so a stranger can't find out who
+   is a client.
+4. They type the code and tap **Sign in**. **Send another code** sends a
+   fresh one (only the newest works); **Use a different email** goes back.
+   Already have a code? **I have a code** on the first screen.
+
+They stay signed in on that device for 90 days from their last visit.
+**Sign out** is at the top of their page. If two of your clients (or a
+client of yours and of another trainer) share an email address, it asks
+*Which one are you?* with each name.
+
+If a code is wrong, it says so: *That code doesn't match. Check it and try
+again.* After five wrong tries, *Too many wrong codes. Ask for another.*
+An old code says *That code is no longer valid. Ask for another.* Asking
+for too many codes says *Too many codes asked for. Wait a few minutes and
+try again.*
+
+Archiving a client (4.5) signs them out of their page.
+
+**When they log a session.**
+
+1. They tap **Log this session** under a day. The box is the one you use
+   (5.7), with their words: *How you came in* and *For you, the session
+   was*.
+2. They tap **Save the session**. It says *Day A logged.*
+3. On their page it shows under **Your sessions**, *logged by you*, with a
+   bin to delete it (*Delete this session?*, then **Delete** or **Keep
+   it**). They can't change or delete one you logged.
+
+On your side:
+
+- On the client's **Programs** tab (4.3), it is in **Logged sessions**,
+  *logged by Avery on their page*. You can open it but not change or
+  delete it: *Avery Stone logged this one, so only they can change it.*
+- In the program, *Last time* says who logged it, such as *Last time (Dec
+  3, logged by Avery): 3 × 10 at 30 lb*. Coach IQ's *Next time* uses it
+  like any other session.
+- **Pain.** If they log pain of 4 or more out of 10, or pain on the same
+  exercise two sessions running, you get a notification (3.5): *Avery
+  Stone: pain during Arnold press*, with how bad and where, and *Check
+  with them before the next session.* The program shows the same red box
+  as for a session you log (5.7).
+
+<div style="page-break-after: always;"></div>
 
 ## 6. Asking Billy
 
@@ -2449,7 +2530,7 @@ seen by every trainer of that client (4.7 to 4.10).
 | A client's limitations, measurements, photos and tests (4.7–4.10) | ✅ | ✅ | ✅ |
 | Design and print programs (chapter 5) | ✅ | ✅ | ✅ |
 | Send a program to a client (5.5) and Messages (chapter 7) | ✅ | ✅ | ❌ |
-| Notifications (3.5) | ✅ | ✅ | ❌ |
+| Notifications (3.5) | ✅ | ✅ | ✅ pain only |
 | My equipment and My exercises (3.7, 3.8) | ✅ | ✅ | ✅ |
 | Set the equipment at a place in Studio for every trainer (3.7) | ❌ | ✅ | ❌ |
 | Suggest one of your own exercises for the library (3.8) | ✅ | ✅ | ✅ |

@@ -8,6 +8,15 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Clients log too.** A client kept in Coach has their own page at
+  trainabilitycoach.com/me: they sign in with a six-digit code by email or
+  text, no password, see the programs you designed for them and log the
+  sessions they train on their own, in the same form you use. You see
+  them marked *logged by* the client, and Coach IQ's next time uses them.
+  If they log pain of 4 or more, or twice running, you get a notification
+  (tick *Pain in a client's own log* under Notifications). Clients kept in
+  Studio will get the same on Studio's page.
+
 - **Next time, from Coach IQ.** Under each exercise in a program, after a
   logged session, Coach IQ says what it would do next and why: a little
   heavier once every set reaches the top of the reps (for strength, from
