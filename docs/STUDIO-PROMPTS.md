@@ -170,29 +170,73 @@ scoped keys, not a shared database".
 >
 > Ask me the fee first.
 
-## 7. Numbers: a member's lifts and bests, shared with Coach
+## 7. Numbers: a member's bests, on Coach's exercise library
 
-> Members' **numbers**: their bests, such as *Barbell back squat, 230 lb,
-> 1 rep*. Their trainer enters them (Glenn, 3 Dec 2026: "Their trainer
-> enters these numbers"), on the member's profile; the member sees them on
-> /me. Please keep each in one shape Coach can read and write, through the
-> key (prompt 1):
+> I want **numbers** on a member's profile: their bests, such as *Barbell
+> back squat, 230 lb, 1 rep*, or *Plank, 2 min 10 s*. **Their trainer
+> enters them** (staff and masters may too); the member sees them on /me.
+> Coach (our coaching app, trainabilitycoach.com) reads them later to set
+> their programs' weights, so every number is kept on **Coach's exercise
+> library**, by its ids, and asks only what that exercise can have.
 >
-> - the exercise: Coach's library id where there is one (Coach can list
->   its library through the key, so Studio's picker uses the same names),
->   and its name;
-> - the kind: a 1RM, a rep max (*5 at 200 lb*), a time, a distance, or reps;
-> - the value with its unit, and the reps for a rep max;
-> - the day, how it was got (**tested**, **estimated** or **from a
->   session**), and who entered it.
+> **Getting the library.** Coach serves it, server to server:
 >
-> Coach reads a member's numbers to set their programs' weights (a 1RM in
-> Coach, marked *From Studio*), and sends back a new best a logged session
-> beats (estimated, from the session), which Studio keeps marked as
-> Coach's. A number is never deleted by the other app.
+>     GET https://trainabilitycoach.com/api/library-link/exercises
+>     Authorization: Bearer <the client link's secret>
+>
+> The secret is Coach's `COACH_LINK_SECRET`, the same long random string
+> set in Studio's environment (DEPLOYMENT.md; ask me for the name you give
+> it). Never in the browser. Without it Coach answers 401, and 503 when
+> Coach hasn't set it. The answer:
+>
+> - `version`: changes whenever the library does. Keep a copy (a table, or
+>   a file), fetch again once a day and on a master's **Refresh**, sending
+>   `If-None-Match: "<version>"`; an unchanged library answers 304. When
+>   Coach can't be reached, keep using the copy.
+> - `exercises`: about 300, each with `id` (`exr` + 9, such as
+>   `exr047jkx219`, kept as it is), `name` (show this one), `master` (such
+>   as *Squat — Barbell*), `aliases` and `formerNames` (search by these
+>   too), `family` `{ id, label }`, `implement`, `loaded`, `primary`
+>   muscles, `level`, `measures`, `perSide` (done one side at a time), the
+>   `kinds` of number it takes, and `retired: true` on one no longer
+>   offered: keep showing its numbers, but don't offer it for a new one.
+> - `kinds`: what each kind asks for. Build the form from it, never from
+>   your own copy of it. Today they are:
+>   - `onerm` **1-rep max**: weight (reps is 1).
+>   - `repmax` **Rep max**: weight and reps (2 to 20).
+>   - `maxreps` **Most reps**: reps, and any added weight.
+>   - `longest` **Longest time**: the time, and any added weight.
+>   - `farthest` **Farthest**: the distance, in a time if there was one,
+>     carrying any weight.
+>   - `fastest` **Fastest**: a distance and its time, carrying any weight.
+>   - `calories` **Most calories**: the calories and the time.
+>   Each field says whether it's `required`, its `label` where the kind
+>   names it differently (*Added weight*, *In a time of*), and any `min`
+>   and `max` of its own.
+> - `fields`: each field's units and limits: `weight` in lb or kg (the
+>   trainer's units first), `reps`, `seconds` (write and show it as minutes
+>   and seconds), `distance` in m, km, yd or mi, `calories`, and `side`
+>   (left or right) for a `perSide` exercise.
+> - `how`: **Tested**, **Estimated** or **From a session**.
+>
+> **The form**, on the member's profile and in the desk's view of it:
+> **Add a number** → find the exercise (by name, alias or former name) →
+> if it takes more than one kind, choose the kind → the fields that kind
+> asks for → the day (today to start), **how** it was got and a note.
+> Each number keeps the exercise's id **and its name as it was**, the
+> kind, each value with its unit as typed, the day, how, the note, who
+> entered it and when. Show them grouped by exercise, newest first, the
+> best marked; a number that beats the last best says so (*New best*).
+> Changing or deleting one: whoever entered it, and masters.
+>
+> **For Coach later** (not in this PR): Coach will read a member's numbers
+> through the key from prompt 1, and send back a new best that a logged
+> session beats, marked **From a session**. Keep the shape above so that
+> needs no change.
 >
 > Check Studio first for anything like this already (a PR, a best, a
-> lift). Ask me before anything that needs an id prefix.
+> lift). Ask me before anything that needs an id prefix, and test it as
+> trainer, admin, master and client (/me).
 
 ## 6. Later: paying trainers outside the team
 

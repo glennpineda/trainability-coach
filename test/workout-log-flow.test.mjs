@@ -34,7 +34,7 @@ before(async () => {
       STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: "https://coach.test", NODE_ENV: "test" },
   });
   let log = ""; server.stderr.on("data", d => { log += d; }); server.stdout.on("data", d => { log += d; });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 200; i++) {
     try { if ((await fetch(`${base}/api/health`)).ok) return; } catch { /* not up yet */ }
     await new Promise(r => setTimeout(r, 150));
   }

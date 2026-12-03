@@ -235,6 +235,14 @@ Studio is trusted to say which client is asking, so the secret must stay on
 the servers. The notice email's button opens `STUDIO_PUBLIC_URL/me#messages`
 (`STUDIO_ORIGIN` if unset).
 
+**The exercise library for Studio's numbers** uses the same secret:
+`GET /api/library-link/exercises` answers every version of the library
+(retired ones marked) with its id, names, family, load, measures, whether
+it's done one side at a time and the kinds of number it takes, with what
+each kind asks for (`src/lib/numbers.js`). Its `version` (also the ETag)
+changes with the library; `If-None-Match` with it answers 304. Studio's
+prompt is 7 in `docs/STUDIO-PROMPTS.md`.
+
 | Setting | |
 |---|---|
 | `COACH_LINK_SECRET` | The client link's secret, a long random string, the same in Studio. |

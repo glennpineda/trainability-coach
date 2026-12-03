@@ -27,6 +27,7 @@ import * as measurements from "./measurements.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
 import { entryText, changeText, painText, detailsWords } from "../src/lib/workout-log.js";
+import * as numbers from "../src/lib/numbers.js";
 import * as progressPhotos from "./progress-photos.js";
 import { previousOf, rowsOf, heightBy } from "../src/lib/measures.js";
 
@@ -915,12 +916,17 @@ app.get("/api/attachments/:id/still", asSignedIn("GET /attachments/still", async
  * client's browser loads them from Coach without a Coach session.
  */
 const LINK_SECRET = () => process.env.COACH_LINK_SECRET || "";
-function linked(req, res) {
+/* Whether the call carries the secret; answers it when not. */
+function linkAllowed(req, res) {
   const secret = LINK_SECRET();
-  if (!secret) { res.status(503).json({ error: "The client link is not set up.", code: "not_configured" }); return null; }
+  if (!secret) { res.status(503).json({ error: "The client link is not set up.", code: "not_configured" }); return false; }
   const given = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const a = Buffer.from(given), b = Buffer.from(secret);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { res.status(401).json({ error: "Not allowed", code: "not_allowed" }); return null; }
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { res.status(401).json({ error: "Not allowed", code: "not_allowed" }); return false; }
+  return true;
+}
+function linked(req, res) {
+  if (!linkAllowed(req, res)) return null;
   const clientId = String(req.query.clientId || req.body?.clientId || "");
   if (!clientId) { res.status(400).json({ error: "Which client?", code: "invalid" }); return null; }
   res.set("Cache-Control", "private, no-store");
@@ -945,6 +951,25 @@ const linkRoute = (what, fn) => async (req, res) => {
     res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
   }
 };
+
+/*
+ * The exercise library for Studio's numbers (src/lib/numbers.js; Glenn,
+ * 3 Dec 2026: "a prompt for Studio so it can retrieve the exercise library
+ * (with ids) and what values we can enter so that we can show the proper
+ * form for "numbers""), server to server with the client link's secret.
+ * Every version with its id and the kinds of number it takes, and what each
+ * kind asks for. `version` changes whenever the library does; sent back as
+ * If-None-Match, an unchanged library answers 304.
+ */
+app.get("/api/library-link/exercises", linkRoute("library-link exercises", async (req, res) => {
+  if (!linkAllowed(req, res)) return;
+  const exercises = library.forNumbers();
+  const version = crypto.createHash("sha256").update(JSON.stringify([exercises, numbers.KINDS, numbers.FIELDS])).digest("hex").slice(0, 16);
+  res.set("Cache-Control", "private, no-cache");
+  res.set("ETag", `"${version}"`);
+  if (String(req.headers["if-none-match"] || "").replace(/"/g, "") === version) return res.status(304).end();
+  res.json({ version, fields: numbers.FIELDS, kinds: numbers.KINDS, how: numbers.HOW.map(([key, label]) => ({ key, label })), exercises });
+}));
 
 app.get("/api/client-link/conversations", linkRoute("client-link conversations", async (req, res) => {
   const clientId = linked(req, res);

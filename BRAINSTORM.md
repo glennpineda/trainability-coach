@@ -72,7 +72,8 @@ _Not thought through yet._
     members (a Studio prompt) and Coach's /me for Coach's own clients
     (Ideas, /me for Coach's own clients).
   - **Phase 4, numbers shared with Studio**: prompt 7 in
-    docs/STUDIO-PROMPTS.md. Their numbers come into Coach as 1RMs marked
+    docs/STUDIO-PROMPTS.md; Coach's library for it is served (build
+    1.0.179, `GET /api/library-link/exercises`). Their numbers come into Coach as 1RMs marked
     *From Studio*; new bests from logged sessions go back.
   - Later: heart rate for the session from Oura or Whoop (the health
     trackers idea below).

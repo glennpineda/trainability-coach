@@ -4,6 +4,7 @@ import {
   FLAGS, LEVELS, MUSCLES, PURPOSES, ROLES, bodyweightFamilies, equipmentFor, factsOf, masterName, measureOf, nameKey, perSideOf, PIECES,
 } from "./coach-iq.js";
 import * as reviews from "./reviews.js";
+import { kindsFor } from "../src/lib/numbers.js";
 import * as store from "./iq-store.js";
 import { CATEGORIES, IMPLIES, isCategory } from "./equipment.js";
 import { anthropic, model as billyModel, configured as billyHere } from "./billy.js";
@@ -75,6 +76,29 @@ const labelOfKind = (key) => CATEGORIES.find(c => c.key === key)?.label || key;
 const LOADED = { barbells: 0, dumbbells: 1, kettlebells: 1, machines: 1, cables: 1, sled: 1, loaded: 1 };
 const loadRank = (x) => (x.attributes?.implement === "Barbell" ? -1
   : Math.min(2, ...equipmentFor(x, FAMILIES[x.movement]).needs.map(k => LOADED[k] ?? 2)));
+
+/** Whether a version is loaded (a barbell, dumbbells, kettlebells, a machine, cables or a sled). */
+export const isLoaded = (x) => loadRank(x) < 2;
+
+/**
+ * The library for Studio's numbers (src/lib/numbers.js), retired versions
+ * too so a number kept on one still has its name: each version's id, names,
+ * family, load, muscles, level, how it is measured, whether it is done one
+ * side at a time, and the kinds of number it takes.
+ */
+export function forNumbers() {
+  return ALL.map(x => {
+    const f = FAMILIES[x.movement];
+    const measures = measureOf(x, f);
+    const loaded = isLoaded(x);
+    return {
+      id: x.id, name: x.name, master: master(x), aliases: x.aliases || [], formerNames: x.formerNames || [],
+      family: { id: x.movement, label: f.label }, implement: x.attributes?.implement || "", loaded,
+      primary: x.primary || [], level: x.level, measures, perSide: perSideOf(x, f), kinds: kindsFor({ measures, loaded }),
+      ...(x.status === "retired" ? { retired: true } : {}),
+    };
+  });
+}
 
 /** The library by name; `lifted` puts the versions a 1RM is usually taken on first. */
 export function searchLibrary(query, limit = 20, { lifted = false } = {}) {
