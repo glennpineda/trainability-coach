@@ -58,6 +58,26 @@ export async function lastByExercise(clientId) {
   return out;
 }
 
+/**
+ * A client's logged entries for Coach IQ's next time (src/lib/next-time.js):
+ * `byExercise` (the exercise the sets were done on → newest first, up to 6)
+ * and `byPe` (a program's exercise → newest first, up to 3), each
+ * { doneOn, entry, units }, with the logs themselves, newest first.
+ */
+export async function historyOf(clientId) {
+  const logs = await logsOf(clientId, null);
+  const byExercise = new Map(), byPe = new Map();
+  const push = (map, key, item, most) => { const list = map.get(key) || []; if (list.length < most) list.push(item); map.set(key, list); };
+  for (const log of logs) {
+    for (const e of log.entries) {
+      const item = { doneOn: log.doneOn, entry: e, units: log.units };
+      if (e.done) push(byExercise, doneExerciseId(e), item, 6);
+      if (e.peId) push(byPe, e.peId, item, 3);
+    }
+  }
+  return { logs, byExercise, byPe };
+}
+
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
 
 const has = (list, k) => list.some(([key]) => key === k);

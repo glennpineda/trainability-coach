@@ -8,6 +8,19 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Next time, from Coach IQ.** Under each exercise in a program, after a
+  logged session, Coach IQ says what it would do next and why: a little
+  heavier once every set reaches the top of the reps (for strength, from
+  the client's estimated 1RM), more reps or seconds and then the harder
+  version without a weight, the same again after missed reps, a change or
+  the form breaking down, lighter after three misses or two weeks away,
+  and a stall after three sessions the same. **Use it** puts it in the
+  program; **Not now** leaves it. Pain holds the exercise; pain of 4 or
+  more, or twice running, warns you and offers **Add to limitations**. The
+  same swap two or three times running offers to keep it, and three harder
+  sessions with a tired client and nothing going up suggest a lighter week.
+  The program never changes by itself.
+
 - **A fuller session log.** Logging a session can now keep when it started
   and finished (beside the plan's length), how the client came in (sleep,
   energy, soreness, stress), sets written as a time or a distance, warm-up

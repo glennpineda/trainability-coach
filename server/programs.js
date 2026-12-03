@@ -10,6 +10,8 @@ import { percentOf, kgAt, maxRepsAt, weightText, oneRmText, unreadPercent, topRe
 import { TECHNIQUE_KEYS, MAX_DROPS, isPyramid, groupSizes, techniqueText } from "../src/lib/techniques.js";
 import { aOrAn, kindsWords, plural } from "../src/lib/words.js";
 import { sessionSeconds, partSeconds, REST_DEFAULT } from "../src/lib/session-time.js";
+import { nextTime, lighterWeek, steadySwap } from "../src/lib/next-time.js";
+import * as trainerSettings from "./trainer-settings.js";
 
 /**
  * The program designer (Glenn, 17 Oct 2026: "We need to start creating a
@@ -573,13 +575,15 @@ async function context(trainerId, program, { frozen = false } = {}) {
   const history = await historyOf(trainerId, program.client_id, { before: program, tested: [...oneRms.keys()] });
   /* What was done last time with each exercise, from the client's logged sessions (Run 1, I-14). */
   const lastTime = frozen ? new Map() : await workoutLogs.lastByExercise(program.client_id);
+  /* Everything logged, for Coach IQ's next time (workout logging, phase 2). */
+  const logged = frozen ? null : await workoutLogs.historyOf(program.client_id);
   /* A logged session counts as done, on its day. */
   for (const [id, l] of lastTime) {
     if (!history.steps.seen.has(id) || history.steps.seen.get(id) < l.doneOn) history.steps.seen.set(id, l.doneOn);
     const f = library.exerciseById(id)?.movement;
     if (f) history.steps.families.add(f);
   }
-  return { places, place, rules: limitations.rulesOf(lims), hasLimitations: lims.length > 0, ...history.steps, oneRms, lastTime,
+  return { places, place, rules: limitations.rulesOf(lims), hasLimitations: lims.length > 0, ...history.steps, oneRms, lastTime, logged,
     taste: await taste.tasteOf(trainerId), clientFirst: String(program.client_name || "").split(" ")[0] || "them" };
 }
 
@@ -782,6 +786,33 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
   for (const d of out.days) {
     d.plannedSeconds = d.exercises.length || d.warmup.length || d.cooldown.length
       ? sessionSeconds(d.exercises, { restDefault, warmupSet: hasWarmupSet }) + partSeconds(d.warmup) + partSeconds(d.cooldown) : 0;
+  }
+  /* Coach IQ's next time on each of the session's exercises, for the
+     trainer to take or leave (src/lib/next-time.js), and a lighter week
+     when the client looks worn down. */
+  if (ctx.logged) {
+    const units = await trainerSettings.unitsOf(trainerId);
+    const today = new Date().toISOString().slice(0, 10);
+    for (const d of out.days) {
+      const goal = goalOfDay(d.kind, program.goal);
+      for (const e of d.exercises) {
+        const x = library.exerciseById(e.exerciseId);
+        const harderX = (x?.harder || []).map(id => library.exerciseById(id)).find(y => y && y.status !== "retired");
+        const next = nextTime({
+          e, goal, history: ctx.logged.byExercise.get(e.exerciseId) || [], oneRmKg: ctx.oneRms.get(e.exerciseId)?.kg || null,
+          harder: harderX ? { id: harderX.id, name: names.get(harderX.id) || harderX.name } : null, today, units,
+        });
+        const swap = steadySwap(ctx.logged.byPe.get(e.id) || []);
+        if (swap && swap.exerciseId !== e.exerciseId) e.steadySwap = swap;
+        /* Swapped out the last times, its own last session is older news:
+           the swap line speaks instead, unless pain needs saying. */
+        if (next && (!e.steadySwap || next.alert)) e.nextTime = next;
+        /* Already in their limitations: the alert stays, the offer goes. */
+        if (next?.alert?.joints.length && next.alert.joints.every(j => ctx.rules.avoid.joints.has(j) || ctx.rules.modify.joints.has(j))) next.alert.limited = true;
+      }
+    }
+    const lighter = lighterWeek(ctx.logged.logs, today);
+    if (lighter) out.lighterWeek = lighter;
   }
   if (frozen) out.frozen = true;
   if (withCheck) out.check = check(out, rows, ctx, own);

@@ -1957,12 +1957,53 @@ it.
 **What it is used for.**
 
 - In the program, under each exercise, the last time it was logged, such
-  as *Last time (Oct 19): 3 × 8 at 135 lb*. When every set was done at the
-  planned weight to the top of the planned reps, Coach IQ suggests going a
-  little heavier: *Coach IQ: every set was done last time; try about 140
-  lb.* (about 2.5% more, at least 5 lb or 2.5 kg). It doesn't suggest more
-  after the exercise was changed, hurt, or the form broke down on a working
-  set. What was changed and any pain show beside *Last time*.
+  as *Last time (Oct 19): 3 × 8 at 135 lb*. What was changed and any pain
+  show beside it.
+- **Next time.** Under *Last time*, Coach IQ says what it would do next,
+  with why. It never changes the program by itself; you choose:
+  1. Read the line, such as *Next time: 140 lb. Every set reached 12 at
+     135 lb: go up to 140 lb, starting again at 6 reps.*
+  2. Tap **Use it** to put it in the program. It says *Smith machine squat:
+     changed for next time.* and the line goes, since the plan has moved on.
+  3. Or tap **Not now** to leave it. It stays hidden while Coach is open,
+     and the next session logged brings a fresh one.
+
+  What it says, and when:
+  - **Going up**: every working set reached the top of the reps at the
+    planned weight. About 2.5% more (at least 5 lb or 2.5 kg). For strength
+    and power it works it out from the client's estimated 1RM, never more
+    than about 10% at once.
+  - **More reps or seconds**, then **the harder version**: for an exercise
+    without a weight, 2 more reps a set or about 5 s more, until a harder
+    version is ready (*try the harder version, Decline push-up*). **Use it**
+    swaps it in.
+  - **The same again**: reps were missed, the form broke down, or something
+    was changed last time.
+  - **Dropping back**: reps missed 3 sessions running at the same weight
+    (about 5% lighter), or more than two weeks away (about 10% lighter, *Last
+    done 4 weeks ago*).
+  - **A stall**: the same weight and reps 3 sessions running. It suggests
+    another rep scheme, or **Swap** for a variation.
+  - It says nothing for a distance, or once you have changed the exercise
+    since that session.
+- **Pain.** Any pain holds the exercise where it is. Pain of 4 or more, or
+  pain two sessions running, shows a red box: *Avery rated the pain 5 out
+  of 10. Check with them before the next session, and refer them on if it
+  keeps coming.* To keep it in their limitations:
+  1. Tap **Add to limitations**.
+  2. The box *Add to Avery's limitations?* shows what will be added, such as
+     *Pain in the knees during Single-leg glute bridge, 5 out of 10 (Dec 2)*.
+  3. Tap **Add it** (or **Cancel**). It says *Limitation added.* Coach IQ
+     then points out exercises that load those joints, and the red box says
+     *It is in their limitations.* Delete it from the client's **Limitations**
+     (4.7) once it has settled.
+- **The same swap.** When an exercise was swapped for the same other one
+  the last 2 or 3 times, it says *Swapped for Goblet squat the last 2 times.
+  Put it in the program?* Tap **Use Goblet squat** to make the swap for good.
+- **A lighter week.** When the last three sessions each felt harder than
+  the one before, the client came in tired or sore, and no lift went up, a
+  note above the days says so: *A lighter week could help: about 40% fewer
+  sets at the same weights.* Change the sets yourself if you agree.
 - An exercise swapped for another counts for the one that was done: its
   last time, its chart and any new 1RM are under that exercise.
 - A set of 10 reps or fewer (never a warm-up set) that beats the client's best 1RM for a lift

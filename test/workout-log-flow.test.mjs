@@ -146,3 +146,20 @@ test("changing a session keeps its new parts", async () => {
   assert.equal(again.details.readiness, undefined);
   assert.ok(again.entries.some(e => e.pain?.level === 4));
 });
+
+test("next time (phase 2): every set at the top says go up, and Use it puts it in the program", async () => {
+  const e = lift();
+  const top = Number(String(e.reps).split("–").pop());
+  assert.equal((await call("PATCH", `/program-exercises/${e.id}`, { load: "100 lb" })).status, 200);
+  const sets = Array.from({ length: Number(e.sets) || 3 }, () => ({ reps: top, weightKg: 45.359 }));
+  const today = new Date().toISOString().slice(0, 10);
+  const r = await call("POST", `/clients/${clientId}/sessions`, { programId: program.id, dayId: day.id, doneOn: today, units: "imperial", entries: [{ peId: e.id, done: true, sets }] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const seen = (await call("GET", `/programs/${program.id}`)).body.days[0].exercises.find(x => x.id === e.id);
+  assert.equal(seen.nextTime?.action, "up", JSON.stringify(seen.nextTime));
+  assert.ok(seen.nextTime.weightKg > 45.4);
+  const kg = seen.nextTime.weightKg;
+  assert.equal((await call("PATCH", `/program-exercises/${e.id}`, { load: `${Math.round(kg * 2.20462262 * 2) / 2} lb` })).status, 200);
+  const after = (await call("GET", `/programs/${program.id}`)).body.days[0].exercises.find(x => x.id === e.id);
+  assert.ok(!after.nextTime, "said once, then the plan has moved on");
+});

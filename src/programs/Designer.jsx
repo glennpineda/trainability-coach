@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BodyMap, scaleOf } from "./BodyMap";
-import { loadLine, percentOf, weightText } from "../lib/one-rm";
+import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
   ArrowDown, ArrowUp, ChevronLeft, ClipboardCheck, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
@@ -12,7 +12,8 @@ import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { aOrAn, kindsWords, plural } from "../lib/words";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { LogSession } from "./LogSession";
-import { entryText, nextLoadKg, changeText, painText } from "../lib/workout-log";
+import { entryText, changeText, painText } from "../lib/workout-log";
+import { NextTime } from "./NextTime";
 import { Toast } from "../chrome/Toast";
 import { minutesWords } from "../lib/session-time";
 import { SegRow } from "../chrome/SegRow";
@@ -275,6 +276,15 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
     } catch (err) { fail(err); return false; } finally { setBusy(false); }
   };
   const is = (kind, key) => open?.kind === kind && open?.id === key;
+  /* A limitation from pain Coach IQ flagged (NextTime.jsx), then the program again, its check now knowing it. */
+  const addLimit = async (body) => {
+    setBusy(true); setError("");
+    try {
+      await apiRequest("POST", `/clients/${p.clientId}/limitations`, body);
+      setP(await apiRequest("GET", `/programs/${p.id}`)); setVersion(v => v + 1);
+      setToast({ message: "Limitation added.", id: Date.now() });
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  };
   /* Saved from the dialog: a new exercise on the day, or one changed. It
      stays open with the server's words if the save is refused. */
   const saveDialog = async (body) => {
@@ -395,6 +405,14 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
 
       {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
 
+      {/* A lighter week, when the client looks worn down (next-time.js lighterWeek). */}
+      {p.lighterWeek && !p.frozen && (
+        <p className="text-sm rounded-xl px-3 py-2.5" style={{ background: "rgba(183,121,31,0.1)", color: "var(--ink)" }}>
+          <Lightbulb size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
+          <strong>Coach IQ: </strong>{p.lighterWeek.why}
+        </p>
+      )}
+
       <fieldset disabled={!!p.frozen} className="contents">
       {/* One day at a time, picked on a band of tabs (Studio's SegRow, as
           Review's sections: sized by their words, sideways on a phone). */}
@@ -479,11 +497,12 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
                             {e.lastTime.entry.pain && <span style={{ color: "var(--ember)" }}> · {painText(e.lastTime.entry)}</span>}
                           </div>
                         )}
-                        {e.lastTime && nextLoadKg(e.lastTime.entry, units) && (
-                          <div className="text-xs mt-0.5" style={{ color: "var(--accent)" }}>
-                            <Lightbulb size={12} className="inline mr-1 align-[-1px]" aria-hidden="true" />
-                            Coach IQ: every set was done last time; try about {weightText(nextLoadKg(e.lastTime.entry, units), units)}.
-                          </div>
+                        {/* Coach IQ's next time, for the trainer to take or
+                            leave (workout logging, phase 2; NextTime.jsx). */}
+                        {!p.frozen && (
+                          <NextTime e={e} units={units} busy={busy} first={(p.clientName || "").split(" ")[0] || "The client"}
+                            onUse={async (body) => { if (await call("PATCH", `/program-exercises/${e.id}`, body)) setToast({ message: `${e.name}: changed for next time.`, id: Date.now() }); }}
+                            onLimit={addLimit} />
                         )}
                         {mine.length > 0 && <Points list={mine} />}
                         {is("swap", e.id) && <Swaps peId={e.id} busy={busy} placeName={p.placeName} onCancel={() => setOpen(null)} onPick={(a) => call("PATCH", `/program-exercises/${e.id}`, { exerciseId: a.id })} />}

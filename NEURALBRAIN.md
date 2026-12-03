@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Next time: workout logging, phase 2** (3 Dec 2026; Glenn: "Push then phase 2", after the plan's answers "2. Trainer accepts 3. Yes": Coach IQ's next time is the trainer's to take, the program never changes by itself, and any pain stops progression, 4 or more or twice in a row telling the trainer and offering Limitations). Build 1.0.180. **Studio first**: Studio's main (065890a14) has no logging, no progression and nothing like a suggestion for the next session, so this was designed fresh, in Coach's existing parts (Coach IQ's Lightbulb lines, `cx-btn-row`, `ConfirmDialog`, the designer's toast).
+
+**The rules** (new `src/lib/next-time.js`, pure, shared): `nextTime({ e, goal, history, oneRmKg, harder, today, units })` reads that exercise's logged entries, newest first, and answers `{ action, why, weightKg?, reps?, exerciseId?, exerciseName?, backTo?, alert? }` or null. In order: **pain** holds it (*Pain in the knees, 5 out of 10 last time. Keep it as it is, or choose an easier version.*), with an `alert` `{ joints, level, doneOn, twice }` when the level is 4 or more or the session before had pain too; **the plan has moved on** since that session (its reps text or planned weight differs from the entry's `planned`): null, the trainer has answered it already, so a suggestion taken goes away by itself; **more than 14 days away** (`AWAY_DAYS`): `back`, about 10% lighter (*Last done 4 weeks ago, at 200 lb: start back about 10% lighter.*), or hold when the plan is already that light; **a change** last time (unless it was swapped into this very exercise): hold; **the form broke down** on a working set: hold; a **distance**: null. Without a weight (bodyweight or timed): every set at the top goes to the `harder` version when there is one (for time, only once the top is 60 s or more), else `reps` (+2 reps, or about +5 s); a miss holds. With a weight: missed reps hold, and 3 sessions running missed at the same weight (`MISSES_TO_DROP`) go `down` about 5%; every set at the top goes `up`: strength and power from the client's estimated 1RM × `percentForReps(top)` (the rep with two to spare), others +2.5%; at least one step (5 lb or 2.5 kg, `toStep` rounds), never more than × 1.10 (`MAX_JUMP`), and for a rep range not strength, *starting again at {bottom} reps* (`backTo`); 3 sessions at the same weight with no more reps is a `stall` (*try another rep scheme, or Swap for a variation*); otherwise hold, aiming for the top. `lighterWeek(logs, today)`: the last three sessions with an effort, within 21 days, each rated no easier than the one before, rising overall and the last 7 or more; in two of them they came in tired or sore (sleep and energy 2.5 or under on average, or soreness 4 or more); and no lift's weight went up from the first to the last: *A lighter week could help: about 40% fewer sets at the same weights.* `steadySwap(entries)`: the same exercise swapped in 2 or 3 times running.
+
+**The server** (server/programs.js): `context()` adds `logged = workoutLogs.historyOf(clientId)` (new in server/workout-logs.js: `{ logs, byExercise (keyed by the exercise actually done, up to 6), byPe (up to 3) }`), none when the program is frozen. `full()` puts `nextTime` and `steadySwap` on each day's exercise (the goal from `goalOfDay`, the harder version the first live one in the library's `harder`, the trainer's units) and `lighterWeek` on the program. Two things found in the screenshots: an exercise swapped out the last two times still showed its own week-old *The same again*, so when the swap line shows the next-time line steps aside unless it carries a pain alert; and after **Add it** the red box still offered **Add to limitations**, so an alert whose joints the client's limitations already avoid or modify (`ctx.rules`) gets `limited: true`, which drops the button and adds *It is in their limitations.*
+
+**The page** (new `src/programs/NextTime.jsx`, under *Last time* in the designer, replacing build 1.0.178's *Coach IQ: every set was done last time; try about …* line): *Next time: 140 lb.* in the accent with the why, then **Use it** (`PATCH /program-exercises/:id` with `{ load: "140 lb" }`, `{ reps }` or `{ exerciseId }`; toast *Smith machine squat: changed for next time.*) and **Not now** (quiet, `cx-quiet`, as check-ui asked: it backs out; kept in sessionStorage under the exercise and that session's date, so the next session logged brings a fresh one). A stall or a hold with nothing to use reads *Coach IQ:* and the why. The pain alert is a pale red box (*Avery rated the pain 5 out of 10.* or *Avery has had pain on this two sessions running.*, then *Check with them before the next session, and refer them on if it keeps coming.*) with **Add to limitations**: a ConfirmDialog *Add to Avery's limitations?* saying what is added (*“Pain in the knees during Single-leg glute bridge, 5 out of 10 (Dec 2)”, keeping away from the knees …*), **Add it** / **Cancel**; the designer's `addLimit` POSTs the limitation with those joints to avoid, refetches the program and says *Limitation added.* The swap line: *Swapped for Goblet squat the last 2 times. Put it in the program?* with **Use Goblet squat**. The lighter week is an amber Coach IQ note above the days.
+
+**Tested.** test/next-time.test.mjs, 13 tests of the rules: up for muscle (135 → 140 lb, back to 8), strength from the 1RM capped at 110 lb from 100, a miss holding and three dropping 200 → 190 lb, pain holding with and without the alert and twice, four weeks away 200 → 180 lb, a change and a broken form holding, the plan having moved on giving null (weight or reps), a stall, push-ups +2 then the harder version, a plank 30–45 s → 35–50 s, nothing from no history or a distance, the lighter week (and not when a lift went up or they were rested), the steady swap, and the helpers. test/workout-log-flow.test.mjs gains one through the real server: a lift set to 100 lb, every set logged at the top, the program answers `up` above 45.4 kg, and after the PATCH the suggestion is gone. `npm test`: 48, all passing; `npm run check-ui`, build. Screenshots at phone and desktop width on a scratch server with the stand-in Studio, three sessions logged through the API: the lighter week, Next time with Use it and Not now, the pain alert and the swap line, the Add to limitations dialog, and after Use it and Add it. **Not tested**: a Studio trainer's client (needs Studio's fixture). **Left for later** (BRAINSTORM, Ideas): real session times tuning timings, progress towards the goal, a stall suggesting the next block. MANUAL 5.7 rewritten for it.
+
 **The exercise library for Studio's numbers, and the prompt for it** (3 Dec 2026; Glenn: "When you are ready, give me a prompt for Studio so it can retrieve the exercise library (with ids) and what values we can enter so that we can show the proper form for "numbers""). Build 1.0.179. **Studio first**: Studio's main (065890a14) has no numbers, no PR or best of any kind, and no copy of Coach's library; its only tie to Coach is `src/chrome/coach-url.js` (the address). Coach already had a secret for Studio to call it with, the client link's `COACH_LINK_SECRET` (`Authorization: Bearer`), so it is reused rather than a new key made: the key check came out of `linked` into `linkAllowed`, which `linked` still calls.
 
 **What Coach serves** (server/index.js, `GET /api/library-link/exercises`): `library.forNumbers()` (server/library.js), every version including retired ones (`retired: true`, so a kept number still has its name), each with `id`, `name`, `master`, `aliases`, `formerNames`, `family` `{ id, label }`, `implement`, `loaded` (a new `isLoaded`: the same load ranking as the 1RM search, a barbell, dumbbells, kettlebells, machines, cables or a sled), `primary`, `level`, `measures` and `perSide` (coach-iq.js measureOf and perSideOf, as the library editor reads them), and its `kinds`. Beside them `fields`, `kinds` and `how` from a new shared list, `src/lib/numbers.js`. A `version` (the first 16 hex of a sha256 over the exercises, kinds and fields) is also the ETag; `If-None-Match` with it answers 304. 401 without the secret, 503 when Coach hasn't set it, as the client link.
@@ -2507,12 +2517,53 @@ it.
 **What it is used for.**
 
 - In the program, under each exercise, the last time it was logged, such
-  as *Last time (Oct 19): 3 × 8 at 135 lb*. When every set was done at the
-  planned weight to the top of the planned reps, Coach IQ suggests going a
-  little heavier: *Coach IQ: every set was done last time; try about 140
-  lb.* (about 2.5% more, at least 5 lb or 2.5 kg). It doesn't suggest more
-  after the exercise was changed, hurt, or the form broke down on a working
-  set. What was changed and any pain show beside *Last time*.
+  as *Last time (Oct 19): 3 × 8 at 135 lb*. What was changed and any pain
+  show beside it.
+- **Next time.** Under *Last time*, Coach IQ says what it would do next,
+  with why. It never changes the program by itself; you choose:
+  1. Read the line, such as *Next time: 140 lb. Every set reached 12 at
+     135 lb: go up to 140 lb, starting again at 6 reps.*
+  2. Tap **Use it** to put it in the program. It says *Smith machine squat:
+     changed for next time.* and the line goes, since the plan has moved on.
+  3. Or tap **Not now** to leave it. It stays hidden while Coach is open,
+     and the next session logged brings a fresh one.
+
+  What it says, and when:
+  - **Going up**: every working set reached the top of the reps at the
+    planned weight. About 2.5% more (at least 5 lb or 2.5 kg). For strength
+    and power it works it out from the client's estimated 1RM, never more
+    than about 10% at once.
+  - **More reps or seconds**, then **the harder version**: for an exercise
+    without a weight, 2 more reps a set or about 5 s more, until a harder
+    version is ready (*try the harder version, Decline push-up*). **Use it**
+    swaps it in.
+  - **The same again**: reps were missed, the form broke down, or something
+    was changed last time.
+  - **Dropping back**: reps missed 3 sessions running at the same weight
+    (about 5% lighter), or more than two weeks away (about 10% lighter, *Last
+    done 4 weeks ago*).
+  - **A stall**: the same weight and reps 3 sessions running. It suggests
+    another rep scheme, or **Swap** for a variation.
+  - It says nothing for a distance, or once you have changed the exercise
+    since that session.
+- **Pain.** Any pain holds the exercise where it is. Pain of 4 or more, or
+  pain two sessions running, shows a red box: *Avery rated the pain 5 out
+  of 10. Check with them before the next session, and refer them on if it
+  keeps coming.* To keep it in their limitations:
+  1. Tap **Add to limitations**.
+  2. The box *Add to Avery's limitations?* shows what will be added, such as
+     *Pain in the knees during Single-leg glute bridge, 5 out of 10 (Dec 2)*.
+  3. Tap **Add it** (or **Cancel**). It says *Limitation added.* Coach IQ
+     then points out exercises that load those joints, and the red box says
+     *It is in their limitations.* Delete it from the client's **Limitations**
+     (4.7) once it has settled.
+- **The same swap.** When an exercise was swapped for the same other one
+  the last 2 or 3 times, it says *Swapped for Goblet squat the last 2 times.
+  Put it in the program?* Tap **Use Goblet squat** to make the swap for good.
+- **A lighter week.** When the last three sessions each felt harder than
+  the one before, the client came in tired or sore, and no lift went up, a
+  note above the days says so: *A lighter week could help: about 40% fewer
+  sets at the same weights.* Change the sets yourself if you agree.
 - An exercise swapped for another counts for the one that was done: its
   last time, its chart and any new 1RM are under that exercise.
 - A set of 10 reps or fewer (never a warm-up set) that beats the client's best 1RM for a lift
