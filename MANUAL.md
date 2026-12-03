@@ -157,12 +157,18 @@ your Coach account now. It's free.*
 2. Type **Your name**. Your **Email** is there already (tap **Use a different
    email** to change it).
 3. Type a password in **Choose a password**: at least 8 characters.
-4. Tick **Keep me logged in** if this is your own phone or computer.
-5. Tap **Create account**. It says **One moment…**, then you are signed in
-   and on the home screen.
+4. Choose your **Country of residence**: where you live and pay tax. It may
+   already show the country your phone or computer is set to; change it if
+   that isn't where you live. It decides how you are paid (see *Payouts*,
+   in 3.5).
+5. Tick **Keep me logged in** if this is your own phone or computer.
+6. Tap **Create account**. It says **One moment…**, then you are signed in,
+   and a box opens: **Set up payouts**. Set them up now, or tap **Set up
+   later** (see *Payouts*, in 3.5).
 
 With no name it says *Type your name.*; with a password shorter than 8
-characters, *Your password needs at least 8 characters.*
+characters, *Your password needs at least 8 characters.*; with no country,
+*Choose your country of residence.*
 
 Next time, type your email, tap **Continue**, and the password step opens as
 in steps 5–7 above. (If someone made a Coach account with the same email in
@@ -509,6 +515,9 @@ appear once your Coach account is linked to your Trainability account
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
+   - **Payouts** — where you are paid for paid work in Coach (see *Payouts*,
+     below). Under it, where your payouts stand: **Not started**, **Needs
+     info**, **Verified** or **Payouts on**.
    - **Accessibility** — light or dark, the app's colors, contrast, motion and
      text size (3.6). The line under it says what you have chosen, such as
      *Matches this device* or *Dark · High contrast*.
@@ -547,6 +556,70 @@ To stop them on this device, open **Notifications** again and tap **Off**.
 Screen (2.6). In Safari the box says *On an iPhone or iPad, notifications
 work once Coach is on your Home Screen*, with the steps. Add it, open Coach
 from its icon, and turn them on there.
+
+#### Payouts
+
+To be paid for paid work in Coach, such as programs written for members who
+ask for them, you connect where you are paid. Stripe, the company that moves
+the money, asks for your details and your bank on its own secure form; Coach
+never sees them. This is Coach's own: if you also train in Studio, your
+Studio payouts stay exactly as they are, and your Studio clients are in Coach
+as always.
+
+You can set payouts up when you join, or later; but paid work can't be taken
+until they are **Verified**.
+
+1. Tap your photo, then **Payouts**. (Right after you make a Coach account,
+   this box opens by itself, headed **Set up payouts**.)
+2. If Coach doesn't know where you live yet, choose your **Country of
+   residence**.
+3. Tap **Set up payouts**. It says **Opening Stripe…**, and Stripe's form
+   opens. Fill it in. What it asks depends on your country.
+4. When you finish, or leave the form, you come back to Coach and the box
+   opens again, saying where things stand. If the link has run out (Stripe's
+   links last a few minutes), it says *That Stripe link had run out. Tap
+   Finish setup to carry on where you were.*
+
+Where your payouts stand, at the top of the box and under **Payouts** in your
+menu:
+
+| It says | What it means |
+|---|---|
+| **Not started** | Nothing connected yet. |
+| **Needs info** | Stripe needs something more from you, such as *Stripe needs 2 more details from you before payouts can start.* Tap **Finish setup** to go back to Stripe's form. |
+| **Verified** | Stripe has your details and is checking them. This usually takes a few minutes. You can take paid work now. |
+| **Payouts on** | You can be paid. With **Open Stripe dashboard** you see your payouts on Stripe's own page. |
+
+Coach hears from Stripe when anything changes, and asks Stripe again each
+time you open the box. **Refresh status** asks again now. **Set up later**
+closes the box; nothing is lost.
+
+**If you live where Stripe can't make you an account,** you are set up as a
+contractor paid by Trainability: the box says **Contractor · paid by
+Trainability**, Trainability pays you by bank transfer, and Stripe's form
+asks only what it needs for that. Before your first payout you also sign a
+**Form W-8BEN**, the U.S. tax form that says you aren't a U.S. person:
+
+1. Tap **Sign your W-8BEN**. The form opens, with the lines numbered as on
+   the IRS's own form.
+2. Fill in Part I: **1** your name, **2** your country of citizenship, **3**
+   your permanent residence address (not a P.O. box), **4** a mailing address
+   if it is different, **5** a U.S. tax number only if you have to, **6a**
+   your foreign tax number (or tick **6b** if one isn't legally required),
+   **7** a reference number if you have one, and **8** your date of birth.
+3. Part II, a tax treaty claim, is optional: tick **I claim treaty benefits**
+   to fill it in.
+4. Read Part III, tick **I certify all of the above.** and **I certify that
+   I have the capacity to sign…**, and sign by typing your name exactly as on
+   line 1.
+5. Tap **Sign the form**. The box says when you signed it and until when it
+   is good: the end of the third year after (a form signed in November 2026
+   is good until December 31, 2029). Kept encrypted.
+
+If something is missing it says what, such as *Line 3: write your permanent
+residence address: street, city and country.* If Stripe can't pay out to your
+country at all, it says so: *Stripe can't pay out to … yet, so payouts can't
+be set up there.*
 
 ### 3.6 Accessibility — light or dark, theme, contrast, color, motion and text size
 

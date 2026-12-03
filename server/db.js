@@ -429,6 +429,35 @@ const SCHEMA = [
      2026): one day of a program as it was actually done, `entries` its
      exercises as JSON (done or not, and set by set where the trainer opened
      one), weights in kg. */
+  /* A trainer's Coach payout account (server/payouts.js; Glenn, 9 Nov 2026):
+     Stripe's v2 Account id, merchant (direct charges) or recipient (Global
+     Payouts, a contractor paid by Trainability), the country it was made
+     for, and the status as Stripe last said it. Stripe's ids and statuses
+     only: the names of what it still needs, never a bank detail. One a
+     trainer; Studio's own payout accounts are Studio's and never here. */
+  `CREATE TABLE IF NOT EXISTS coach_payout_accounts (
+    trainer_id VARCHAR(64) PRIMARY KEY,
+    account_id VARCHAR(64) NOT NULL,
+    kind VARCHAR(12) NOT NULL,
+    country VARCHAR(2) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'needs_info',
+    requirements_due TEXT,
+    charges_active INTEGER NOT NULL DEFAULT 0,
+    payouts_active INTEGER NOT NULL DEFAULT 0,
+    details_complete INTEGER NOT NULL DEFAULT 0,
+    created_at VARCHAR(32) NOT NULL,
+    updated_at VARCHAR(32) NOT NULL,
+    UNIQUE (account_id)
+  )`,
+  /* A contractor's e-signed Form W-8BEN (server/w8ben.js), sealed with the
+     server's PAYOUTS_TAX_KEY; when it was signed and until when it holds are
+     the only things kept in the clear. */
+  `CREATE TABLE IF NOT EXISTS coach_w8ben (
+    trainer_id VARCHAR(64) PRIMARY KEY,
+    sealed TEXT NOT NULL,
+    signed_at VARCHAR(32) NOT NULL,
+    expires_on VARCHAR(10) NOT NULL
+  )`,
   /* What a trainer does with exercises in their programs, counted for Coach
      IQ to learn their way (server/taste.js; Glenn, 20 Oct 2026: "make sure we
      learn how each trainer creates programs"): put in by hand, taken out,
@@ -590,6 +619,9 @@ const COLUMNS = [
   /* Who chose an exercise (server/taste.js): 0 the trainer, 1 Coach IQ
      building from the steps, 2 Coach IQ's and then changed by the trainer. */
   ["coach_program_exercises", "by_iq", "INTEGER NOT NULL DEFAULT 0"],
+  /* A Coach account's country of residence, asked at sign-up (Glenn, 9 Nov
+     2026), which decides how its payouts are set up (payouts.js). */
+  ["coach_accounts", "country", "VARCHAR(2) NOT NULL DEFAULT ''"],
 ];
 
 /*

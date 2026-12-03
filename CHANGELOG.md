@@ -8,6 +8,13 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Payouts for paid work in Coach.** A Coach account now asks your country
+  of residence, and every trainer can connect where they're paid, from the
+  account menu's Payouts or right after joining: on Stripe's own form where
+  Stripe makes accounts, or as a contractor paid by Trainability elsewhere,
+  with an e-signed W-8BEN. Payouts shows Not started, Needs info, Verified or
+  Payouts on, kept up to date by Stripe; paid work waits for Verified.
+  Studio's payouts are unchanged.
 - **Delete a put-away program for good**, from Put away, when no logged
   session uses it. Copies already sent in Messages stay with the client.
 - **The app icon on a gradient**, as Studio's is: cerulean at the top left

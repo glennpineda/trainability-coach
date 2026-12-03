@@ -55,12 +55,14 @@ async function verifyPassword(password, stored) {
 const DUMMY = hashPassword(crypto.randomBytes(16).toString("hex"));
 
 /** What makes a sign-up acceptable, or the reason not. */
-export function checkSignup({ name, email, password } = {}) {
+export function checkSignup({ name, email, password, country } = {}) {
   if (!String(name || "").trim()) return "Type your name.";
   if (String(name).trim().length > 120) return "Keep your name under 120 characters.";
   if (!looksLikeEmail(email)) return "That email address is not complete.";
   if (typeof password !== "string" || password.length < PASSWORD_MIN || !password.trim()) return `Your password needs at least ${PASSWORD_MIN} characters.`;
   if (password.length > 200) return "Keep your password under 200 characters.";
+  /* Where they live decides how they are paid (payouts.js; Glenn, 9 Nov 2026). */
+  if (!/^[A-Z]{2}$/.test(String(country || ""))) return "Choose your country of residence.";
   return null;
 }
 
@@ -78,12 +80,12 @@ async function usedAsTrainer(id) {
   return false;
 }
 
-export async function createAccount({ name, email, password }) {
+export async function createAccount({ name, email, password, country }) {
   const hash = await hashPassword(password);
   return insertWithNewId("account", async (id) => {
     if (await usedAsTrainer(id)) throw Object.assign(new Error("id in use"), { code: "ER_DUP_ENTRY" });
-    await run(`INSERT INTO coach_accounts (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)`,
-      [id, emailKey(email), String(name).trim().slice(0, 120), hash, now()]);
+    await run(`INSERT INTO coach_accounts (id, email, name, password_hash, country, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, emailKey(email), String(name).trim().slice(0, 120), hash, String(country || "").toUpperCase(), now()]);
   });
 }
 
@@ -119,7 +121,7 @@ export async function accountOfSession(token) {
 export const endSession = (token) => token ? run(`DELETE FROM coach_sessions WHERE token_hash = ?`, [tokenHash(token)]) : null;
 
 /** An account as the app sees a signed-in person: a trainer, marked as Coach's own. */
-export const asUser = (a) => ({ id: a.id, name: a.name, email: a.email, role: "trainer", coachAccount: true,
+export const asUser = (a) => ({ id: a.id, name: a.name, email: a.email, role: "trainer", coachAccount: true, country: a.country || "",
   ...(Number(a.must_change_password) ? { mustChangePassword: true } : {}),
   theme: a.theme || "system", tone: a.tone || "", contrast: a.contrast || "system", motion: a.motion || "system",
   color: a.color || "full", textSize: a.text_size || "medium", wideScreen: !!Number(a.wide_screen) });

@@ -257,6 +257,51 @@ browser. Off until the keys are set:
 `PUSH_FAKE_ORIGIN` lets a fake push service on the same machine be used in
 tests. Never set it on a host.
 
+## Payouts
+
+A trainer's Coach payouts (`server/payouts.js`, `server/w8ben.js`, the
+account menu's Payouts): Coach's own Stripe accounts, apart from Studio's
+(Studio's trainers have v1 Express accounts paid by destination charges;
+Coach takes direct charges with an application fee, which Stripe advises
+against on those). By the trainer's country of residence, asked at sign-up:
+
+- where Stripe makes connected accounts (Stripe's own list,
+  `/v1/country_specs`, read daily): a **v2 Account** with the merchant
+  configuration, the Express dashboard, Stripe collecting its fees from the
+  account and liable for negative balances, onboarded on Stripe's hosted form;
+- anywhere else: a **Global Payouts recipient** (a v2 Account with the
+  recipient configuration), a contractor paid by Trainability, who e-signs a
+  W-8BEN (kept encrypted) before the first payout.
+
+Status (Not started, Needs info, Verified, Payouts on) follows Stripe's
+webhooks; paid work waits for Verified (`requirePayoutsReady`). Only Stripe's
+ids and statuses are kept, never a bank detail. Off until the key is set:
+
+| Setting | |
+|---|---|
+| `STRIPE_SECRET_KEY` | A **test** key (`sk_test_…`). A live key is refused unless `NODE_ENV=production`. Connect must be on for the Stripe account; Global Payouts also needs Treasury. |
+| `STRIPE_WEBHOOK_SECRET` | The signing secret of the webhook endpoint `/api/stripe/webhook` (snapshot events: `account.updated`). |
+| `STRIPE_THIN_WEBHOOK_SECRET` | The signing secret of the event destination `/api/stripe/events` (thin events: `v2.core.account…`). Falls back to `STRIPE_WEBHOOK_SECRET`. |
+| `PAYOUTS_TAX_KEY` | 32 characters or more (`openssl rand -base64 32`), to seal W-8BEN forms. Lose it and signed forms can't be read. |
+
+**Trying it locally**, with Studio's test keys: put the four settings in
+`server/.env`, then in two terminals run Stripe's command line tool, logged in
+to the same Stripe account, to bring its webhooks to your machine, and copy
+the `whsec_…` each prints into the matching setting:
+
+```
+stripe listen --forward-to localhost:4800/api/stripe/webhook --events account.updated
+stripe listen --forward-thin-to localhost:4800/api/stripe/events --thin-events 'v2.core.account[requirements].updated,v2.core.account[configuration.merchant].capability_status_updated,v2.core.account[configuration.recipient].capability_status_updated'
+```
+
+Then `npm run server` and `npm run dev`, make a Coach account (a US address
+for a merchant, the Philippines for a recipient), and follow **Set up
+payouts**. In Stripe's test onboarding, its test values pass verification.
+On the host, set the two endpoints up in Stripe's dashboard instead.
+
+`npm test` runs the payouts tests against a stand-in Stripe
+(`test/fake-stripe.mjs`, `STRIPE_API_BASE`, never set on a host).
+
 ## Deploying (GoDaddy Airo)
 
 Like Studio: push the repository to GitHub, point an Airo app at it, set the

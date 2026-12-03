@@ -50,8 +50,10 @@ export function useAuth() {
 
   /* A new Coach account (Coach's own, for a trainer not on Trainability's
      team), signed in at once. */
-  const signup = useCallback(async (name, email, password, remember) => {
-    const { user } = await apiRequest("POST", "/auth/signup", { name, email, password, remember });
+  const signup = useCallback(async (name, email, password, remember, country) => {
+    const { user } = await apiRequest("POST", "/auth/signup", { name, email, password, remember, country });
+    /* Just joined: Payouts opens once, to set up now or later (PayoutsDialog). */
+    try { sessionStorage.setItem("coach-payouts-welcome", "1"); } catch { /* not kept: they find it in the menu */ }
     setOffline(false);
     setUser(user);
     return user;

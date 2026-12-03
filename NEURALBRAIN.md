@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Payouts at sign-up: Coach's own v2 accounts, Global Payouts for the rest, a W-8BEN, and a gate on paid work** (9 Nov 2026; Glenn: "Goal: prepare Trainability Coach's trainer sign-up so every trainer sets up payouts when they join", with the steps: account basics with country of residence; payout setup chosen by country, reusing an existing Studio account, a Stripe Connect account through hosted onboarding "that supports direct charges with an application fee (Coach's planned model); if Studio's existing accounts can't do that, tell me before changing anything", else a Global Payouts recipient marked "contractor - paid by Trainability" with a W-8BEN before the first payout, "Get the supported-country list from Stripe (API/docs), not a hard-coded list"; status on the profile "Not started / Needs info / Verified / Payouts on, kept in sync with Stripe webhooks"; finish later "but block accepting paid work until it's verified"; test mode only, keys server-side, "Store only Stripe IDs and statuses, never bank details", "Don't change how Studio 3 trainer payouts work today"; then, after the report, "Let's go with B", "E-signed form seems to be better here", "I'll give you the test keys we use for Studio now later", a question answered (only the Stripe connection is apart; team trainers still sign in with Studio and see their Studio clients), and "Build it"). Build 1.0.177. Not from Next up.
+
+**Read first, reported before building** (Studio main at 401a1d8): Coach is its own repository with no Stripe code; its sign-up was Coach accounts (name, email, password; a Studio email refused). Studio's trainers have **v1 Express accounts** it creates (`stripe.accounts.create({ type: "express", business_type: "individual", capabilities card_payments + transfers })`, server/index.js, /api/connect/onboard), onboarded with account links, kept in `stripe_connect_accounts` (ids and flags), synced by `account.updated` re-reading the account; locations link **Standard** accounts by Connect OAuth; charges are **destination charges** on Studio's platform (`transfer_data.destination`, `application_fee_amount`, `on_behalf_of`; payments-stripe.js). Stripe's docs: "Direct charges aren't recommended for legacy v1 Express and Custom accounts — switch to v2 accounts, or use destination charges" (docs.stripe.com/connect/charges), so reusing a Studio account and direct charges can't both hold; reuse would also put Coach on Studio's platform keys and need Studio to share account ids. Global Payouts needs Treasury and a US or UK sender (docs.stripe.com/global-payouts). Three choices offered; Glenn chose **B**: Coach's own v2 accounts for direct charges, team trainers making a separate Coach payout account if they take paid work in Coach. Stripe's own W-8 collection is private preview and written for Connect accounts (docs.stripe.com/connect/w8-w9-tax-forms; Global Payouts collects no TINs, docs.stripe.com/global-payouts/tax-reporting), so Coach takes the W-8BEN itself, e-signed, as Glenn chose.
+
+**Built** (stripe 23.1.0 added): `server/payouts.js`: the client (STRIPE_SECRET_KEY; a live key refused unless NODE_ENV=production, as Studio guards; STRIPE_API_BASE for the stand-in), the countries from `/v1/country_specs` read once a day (`kindFor`); a **merchant** v2 Account (`v2.core.accounts.create`: dashboard express, identity individual in the country, merchant configuration with card_payments requested, `defaults.responsibilities` fees_collector and losses_collector both `stripe`, as Stripe recommends for direct charges, docs.stripe.com/connect/integration-recommendations), or a **recipient** (recipient configuration, `bank_accounts` local and swift requested, then swift alone, then local alone, as Stripe refuses what a country can't take; refused throughout, 422 *Stripe can't pay out to … yet*; metadata contractor "paid by Trainability"); each create with an idempotency key per trainer, and a table row per trainer, so starting again resumes; a v2 account link (`account_onboarding`, the account's configuration, return and refresh back to Coach with `?payouts=`); `statusOf` (pure): needs_info while any requirement awaiting the user is currently or past due, or a recipient has no W-8BEN in date; payouts_on when payouts are active (and card payments, for a merchant); else verified; `sync` re-reads the account (`include` the configuration and requirements) and keeps status, the requirement names, and three flags; `restate` after a W-8BEN; the Express dashboard by `accounts.createLoginLink`; `requirePayoutsReady` (403 `payouts_not_ready` unless verified or payouts_on; nothing in Coach pays yet, the Programs add-on's queue will call it); webhooks read raw before JSON parsing: `/api/stripe/webhook` (snapshot, `account.updated`, STRIPE_WEBHOOK_SECRET, `webhooks.constructEvent`) and `/api/stripe/events` (thin, `v2.core.account…`, `parseEventNotification`, STRIPE_THIN_WEBHOOK_SECRET or the first), both re-reading the account. `server/w8ben.js`: the IRS form's lines (Part I 1–8, Part II optional, Part III's certifications in the form's words), checks (not a U.S. citizen or residence, no P.O. box, a foreign TIN or 6b, a date of birth, the signature typed as line 1, both ticks), sealed AES-256-GCM with PAYOUTS_TAX_KEY (32+ characters; without it signing says so), only signed and expiry dates in the clear, valid to 31 December of the third year after signing. `server/db.js`: `coach_payout_accounts` (trainer, account id unique, kind, country, status, requirement names, flags) and `coach_w8ben`; `coach_accounts.country`. `server/accounts.js`: sign-up requires a country, kept, on `asUser`. Routes (server/index.js): GET /api/payouts (re-reads Stripe unless `quick`), POST /payouts/start (a Coach account's own country; a Trainability trainer's from the body), /payouts/dashboard, GET and POST /payouts/w8ben (contractors only); a trainer's own always. **Screen**: sign-up's **Country of residence** (`src/lib/countries.js`: ISO codes, names from the browser, a guess from its locale; only names, never which Stripe supports); `src/chrome/PayoutsDialog.jsx` in Studio's words (its PayoutsSection.jsx: Set up payouts, Opening Stripe…, Finish setup, Refresh status, Open Stripe dashboard), the four statuses as tags, Contractor · paid by Trainability, Set up later, the W-8BEN form with the IRS's numbering; the account menu's **Payouts** with its tag (read without Stripe); opened once after signing up (`coach-payouts-welcome`) and on coming back from Stripe. Studio untouched.
+
+**Tested**: `npm test` (node:test, new): 11 unit tests (status in every case, sign-up's country, the W-8BEN's checks, sealing and expiry, the stored row unreadable, the gate, off without a key) and 9 through the real server against `test/fake-stripe.mjs` (a stand-in for country specs, v2 accounts with idempotency, account links, login links) and a stand-in Studio: sign-up refused without a country; a GB trainer's merchant account made once though started twice, express dashboard and Stripe-collected fees and losses, Needs info with Stripe's requirement names; `account.updated` to Verified and a v2 thin event to Payouts on, the dashboard link; an unsigned webhook refused; a PH trainer a recipient on wire alone (local refused), a contractor, Needs info until the W-8BEN, then Payouts on; KP refused; a W-8BEN refused to a non-contractor; nothing without signing in; every call with a test key. In Chromium at 390 against the stand-ins: sign-up with the country, the welcome box, Needs info back from Stripe, the W-8BEN filled and signed, Payouts on, the menu's tag; no page errors. **Untested**: real Stripe (no key yet; Glenn will send Studio's test keys) — the v2 calls, the recipient rails a real country takes, the thin event's exact shape, whether the account needs Accounts v2 or Global Payouts turned on (`accounts_v2_access_blocked`); a Trainability trainer's path (needs Studio's fixture). README (*Payouts*, the settings and how to try it with Stripe's command line tool), MANUAL 2.1 and 3.5 (*Payouts*), CHANGELOG.
+
 **A side-by-side logo, as Studio's, and the logo kit sent again** (23 Oct 2026; Glenn, with a picture of Studio's mark beside STUDIO on near-black: "can we create something similar for Coach like this for Studio, with coaches colors?", then "also give me the logo kit again, as I cant find it"). Build 1.0.176. Not from Next up. **Studio first**: its picture is its mark (the white hexagon with the S in #C44E9B and #6B2462, `public/studio-logo.svg`) beside STUDIO in its lighter pink, the letters about a third of the mark's height. **Coach's, from its own kit**: the badge (`brand/badge/coach-badge-dark.svg`, white hexagon, cerulean C, sky chevron; `-light` for light backgrounds) and COACH's outlines (the path in `src/chrome/CoachWordmark.jsx`, cut from the kit's lockup), set side by side in one SVG: the badge at its 182 × 180, COACH scaled to 36% of its height (a first try at 42% read heavier than Studio's) and 32 units from it, centred. Colors as the kit's README gives them: on dark, COACH in Sky #4FA8DC; on light, the cerulean badge and COACH in Cerulean #007BA7. Three in `brand/lockup/`: `coach-horizontal-dark.svg`, `-light.svg` and `-dark-on-navy.svg` (on Navy #172A3A, with room around it; the first try had none), each also as PNG 600, 1500 and 3000 px wide, transparent but the navy one, rendered in Chromium. A preview on Studio's near-black, on white and the navy one sent to Glenn. `brand/README.txt` lists them under lockup/ and says how they were made. Nothing in the app changed. **The kit**: all of `brand/` (51 files: app icons with the gradient of 1.0.171, badges, both lockups, the new side-by-side ones, favicons, the README) zipped as `trainability-coach-logo-kit.zip` and sent to Glenn; it lives in the repository under `brand/`.
 
 **Health trackers: Whoop looked into, and added to the idea** (22–23 Oct 2026; Glenn: "Now let's see what whoop offers", then "Yes, add it under ideas"). Build 1.0.175. Nothing built. Whoop's hosts were reachable as they were (no change to the environment needed): its OpenAPI specification (`api.prod.whoop.com/developer/doc/openapi.json`) and developer pages (introduction, webhooks, rate limiting, OAuth, app approval, workout) read directly. The finding that shapes it: **no heart-rate time series**, only summaries, but each scored workout carries strain, average and maximum heart rate and `zone_durations` (six zones, in milliseconds), which Oura doesn't; recovery (score, resting heart rate, HRV RMSSD, SpO2 and skin temperature on 4.0+), sleep, the day's cycle and body measurements beside it. Access by OAuth per scope, apps in tiers (10, 100, 1,000, 5,000, unlimited; manual review; half the current tier connected before the next), signed webhooks for workout, sleep and recovery, 100 requests a minute and 10,000 a day, and no sample data to build against (the partner test-data route is for Whoop's lab partners). Compared for Glenn: Whoop is the better source for the session itself, Oura for heart rate at any time; both for readiness before it. Added under the Oura part of BRAINSTORM.md, Ideas, *Health trackers, starting with Oura*. Fitbit next.
@@ -665,12 +673,18 @@ your Coach account now. It's free.*
 2. Type **Your name**. Your **Email** is there already (tap **Use a different
    email** to change it).
 3. Type a password in **Choose a password**: at least 8 characters.
-4. Tick **Keep me logged in** if this is your own phone or computer.
-5. Tap **Create account**. It says **One moment…**, then you are signed in
-   and on the home screen.
+4. Choose your **Country of residence**: where you live and pay tax. It may
+   already show the country your phone or computer is set to; change it if
+   that isn't where you live. It decides how you are paid (see *Payouts*,
+   in 3.5).
+5. Tick **Keep me logged in** if this is your own phone or computer.
+6. Tap **Create account**. It says **One moment…**, then you are signed in,
+   and a box opens: **Set up payouts**. Set them up now, or tap **Set up
+   later** (see *Payouts*, in 3.5).
 
 With no name it says *Type your name.*; with a password shorter than 8
-characters, *Your password needs at least 8 characters.*
+characters, *Your password needs at least 8 characters.*; with no country,
+*Choose your country of residence.*
 
 Next time, type your email, tap **Continue**, and the password step opens as
 in steps 5–7 above. (If someone made a Coach account with the same email in
@@ -1017,6 +1031,9 @@ appear once your Coach account is linked to your Trainability account
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
+   - **Payouts** — where you are paid for paid work in Coach (see *Payouts*,
+     below). Under it, where your payouts stand: **Not started**, **Needs
+     info**, **Verified** or **Payouts on**.
    - **Accessibility** — light or dark, the app's colors, contrast, motion and
      text size (3.6). The line under it says what you have chosen, such as
      *Matches this device* or *Dark · High contrast*.
@@ -1055,6 +1072,70 @@ To stop them on this device, open **Notifications** again and tap **Off**.
 Screen (2.6). In Safari the box says *On an iPhone or iPad, notifications
 work once Coach is on your Home Screen*, with the steps. Add it, open Coach
 from its icon, and turn them on there.
+
+##### Payouts
+
+To be paid for paid work in Coach, such as programs written for members who
+ask for them, you connect where you are paid. Stripe, the company that moves
+the money, asks for your details and your bank on its own secure form; Coach
+never sees them. This is Coach's own: if you also train in Studio, your
+Studio payouts stay exactly as they are, and your Studio clients are in Coach
+as always.
+
+You can set payouts up when you join, or later; but paid work can't be taken
+until they are **Verified**.
+
+1. Tap your photo, then **Payouts**. (Right after you make a Coach account,
+   this box opens by itself, headed **Set up payouts**.)
+2. If Coach doesn't know where you live yet, choose your **Country of
+   residence**.
+3. Tap **Set up payouts**. It says **Opening Stripe…**, and Stripe's form
+   opens. Fill it in. What it asks depends on your country.
+4. When you finish, or leave the form, you come back to Coach and the box
+   opens again, saying where things stand. If the link has run out (Stripe's
+   links last a few minutes), it says *That Stripe link had run out. Tap
+   Finish setup to carry on where you were.*
+
+Where your payouts stand, at the top of the box and under **Payouts** in your
+menu:
+
+| It says | What it means |
+|---|---|
+| **Not started** | Nothing connected yet. |
+| **Needs info** | Stripe needs something more from you, such as *Stripe needs 2 more details from you before payouts can start.* Tap **Finish setup** to go back to Stripe's form. |
+| **Verified** | Stripe has your details and is checking them. This usually takes a few minutes. You can take paid work now. |
+| **Payouts on** | You can be paid. With **Open Stripe dashboard** you see your payouts on Stripe's own page. |
+
+Coach hears from Stripe when anything changes, and asks Stripe again each
+time you open the box. **Refresh status** asks again now. **Set up later**
+closes the box; nothing is lost.
+
+**If you live where Stripe can't make you an account,** you are set up as a
+contractor paid by Trainability: the box says **Contractor · paid by
+Trainability**, Trainability pays you by bank transfer, and Stripe's form
+asks only what it needs for that. Before your first payout you also sign a
+**Form W-8BEN**, the U.S. tax form that says you aren't a U.S. person:
+
+1. Tap **Sign your W-8BEN**. The form opens, with the lines numbered as on
+   the IRS's own form.
+2. Fill in Part I: **1** your name, **2** your country of citizenship, **3**
+   your permanent residence address (not a P.O. box), **4** a mailing address
+   if it is different, **5** a U.S. tax number only if you have to, **6a**
+   your foreign tax number (or tick **6b** if one isn't legally required),
+   **7** a reference number if you have one, and **8** your date of birth.
+3. Part II, a tax treaty claim, is optional: tick **I claim treaty benefits**
+   to fill it in.
+4. Read Part III, tick **I certify all of the above.** and **I certify that
+   I have the capacity to sign…**, and sign by typing your name exactly as on
+   line 1.
+5. Tap **Sign the form**. The box says when you signed it and until when it
+   is good: the end of the third year after (a form signed in November 2026
+   is good until December 31, 2029). Kept encrypted.
+
+If something is missing it says what, such as *Line 3: write your permanent
+residence address: street, city and country.* If Stripe can't pay out to your
+country at all, it says so: *Stripe can't pay out to … yet, so payouts can't
+be set up there.*
 
 #### 3.6 Accessibility — light or dark, theme, contrast, color, motion and text size
 

@@ -16,6 +16,8 @@ import * as books from "./books.js";
 import * as trainerSettings from "./trainer-settings.js";
 import * as programs from "./programs.js";
 import * as taste from "./taste.js";
+import * as payouts from "./payouts.js";
+import * as w8ben from "./w8ben.js";
 import * as accounts from "./accounts.js";
 import * as coachClients from "./coach-clients.js";
 import * as today from "./today.js";
@@ -83,6 +85,25 @@ const app = express();
 app.disable("x-powered-by");
 /* One proxy in front on the host, so req.ip is the visitor rather than it. */
 app.set("trust proxy", Number(process.env.TRUST_PROXY || 0) || false);
+/* Stripe's webhooks (payouts.js), read raw: the signature is over the exact
+   bytes sent, so they come before any JSON parsing. Snapshot events
+   (account.updated) at one address, v2 thin events (v2.core.account…) at the
+   other, each set up in Stripe's dashboard; either way the account is read
+   again from Stripe. Never signed in: the signature is the proof. */
+const stripeHook = (read) => async (req, res) => {
+  let accountId;
+  try { accountId = read(req.body, req.get("stripe-signature")); } catch (err) {
+    if (err.code === "payouts_off") return res.status(503).json({ error: err.message, code: err.code });
+    return res.status(400).json({ error: "That isn't a webhook from Stripe.", code: "bad_signature" });
+  }
+  try { if (accountId) await payouts.accountChanged(accountId); } catch (err) {
+    console.error(`A Stripe webhook for ${accountId} couldn't be followed: ${err.message}`);
+    return res.status(500).json({ error: "Try again", code: "failed" });
+  }
+  res.json({ received: true });
+};
+app.post("/api/stripe/webhook", express.raw({ type: "*/*", limit: "1mb" }), stripeHook(payouts.readSnapshot));
+app.post("/api/stripe/events", express.raw({ type: "*/*", limit: "1mb" }), stripeHook(payouts.readThin));
 /* Billy's questions carry a photo or a PDF, base64 inside the JSON, so his
    route takes up to 32 MB (Claude's own limit for one request); everything
    else stays small. The first parser to read a body marks it read, so the
@@ -481,6 +502,62 @@ const asSignedIn = (what, fn) => async (req, res) => {
     res.status(500).json({ error: "That didn't save. Try again in a minute.", code: "failed" });
   }
 };
+
+/* ------------------------------------------------------------- payouts
+
+   A trainer's Coach payouts (payouts.js, w8ben.js; Glenn, 9 Nov 2026): the
+   status on their profile, setting up or resuming on Stripe's hosted form,
+   the Express dashboard, and a contractor's W-8BEN. A trainer's own, always:
+   it carries their identity, so nobody starts it for somebody else (Studio's
+   rule for its payouts). A Coach account's country is the one it signed up
+   with; a Trainability trainer says theirs when they start. */
+const payoutRoute = (what, fn) => asSignedIn(what, async (req, res, user) => {
+  try { await fn(req, res, user); } catch (err) {
+    if (err.status && err.code) return res.status(err.status).json({ error: err.message, code: err.code });
+    if (err?.type?.startsWith?.("Stripe")) {
+      console.error(`${what}: Stripe answered ${err.statusCode} ${err.code || err.type}: ${err.message}`);
+      return res.status(502).json({ error: err.statusCode === 400 && err.message ? `Stripe said: ${err.message}` : "Couldn't reach Stripe. Try again in a minute.", code: "stripe" });
+    }
+    throw err;
+  }
+});
+const payoutAnswer = async (user) => ({
+  ...await payouts.summaryOf(user.id),
+  country: user.country || (await payouts.recordOf(user.id))?.country || "",
+  taxFormReady: w8ben.taxKeyConfigured(),
+});
+app.get("/api/payouts", payoutRoute("GET /payouts", async (req, res, user) => {
+  res.set("Cache-Control", "private, no-store");
+  /* Read again from Stripe, as Studio's status is: the hosted form's return
+     comes back whether or not it was finished, so the app asks. A Stripe that
+     can't be reached leaves the last status standing. `quick` (the account
+     menu's line) answers from what is kept, without asking Stripe. */
+  if (!req.query.quick && payouts.payoutsConfigured() && await payouts.recordOf(user.id)) {
+    try { await payouts.sync(user.id); } catch (err) { console.warn(`Payouts for ${user.id} weren't refreshed: ${err.message}`); }
+  }
+  res.json(await payoutAnswer(user));
+}));
+app.post("/api/payouts/start", payoutRoute("POST /payouts/start", async (req, res, user) => {
+  const country = String(user.country || req.body?.country || "").toUpperCase();
+  const out = await payouts.start({ trainerId: user.id, name: user.name || user.email, email: user.email, country, origin: coachOrigin(req) });
+  res.json(out);
+}));
+app.post("/api/payouts/dashboard", payoutRoute("POST /payouts/dashboard", async (req, res, user) => {
+  res.json(await payouts.dashboardLink(user.id));
+}));
+app.get("/api/payouts/w8ben", payoutRoute("GET /payouts/w8ben", async (req, res, user) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json({ ...await w8ben.statusOf(user.id), certification: w8ben.CERTIFICATION, perjury: w8ben.PERJURY, capacity: w8ben.CAPACITY, ready: w8ben.taxKeyConfigured() });
+}));
+app.post("/api/payouts/w8ben", payoutRoute("POST /payouts/w8ben", async (req, res, user) => {
+  const r = await payouts.recordOf(user.id);
+  if (!r || r.kind !== "recipient") return res.status(409).json({ error: "A W-8BEN is for a contractor paid by Trainability. Set up payouts first.", code: "not_contractor" });
+  const { form, error } = w8ben.checkForm(req.body || {});
+  if (error) return res.status(400).json({ error, code: "invalid" });
+  await w8ben.sign(user.id, form, { ip: req.ip, userAgent: req.get("user-agent") || "" });
+  await payouts.restate(user.id);
+  res.json(await payoutAnswer(user));
+}));
 
 /* The signed-in trainer's own settings (trainer-settings.js): their units,
    and how often their clients' measurements are due. */
@@ -2281,16 +2358,16 @@ app.post("/api/auth/link", async (req, res) => {
    Studio's password. Signed in at once. */
 app.post("/api/auth/signup", async (req, res) => {
   try {
-    const { name, email, password, remember } = req.body || {};
+    const { name, email, password, remember, country } = req.body || {};
     if (slowDown(req, res, email)) return;
     accounts.counted(`ip:${req.ip}`);
-    const wrong = accounts.checkSignup({ name, email, password });
+    const wrong = accounts.checkSignup({ name, email, password, country });
     if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
     if (await accounts.accountByEmail(email)) return res.status(409).json({ error: "There's already a Coach account for that email. Log in instead.", code: "account_exists" });
     if (await studioDoor(req, accounts.emailKey(email)) === "password") {
       return res.status(409).json({ error: "That email already has a Trainability account. Log in with it instead.", code: "team_account" });
     }
-    const id = await accounts.createAccount({ name, email, password });
+    const id = await accounts.createAccount({ name, email, password, country });
     const { token, maxAge } = await accounts.startSession(id, !!remember);
     res.append("Set-Cookie", sessionCookie(req, token, maxAge));
     res.append("Set-Cookie", clearCookie(SESSION_COOKIE));

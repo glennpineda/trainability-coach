@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Accessibility, Bell, SlidersHorizontal, BookOpen, ChevronDown, ClipboardCheck, Dumbbell, Link2, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { Accessibility, Bell, Landmark, SlidersHorizontal, BookOpen, ChevronDown, ClipboardCheck, Dumbbell, Link2, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { AccessibilityDialog } from "./AccessibilityDialog";
 import { NotificationsDialog, currentSubscription } from "./NotificationsDialog";
@@ -9,6 +9,7 @@ import { VERSION_LABEL } from "../version";
 import { Avatar } from "./Avatar";
 import { useMySettings } from "../hooks/useUnits";
 import { SettingsDialog } from "./SettingsDialog";
+import { PayoutsDialog, StatusTag } from "./PayoutsDialog";
 
 const ROLE = { master: "Master", admin: "Admin", staff: "Front desk", trainer: "Trainer" };
 
@@ -61,6 +62,29 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
   }, [open]);
 
+  /* Payouts (server/payouts.js): the status on the line, read without asking
+     Stripe (the dialog asks); opened on its own once after signing up, and on
+     coming back from Stripe's form (?payouts=return or refresh). */
+  const [payout, setPayout] = useState(null);
+  const [paying, setPaying] = useState(() => {
+    try {
+      const back = new URLSearchParams(window.location.search).get("payouts");
+      if (back === "return" || back === "refresh") return { back };
+      if (sessionStorage.getItem("coach-payouts-welcome")) return { welcome: true };
+    } catch { /* nothing to open */ }
+    return null;
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("coach-payouts-welcome");
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("payouts")) { url.searchParams.delete("payouts"); window.history.replaceState(null, "", url.pathname + url.search + url.hash); }
+    } catch { /* the address stays as it was */ }
+    let live = true;
+    apiRequest("GET", "/payouts?quick=1").then(got => { if (live) setPayout(got); }).catch(() => {});
+    return () => { live = false; };
+  }, [user.id]);
+
   const role = user.isPrimary ? "Primary Master" : ROLE[user.role];
   const [mine] = useMySettings();
   const [setting, setSetting] = useState(false);
@@ -69,6 +93,7 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
       {linking && <LinkDialog onClose={() => setLinking(false)} />}
       {notifying && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}
       {setting && <SettingsDialog onClose={() => setSetting(false)} />}
+      {paying && <PayoutsDialog welcome={!!paying.welcome} back={paying.back || null} onChanged={setPayout} onClose={() => setPaying(null)} />}
       {looking && chooseLook && <AccessibilityDialog user={user} chooseLook={chooseLook} onClose={() => setLooking(false)} />}
       <button ref={btnRef} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="menu"
         aria-label={`${user.name}: account menu`}
@@ -136,6 +161,15 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
               <span className="block text-xs" style={{ color: "var(--iron)" }}>
                 {mine.units === "metric" ? "Metric" : "Imperial"} · {mine.measureEvery ? `measurements every ${mine.measureEvery === 1 ? "week" : `${mine.measureEvery} weeks`}` : "measurements due off"}
               </span>
+            </span>
+          </button>
+          {/* Payouts, with where they stand (Glenn, 9 Nov 2026). */}
+          <button role="menuitem" type="button" onClick={() => { setOpen(false); setPaying({}); }}
+            className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
+            <Landmark size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block">Payouts</span>
+              <span className="block text-xs mt-0.5">{payout ? <StatusTag status={payout.status} /> : <span style={{ color: "var(--iron)" }}>Paid work in Coach</span>}</span>
             </span>
           </button>
           {/* Studio's Accessibility (its Profile → Accessibility): the line

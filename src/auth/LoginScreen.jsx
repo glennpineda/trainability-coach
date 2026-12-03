@@ -6,6 +6,7 @@ import { CoachLockup } from "./CoachLockup";
 import { apiRequest, STUDIO_URL } from "../lib/api";
 import { PhraseCycle, BELONGING } from "./PhraseCycle";
 import { InstallBanner } from "./InstallBanner";
+import { countryList, guessCountry } from "../lib/countries";
 
 /* As on Studio's screen: a name typed without an @ is taken as a studio
    address, since on a phone the @ is a keyboard switch away. */
@@ -48,6 +49,8 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  /* Where they live: how they are paid follows from it (server/payouts.js). */
+  const [country, setCountry] = useState(guessCountry);
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
   const [moved, setMoved] = useState(false);
@@ -100,9 +103,10 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
     setError("");
     if (!name.trim()) { setError("Type your name."); return; }
     if (password.length < 8) { setError("Your password needs at least 8 characters."); return; }
+    if (!country) { setError("Choose your country of residence."); return; }
     setBusy(true);
     try {
-      await onSignup(name.trim(), email, password, remember);
+      await onSignup(name.trim(), email, password, remember, country);
     } catch (err) {
       setError(err.status >= 500 || err.status === undefined ? "Couldn't reach Trainability. Check your connection and try again." : err.message || "Your account couldn't be made. Try again.");
       setBusy(false);
@@ -204,6 +208,13 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
                 <input type="password" className="cx-input" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
               </Field>
               <p className="text-xs -mt-2" style={{ color: "var(--iron)" }}>At least 8 characters.</p>
+              <Field label="Country of residence">
+                <select className="cx-input" value={country} onChange={e => setCountry(e.target.value)} autoComplete="country" style={{ color: "var(--ink)" }}>
+                  <option value="">Choose…</option>
+                  {countryList().map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                </select>
+              </Field>
+              <p className="text-xs -mt-2" style={{ color: "var(--iron)" }}>Where you live and pay tax. It decides how you are paid.</p>
               <label className="flex items-center gap-2 text-sm select-none" style={{ color: "var(--iron)" }}>
                 <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
                   className="w-4 h-4" style={{ accentColor: "var(--cerulean)" }} />
