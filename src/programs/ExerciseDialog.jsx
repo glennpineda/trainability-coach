@@ -109,7 +109,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
     : pct != null && pct < 10 ? { warn: true, text: `${pct}% of their 1RM is next to nothing. Check the load.` }
     : pct != null ? { text: `${pct}% of their 1RM is about ${weightText(kgAt(orm.kg, pct), units)}.` }
     : !orm ? { text: "In your units." }
-    : { text: `Or a share of ${clientName || "their"}${clientName ? "'s" : ""} 1RM, ${oneRmText(orm.kg, units)} (${whenTaken(orm.takenOn)}), such as 75%.` };
+    : { text: `Or a share of ${clientName || "their"}${clientName ? "'s" : ""} 1RM, ${oneRmText(orm.kg, units)} (${orm.fromSessions ? "from sessions, " : ""}${whenTaken(orm.takenOn)}), such as 75%.` };
 
   /* Sent to the page's body, as every other dialog is, so it covers the
      header and the tab bar instead of sitting under them (Run 1, U-1/D-1). */

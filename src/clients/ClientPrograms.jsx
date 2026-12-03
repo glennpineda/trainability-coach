@@ -20,8 +20,10 @@ function liftCharts(sessions, units) {
       if (!top) continue;
       const kg = units === "metric" ? 1 : 2.20462262;
       const value = units === "metric" ? Math.round(top * 2) / 2 : Math.round(top * kg);
-      /* Under the lift the sets were done on, when it was swapped for another. */
+      /* Under the lift the sets were done on, when it was swapped for another;
+         a name from a Studio session Coach couldn't match isn't charted. */
       const id = doneExerciseId(e);
+      if (!id) continue;
       if (!byLift.has(id)) byLift.set(id, { key: id, label: doneExerciseName(e), points: new Map() });
       const pts = byLift.get(id).points;
       pts.set(log.doneOn, Math.max(pts.get(log.doneOn) || 0, value));
@@ -105,6 +107,7 @@ function Sessions({ client, onSignedOut }) {
   return (
     <>
       {error && <p className="text-sm mb-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+      {data.numbersMissing && <p className="text-xs mb-2" style={muted}>The numbers from their Studio sessions couldn't be read just now.</p>}
       {data.sessions.length > 1 && (
         <button type="button" className="cx-link text-sm mb-1" aria-expanded={chart} onClick={() => setChart(c => !c)}>
           <ChartLine size={14} aria-hidden="true" /> {chart ? "Hide progress" : "Show progress"}
@@ -125,8 +128,10 @@ function Sessions({ client, onSignedOut }) {
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{dayText(log.doneOn)}</span>
                     <span className="block text-xs" style={muted}>
-                      {log.programName}, {log.dayName} · {done} of {log.entries.length} done{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
-                      {log.entries.some(e => e.pain) ? " · pain" : ""} · {log.byClient ? `logged by ${log.loggedBy.split(" ")[0]} on their page` : `logged by ${log.mine ? "you" : log.loggedBy}`}
+                      {log.fromSessions ? <>{log.entries.length === 1 ? "1 exercise" : `${log.entries.length} exercises`} · from sessions</> : <>
+                        {log.programName}, {log.dayName} · {done} of {log.entries.length} done{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
+                        {log.entries.some(e => e.pain) ? " · pain" : ""} · {log.byClient ? `logged by ${log.loggedBy.split(" ")[0]} on their page` : `logged by ${log.mine ? "you" : log.loggedBy}`}
+                      </>}
                     </span>
                   </span>
                   <ChevronDown size={16} className="flex-none mt-1" style={{ ...muted, transform: isOpen ? "rotate(180deg)" : undefined }} aria-hidden="true" />
@@ -146,6 +151,7 @@ function Sessions({ client, onSignedOut }) {
                     </ul>
                     <SessionDetails details={log.details} />
                     {log.note && <p className="text-xs mt-2 cx-wrap" style={muted}>{log.note}</p>}
+                    {log.fromSessions && <p className="text-xs mt-2" style={muted}>Written down on their Studio session. Read only here.</p>}
                     {log.mine && (
                       <div className="flex gap-2 mt-2">
                         <button type="button" className="cx-btn-row" onClick={() => change(log)}><Pencil size={14} aria-hidden="true" /> Change</button>

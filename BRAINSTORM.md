@@ -59,10 +59,10 @@ _Not thought through yet._
     fat loss); a stall suggesting the next block (periodization.md).
   - **Phase 3, clients log too**: built (NEURALBRAIN, build 1.0.181);
     Studio's half waits on prompt 8 in docs/STUDIO-PROMPTS.md.
-  - **Phase 4, numbers shared with Studio**: prompt 7 in
-    docs/STUDIO-PROMPTS.md; Coach's library for it is served (build
-    1.0.179, `GET /api/library-link/exercises`). Their numbers come into Coach as 1RMs marked
-    *From Studio*; new bests from logged sessions go back.
+  - **Phase 4, numbers shared with Studio**: Studio's session numbers
+    come into Coach, read-only (NEURALBRAIN, build 1.0.182; prompt 7
+    replaced). Not decided: whether sets logged in Coach go back to
+    Studio.
   - Later: heart rate for the session from Oura or Whoop (the health
     trackers idea below).
 - **Messages for Coach's own clients.** The rest of "/me for Coach's own

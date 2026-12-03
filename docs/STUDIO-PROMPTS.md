@@ -170,7 +170,16 @@ scoped keys, not a shared database".
 >
 > Ask me the fee first.
 
-## 7. Numbers: a member's bests, on Coach's exercise library
+## 7. Numbers: a member's bests, on Coach's exercise library (replaced)
+
+**Replaced; don't run it** (3 Dec 2026; Glenn: "mark prompt 7 replaced").
+Studio built numbers on its sessions instead (Studio build 3.1.6909,
+`server/session-numbers.js`): the trainer writes down each set on a Studio
+session, on Coach's exercise ids from Studio's own copy of the library
+(`src/lib/coach-exercises.js`, from `coach-iq/exercises.json` by `npm run
+coach-exercises`), and Coach reads them with the trainer's sign-in
+(`GET /api/clients/:id/session-numbers`; Coach build 1.0.182). Kept below
+as it was written.
 
 > I want **numbers** on a member's profile: their bests, such as *Barbell
 > back squat, 230 lb, 1 rep*, or *Plank, 2 min 10 s*. **Their trainer
@@ -304,7 +313,7 @@ scoped keys, not a shared database".
 >   Different tempo, Different equipment; why:
 >   Pain, Too hard, Too easy, Equipment busy, Not at this place, Short on
 >   time; an easier, harder or other exercise found by name through
->   Coach's library, prompt 7's copy) and **Pain** (where: Neck, Shoulders,
+>   Coach's library, the copy Studio's session numbers use) and **Pain** (where: Neck, Shoulders,
 >   Elbows, Wrists, Upper back, Lower back, Hips, Knees, Ankles, Feet; how
 >   bad, 1 to 10).
 > - **How it went**: *How hard was the whole session?* 1 to 10, and *For

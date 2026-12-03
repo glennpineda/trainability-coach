@@ -11,6 +11,8 @@ import { TECHNIQUE_KEYS, MAX_DROPS, isPyramid, groupSizes, techniqueText } from 
 import { aOrAn, kindsWords, plural } from "../src/lib/words.js";
 import { sessionSeconds, partSeconds, REST_DEFAULT } from "../src/lib/session-time.js";
 import { nextTime, lighterWeek, steadySwap } from "../src/lib/next-time.js";
+import { plannedOf } from "../src/lib/workout-log.js";
+import { bestsFrom } from "./studio-numbers.js";
 import * as trainerSettings from "./trainer-settings.js";
 
 /**
@@ -565,18 +567,24 @@ async function theirNames(trainerId) {
 
 /* What the program's checks and suggestions need to know about its world,
    and what the client has done in this trainer's earlier programs. */
-async function context(trainerId, program, { frozen = false } = {}) {
+async function context(trainerId, program, { frozen = false, studio = [] } = {}) {
   const { places } = await equipment.equipmentOf(trainerId);
   const place = places.find(p => p.id === program.place_id) || null;
   /* A client no longer the trainer's: nothing new of theirs is read (Run 1,
      B-2; Glenn, 19 Oct 2026: "Freeze them"). */
   const lims = frozen ? [] : await limitations.limitationsOf(program.client_id, trainerId);
   const oneRms = frozen ? new Map() : await oneRmsOf(program.client_id);
+  /* A better 1RM worked out from Studio's session numbers is used, marked
+     so, and never kept in their Fitness tests (studio-numbers.js). */
+  if (!frozen) {
+    for (const [id, b] of bestsFrom(studio)) if (b.kg > (oneRms.get(id)?.kg || 0) + 0.01) oneRms.set(id, b);
+  }
   const history = await historyOf(trainerId, program.client_id, { before: program, tested: [...oneRms.keys()] });
   /* What was done last time with each exercise, from the client's logged sessions (Run 1, I-14). */
-  const lastTime = frozen ? new Map() : await workoutLogs.lastByExercise(program.client_id);
-  /* Everything logged, for Coach IQ's next time (workout logging, phase 2). */
-  const logged = frozen ? null : await workoutLogs.historyOf(program.client_id);
+  const lastTime = frozen ? new Map() : await workoutLogs.lastByExercise(program.client_id, studio);
+  /* Everything logged, for Coach IQ's next time (workout logging, phase 2),
+     with the numbers from their Studio sessions. */
+  const logged = frozen ? null : await workoutLogs.historyOf(program.client_id, studio);
   /* A logged session counts as done, on its day. */
   for (const [id, l] of lastTime) {
     if (!history.steps.seen.has(id) || history.steps.seen.get(id) < l.doneOn) history.steps.seen.set(id, l.doneOn);
@@ -585,6 +593,17 @@ async function context(trainerId, program, { frozen = false } = {}) {
   }
   return { places, place, rules: limitations.rulesOf(lims), hasLimitations: lims.length > 0, ...history.steps, oneRms, lastTime, logged,
     taste: await taste.tasteOf(trainerId), clientFirst: String(program.client_name || "").split(" ")[0] || "them" };
+}
+
+/* A Studio session has no plan of its own: read against the program's
+   plan as it is, at the weight it was done at, so a plan moved on since
+   (a suggestion used) asks nothing more of it. */
+function forPlan(history, e) {
+  return history.map(h => {
+    if (!h.entry.fromSessions) return h;
+    const top = Math.max(0, ...h.entry.sets.map(s => s.weightKg || 0));
+    return { ...h, entry: { ...h.entry, planned: { ...plannedOf(e), weightKg: top || 0 } } };
+  });
 }
 
 /* The client's latest 1RM for each exercise (fitness-tests.js, kind onerm;
@@ -732,13 +751,13 @@ export async function historyOf(trainerId, clientId, { before = null, tested = [
 }
 
 /** A program as the designer, the print page and Billy are shown it. */
-export async function full(trainerId, program, { withCheck = true, ctx: given = null, frozen = false } = {}) {
+export async function full(trainerId, program, { withCheck = true, ctx: given = null, frozen = false, studio = [] } = {}) {
   const days = await all(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [program.id]);
   const everything = await all(`SELECT * FROM coach_program_exercises WHERE program_id = ? ORDER BY pos, id`, [program.id]);
   /* The session's exercises; the warm-up and the cool-down apart, beside them. */
   const rows = everything.filter(r => !partOf(r.part));
   const names = await theirNames(trainerId);
-  const ctx = given || await context(trainerId, program, { frozen });
+  const ctx = given || await context(trainerId, program, { frozen, studio });
   const own = new Map();
   for (const r of everything) {
     if (!library.isExercise(r.exercise_id) && !own.has(r.exercise_id)) own.set(r.exercise_id, await library.privateBrief(trainerId, r.exercise_id));
@@ -799,7 +818,7 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
         const x = library.exerciseById(e.exerciseId);
         const harderX = (x?.harder || []).map(id => library.exerciseById(id)).find(y => y && y.status !== "retired");
         const next = nextTime({
-          e, goal, history: ctx.logged.byExercise.get(e.exerciseId) || [], oneRmKg: ctx.oneRms.get(e.exerciseId)?.kg || null,
+          e, goal, history: forPlan(ctx.logged.byExercise.get(e.exerciseId) || [], e), oneRmKg: ctx.oneRms.get(e.exerciseId)?.kg || null,
           harder: harderX ? { id: harderX.id, name: names.get(harderX.id) || harderX.name } : null, today, units,
         });
         const swap = steadySwap(ctx.logged.byPe.get(e.id) || []);

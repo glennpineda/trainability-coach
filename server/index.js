@@ -35,7 +35,8 @@ import { previousOf, rowsOf, heightBy } from "../src/lib/measures.js";
 /* "female" or "male" from Studio's gender, or null (the Navy body-fat estimate needs it). */
 const sexOf = (client) => ({ female: "female", male: "male" })[String(client?.gender || "").toLowerCase()] || null;
 import { seriesOf, titleOf, describe as describeTest, changeOf as changeOfTest } from "../src/lib/fitness-tests.js";
-import { newId } from "./ids.js";
+import { newId, isId } from "./ids.js";
+import * as studioNumbers from "./studio-numbers.js";
 import { chooseStorage, refreshStorage, storageState } from "./durable-home.js";
 import { FLAGS, JOINTS } from "./coach-iq.js";
 import { jsonGzip } from "./json-gzip.js";
@@ -1033,6 +1034,37 @@ app.get("/api/equipment", asSignedIn("GET /equipment", async (req, res, user) =>
   res.json(await equipmentFor(req, user));
 }));
 
+/* The numbers Studio's trainers wrote down on this client's Studio sessions
+   (server/studio-numbers.js; Studio build 3.1.6909), read with the trainer's
+   own Studio sign-in, once a request: read-only, marked "from sessions",
+   never copied into Coach's records. Only Studio's clients have them, so a
+   Coach account or a client kept in Coach has none. null when Studio
+   couldn't be asked. */
+const NUMBERS_DAYS = 730;
+function studioSessions(req, user, clientId) {
+  if (!req || user.coachAccount || isId("client", clientId)) return Promise.resolve([]);
+  req._numbers ||= new Map();
+  if (!req._numbers.has(clientId)) {
+    req._numbers.set(clientId, (async () => {
+      const since = new Date(Date.now() - NUMBERS_DAYS * 864e5).toISOString().slice(0, 10);
+      try {
+        const r = await studio(req, `/clients/${encodeURIComponent(clientId)}/session-numbers?since=${since}`);
+        /* Not one of theirs there, or a Studio without numbers yet: none. */
+        if (r.status === 403 || r.status === 404) return [];
+        if (!r.ok) throw new Error(`Studio answered ${r.status}`);
+        const rows = (await r.json())?.numbers || [];
+        const ids = new Map();
+        for (const name of studioNumbers.typedNames(rows)) ids.set(name, await library.matchName(user.id, name));
+        return studioNumbers.sessionsFrom(rows, { units: await trainerSettings.unitsOf(user.id), ids });
+      } catch (err) {
+        console.error(`Studio session numbers not read: ${err.message}`);
+        return null;
+      }
+    })());
+  }
+  return req._numbers.get(clientId);
+}
+
 /* A client's limitations (server/limitations.js): only for a client on the
    signed-in trainer's own list, which is the same as being one of their
    trainers; anyone else is told there is no such client. */
@@ -1146,13 +1178,17 @@ app.delete("/api/measurements/:id", asSignedIn("DELETE /measurements", async (re
    a client on the trainer's list, seen by all their trainers, changed and
    deleted only by the one who logged them. A session is logged from one of
    the trainer's own programs for the client, whose day it must be. */
-const sessionsAnswer = async (clientId, user) => ({
-  sessions: await workoutLogs.logsOf(clientId, user.id), units: await trainerSettings.unitsOf(user.id),
-});
+const sessionsAnswer = async (clientId, user, req) => {
+  const fromStudio = await studioSessions(req, user, clientId);
+  return {
+    sessions: studioNumbers.together(await workoutLogs.logsOf(clientId, user.id), fromStudio || []), units: await trainerSettings.unitsOf(user.id),
+    ...(fromStudio === null ? { numbersMissing: true } : {}),
+  };
+};
 app.get("/api/clients/:client/sessions", asSignedIn("GET /clients/sessions", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;
   res.set("Cache-Control", "private, no-store");
-  res.json(await sessionsAnswer(req.params.client, user));
+  res.json(await sessionsAnswer(req.params.client, user, req));
 }));
 /* The names of the exercises a session's entries were changed to: the
    library's, or the trainer's own; an id neither knows is left out. */
@@ -1177,7 +1213,7 @@ app.post("/api/clients/:client/sessions", asSignedIn("POST /clients/sessions", a
   const checked = workoutLogs.check(req.body, full, await changedNames(user, req.body));
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
   await workoutLogs.add(req.params.client, user, checked.row);
-  res.json(await sessionsAnswer(req.params.client, user));
+  res.json(await sessionsAnswer(req.params.client, user, req));
 }));
 const ownSession = async (req, res, user) => {
   const row = await workoutLogs.logById(req.params.id);
@@ -1194,14 +1230,14 @@ app.put("/api/sessions/:id", asSignedIn("PUT /sessions", async (req, res, user) 
   const checked = workoutLogs.check({ ...req.body, dayId: row.day_id }, full, await changedNames(user, req.body));
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
   await workoutLogs.update(row.id, user, checked.row);
-  res.json(await sessionsAnswer(row.client_id, user));
+  res.json(await sessionsAnswer(row.client_id, user, req));
 }));
 app.delete("/api/sessions/:id", asSignedIn("DELETE /sessions", async (req, res, user) => {
   const row = await ownSession(req, res, user);
   if (!row) return;
   const done = await workoutLogs.remove(row.id, user.id);
   if (done === "not_yours") return res.status(403).json({ error: row.logged_by === "client" ? `${row.trainer_name} logged this one, so only they can delete it.` : "Only the trainer who logged a session can delete it.", code: "not_yours" });
-  res.json(await sessionsAnswer(row.client_id, user));
+  res.json(await sessionsAnswer(row.client_id, user, req));
 }));
 
 /* -------------------------------------------------------------- /me
@@ -1982,7 +2018,8 @@ app.put("/api/storage", asPrimary("PUT /storage", async (req, res, user) => {
 const notFound = (res) => res.status(404).json({ error: "Not found", code: "not_found" });
 const sendProgram = async (res, user, program) => {
   res.set("Cache-Control", "private, no-store");
-  res.json(await programs.full(user.id, await programs.programOf(user.id, program.id)));
+  const row = await programs.programOf(user.id, program.id);
+  res.json(await programs.full(user.id, row, { studio: (await studioSessions(res.req, user, row.client_id)) || [] }));
 };
 
 /* Their programs for clients still on their list: what Billy is shown (Run 1, B-2). */
@@ -2066,7 +2103,8 @@ app.get("/api/programs/:id", asSignedIn("GET /programs/one", async (req, res, us
   const program = await programs.programOf(user.id, req.params.id);
   if (!program) return notFound(res);
   res.set("Cache-Control", "private, no-store");
-  const out = await programs.full(user.id, program, { frozen: !await stillTheirs(req, user, program) });
+  const frozen = !await stillTheirs(req, user, program);
+  const out = await programs.full(user.id, program, { frozen, studio: frozen ? [] : (await studioSessions(req, user, program.client_id)) || [] });
   /* The client's gym in Studio, read now: if it has changed since the program
      was made for one of Studio's places (or none), say so, and offer it. A
      place of the trainer's own choosing (a client's home) is left alone. */

@@ -2036,6 +2036,31 @@ have **Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
 program and tap Log this session under a day.*
 
+**From Studio sessions.** For a client you train in Studio, the numbers
+you write down on their Studio sessions come into Coach too. They are
+Studio's: Coach shows them but never changes them or keeps a copy.
+
+- In **Logged sessions**, each Studio session is listed by its day, such
+  as *2 exercises · from sessions*. Tap it to see each exercise, set by
+  set, in your units, and *Written down on their Studio session. Read only
+  here.* It has no **Change** or bin: change it in Studio.
+- In the program, *Last time* says so, such as *Last time (Dec 1, from
+  sessions): 3 × 8 at 135 lb*, and Coach IQ's **Next time** goes on those
+  sets. A Studio session has no pain, effort or changes, so it goes on the
+  reps and the weight only, and only when it was done at the weight the
+  program has now.
+- A set of 10 reps or fewer that beats the client's best 1RM for a lift
+  is used for a load written as a share of the 1RM. The exercise box then
+  says so, such as *Or a share of Avery's 1RM, 170 lb (from sessions, Dec
+  1, 2026), such as 75%.* It isn't added to their **Fitness tests**.
+- An exercise typed by name in Studio is matched to the library when the
+  name is the library's (or one of your own names for it). One that can't
+  be matched shows in the list, but not in the charts or *Last time*.
+- If the session was logged in Coach too, Coach's own log counts for *Last
+  time* and **Next time**.
+- If Studio can't be reached, the list says *The numbers from their Studio
+  sessions couldn't be read just now.*
+
 **Seeing a lift's progress.** With two sessions or more, tap **Show
 progress** above the list. Tap a lift (such as **Barbell back squat**) to
 chart its heaviest set in each session it was logged in, in your units,

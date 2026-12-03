@@ -283,8 +283,25 @@ the servers. The notice email's button opens `STUDIO_PUBLIC_URL/me#messages`
 (retired ones marked) with its id, names, family, load, measures, whether
 it's done one side at a time and the kinds of number it takes, with what
 each kind asks for (`src/lib/numbers.js`). Its `version` (also the ETag)
-changes with the library; `If-None-Match` with it answers 304. Studio's
-prompt is 7 in `docs/STUDIO-PROMPTS.md`.
+changes with the library; `If-None-Match` with it answers 304. It was
+written for prompt 7 in `docs/STUDIO-PROMPTS.md`, which is replaced: Studio
+keeps its own copy of the library instead (below). It is still served.
+
+**Studio's session numbers** (Studio build 3.1.6909; `server/studio-numbers.js`):
+Studio's trainers write down each set on a Studio session, and Coach reads a
+Studio client's with the trainer's own sign-in, `GET /api/clients/:id/session-numbers?since=`
+on Studio (two years back), once a request. Each row is one set, metric, on
+Coach's `exr…` id, or a typed name matched with `library.matchName` (an exact
+name, alias or the trainer's own word, through `findExercise`). Each Studio
+session becomes a log in Coach's shape, `fromSessions: true`, read-only:
+in the client's sessions, the lift charts, Last time and Next time (read
+against the program's plan at the weight it was done at), and a better
+estimated 1RM, used and never written to Fitness tests. A Studio session the
+trainer also logged in Coach (the same appointment) is left to Coach's for
+Last time, Next time and the 1RM. A Coach account and a client kept in Coach
+have none. Studio's picker is its copy of `coach-iq/exercises.json`: an
+exercise added in Coach shows there once Studio refreshes it (`npm run
+coach-exercises` in Studio); until then its trainers type the name.
 
 | Setting | |
 |---|---|

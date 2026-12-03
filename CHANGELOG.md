@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Numbers from Studio sessions.** For a client you train in Studio, the
+  sets you write down on their Studio sessions now show in Coach, marked
+  *from sessions*: in their logged sessions and lift charts, as *Last time*
+  in their program, and for Coach IQ's next time and their 1RM. Coach only
+  reads them; change them in Studio.
+
 - **Clients log too.** A client kept in Coach has their own page at
   trainabilitycoach.com/me: they sign in with a six-digit code by email or
   text, no password, see the programs you designed for them and log the

@@ -492,7 +492,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
                         {e.lastTime && (
                           <div className="text-xs mt-0.5" style={muted}>
                             <History size={12} className="inline mr-1 align-[-1px]" aria-hidden="true" />
-                            Last time ({shortDay(e.lastTime.doneOn)}{e.lastTime.byClient ? `, logged by ${firstOf(p.clientName)}` : ""}): {entryText(e.lastTime.entry, units)}
+                            Last time ({shortDay(e.lastTime.doneOn)}{e.lastTime.byClient ? `, logged by ${firstOf(p.clientName)}` : e.lastTime.fromSessions ? ", from sessions" : ""}): {entryText(e.lastTime.entry, units)}
                             {e.lastTime.entry.done && e.lastTime.entry.change && <span style={{ color: "#B7791F" }}> · {changeText(e.lastTime.entry)}</span>}
                             {e.lastTime.entry.pain && <span style={{ color: "var(--ember)" }}> · {painText(e.lastTime.entry)}</span>}
                           </div>

@@ -328,6 +328,19 @@ export async function findExercise(trainerId, query) {
   };
 }
 
+/**
+ * The one exercise a typed name stands for, or null (Studio's session
+ * numbers with a name instead of an id): findExercise's answers, taken only
+ * when one is that very name: the trainer's own word for it, one of their
+ * own exercises, or the library's name, alias or former name.
+ */
+export async function matchName(trainerId, name) {
+  const { found } = await findExercise(trainerId, name);
+  const want = loose(name);
+  const hit = found.find(f => (f.theirName && loose(f.theirName) === want) || loose(f.name) === want || KEYS.get(f.id)?.includes(want));
+  return hit?.id || null;
+}
+
 /* What a place has, as a set of checklist kinds with a yes; and what is still
    unanswered there. */
 function placeKinds(place) {

@@ -45,6 +45,19 @@ const clients = people.map(([id, firstName, lastName, gender], i) => {
     trainerIds: [USER.id], archivedBy: [], linkedAt: { [USER.id]: day(-90 - i * 20) }, createdAt: day(-200), homePlaceId: i % 2 ? "plc200tst200" : "plc100tst100", placeIds: [],
     lastSessionOn: past[past.length - 1] || null, latestSessionOn: theirs[theirs.length - 1] || null, photoUrl: null };
 });
+/* Numbers written down on Avery's two completed sessions (Studio's
+   session-numbers.js, one row a set, metric): a squat going up, a plank, and
+   a name typed instead of picked. */
+let m = 0;
+const sets = (a, exerciseId, name, list, extra = {}) => list.map((v, i) => ({ id: `snm${++m}`, appointmentId: a.id, clientId: a.clientId, trainerId: USER.id, day: a.date,
+  exerciseId, name, set: i + 1, weightKg: null, reps: null, seconds: null, distanceM: null, calories: null, perSide: false, ...extra, ...v }));
+const [a1, a2] = appointments.filter(a => a.clientId === "cl1" && a.status === "completed");
+const numbers = [
+  ...sets(a1, "exr047jkx219", "Barbell back squat", [{ weightKg: 60, reps: 8 }, { weightKg: 60, reps: 8 }, { weightKg: 60, reps: 7 }]),
+  ...sets(a1, "exr700kkl254", "Plank", [{ seconds: 40 }, { seconds: 35 }]),
+  ...sets(a2, "exr047jkx219", "Barbell back squat", [{ weightKg: 61.23, reps: 8 }, { weightKg: 61.23, reps: 8 }, { weightKg: 61.23, reps: 8 }]),
+  ...sets(a2, null, "goblet squats", [{ weightKg: 16, reps: 12 }, { weightKg: 16, reps: 12 }]),
+];
 const signedIn = (req) => /ts_session=standin/.test(req.headers.cookie || "");
 http.createServer((req, res) => {
   let body = ""; req.on("data", c => body += c); req.on("end", () => {
@@ -60,8 +73,14 @@ http.createServer((req, res) => {
     if (url === "/api/auth/me") return send(200, { user: USER });
     if (url.startsWith("/api/auth/")) return send(200, { user: { ...USER, ...b } });
     if (url === "/api/clients") return send(200, { clients });
+    const nums = /^\/api\/clients\/([^/]+)\/session-numbers$/.exec(url);
+    if (nums) {
+      if (!clients.some(c => c.id === nums[1])) return send(403, { error: "Only the client's trainers, or somebody who manages them, see their numbers.", code: "forbidden" });
+      const since = new URL(req.url, "http://x").searchParams.get("since") || "0000-00-00";
+      return send(200, { numbers: numbers.filter(r => r.clientId === nums[1] && r.day >= since) });
+    }
     if (url === "/api/appointments") return send(200, { appointments, blocks: [] });
     if (url === "/api/locations") return send(200, { places, studios });
     send(404, { error: "Not here" });
   });
-}).listen(4242, () => console.log("stand-in Studio on 4242"));
+}).listen(Number(process.env.STANDIN_PORT) || 4242, () => console.log(`stand-in Studio on ${Number(process.env.STANDIN_PORT) || 4242}`));

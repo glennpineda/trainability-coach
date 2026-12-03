@@ -7,6 +7,7 @@ import { JOINTS } from "./coach-iq.js";
 import { MAX_REPS, brzycki } from "../src/lib/fitness-tests.js";
 import { exerciseById } from "./library.js";
 import * as fitnessTests from "./fitness-tests.js";
+import { together } from "./studio-numbers.js";
 
 /**
  * A client's logged sessions (Run 1, I-14; Glenn, 19 Oct 2026): one day of a
@@ -47,13 +48,14 @@ export async function loggedAppointments(ids) {
 }
 
 /** Each exercise's latest logged entry for a client: exerciseId → { doneOn, entry, units }.
-    An exercise swapped for another counts for the one that was done. */
-export async function lastByExercise(clientId) {
+    An exercise swapped for another counts for the one that was done.
+    `studio`: the client's sessions from Studio (studio-numbers.js), read with them. */
+export async function lastByExercise(clientId, studio = []) {
   const out = new Map();
-  for (const log of await logsOf(clientId, null)) {
+  for (const log of together(await logsOf(clientId, null), studio, { forHistory: true })) {
     for (const e of log.entries) {
       const id = e.done ? doneExerciseId(e) : e.exerciseId;
-      if (id && !out.has(id)) out.set(id, { doneOn: log.doneOn, entry: e, units: log.units, ...(log.byClient ? { byClient: true } : {}) });
+      if (id && !out.has(id)) out.set(id, { doneOn: log.doneOn, entry: e, units: log.units, ...(log.byClient ? { byClient: true } : {}), ...(log.fromSessions ? { fromSessions: true } : {}) });
     }
   }
   return out;
@@ -65,14 +67,14 @@ export async function lastByExercise(clientId) {
  * and `byPe` (a program's exercise → newest first, up to 3), each
  * { doneOn, entry, units }, with the logs themselves, newest first.
  */
-export async function historyOf(clientId) {
-  const logs = await logsOf(clientId, null);
+export async function historyOf(clientId, studio = []) {
+  const logs = together(await logsOf(clientId, null), studio, { forHistory: true });
   const byExercise = new Map(), byPe = new Map();
   const push = (map, key, item, most) => { const list = map.get(key) || []; if (list.length < most) list.push(item); map.set(key, list); };
   for (const log of logs) {
     for (const e of log.entries) {
       const item = { doneOn: log.doneOn, entry: e, units: log.units };
-      if (e.done) push(byExercise, doneExerciseId(e), item, 6);
+      if (e.done && doneExerciseId(e)) push(byExercise, doneExerciseId(e), item, 6);
       if (e.peId) push(byPe, e.peId, item, 3);
     }
   }

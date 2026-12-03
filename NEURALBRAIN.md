@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Numbers from Studio sessions in Coach, and prompt 7 replaced: workout logging, phase 4** (3 Dec 2026; Glenn, passing on Studio's note: "Studio now records session numbers (Studio build 3.1.6909). Trainers write down each set on a Studio session. Coach can read them; nothing in Studio needs changing", with the address, who may read it, each row's fields, "Values are stored in kg, metres and seconds. Show them in the trainer's own units", "exerciseId is the permanent exr… id from Coach's library. It's null when the trainer typed a name instead; match those with findExercise", "Which clients: only Studio clients", "How to show them: read-only, marked "from sessions". Never copy them into Coach's own records", "Body weight and measurements: these stay in Coach", and that Studio picks exercises from a copy of coach-iq/exercises.json refreshed by its `npm run coach-exercises`; then, to the plan's four places and its question on prompt 7: "All four, and mark prompt 7 replaced"). Build 1.0.182.
+
+**Studio first.** Read on Studio's main (fa58125a7, build 3.1.6909): `server/session-numbers.js` (one row a set, `clientNumbers(clientId, since)` oldest first, `since` optional) and `GET /api/clients/:id/session-numbers` in server/index.js (`canActOnClient`, 403 *Only the client's trainers, or somebody who manages them, see their numbers.*). It matched Glenn's note. Studio's own /me shows them climbing on Progress; Coach's page was its own (the log list and charts it already had).
+
+**Reading them** (server/index.js, `studioSessions(req, user, clientId)`): with the trainer's own Studio cookie through the existing `studio()` helper, two years back (`NUMBERS_DAYS`), once a request (`req._numbers`); none for a Coach account or a client kept in Coach (`isId("client")`), none on 403 or 404 (not theirs, or a Studio without the route), and null on any other failure, which the sessions answer turns into `numbersMissing` (*The numbers from their Studio sessions couldn't be read just now.*). Typed names are matched by a new `library.matchName(trainerId, name)`: `findExercise`'s answers, taken only when one is that very name (the trainer's own word, one of their own exercises, or the library's name, alias or former name), so a loose search hit never counts.
+
+**Shaping them** (new `server/studio-numbers.js`, pure): `sessionsFrom(rows, { units, ids })` makes each Studio appointment a log in Coach's shape (`id` `studio:<appointment>`, `fromSessions: true`, `mine: false`, no program or day), one entry an exercise in the order written, each with its sets (reps, weightKg, seconds, and a distance in metres or yards by the trainer's units, or calories as `cal`), a `planned` of only its measure and set count, and *Each side* as its note when per side. `together(logs, sessions, { forHistory })` puts them with Coach's logs, newest first; for the record (history, Last time, 1RMs) a Studio session whose appointment the trainer also logged in Coach is left to Coach's. `bestsFrom(sessions)`: each library lift's best Brzycki 1RM from sets of 10 reps or fewer, `fromSessions: true`.
+
+**The four places.** (1) The client's sessions (`sessionsAnswer` now takes the request; GET, and after a POST, PUT or DELETE): Studio's in the list, *2 exercises · from sessions*, opened set by set with *Written down on their Studio session. Read only here.*, no Change or bin. (2) The lift charts (src/clients/ClientPrograms.jsx `liftCharts`): read them as any log; an unmatched name (no id) is skipped, where before every entry had one. (3) Last time and Next time (server/workout-logs.js `lastByExercise` and `historyOf` take the Studio sessions; server/programs.js `context` and `full` take `studio`, passed by `sendProgram`, through `res.req`, and GET /programs/:id unless frozen): *Last time (Dec 1, from sessions)* in the designer; for Next time, `forPlan` gives a Studio entry the program's plan as it is now at the weight it was done at, so a plan moved on since (a suggestion used, 135 → 140 lb) asks nothing more of it, and a session at another weight gives none. (4) The 1RM: in `context`, a better one from `bestsFrom` replaces the Fitness tests' for that program's loads (a share of the 1RM) and Next time, never written; the exercise box says *(from sessions, Dec 1, 2026)*. Not reached: Coach IQ's build and checks, which make their own context, and Billy's view of a client's sessions; both still read only Coach's own logs.
+
+**Prompt 7 replaced**: docs/STUDIO-PROMPTS.md's 7 is headed *(replaced)* with why, and kept as written; prompt 8's line on finding an exercise now names the copy Studio's session numbers use; README's library-link paragraph says the route was for prompt 7 and is still served, and a new paragraph, Studio's session numbers. BRAINSTORM's phase 4 line: built one way; whether Coach's logged sets go back to Studio is not decided.
+
+**Tested.** test/studio-numbers.test.mjs, 5 tests: the rows shaped (newest first, a typed name matched and one not, 40 m as 44 yd, *Each side*, a plank as time); a Studio session also logged in Coach left out of the record but listed; the 1RM from 10 reps or fewer, library lifts only; and through the real server with the stand-in Studio (`scripts/standin-studio.mjs`, now with numbers on Avery's two completed sessions, a squat going 60 → 61.23 kg, a plank and *goblet squats* typed, and its port from `STANDIN_PORT`): a Studio trainer signed in sees the two sessions read-only, the typed name matched to Goblet squat, none for another client; a program with the squat at 3 × 8, 135 lb shows Last time from sessions, Next time *up* and the 1RM marked from sessions, nothing in Fitness tests, and nothing more once the load is 140 lb. `npm test`: 61, all passing; check-ui, build, check-docs. Screenshots at phone and desktop width, sent to Glenn: the client's Programs tab with the squat's chart and an opened Studio session, and the designer's Last time and Next time. **Not tested**: against Studio itself (its fixture isn't in a cloud session). MANUAL 5.7, *From Studio sessions*.
+
 **Clients log too: Coach's /me and Studio's prompt 8, workout logging phase 3** (3 Dec 2026; Glenn: "Start phase 3", then, to the four questions: the order "Both together" (Coach's own /me and the Studio prompt at once), codes by "Text and email", the client's log "The same as the trainer (Recommended)", and pain "Push notification + program (Recommended)"). Build 1.0.181. This also does the Ideas item **/me for Coach's own clients** (20 Oct 2026; Glenn: "We also need to enable /me for Coach clients as well.").
 
 **Studio first.** Studio's main (065890a14) has the client page this copies: `server/client-portal.js` (the code sign-in) and `src/components/CodeSignIn.jsx` (its screens), and its texting in `server/sms.js` (Twilio's REST API with its own settings). Copied: a six-digit code by email or text, kept as `sha256(id:code)`, ten minutes and five tries, three codes an address in 15 minutes and twenty a network in an hour, a code row written for any address so nothing says whether it is known (an unknown address's row has the hash `none`), a newer code replacing the older, 90-day sessions renewed by use and kept as the token's sha256, and the screens' steps and words (*Clients sign in with a six-digit code, not a password.*, **Email me a code**, **Text me a code**, **I have a code**, *Enter your code*, **Send another code**, **Use a different email**, *Which one are you?*). Studio has no client logging at all, so the logging was Coach's own form reused, and the pain notification Coach's own push.
@@ -2615,6 +2629,31 @@ notes, and **Came in**, **Effort**, **For them** and **Took**. Yours
 have **Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
 program and tap Log this session under a day.*
+
+**From Studio sessions.** For a client you train in Studio, the numbers
+you write down on their Studio sessions come into Coach too. They are
+Studio's: Coach shows them but never changes them or keeps a copy.
+
+- In **Logged sessions**, each Studio session is listed by its day, such
+  as *2 exercises · from sessions*. Tap it to see each exercise, set by
+  set, in your units, and *Written down on their Studio session. Read only
+  here.* It has no **Change** or bin: change it in Studio.
+- In the program, *Last time* says so, such as *Last time (Dec 1, from
+  sessions): 3 × 8 at 135 lb*, and Coach IQ's **Next time** goes on those
+  sets. A Studio session has no pain, effort or changes, so it goes on the
+  reps and the weight only, and only when it was done at the weight the
+  program has now.
+- A set of 10 reps or fewer that beats the client's best 1RM for a lift
+  is used for a load written as a share of the 1RM. The exercise box then
+  says so, such as *Or a share of Avery's 1RM, 170 lb (from sessions, Dec
+  1, 2026), such as 75%.* It isn't added to their **Fitness tests**.
+- An exercise typed by name in Studio is matched to the library when the
+  name is the library's (or one of your own names for it). One that can't
+  be matched shows in the list, but not in the charts or *Last time*.
+- If the session was logged in Coach too, Coach's own log counts for *Last
+  time* and **Next time**.
+- If Studio can't be reached, the list says *The numbers from their Studio
+  sessions couldn't be read just now.*
 
 **Seeing a lift's progress.** With two sessions or more, tap **Show
 progress** above the list. Tap a lift (such as **Barbell back squat**) to
