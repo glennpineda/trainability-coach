@@ -46,7 +46,7 @@ function Frame({ children }) {
       <HexBackdrop />
       <div className="w-full max-w-sm relative z-10">
         <div className="cx-card p-7" style={{ borderRadius: 20, boxShadow: "0 18px 50px rgba(0,0,0,0.35)" }}>
-          <div className="flex flex-col items-center mb-6"><CoachLockup style={{ width: 150, height: "auto" }} /></div>
+          <div className="flex flex-col items-center mb-6"><CoachLockup style={{ height: 52, width: "auto" }} /></div>
           {children}
         </div>
       </div>

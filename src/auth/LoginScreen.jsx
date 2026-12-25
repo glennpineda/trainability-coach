@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { KeyRound, Loader2, UserPlus, UserRound } from "lucide-react";
-import { HexBackdrop } from "./HexBackdrop";
 import { DriftingHexes } from "../chrome/DriftingHexes";
-import { CoachLockup } from "./CoachLockup";
+import { LoginStage } from "./LoginStage";
+import { TypedLine } from "./TypedLine";
 import { apiRequest, STUDIO_URL } from "../lib/api";
-import { PhraseCycle, BELONGING } from "./PhraseCycle";
 import { InstallBanner } from "./InstallBanner";
 import { countryList, guessCountry } from "../lib/countries";
 
@@ -129,25 +128,23 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
   function backToEmail() { setMode("email"); setPassword(""); setName(""); setError(""); setMoved(false); setLinking(false); }
   function backToLogin() { setMode("password"); setResetResult(null); setError(""); }
 
+  /* Studio's sign-in, in Coach's colours (its auth/LoginScreen.jsx and
+     LoginStage.jsx; Glenn, 25 Dec 2026): one card in the middle of the app's
+     own ground, --paper with the drifting hexagons held to the window, a
+     drawing of Coach at work at its top, then the words and the sign-in.
+     Nothing scrolls. On a phone the card is the screen (index.css, "the
+     sign-in"). It was a stacked lockup on a white card over the cerulean
+     field, with "You belong here." in twenty languages under it. */
   return (
-    <div
-      className="min-h-dvh flex justify-center items-center p-4 relative overflow-hidden"
-      style={{ background: "var(--ground)" }}
-    >
-      {/* Studio's drifting hexagons over the gradient, as on its sign-in
-          screen (bodyShare 1.3), with the backdrop's own three under them. */}
-      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}>
-        <DriftingHexes bodyShare={1.3} />
+    <div className="relative" style={{ background: "var(--paper)" }}>
+      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
+        <DriftingHexes bodyShare={0.75} />
       </div>
-      <HexBackdrop />
-      <div className="w-full max-w-sm relative z-10">
-        <div className="cx-card p-7" style={{ borderRadius: 20, boxShadow: "0 18px 50px rgba(0,0,0,0.35)" }}>
-          <div className="flex flex-col items-center mb-6">
-            <CoachLockup style={{ width: 150, height: "auto" }} />
-            {/* Under the logo, as on Studio's sign-in screen: "You belong
-                here." in twenty languages (the version is in the account menu). */}
-            <div className="mt-3"><PhraseCycle phrases={BELONGING} label="You belong here." className="text-sm" /></div>
-          </div>
+      <div className="ls-wrap">
+      <div className="ls-col">
+      <div className="ls-card">
+        <LoginStage />
+        <div className="ls-form">
 
           {offline && (
             <div className="text-sm rounded-lg p-3 mb-4" style={{ background: "var(--ember-soft)", color: "var(--ember)" }}>
@@ -156,24 +153,35 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
           )}
 
           {mode === "email" ? (
-            <form onSubmit={handleContinue} className="space-y-3" noValidate>
-              {/* As Studio asks it: which address, since one never signed up with finds nobody. */}
-              <p className="text-sm font-semibold" style={{ color: "var(--accent)" }}>
-                Please use the email you used when you signed up with Trainability.
-              </p>
-              {/* No caption over the box, as on Studio's: the line above and the words in it say what goes there. */}
+            <form onSubmit={handleContinue} noValidate className="text-base">
+              <h1 className="font-extrabold" style={{ fontSize: 30, lineHeight: 1.08, letterSpacing: "-0.02em", color: "var(--ink)", margin: "16px 0 22px" }}>
+                {/* Typed, a line at a time (TypedLine.jsx), as Studio's. */}
+                <TypedLine style={{ color: "var(--iron)" }} under="All in one place." />
+              </h1>
               {/* Back from "Use a different email", the old address is kept, as Studio keeps it, but
                   chosen, so typing replaces it rather than adding to it (Run 1, M-7). */}
-              <input type="email" className="cx-input" value={email} onChange={e => setEmail(e.target.value)}
-                autoComplete="username" autoFocus aria-label="Email" placeholder="Your email address"
+              <label htmlFor="login-email" className="block text-sm font-semibold mb-1.5" style={{ color: "var(--ink)" }}>Email</label>
+              <input id="login-email" type="email" className="ls-field" value={email} onChange={e => setEmail(e.target.value)}
+                autoComplete="username" autoFocus placeholder="you@example.com" aria-describedby="login-email-help"
                 onFocus={e => e.target.select()} />
-              {error && <div role="alert" className="text-sm" style={{ color: "var(--ember)" }}>{error}</div>}
-              <button type="submit" disabled={busy} aria-busy={busy} className="cx-btn-primary w-full py-2.5 text-base flex items-center justify-center gap-2">
+              {/* Who it's for: anybody may make a Coach account, and a Trainability trainer signs in with Trainability's email. */}
+              <p id="login-email-help" className="text-[13px] mt-1.5 mb-3" style={{ color: "var(--iron)" }}>
+                Anyone can have a Coach account. If you train at Trainability, use the email you use there.
+              </p>
+              {error && <div role="alert" className="text-sm mb-3" style={{ color: "var(--ember)" }}>{error}</div>}
+              <button type="submit" disabled={busy} aria-busy={busy} className="cx-btn-primary w-full text-base font-semibold flex items-center justify-center gap-2" style={{ height: 50, borderRadius: 12 }}>
                 {busy ? <><Loader2 size={18} className="animate-spin" aria-hidden="true" /> One moment…</> : "Continue"}
               </button>
+              <div className="flex items-center gap-2.5 my-4 text-xs" style={{ color: "var(--iron)" }} aria-hidden="true">
+                <span className="flex-1 border-t" />or<span className="flex-1 border-t" />
+              </div>
+              {/* Coach's other way in: a member of Trainability goes to their own page in Studio. */}
+              <a href={`${STUDIO_URL}me`} className="ls-other">
+                <UserRound size={17} className="flex-none" aria-hidden="true" /> Training with Trainability? Open my member page
+              </a>
             </form>
           ) : mode === "client" ? (
-            <div className="space-y-3">
+            <div className="space-y-3 pt-4">
               {/* Not a team account or a Coach account: a trainer new to
                   Coach, or a client or member, or an address nobody has.
                   Studio answers those alike, and so does this: a trainer
@@ -201,7 +209,7 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
               <button type="button" onClick={backToEmail} className="cx-quiet w-full text-sm">Use a different email</button>
             </div>
           ) : mode === "signup" ? (
-            <form onSubmit={handleSignup} className="space-y-4" noValidate>
+            <form onSubmit={handleSignup} className="space-y-4 pt-4" noValidate>
               <p className="text-sm font-semibold" style={{ color: "var(--accent)" }}>Create your Coach account</p>
               <Field label="Your name">
                 <input className="cx-input" value={name} onChange={e => setName(e.target.value)} autoFocus autoComplete="name" maxLength={120} />
@@ -232,7 +240,7 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
               <button type="button" onClick={backToEmail} className="cx-quiet w-full text-sm">Use a different email</button>
             </form>
           ) : mode === "password" ? (
-            <form onSubmit={handleLogin} className="space-y-4" noValidate>
+            <form onSubmit={handleLogin} className="space-y-4 pt-4" noValidate>
               {linking && (
                 /* Stage three: their Coach account and a Trainability account
                    share this email; Trainability's password joins them. */
@@ -277,7 +285,7 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
               <button type="button" onClick={backToEmail} className="cx-quiet w-full text-sm">Use a different email</button>
             </form>
           ) : (
-            <form onSubmit={handleReset} className="space-y-4" noValidate>
+            <form onSubmit={handleReset} className="space-y-4 pt-4" noValidate>
               {!resetResult ? (
                 <>
                   <p className="text-sm" style={{ color: "var(--iron)" }}>
@@ -305,9 +313,8 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
             </form>
           )}
         </div>
-        <p className="text-center text-sm mt-5" style={{ color: "rgba(255,255,255,0.75)" }}>
-          Part of the Trainability family
-        </p>
+      </div>
+      </div>
       </div>
       <InstallBanner />
     </div>

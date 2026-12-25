@@ -45,7 +45,7 @@ export function ForcedPasswordScreen({ user, onDone, onLogout }) {
       <HexBackdrop />
       <form onSubmit={save} noValidate className="w-full max-w-sm relative z-10 cx-card p-7 space-y-4" style={{ borderRadius: 20, boxShadow: "0 18px 50px rgba(0,0,0,0.35)" }}>
         <div className="flex flex-col items-center text-center">
-          <CoachLockup style={{ width: 120, height: "auto" }} />
+          <CoachLockup style={{ height: 48, width: "auto" }} />
           <h1 className="cx-display text-2xl mt-4">Set a new password</h1>
           <p className="text-sm mt-1" style={{ color: "var(--iron)" }}>Hi {user.name}, you logged in with a temporary password. Choose your own to continue.</p>
         </div>

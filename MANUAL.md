@@ -126,13 +126,18 @@ out what each kind of account can do.
 *The sign-in screen*
 
 1. Open **trainabilitycoach.com** in your web browser.
-2. You will see a white box in the middle of a blue screen, with the Coach
-   logo at the top: a hexagon with a **C** in it, and **TRAINABILITY®** and
-   **COACH** underneath. Under the logo, *You belong here.* changes language
-   every few seconds, as on Studio's sign-in screen; then, in blue, *Please
-   use the email you used when you signed up with Trainability.* The version
-   the app is on is in your account menu once you are signed in (3.5).
-3. Tap the **Your email address** box and type your email address, the same
+2. You will see one box in the middle of a pale screen (on a phone, the box
+   fills the screen). At its top is the Coach logo: a hexagon with a **C** in
+   it, and **TRAINABILITY® COACH** in one line beside it. Under the logo a
+   small picture of a client's program draws itself, then stays still. Under
+   that, large words change every few seconds (*Your clients.*, *Your
+   programs.*, *Your progress.*) and stop on **Your training. All in one
+   place.** If you have chosen less motion under Accessibility (3.6), nothing
+   moves and the words simply read *Your training. All in one place.* The
+   version the app is on is in your account menu once you are signed in (3.5).
+3. Tap the **Email** box and type your email address. Under the box it says
+   *Anyone can have a Coach account. If you train at Trainability, use the
+   email you use there.* If you are a trainer at Trainability, use the same
    one you use for Studio. With a @trainabilitystudio.com address you can type
    just the part before the @: the app adds the rest.
 4. Tap **Continue**. It says **One moment…** while the app checks which way
@@ -148,6 +153,10 @@ out what each kind of account can do.
    the app checks.
 
 You are now signed in, and you land on the home screen (3.4).
+
+**Training at Trainability, not coaching?** Under **Continue** and the word
+*or*, tap **Training with Trainability? Open my member page**. It opens your
+own page in Trainability Studio, where you sign in with a code.
 
 **A Coach account.** A trainer who isn't on Trainability's team can make a
 Coach account of their own. If the email has no trainer account, the box
@@ -687,7 +696,7 @@ drifting slowly behind every screen.
 | | What you get |
 |---|---|
 | **Same as device** | Less movement only when your phone or computer is set to reduce motion in its own accessibility settings. This is where everybody starts. |
-| **Reduced** | Nothing slides, sways or drifts. Panels open at once, Billy's face holds still, the hexagons hold still, and "You belong here." on the sign-in screen stays in one language. |
+| **Reduced** | Nothing slides, sways or drifts. Panels open at once, Billy's face holds still, the hexagons hold still, and the sign-in screen's picture and words stand still. |
 | **Full** | All the app's movement, even on a device set to reduce motion. |
 
 **Text size** — **Small**, **Medium**, **Large** or **X Large**. Medium is the

@@ -574,3 +574,107 @@
     border: 1.5px solid rgba(255, 255, 255, 0.75); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
   .cx-wide .cx-wide-btn:hover, .cx-wide .cx-wide-btn:focus-visible { filter: brightness(1.12); }
 }
+
+/* ------------------------------------------------------------ the sign-in
+   Studio's sign-in (its src/auth/LoginScreen.jsx and LoginStage.jsx; Glenn,
+   25 Dec 2026), in Coach's colours: one card, 400px wide with a 28px corner
+   and its deep shadow, in the middle of the app's own ground (--paper and the
+   drifting hexagons), the drawing at its top (src/auth/LoginStage.jsx), then
+   the headline and the form. On a phone the card is the screen. */
+:root {
+  --stage-ground: #E8F2FB;   /* a pale sky, the hexagons over it at half strength */
+  --stage-hex: .5;
+  /* The headline pouring (src/auth/TypedLine.jsx): Cerulean, and deep blue
+     on the line under it. On white 4.8:1 and 7.2:1. */
+  --pour: #007BA7;
+  --pour-deep: #0B5C8A;
+}
+:root[data-scheme="dark"] {
+  --stage-ground: #0B3550;   /* deep blue */
+  --stage-hex: 1;
+  /* Cerulean and deep blue can't be read on navy: sky (5.6:1) and a paler sky (9.1:1). */
+  --pour: #4FA8DC;
+  --pour-deep: #9DD3F2;
+}
+.ls-wrap { min-height: 100dvh; display: flex; justify-content: center; align-items: center; padding: 12px; position: relative; overflow: hidden; }
+.ls-col { width: 100%; max-width: 400px; position: relative; z-index: 10; }
+.ls-card { position: relative; overflow: hidden; background: var(--chalk); border: 1px solid var(--iron-line);
+  border-radius: 28px; box-shadow: 0 22px 50px -14px rgba(0, 76, 110, 0.32), 0 2px 8px rgba(0, 76, 110, 0.08);
+  animation: ls-rise .3s ease-out both; }
+@keyframes ls-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ls-stage { position: relative; height: calc(244px + var(--ls-top, 0px)); overflow: hidden; background: var(--stage-ground); }
+.ls-hex { position: absolute; inset: 0; opacity: var(--stage-hex); }
+.ls-brand { position: absolute; top: calc(18px + var(--ls-top, 0px)); left: 0; right: 0; display: flex; justify-content: center; z-index: 3; }
+.ls-day { position: absolute; left: 50%; top: calc(72px + var(--ls-top, 0px)); width: 250px; margin-left: -125px; z-index: 2; padding: 12px; border-radius: 16px;
+  background: var(--chalk); box-shadow: 0 14px 30px rgba(14, 28, 40, .16), 0 2px 6px rgba(14, 28, 40, .07);
+  animation: ls-lift .5s .25s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ls-lift { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+.ls-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; margin-bottom: 8px; color: var(--ink); white-space: nowrap; }
+.ls-week { color: var(--moss); font-weight: 700; }
+.ls-slot { display: flex; align-items: center; gap: 8px; white-space: nowrap; border-radius: 10px; padding: 7px 8px; margin-top: 6px; font-size: 12px; font-weight: 600;
+  border: 1.5px dashed var(--iron-line); color: var(--iron); animation: ls-drop .38s cubic-bezier(.2, .8, .2, 1) both; }
+.ls-slot b { width: 58px; flex: none; font-weight: 600; color: var(--iron); }
+.ls-booked { border-color: transparent; background: var(--accent-soft); color: var(--ink); }
+.ls-s1 { animation-delay: .65s; } .ls-s2 { animation-delay: .95s; } .ls-s3 { animation-delay: 1.25s; }
+@keyframes ls-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.ls-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--iron-line); overflow: hidden; margin-right: 2px; }
+.ls-bar i { display: block; height: 100%; width: 75%; border-radius: 99px; background: var(--fill-cerulean); transform-origin: left;
+  animation: ls-fill .9s 1.5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ls-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.ls-pts { font-weight: 600; color: var(--iron); font-size: 11px; }
+.ls-tick { flex: none; margin-left: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--moss); display: grid; place-items: center;
+  transform: scale(0); animation: ls-pop .35s 2.35s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ls-pop { to { transform: scale(1); } }
+/* Part of the drawing, not a message: the main button's Cerulean, under the
+   fade at the foot of the stage like the rest. */
+.ls-note { position: absolute; right: 30px; top: calc(214px + var(--ls-top, 0px)); z-index: 3; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600;
+  background: var(--fill-cerulean); color: #fff; animation: ls-up .4s 2.6s ease-out both; }
+@keyframes ls-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ls-fade { position: absolute; left: 0; right: 0; bottom: -1px; height: 61px; z-index: 4; background: linear-gradient(transparent, var(--chalk)); }
+.ls-form { position: relative; z-index: 5; margin-top: -2px; background: var(--chalk); padding: 8px 24px 36px; }
+/* The email box, Continue and the other way in, as Studio's sign-in has them:
+   a front-door page's 12px. */
+.ls-field { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--iron-line); background: var(--chalk); color: var(--ink);
+  padding: 0 14px; font-size: 1rem; outline: none; transition: border-color .15s, box-shadow .15s; }
+.ls-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.ls-other { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--iron-line); background: var(--paper); color: var(--ink);
+  display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 500; text-align: center; padding: 0 12px; line-height: 1.2; }
+.ls-other:hover { border-color: var(--iron); }
+/* The headline's caret, and its pour (src/auth/TypedLine.jsx): a gradient over
+   twice the line's height, --pour (or --typed-wet) over the line's own colour,
+   slid down through the letters; the line under it starts as the first
+   finishes, and drains first. The caret follows. */
+.cx-typed-caret { display: inline-block; width: 2px; height: 0.9em; margin-left: 2px; vertical-align: -0.08em; background: currentColor;
+  animation: cx-caret-blink 1s steps(1) infinite; transition: background .2s; }
+@keyframes cx-caret-blink { 50% { opacity: 0; } }
+.cx-typed-wet { background: linear-gradient(to bottom, var(--typed-wet, var(--pour)) 0 42%, var(--typed-base) 58% 100%); background-size: 100% 240%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  animation: cx-typed-pour .5s linear var(--typed-at) both; }
+.cx-typed-wet.cx-typed-drain { animation: cx-typed-drain .5s linear var(--typed-back) both; }
+.cx-typed-wet + .cx-typed-caret { background: var(--pour); transition: background .2s .35s; }
+.cx-typed-wet.cx-typed-drain + .cx-typed-caret { background: currentColor; transition: background .2s .8s; }
+@keyframes cx-typed-pour { from { background-position: 0 100%; } to { background-position: 0 0; } }
+@keyframes cx-typed-drain { from { background-position: 0 0; } to { background-position: 0 100%; } }
+/* On a phone the card is the screen, edge to edge and top to bottom, and the
+   drawing starts under the notch (--ls-top). The drawing and the form sit as
+   one block in the middle, the room above them the stage's own ground. */
+@media (max-width: 639px) {
+  .ls-wrap { padding: 0; align-items: stretch; }
+  .ls-col { max-width: none; }
+  .ls-card { border-radius: 0; border: 0; box-shadow: none; min-height: 100dvh; --ls-top: env(safe-area-inset-top, 0px);
+    display: flex; flex-direction: column; }
+  .ls-card::before, .ls-card::after { content: ""; flex: 1 1 0; }
+  .ls-card::before { background: var(--stage-ground); }
+  .ls-stage { flex: none; }
+  /* The hexagons fade in from the room above, so the wash runs unbroken
+     from the top of the screen to the drawing's fade (Studio's). */
+  .ls-hex { -webkit-mask-image: linear-gradient(transparent, #000 calc(56px + var(--ls-top, 0px)));
+    mask-image: linear-gradient(transparent, #000 calc(56px + var(--ls-top, 0px))); }
+}
+/* A short screen (an iPhone SE, 667 high) has the whole sign-in on it too. */
+@media (max-height: 760px) {
+  .ls-form { padding-top: 0; padding-bottom: 20px; }
+}
+/* Nothing moves, and everything stands where it ends up. */
+:root[data-still] .ls-card, :root[data-still] .ls-card * { animation-duration: .01ms !important; animation-delay: 0s !important; }
+:root[data-still] .cx-typed-caret { animation: none; }

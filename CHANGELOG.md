@@ -8,6 +8,13 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A new sign-in screen, as Studio's.** One box in the middle of the
+  screen (the whole screen on a phone), with the logo in one line, a small
+  picture of a client's program drawing itself, and *Your clients. Your
+  programs. … All in one place.* typed over it. Under **Continue**, members
+  training at Trainability can open their own page. The logo now sits beside
+  TRAINABILITY® COACH on the other signed-out pages too.
+
 - **A calmer look, as Studio's.** Buttons are flat with small rounded
   corners. Home has no blue band: the date and greeting stand on the page,
   **Today** and **7 days** say how many sessions each holds, and the

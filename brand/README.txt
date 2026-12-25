@@ -32,7 +32,9 @@ Notes
 
 In the app (copied from this kit, 18 Oct 2026; replace them together with the kit)
   src/assets/coach-badge-light.svg, coach-badge-dark.svg   the header's logo badge
-  src/assets/coach-lockup-light.svg, coach-lockup-dark.svg the sign-in screen
+  src/lockups.js                                           the lockups beside the badge (25 Dec 2026):
+                                                           TRAINABILITY® and COACH cut from lockup/coach-lockup-light.svg,
+                                                           drawn by src/auth/CoachLockup.jsx and lockupSvg()
   src/assets/coach-app-icon.png                            app-icon 192, the apps panel
   public/apple-touch-icon.png                              app-icon 180, the iPhone home screen
   public/coach-app-icon-192.png, coach-app-icon-512.png    the manifest (Android, installs)

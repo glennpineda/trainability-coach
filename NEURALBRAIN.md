@@ -22,6 +22,29 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The lockups beside the badge, and Studio's sign-in screen in Coach** (25 Dec 2026; Glenn, in two parts. The lockups: "Horizontal: the badge on the left, with TRAINABILITY® over COACH beside it. Both lines start at the same left edge and are centred on the badge's height. This is Studio's `horizontal-trainability-studio`. One row: the badge, then TRAINABILITY® COACH in one line at the same size, centred on the badge's middle, a space apart. This is Studio's `row-trainability-studio`, which its sign-in uses." … "Keep the layouts as data (a `src/lockups.js` like Studio's: a box and runs of path, x, y and scale) with a `lockupSvg()` helper, so the header, the sign-in, emails and the printed manual all draw from one place." … "Write TRAINABILITY® with ®, never ™." The sign-in: "Studio's sign-in is one card in the middle of the app's own background. Copy it, in Coach's colours." Then, while it was being built: "We'd have to change the animation text and pictures on the login screen though"). Build 1.0.185.
+
+**Studio first.** Read on Studio's main (e86b7ec, build 3.2.2434): src/lockups.js (`LETTERING`, `LAYOUTS` of `box` and `[run, x, y, scale]` in the badge's 240-unit space, `LOCKUP_COLORS`, `lockupSvg()`), src/auth/LoginScreen.jsx (the page: `--paper` with `DriftingHexes bodyShare={0.75}` fixed to the window; a 400px column; the card; the 30px extra-bold headline, `letterSpacing -0.02em`, `margin 16px 0 22px`; the Email label and its 48px box with a 12px corner; the 13px line under it in `--iron`; Continue 50px; the "or" rule; the 48px outlined buttons on `--paper`), src/auth/LoginStage.jsx (the stage's CSS: 244px plus `--ls-top`, the hex field at half strength on a pale ground in light, the lockup 18px from the top and 40px high, the 250px card at 68px lifting in at .25s, the rows dropping at .65, .95 and 1.25s, the bar filling at 1.5s, the tick popping at 2.35s, the note coming up at 2.6s under a 60px fade; 28px card corner and its shadow; on a phone under 640px no padding, corner, border or shadow, `min-height:100dvh`, flex column with two spacers, the one above the stage's own ground, the hexagons masked in from the top; a lower foot under 760px high) and src/auth/TypedLine.jsx with its CSS in theme.jsx (`.iw-typed-caret`, `.iw-typed-wet` and its pour and drain). Copied each, in Coach's colours. Studio's stage plays four views on a loop; Glenn asked for one that draws once and stays still, so only the first is copied.
+
+**The lockups** (new src/lockups.js). TRAINABILITY® and COACH are cut from the kit's stacked lockup (brand/lockup/coach-lockup-light.svg, its Navy and Cerulean paths), each moved so its left edge is at x 0 and its baseline at y 0. The kit's badge (182 × 180) is drawn at 0,0 to 242.67,240, so every layout is in a 240-high space as Studio's are. Three layouts:
+- `horizontal-trainability-coach`: Studio's proportions: TRAINABILITY® 25.2 high (scale 1.035), COACH 86 (1.0826), 21.5 between them, both from x 268 (36 from the hexagon), baselines 78.84 and 186.36, so the pair is centred on the badge's 120. Box 8 2 715 236.
+- `row-trainability-coach`: both at Studio's 62.9 cap height (scales 2.583 and 0.7918), baseline 151.45 so their middle is the badge's; TRAINABILITY® from 268, COACH 40 after the ® (1103.8). Box 8 2 1430 236.
+- `stacked-trainability-coach`: the kit's own, kept for a place with no width for the others. Nothing uses it now.
+`LOCKUP_COLORS`: light TRAINABILITY® Navy #172A3A, COACH Cerulean #007BA7; dark TRAINABILITY® white, COACH Sky #4FA8DC. `lockupSvg({ layout, ground, mark })` returns the SVG as a string for what isn't React; nothing calls it yet, as Coach's emails and manual have no logo today. src/auth/CoachLockup.jsx now draws from it (`layout`, light or dark by `useScheme`); the kit's stacked SVGs in src/assets went (the kit keeps them; brand/README.txt says where the app's lockups come from now). Where each now shows: the sign-in, the row, 40px high; choosing a password (ForcedPasswordScreen) and the client's sign-in on /me, the horizontal, 48 and 52px high. The header keeps its own CoachWordmark. Glenn's note named an intro animation, src/auth/CoachIntro.jsx: there is no such file in Coach, so nothing was changed for it.
+
+**The sign-in** (src/auth/LoginScreen.jsx; new src/auth/LoginStage.jsx and src/auth/TypedLine.jsx; CSS in src/index.css, "the sign-in"):
+- The page is `--paper` with DriftingHexes held to the window, in place of the cerulean `--ground` and HexBackdrop. The card is 400px, 28px corner, a deep shadow tinted Coach's blue; on a phone it is the screen, as Studio's.
+- The stage: `--stage-ground` #E8F2FB (pale sky) with HexBackdrop at half strength in light, #0B3550 at full strength in dark. The row lockup at the top. Then the drawing, Coach's own (Glenn: "We'd have to change the animation text and pictures"): "Oliver · Strength block" with **Week 3** in moss; "Mon · Back squat 5 × 5", "Wed · Bench press · Rafael" (Rafael there so Studio's three names all appear), and Sessions filling to 9 of 12, ticked; then "Gustav logged a new 1RM" in solid Cerulean with white words, under the fade. Once, about three seconds, then still: checked by reading the card's place 20 seconds on. Hidden from screen readers.
+- The headline: TypedLine with "Your clients.", "Your programs.", "Your progress.", "Your training.", holding on the last with "All in one place." under it (Glenn picks the final lines). "Your " stays put. The pour: `--pour` and `--pour-deep`, Cerulean #007BA7 and deep blue #0B5C8A on white (4.8:1 and 7.2:1); on navy those can't be read, so sky #4FA8DC (5.6:1) and a paler sky #9DD3F2 (9.1:1). Studio reads the device's reduced motion; Coach's TypedLine reads `data-still` (Accessibility's Motion, or the device's), as the rest of Coach does, and the stage's CSS ends every animation at once under `data-still`.
+- The form: an **Email** label over a 48px box with a 12px corner (`.ls-field`), "Anyone can have a Coach account. If you train at Trainability, use the email you use there." under it in `--iron`, **Continue** (cx-btn-primary, full width, 50px, the 12px corner of Studio's sign-in), the "or" rule, and **Training with Trainability? Open my member page** (`.ls-other`, outlined, 48px at least: it takes two lines on a phone), which goes to Studio's /me. The other steps (the password, "There's no trainer account for … yet." with Create a Coach account and the two client pages, the sign-up, forgot password) are as they were, under the drawing. Glenn's note named "two tiles", "first and last name" and "One more step" in Coach's sign-up: Coach's sign-up has none of those today (one Your name box, no tiles), so it is unchanged.
+- Gone from this card: "You belong here." in twenty languages (PhraseCycle; the file stays, unused, until Glenn says) and "Part of the Trainability family" under the card, neither of which Studio's card has. Glenn to say if he wants "You belong here." back.
+
+**What turned out differently.** On a phone two seams showed: a hard edge where the room above the stage met the hexagons (fixed as Studio does, the hexagons masked in from the top) and a one-pixel line under the stage at 1.5× (the form now overlaps it by 2px on its own white).
+
+**Checked** at 375 × 812, 375 × 667 and 1440 × 900, light and dark, with and without motion: nothing scrolls on any of them (the page's height is the window's), the drawing stays still, the headline pours and stands still with motion reduced. `npm run check-ui` passes. MANUAL 2.1 (the screen, the Email box and its line, the member page) and 3.6's Reduced row updated; docs/images/01-login.png retaken. Not tested: signing in against Studio's fixture (the stand-in Studio answered for the pictures).
+
+Files: src/lockups.js, src/auth/CoachLockup.jsx, src/auth/LoginStage.jsx, src/auth/TypedLine.jsx, src/auth/LoginScreen.jsx, src/auth/ForcedPasswordScreen.jsx, src/me/MePage.jsx, src/index.css, src/assets/coach-lockup-light.svg and coach-lockup-dark.svg (removed), brand/README.txt, MANUAL.md, docs/images/01-login.png, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio's calm look in Coach, group 2: Home** (25 Dec 2026; Glenn, choosing from the five changes listed for Home: "All of them"). Build 1.0.184.
 
 **Studio first.** From Studio's CONTRIBUTING.md: "The calm look" ("At a glance's heading has no band"), "Compact with tabs" ("Every tab carries its figure"), "Card buttons and accordions are rounded and shaded" (`iw-soft`, `iw-frost`, `iw-frost-behind`: a box with a title, an icon, a line under it and a chevron; 12px, a soft shadow, the faintest edge, frosted so the hexagons show; the big panels 12px with a plain edge, no shadow, `iw-frost-behind`; reduced colour and high contrast bring the edge back and drop the shadow and the frost). Copied from Studio's src/theme.jsx: `.iw-frost` (`color-mix(in srgb, var(--chalk) 38%, transparent)`, `blur(8px) saturate(150%)`), `.iw-frost-behind` (the same on a `::before` layer, its children `position:relative` except `.fixed`) and `.iw-soft` (`1px solid color-mix(in srgb, var(--iron-line) 70%, transparent)`, 12px, `--soft-shadow`).
@@ -757,13 +780,18 @@ out what each kind of account can do.
 *The sign-in screen*
 
 1. Open **trainabilitycoach.com** in your web browser.
-2. You will see a white box in the middle of a blue screen, with the Coach
-   logo at the top: a hexagon with a **C** in it, and **TRAINABILITY®** and
-   **COACH** underneath. Under the logo, *You belong here.* changes language
-   every few seconds, as on Studio's sign-in screen; then, in blue, *Please
-   use the email you used when you signed up with Trainability.* The version
-   the app is on is in your account menu once you are signed in (3.5).
-3. Tap the **Your email address** box and type your email address, the same
+2. You will see one box in the middle of a pale screen (on a phone, the box
+   fills the screen). At its top is the Coach logo: a hexagon with a **C** in
+   it, and **TRAINABILITY® COACH** in one line beside it. Under the logo a
+   small picture of a client's program draws itself, then stays still. Under
+   that, large words change every few seconds (*Your clients.*, *Your
+   programs.*, *Your progress.*) and stop on **Your training. All in one
+   place.** If you have chosen less motion under Accessibility (3.6), nothing
+   moves and the words simply read *Your training. All in one place.* The
+   version the app is on is in your account menu once you are signed in (3.5).
+3. Tap the **Email** box and type your email address. Under the box it says
+   *Anyone can have a Coach account. If you train at Trainability, use the
+   email you use there.* If you are a trainer at Trainability, use the same
    one you use for Studio. With a @trainabilitystudio.com address you can type
    just the part before the @: the app adds the rest.
 4. Tap **Continue**. It says **One moment…** while the app checks which way
@@ -779,6 +807,10 @@ out what each kind of account can do.
    the app checks.
 
 You are now signed in, and you land on the home screen (3.4).
+
+**Training at Trainability, not coaching?** Under **Continue** and the word
+*or*, tap **Training with Trainability? Open my member page**. It opens your
+own page in Trainability Studio, where you sign in with a code.
 
 **A Coach account.** A trainer who isn't on Trainability's team can make a
 Coach account of their own. If the email has no trainer account, the box
@@ -1318,7 +1350,7 @@ drifting slowly behind every screen.
 | | What you get |
 |---|---|
 | **Same as device** | Less movement only when your phone or computer is set to reduce motion in its own accessibility settings. This is where everybody starts. |
-| **Reduced** | Nothing slides, sways or drifts. Panels open at once, Billy's face holds still, the hexagons hold still, and "You belong here." on the sign-in screen stays in one language. |
+| **Reduced** | Nothing slides, sways or drifts. Panels open at once, Billy's face holds still, the hexagons hold still, and the sign-in screen's picture and words stand still. |
 | **Full** | All the app's movement, even on a device set to reduce motion. |
 
 **Text size** — **Small**, **Medium**, **Large** or **X Large**. Medium is the
