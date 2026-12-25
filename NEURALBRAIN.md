@@ -62,7 +62,9 @@ A passkey belongs to one web address, so Studio's and Coach's are separate (the 
 - with this device's mark cleared, the email step hides it and the password step offers it, which signs in;
 - Remove, then Remove it; the empty list.
 
-Phone screenshots of each. Not tested on a real iPhone or Android: Glenn checks it after deploying (APP_ORIGIN must be https://trainabilitycoach.com there).
+**Confirmed live** (25 Dec 2026; Glenn, after deploying 1.0.198: "Deployed, it works").
+
+Phone screenshots of each. Not tested on a real iPhone or Android here: Glenn checks it after deploying (APP_ORIGIN must be https://trainabilitycoach.com there).
 
 **Manual:** 2.1 *Face ID or a fingerprint*; 3.5's account menu item.
 
@@ -122,6 +124,8 @@ Files:
 - a second Coach account linking to the same Studio user refused.
 
 Screens at 375 × 812: the first-time note, Home asking to link, the dialog, Studio's stand-in page, Home linked with Today, the account menu, Unlink.
+
+**Confirmed live** (25 Dec 2026; Glenn, after deploying 1.0.198: "Deployed, it works").
 
 **Not tested here:** Studio's real /link/coach and exchange (a cloud session can't run Studio). Glenn checks it after deploying both. COACH_ORIGIN on Studio must be https://trainabilitycoach.com (Studio's default), and Coach needs COACH_LINK_SECRET set.
 
