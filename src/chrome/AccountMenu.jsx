@@ -90,7 +90,7 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
   const [setting, setSetting] = useState(false);
   return (
     <div className="relative cx-account" ref={ref}>
-      {linking && <LinkDialog onClose={() => setLinking(false)} />}
+      {linking && <LinkDialog user={user} onClose={() => setLinking(false)} />}
       {notifying && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}
       {setting && <SettingsDialog onClose={() => setSetting(false)} />}
       {paying && <PayoutsDialog welcome={!!paying.welcome} back={paying.back || null} onChanged={setPayout} onClose={() => setPaying(null)} />}
@@ -143,14 +143,16 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
               <Settings size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Installation
             </button>
           )}
-          {/* A Coach account can be joined to a Trainability account with
-              another email (stage three). */}
-          {user.coachAccount && (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); setLinking(true); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm hover:bg-(--ghost-fill)">
-              <Link2 size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Link your Trainability account
-            </button>
-          )}
+          {/* Linked to Trainability Studio by a key, or not (auth/LinkDialog.jsx;
+              25 Dec 2026): linking, or where it stands with Unlink. */}
+          <button role="menuitem" type="button" onClick={() => { setOpen(false); setLinking(true); }}
+            className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
+            <Link2 size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block">{user.studioLinked ? "Trainability account" : "Link your Trainability account"}</span>
+              {user.studioLinked && <span className="block text-xs" style={{ color: "var(--iron)" }}>Linked</span>}
+            </span>
+          </button>
           {/* The trainer's own settings (Glenn, 19 Oct 2026): units, and how
               often measurements are due; the line says what is chosen. */}
           <button role="menuitem" type="button" onClick={() => { setOpen(false); setSetting(true); }}

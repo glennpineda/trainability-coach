@@ -5,38 +5,46 @@ patterns as Trainability Studio (React 18, Vite, Tailwind, lucide icons, a
 small Express server) and hosted on GoDaddy like Studio, as its own app from
 its own repository.
 
-So far: the sign-in screen, the home screen and the trainer's client list.
+## Coach on its own, linked to Studio by a key
 
-## One sign-in for every Trainability app
+Since 25 Dec 2026 everybody signs in to Coach with a **Coach account**, kept
+in Coach's own database (`server/accounts.js`): `coach_accounts` (ids `usr…`,
+email kept lowercase, the password as Studio keeps it: scrypt, N 16384, r 8,
+p 1, compared in constant time) and `coach_sessions` (only the SHA-256 of the
+random token in the HttpOnly `cx_session` cookie; a month with Keep me logged
+in, otherwise a day and the browser's session). Accessibility's six and wide
+screen are kept on `coach_accounts`. `/api/auth/signup` makes one (not for
+an email Studio says is a team account). Tries are limited: ten per email and
+fifty per address in fifteen minutes. Nothing is relayed to Studio any more.
 
-Coach keeps no accounts. Every Trainability account lives in Studio's
-database, and Coach's server (`server/index.js`) relays its sign-in routes to
-Studio's API (`RELAYED`): `/api/auth/door` (the sign-in screen's first
-question, which way in an email takes), `/api/auth/login`, `/api/auth/me`,
-`/api/auth/logout`, `/api/auth/forgot-password` and `/api/auth/password`, and
-Accessibility's six (`/api/auth/theme`, `tone`, `contrast`, `motion`, `color`
-and `text-size`), so a Trainability trainer's look is Studio's own and the
-same in both apps (`src/lib/look.js`). So:
+A Trainability trainer **links** their Coach account to Studio once
+(`server/studio-link.js`; Studio's half is its `server/coach-link.js`):
 
-- the email and password that work in Studio work in Coach, and a password
-  changed or reset in one is changed in both;
-- Studio did not have to change. The browser only ever talks to Coach's own
-  domain, so there is no CORS or cross-site cookie work;
-- each app holds its own session. Signing in to Coach does not sign you in to
-  Studio's tab, and logging out of one leaves the other alone.
+1. `POST /api/link/start` keeps a state and a PKCE verifier
+   (`coach_link_starts`, ten minutes) and answers Studio's
+   `STUDIO_PUBLIC_URL/link/coach?state=…&challenge=…`, where the trainer signs
+   in to Studio and taps Link Coach.
+2. Studio sends them back to `/link/done?code=…&state=…`
+   (`src/auth/LinkDone.jsx`), which posts both to `POST /api/link/done`; the
+   server trades the code at Studio's `/api/coach-link/exchange` with the
+   verifier for a key (`cxk_…`), kept sealed (AES-256-GCM, from
+   `COACH_LINK_SECRET`) in `coach_accounts.studio_key`. One Studio account,
+   one Coach account: a second is refused and the key let go.
+3. `studio()` in `server/index.js` calls Studio with
+   `Authorization: Bearer <key>`, only on the routes Studio allows it (who they
+   are, their clients and their add, match, link, edit and archive, session
+   numbers, places, appointments). A 401 means the key was ended at Studio:
+   it is forgotten and the trainer is asked to link again (`needsLink`).
+4. `DELETE /api/link` unlinks: the key is let go at Studio too.
 
-Trainers who aren't on Trainability's team can make a **Coach account**,
-kept in Coach's own database (`server/accounts.js`): `coach_accounts` (ids
-`usr…`, email kept lowercase, the password as Studio keeps it: scrypt, N 16384,
-r 8, p 1, compared in constant time) and `coach_sessions` (only the SHA-256 of
-the random token in the HttpOnly `cx_session` cookie; a month with Keep me
-logged in, otherwise a day and the browser's session). `/api/auth/door`,
-`login`, `me`, `logout`, `forgot-password`, `password` and the six
-Accessibility routes look for a Coach account first and fall through to
-Studio when there is none (a Coach account's Accessibility is kept on
-`coach_accounts`); `/api/auth/signup` makes one
-(not for an email Studio says is a team account). Tries are limited: ten per
-email and fifty per address in fifteen minutes.
+A linked account is that Studio user to the app (`accounts.asUser`: Studio's
+id and role), so everything made in Coach before stays theirs. The first time
+a Trainability trainer signs in to Coach on its own, `/api/auth/door` says
+"move" and their Studio password, checked by Studio server to server (its
+session ended at once), makes their Coach account with Studio's id
+(`accounts.moveOver`); Studio's one more step (a code, `/api/auth/login-code`)
+is passed through for that first time only. Studio photos aren't among the
+routes the key may use, so faces show initials.
 
 A Coach account's clients are kept in Coach too (`server/coach-clients.js`,
 `coach_clients`, ids `cli…`), with Studio's rules (the four required fields,
@@ -45,15 +53,11 @@ Studio clients `myClients` returns, so `/api/clients`, its edit and archive
 routes, limitations, programs and Billy work the same for both kinds of
 account. One account's clients are never another's.
 
-A Coach account is **linked** to a Studio account when its email turns out to
-have one (`/api/auth/door` says "link"; Studio's password at
-`/api/auth/login` links them) or from the account menu (`/api/auth/link`, a
-Studio sign-in with another email). `accounts.link` moves everything the
-account made (places and equipment, programs, private exercises, own names
-and settings, where the Studio user has none of the same, limitations it
-wrote, and its clients) to the Studio user's id, marks the account linked
-(`studio_user_id`), and ends its sessions; it signs in with Studio's password
-from then on. Its clients stay in Coach, listed with the Studio clients
+When a Coach account that wasn't linked before links, `accounts.link` moves
+everything the account made (places and equipment, programs, private
+exercises, own names and settings, where the Studio user has none of the
+same, limitations it wrote, and its clients) to the Studio user's id and marks
+the account linked (`studio_user_id`). Its clients stay in Coach, listed with the Studio clients
 (`myClients`), until the trainer moves them with `POST /api/clients/move`:
 each through Studio's own add steps (`studioAdd`), archived there if archived
 here, with programs and limitations re-pointed to Studio's id; one Studio

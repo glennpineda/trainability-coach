@@ -18,6 +18,7 @@
  * stays the real test.
  */
 import http from "node:http";
+import crypto from "node:crypto";
 const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const TODAY = day(0);
 const USER = { id: "usr100tst100", name: "Alex Morgan", email: "alex@fixture.test", role: "trainer", isAdmin: false, isStaff: false, isPrimary: false,
@@ -61,12 +62,49 @@ const numbers = [
   ...sets(a2, "exr047jkx219", "Barbell back squat", [{ weightKg: 61.23, reps: 8 }, { weightKg: 61.23, reps: 8 }, { weightKg: 61.23, reps: 8 }]),
   ...sets(a2, null, "goblet squats", [{ weightKg: 16, reps: 12 }, { weightKg: 16, reps: 12 }]),
 ];
-const signedIn = (req) => /ts_session=standin/.test(req.headers.cookie || "");
+/* Studio's Coach link (its coach-link.js, 25 Dec 2026): /link/coach asks
+   once, Link Coach sends them back to Coach with a one-time code, Coach's
+   server trades it (PKCE) for a key, and the key answers Coach's few routes.
+   Here the page asks without a sign-in of its own: it is always Alex. */
+const COACH = (process.env.STANDIN_COACH || "http://localhost:4803").replace(/\/+$/, "");
+const codes = new Map(), keys = new Set();
+const b64u = (b) => Buffer.from(b).toString("base64url");
+const esc = (v) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const linkPage = (state, challenge) => `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Link Coach</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:Roboto,system-ui,sans-serif;background:linear-gradient(115deg,#4a2a63,#9a6fb8 45%,#c2407f)">
+<form method="post" action="/link/coach/approve" style="background:#fff;border-radius:20px;padding:24px;max-width:360px;margin:12px;box-shadow:0 18px 50px rgba(0,0,0,.38)">
+<p style="font-size:13px;color:#7a6b86;margin:0 0 6px">Stand-in for Trainability Studio</p>
+<h1 style="font-size:22px;margin:0 0 12px;color:#7c4fa3">Link Coach to your account?</h1>
+<p style="margin:0 0 16px;color:#333">Signed in as ${esc(USER.name)}. Coach will read your clients and their numbers, and add and change clients. Never payments or other trainers' clients.</p>
+<input type="hidden" name="state" value="${esc(state)}"><input type="hidden" name="challenge" value="${esc(challenge)}">
+<button style="width:100%;height:48px;border:0;border-radius:12px;background:#7c4fa3;color:#fff;font-size:16px;font-weight:600">Link Coach</button>
+<a href="${COACH}/link/done?dismissed=1" style="display:block;text-align:center;margin-top:12px;color:#555">Dismiss</a></form></body>`;
+const keyOf = (req) => { const k = String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""); return keys.has(k) ? k : ""; };
+const signedIn = (req) => /ts_session=standin/.test(req.headers.cookie || "") || !!keyOf(req);
 http.createServer((req, res) => {
   let body = ""; req.on("data", c => body += c); req.on("end", () => {
     const send = (s, o, h = {}) => { res.writeHead(s, { "Content-Type": "application/json", ...h }); res.end(JSON.stringify(o)); };
     const b = (() => { try { return JSON.parse(body || "{}"); } catch { return {}; } })();
     const url = req.url.split("?")[0];
+    if (url === "/link/coach" && req.method === "GET") {
+      const q = new URL(req.url, "http://x").searchParams;
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(linkPage(q.get("state") || "", q.get("challenge") || ""));
+    }
+    if (url === "/link/coach/approve" && req.method === "POST") {
+      const f = new URLSearchParams(body), code = b64u(crypto.randomBytes(24));
+      codes.set(code, { challenge: f.get("challenge"), at: Date.now() });
+      const to = new URL(`${COACH}/link/done`); to.searchParams.set("code", code); to.searchParams.set("state", f.get("state") || "");
+      res.writeHead(302, { Location: to.toString() }); return res.end();
+    }
+    if (url === "/api/coach-link/exchange") {
+      const c = codes.get(b.code); codes.delete(b.code);
+      const expected = b.verifier ? b64u(crypto.createHash("sha256").update(String(b.verifier)).digest()) : "";
+      if (!c || Date.now() - c.at > 5 * 60 * 1000 || expected !== c.challenge) return send(400, { error: "That code isn't good any more. Start again from Coach.", code: "invalid_code" });
+      const key = `cxk_${b64u(crypto.randomBytes(32))}`; keys.add(key);
+      return send(200, { key, user: USER });
+    }
+    if (url === "/api/coach-link" && req.method === "DELETE") { keys.delete(keyOf(req)); return send(200, { ok: true }); }
     if (url === "/api/auth/door") return send(200, b.email === USER.email ? { door: "password", also: process.env.STANDIN_ALSO === "on" } : { door: "code" });
     /* STANDIN_CODE=on: Studio's one more step (passkeys.js), the code being
        123456, and a browser that has typed it (ts_browser=known) not asked

@@ -7,9 +7,10 @@ import { lookOf, THEME_CHIP, TONE_CHIP, CONTRAST_CHIP, COLOR_CHIP, MOTION_CHIP, 
  * Accessibility, opened from the account menu: Studio's dialog (its
  * AppearanceChoices, in src/components/Appearance.jsx), with its six rows of
  * choices and their words, in Coach's switch (the Clients page's Active and
- * Archived). Nothing to save: the screen changes as each is tapped. A
- * Trainability trainer's are the same in Studio (Glenn, 18 Oct 2026:
- * "Shared with Studio"); a Coach account's are Coach's.
+ * Archived). Nothing to save: the screen changes as each is tapped. Kept
+ * with the Coach account; shared with Studio from 18 Oct 2026 ("Shared with
+ * Studio") until Coach was on its own (25 Dec 2026), when Coach's key could
+ * no longer reach them.
  *
  * The themes are Coach's own versions of Studio's four (Glenn: "Coach
  * versions of each"): Default is Coach's cerulean, and Blue a deep navy so
@@ -45,8 +46,8 @@ export function AccessibilityDialog({ user, chooseLook, onClose }) {
       ? "Couldn't reach Trainability, so that wasn't saved. Try again in a minute."
       : err.message || "That wasn't saved. Try again."));
   };
-  /* Where they are kept: the same in Studio for a Trainability trainer. */
-  const everywhere = user.coachAccount ? "on every device you sign in on" : "in Coach and Studio, on every device you sign in on";
+  /* Where they are kept: with the Coach account. */
+  const everywhere = "on every device you sign in on";
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>

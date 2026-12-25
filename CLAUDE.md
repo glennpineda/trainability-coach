@@ -10,27 +10,23 @@ described in `README.md`.
 - The coaching app in the Trainability family, alongside Trainability Studio
   (`glennpineda/trainability-studio`). Live at trainabilitycoach.com on GoDaddy
   Airo. The start command is `npm start`, which builds and then serves.
-- **Two kinds of account.** Trainability's own trainers sign in with their
-  Studio account: `server/index.js` relays the sign-in routes (`/api/auth/door`,
-  `login`, `me`, `logout`, `forgot-password`, `password`) and Accessibility's
-  six (`theme`, `tone`, `contrast`, `motion`, `color`, `text-size`, shared
-  with Studio; Glenn, 18 Oct 2026) to Studio's API at
-  `STUDIO_ORIGIN`, the same password as Studio but a separate session, and
-  their clients are kept in Studio, through its API, with nothing on screen
-  saying so. Any other trainer can make a **Coach account**
-  (`server/accounts.js`, `coach_accounts`, ids `usr…`, Glenn's tag; Glenn, 18
-  Oct 2026), kept in Coach's database, answered before the relay (`cx_session`
-  cookie), with its clients kept in Coach too (`server/coach-clients.js`,
-  `coach_clients`, ids `cli…`, Glenn's tag), in the same shape as Studio's so
-  every screen works alike. A Coach account is linked to a Studio account
-  (`accounts.link`: same email at sign-in, or the account menu's Link your
-  Trainability account) and becomes it, its data re-keyed to the Studio user;
-  its clients stay in Coach until the trainer moves them
-  (`/api/clients/move`), since the business can see Studio's clients. A
-  Coach account's forgotten password is reset Studio's way: a temporary one
-  emailed (`server/email.js`, Studio's mailer and settings), and their own
-  chosen before anything else. Most Coach work should need no change to
-  Studio. If one seems needed, say so and ask first.
+- **Coach on its own** (Glenn, 25 Dec 2026: "coach needs to be on its own
+  account, but just syncs what it needs from studio"). Everybody signs in with
+  a **Coach account** (`server/accounts.js`, `coach_accounts`, ids `usr…`,
+  `cx_session` cookie); nothing is relayed to Studio. A Trainability trainer
+  links theirs once on Studio's Link Coach page (`server/studio-link.js`;
+  Studio's `server/coach-link.js`), and Coach's server then reads their
+  clients, places and schedule from Studio with a key, on the few routes
+  Studio allows. A linked account is that Studio user (its id and role);
+  clients of an account not linked are kept in Coach
+  (`server/coach-clients.js`, `coach_clients`, ids `cli…`) in Studio's shape,
+  so every screen works alike, and stay there after linking until moved
+  (`/api/clients/move`). A trainer's first sign-in after the change makes
+  their Coach account from their Studio password (`accounts.moveOver`). A
+  forgotten password is reset Studio's way: a temporary one emailed
+  (`server/email.js`), and their own chosen before anything else. Most Coach
+  work should need no change to Studio. If one seems needed, say so and ask
+  first.
 - The stack matches Studio's: React 18, Vite 8, Tailwind 4 (CSS-first: no tailwind.config.js), lucide icons and
   Express. So does the look: Roboto for text and headings (500, 0.01em),
   Quicksand 600 for "Trainability" written as text (`cx-wordmark`, standing

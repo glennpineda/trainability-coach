@@ -544,6 +544,17 @@ const SCHEMA = [
     created_at VARCHAR(32) NOT NULL,
     expires_at VARCHAR(32) NOT NULL
   )`,
+  /* Linking a Coach account to Trainability Studio (studio-link.js; Glenn, 25
+     Dec 2026: "coach needs to be on its own account, but just syncs what it
+     needs from studio"): one row a start, for the ten minutes the trainer is
+     on Studio's Link Coach page. state_hash is the SHA-256 of the state sent
+     there; verifier is PKCE's, never sent anywhere but to Studio's server. */
+  `CREATE TABLE IF NOT EXISTS coach_link_starts (
+    state_hash VARCHAR(64) PRIMARY KEY,
+    account_id VARCHAR(40) NOT NULL,
+    verifier VARCHAR(128) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL
+  )`,
   /* A client kept in Coach signing in on /me (client-portal.js; workout
      logging, phase 3, 3 Dec 2026), Studio's client_signin_codes and
      client_sessions: a code row for any address that asks (the asking
@@ -651,6 +662,12 @@ const COLUMNS = [
   /* A Coach account's country of residence, asked at sign-up (Glenn, 9 Nov
      2026), which decides how its payouts are set up (payouts.js). */
   ["coach_accounts", "country", "VARCHAR(2) NOT NULL DEFAULT ''"],
+  /* Coach on its own (studio-link.js; 25 Dec 2026): the key Studio gave for
+     this account (sealed, never sent to a browser), and the role it had there
+     when last asked. */
+  ["coach_accounts", "studio_key", "VARCHAR(400) NOT NULL DEFAULT ''"],
+  ["coach_accounts", "studio_role", "VARCHAR(16) NOT NULL DEFAULT ''"],
+  ["coach_accounts", "studio_primary", "INTEGER NOT NULL DEFAULT 0"],
 ];
 
 /*

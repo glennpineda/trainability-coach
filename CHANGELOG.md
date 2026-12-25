@@ -8,6 +8,14 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Coach on its own.** Everybody signs in with a Coach account now, and a
+  trainer at Trainability links theirs once: Link your Trainability account,
+  then Link Coach on Trainability Studio's page. Your clients and sessions
+  then come from Studio as before. The first time you sign in, your
+  Trainability password becomes your Coach password; after that they are
+  separate. Accessibility is kept in Coach only. Unlink from the account menu
+  or from Studio's Profile.
+
 - **Getting in, reviewed against Studio.** Set a new password (after a
   temporary one) is a card on the app's pale ground with the drifting
   hexagons, as the sign-in is. A Trainability trainer who is also a member

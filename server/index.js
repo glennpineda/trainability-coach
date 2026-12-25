@@ -19,6 +19,7 @@ import * as taste from "./taste.js";
 import * as payouts from "./payouts.js";
 import * as w8ben from "./w8ben.js";
 import * as accounts from "./accounts.js";
+import * as studioLink from "./studio-link.js";
 import * as coachClients from "./coach-clients.js";
 import * as today from "./today.js";
 import * as messages from "./messages.js";
@@ -73,20 +74,6 @@ const SESSION_COOKIE = "ts_session";
    so the page and its host cannot disagree. Never a reason not to start. */
 const PKG = (() => { try { return JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")); } catch { return {}; } })();
 
-/* The sign-in routes Studio answers for Coach. /auth/door is the one sign-in
-   screen's first question, which way in an email takes (Glenn, 17 Oct 2026);
-   /auth/password is choosing one's own after a temporary one (build 1.0.52). */
-const RELAYED = new Set(["/auth/door", "/auth/login", "/auth/logout", "/auth/me", "/auth/forgot-password", "/auth/password",
-  /* Accessibility, shared with Studio (Glenn, 18 Oct 2026: "Shared with
-     Studio"): a Trainability trainer's six are saved on their Studio account,
-     so both apps look the same. A Coach account's are answered here first. */
-  "/auth/theme", "/auth/tone", "/auth/contrast", "/auth/motion", "/auth/color", "/auth/text-size",
-  /* Studio's wide screen, kept with the person and shared by both apps (Glenn, 19 Oct 2026). */
-  "/auth/wide-screen",
-  /* Studio's one more step (passkeys.js, 15 Dec 2026): another code sent. The
-     code itself, /auth/login-code, is answered below, to link a Coach account. */
-  "/auth/login-code/again"]);
-
 const app = express();
 app.disable("x-powered-by");
 /* One proxy in front on the host, so req.ip is the visitor rather than it. */
@@ -127,39 +114,29 @@ app.use("/api", jsonGzip());
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, app: "coach", version: PKG.version || "unknown", ...(PKG.codename ? { codename: PKG.codename } : {}), node: process.versions.node, studio: STUDIO_ORIGIN, database: db.dialect() }));
 
-/* Studio's browser cookie: which browser this is, so Studio asks an admin or
-   master with Face ID for a sign-in code only on a browser new to them
-   (Studio's browsers.js and passkeys.js, 15 Dec 2026). Without it every
-   sign-in through Coach would look like a new browser. */
-const BROWSER_COOKIE = "ts_browser";
-const STUDIO_COOKIES = [SESSION_COOKIE, BROWSER_COOKIE];
-
-/* Only Studio's two cookies are passed on, never anything else the browser
-   holds for Coach's domain. */
-function studioCookie(header = "") {
-  return header.split(";").map(s => s.trim()).filter(s => STUDIO_COOKIES.some(n => s.startsWith(`${n}=`))).join("; ");
-}
-
-/* Studio's Set-Cookie for those two, kept host-only: no Domain attribute is
-   ever passed through, so the cookie belongs to Coach's domain alone. */
-function passStudioCookies(upstream, res) {
-  for (const c of upstream.headers.getSetCookie?.() || []) {
-    if (STUDIO_COOKIES.some(n => c.startsWith(`${n}=`))) res.append("Set-Cookie", c.replace(/;\s*Domain=[^;]*/i, ""));
-  }
-}
-
-/* One request to Studio's API, carrying only Studio's session cookie and the
-   visitor's address. */
-function studio(req, route, { method = "GET", body } = {}) {
+/*
+ * One request to Studio's API for the signed-in trainer, with the key Studio
+ * gave their Coach account when they linked it (studio-link.js; 25 Dec 2026),
+ * and the visitor's address. Studio answers only the routes it lets Coach use
+ * (its coach-link.js ALLOWED), by its own rules for that person. Not linked,
+ * or a key Studio no longer takes (unlinked from Studio's Profile, which ends
+ * it there), answers "not_linked" here, and the key is forgotten, so the page
+ * asks them to link again.
+ */
+const notLinked = () => new Response(JSON.stringify({ error: "Link your Trainability account to see this.", code: "not_linked" }),
+  { status: 409, headers: { "Content-Type": "application/json" } });
+async function studio(req, route, { method = "GET", body } = {}) {
   /* A change at Studio: this request's remembered client list is out of
      date (clientsFromStudio, below). */
   if (method !== "GET") req._clients = null;
-  const cookie = studioCookie(req.headers.cookie);
-  return fetch(`${STUDIO_ORIGIN}/api${route}`, {
+  const account = await coachAccount(req);
+  const key = account ? studioLink.open(account.studio_key) : "";
+  if (!key) return notLinked();
+  const r = await fetch(`${STUDIO_ORIGIN}/api${route}`, {
     method,
     headers: {
       ...(method === "GET" ? {} : { "Content-Type": "application/json" }),
-      ...(cookie ? { Cookie: cookie } : {}),
+      Authorization: `Bearer ${key}`,
       "User-Agent": req.headers["user-agent"] || "Trainability Coach",
       "X-Forwarded-For": req.ip,
     },
@@ -167,6 +144,13 @@ function studio(req, route, { method = "GET", body } = {}) {
     redirect: "manual",
     signal: AbortSignal.timeout(15000),
   });
+  if (r.status === 401) {
+    r.body?.cancel();
+    await studioLink.forgetKey(account.id);
+    console.warn(`Studio refused the key of ${account.id}: forgotten, to be linked again.`);
+    return notLinked();
+  }
+  return r;
 }
 
 const unreachable = (res, what, err) => {
@@ -195,14 +179,17 @@ function cookieOf(req, name) {
   return hit ? decodeURIComponent(hit.slice(name.length + 1)) : "";
 }
 
-/* The Coach account signed in on this request (accounts.js), or null. */
-async function coachAccount(req) {
+/* The Coach account signed in on this request (accounts.js), or null. Read
+   once a request, however many routes and calls to Studio ask. */
+function coachAccount(req) {
   const token = cookieOf(req, accounts.COOKIE);
-  return token ? accounts.accountOfSession(token) : null;
+  if (!token) return Promise.resolve(null);
+  req._account ||= accounts.accountOfSession(token).catch(err => { req._account = null; throw err; });
+  return req._account;
 }
 
-/* Who is signed in: a Coach account (its own session cookie, checked here),
-   else whoever Studio says, asked with this request's Studio session. */
+/* Who is signed in: their Coach account (its session cookie, checked here).
+   Since 25 Dec 2026 nobody is signed in through Studio. */
 /* Asked once per request, however many routes and checks ask it (Run 1, O-3). */
 function signedIn(req) {
   req._who ||= whoIsSignedIn(req).catch(err => { req._who = null; throw err; });
@@ -210,11 +197,8 @@ function signedIn(req) {
 }
 async function whoIsSignedIn(req) {
   const own = await coachAccount(req);
-  const user = own ? accounts.asUser(own) : await (async () => {
-    const r = await studio(req, "/auth/me");
-    if (!r.ok) throw new StudioRefused(r.status, await r.text());
-    return (await r.json()).user;
-  })();
+  if (!own) throw new StudioRefused(401, JSON.stringify({ error: "Not signed in", code: "unauthenticated" }));
+  const user = accounts.asUser(own);
   if (user?.mustChangePassword) throw PASSWORD_CHANGE_REQUIRED();
   return user;
 }
@@ -276,6 +260,9 @@ async function readClients(req, user) {
      same shape. */
   if (user?.coachAccount) return coachClients.clientsOf(user.id);
   const r = await studio(req, "/clients");
+  /* The key refused just now (unlinked at Studio): what Coach keeps, as for
+     an account not linked; the next page asks them to link again. */
+  if (r.status === 409) return coachClients.clientsOf(user.id);
   if (!r.ok) throw new StudioRefused(r.status, await r.text());
   const { clients = [] } = await r.json();
   /* Everybody Studio shows this account, by id, for Today to name somebody
@@ -2541,9 +2528,9 @@ app.post("/api/assistant", async (req, res) => {
 
 /* ---------------------------------------------------- Coach's own accounts
 
-   Sign-in and sign-up for a trainer who isn't on Trainability's team
-   (accounts.js), answered here before anything is relayed to Studio: an email
-   with a Coach account signs in here, any other is Studio's as before. */
+   Everybody's sign-in and sign-up (accounts.js): since 25 Dec 2026 Coach is
+   on its own, and a Trainability trainer's Coach account is linked to Studio
+   by a key (studio-link.js). */
 
 const sessionCookie = (req, token, maxAge) =>
   `${accounts.COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax${req.secure ? "; Secure" : ""}${maxAge ? `; Max-Age=${Math.floor(maxAge / 1000)}` : ""}`;
@@ -2556,135 +2543,210 @@ function slowDown(req, res, email) {
   res.status(429).json({ error: "Too many tries. Wait a few minutes and try again.", code: "rate_limited" });
   return true;
 }
-/* Studio's answer about an email: "password" for a team account, or null if
-   Studio can't be reached (which a Coach account doesn't need). */
+/* Studio, asked server to server with nobody's session: which way in an email
+   takes, and a Trainability trainer's password the first time they sign in to
+   Coach on its own (accounts.moveOver). Nothing Studio sets comes back to the
+   browser: the session Studio opens to answer is ended at once. */
+function studioPlain(req, route, body, cookie = "") {
+  return fetch(`${STUDIO_ORIGIN}/api${route}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}),
+      "User-Agent": req.headers["user-agent"] || "Trainability Coach", "X-Forwarded-For": req.ip },
+    body: JSON.stringify(body ?? {}), redirect: "manual", signal: AbortSignal.timeout(15000),
+  });
+}
+/* Studio's door for an email ({ door, also? }), or null if Studio can't be reached. */
 async function studioDoor(req, email) {
   try {
-    const r = await studio(req, "/auth/door", { method: "POST", body: { email } });
-    return r.ok ? (await r.json()).door : null;
+    const r = await studioPlain(req, "/auth/door", { email });
+    return r.ok ? await r.json() : null;
   } catch { return null; }
 }
+/* The Studio session opened by checking a password, ended: Coach keeps none. */
+async function endStudioSession(req, upstream) {
+  const own = (upstream.headers.getSetCookie?.() || []).map(c => c.split(";")[0]).filter(c => c.startsWith(`${SESSION_COOKIE}=`) && c.length > SESSION_COOKIE.length + 1);
+  if (own.length) await studioPlain(req, "/auth/logout", {}, own.join("; ")).then(r => r.body?.cancel()).catch(() => {});
+}
+async function readJson(r) { try { return await r.json(); } catch { return {}; } }
 
-/* Which way in an email takes: "coach" for a Coach account, else Studio's
-   answer, passed on as it is. */
-/* Studio's sign-in, asked for a Coach account being linked: Studio's own
-   cookie passed on as the relay does (host-only), and Studio's answer. */
-async function studioLogin(req, res, body) {
-  const r = await studio(req, "/auth/login", { method: "POST", body });
-  passStudioCookies(r, res);
-  const retry = r.headers.get("retry-after");
-  if (retry) res.set("Retry-After", retry);
-  let json = {};
-  try { json = await r.json(); } catch { /* not JSON */ }
-  return { ok: r.ok, status: r.status, json };
+/* Signed in to their Coach account: the cookie, and their account as the page sees it. */
+async function signInTo(req, res, account, remember, extra = {}) {
+  const { token, maxAge } = await accounts.startSession(account.id, !!remember);
+  res.append("Set-Cookie", sessionCookie(req, token, maxAge));
+  res.append("Set-Cookie", clearCookie(SESSION_COOKIE));
+  res.json({ user: accounts.asUser(await accounts.byId(account.id)), ...extra });
 }
 
-/* Which way in an email takes: "coach" for a Coach account; "link" for one
-   whose email now also has a Studio team account (stage three: Studio's
-   password links the two); else Studio's answer, passed on as it is. */
-app.post("/api/auth/door", async (req, res, next) => {
-  try {
-    if (await accounts.accountByEmail(req.body?.email)) {
-      return res.json({ door: await studioDoor(req, accounts.emailKey(req.body.email)) === "password" ? "link" : "coach" });
-    }
-  } catch (err) { console.error(`Coach door failed: ${err.message}`); }
-  next();
-});
+/* A password that Studio is sending a code for (its one more step): held,
+   hashed, until the code comes back, for a quarter of an hour at most. */
+const moving = new Map();
+const MOVING_MS = 15 * 60 * 1000;
 
-app.post("/api/auth/login", async (req, res, next) => {
-  const { email, password, remember } = req.body || {};
-  let account;
-  try { account = await accounts.accountByEmail(email); } catch (err) { console.error(`Coach login failed: ${err.message}`); }
-  if (!account) {
-    /* Signing in to Studio ends any Coach account's session in this browser. */
-    res.append("Set-Cookie", clearCookie(accounts.COOKIE));
-    return next();
+/* Studio has said who they are, by the password or its code: their Coach
+   account made or brought up to date (accounts.moveOver), and a Coach account
+   of their own on the same email joined to it, as linking always has. */
+async function finishMove(req, res, studioUser, password, { remember, hashed = false }) {
+  const { account, before } = await accounts.moveOver(studioUser, password, { hashed });
+  let samePlaces = [];
+  if (before && !before.studio_user_id) ({ samePlaces } = await accounts.link(before, studioUser));
+  accounts.forget(`email:${accounts.emailKey(studioUser.email)}`);
+  return signInTo(req, res, account, remember, { moved: true, ...(samePlaces.length || (before && !before.studio_user_id) ? { linked: true, samePlaces: await placesToAsk(samePlaces) } : {}) });
+}
+
+/* Studio's password, checked by Studio, for a Trainability trainer whose
+   Coach account isn't made yet (or whose Coach password isn't this one). */
+async function moveOver(req, res, { email, password, remember }) {
+  const r = await studioPlain(req, "/auth/login", { email, password, remember: false });
+  const out = await readJson(r);
+  const retry = r.headers.get("retry-after");
+  if (retry) res.set("Retry-After", retry);
+  if (r.status === 401 && out.code === "sign_in_code" && out.step?.ticket) {
+    for (const [t, m] of moving) if (Date.now() - m.at > MOVING_MS) moving.delete(t);
+    moving.set(out.step.ticket, { hash: await accounts.hashFor(password), remember: !!remember, email: accounts.emailKey(email), at: Date.now() });
+    return res.status(401).json(out);
   }
-  if (slowDown(req, res, email)) return;
-  /* The email has a Studio team account now too: Studio's password signs in
-     and links the two (stage three). Studio's own refusals come back as
-     they are. */
-  if (await studioDoor(req, accounts.emailKey(email)) === "password") {
-    try {
-      const out = await studioLogin(req, res, { email, password, remember });
-      if (!out.ok) return res.status(out.status).json(out.json);
-      const { samePlaces } = await accounts.link(account, out.json.user);
-      res.append("Set-Cookie", clearCookie(accounts.COOKIE));
-      return res.json({ ...out.json, linked: true, samePlaces: await placesToAsk(samePlaces) });
-    } catch (err) {
-      return unreachable(res, "POST /auth/login (link)", err);
-    }
-  }
-  const ok = await accounts.checkLogin(email, password);
-  if (!ok) {
+  if (!r.ok || !out.user) {
+    if (r.status === 429 || out.code === "password_migrated") return res.status(r.status).json(out);
     for (const k of tryKeys(req, email)) accounts.counted(k);
     return res.status(401).json({ error: "That email and password don't match.", code: "invalid_credentials" });
   }
-  accounts.forget(`email:${accounts.emailKey(email)}`);
-  const { token, maxAge } = await accounts.startSession(ok.id, !!remember);
-  res.append("Set-Cookie", sessionCookie(req, token, maxAge));
-  res.append("Set-Cookie", clearCookie(SESSION_COOKIE));
-  res.json({ user: accounts.asUser(ok) });
-});
+  await endStudioSession(req, r);
+  return finishMove(req, res, out.user, password, { remember });
+}
 
-/* Linking a Coach account to a Studio account with another email (the
-   account menu's Link your Studio account): signed in to Coach's account,
-   they sign in to Studio once with that email and password; from then on
-   it's Studio's sign-in. */
-app.post("/api/auth/link", async (req, res) => {
+/* Which way in an email takes: "coach" for a Coach account; "move" for a
+   Trainability trainer signing in to Coach on its own for the first time
+   (their Studio password, once); anything else is Studio's answer as it is
+   (a member's or client's own page is Studio's or Coach's /me). */
+app.post("/api/auth/door", async (req, res) => {
   try {
-    const account = await coachAccount(req);
-    if (!account) return res.status(401).json({ error: "Not signed in", code: "not_signed_in" });
-    if (mustChoose(res, account)) return;
-    const { email, password } = req.body || {};
-    if (slowDown(req, res, email)) return;
-    const out = await studioLogin(req, res, { email, password, remember: true });
-    if (!out.ok) {
-      for (const k of tryKeys(req, email)) accounts.counted(k);
-      return res.status(out.status).json(out.json);
-    }
-    const { samePlaces } = await accounts.link(account, out.json.user);
-    res.append("Set-Cookie", clearCookie(accounts.COOKIE));
-    res.json({ ...out.json, linked: true, samePlaces: await placesToAsk(samePlaces) });
+    if (await accounts.accountByEmail(req.body?.email)) return res.json({ door: "coach" });
+    const d = await studioDoor(req, accounts.emailKey(req.body?.email));
+    if (!d) return res.status(502).json({ error: "Couldn't reach Trainability. Try again in a minute.", code: "studio_unreachable" });
+    res.json(d.door === "password" ? { door: "move", ...(d.also === true ? { also: true } : {}) } : d);
   } catch (err) {
-    unreachable(res, "POST /auth/link", err);
+    console.error(`Door failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
   }
 });
 
-/* Studio's one more step (its passkeys.js; Glenn, 25 Dec 2026: "I have no
-   place to put that code in"): an admin or master with Face ID set up, on a
-   browser new to them, types the code Studio has just sent. Studio checks it
-   and signs them in; where the password was signing in a Coach account to
-   link it (the sign-in's stage three, or the account menu's Link your
-   Trainability account, `link: true`), the link is made now, as the
-   password would have made it. */
+/* Everybody signs in here (25 Dec 2026). Their Coach password; else, for a
+   Trainability team email, their Studio password the first time, which
+   becomes their Coach one. */
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password, remember } = req.body || {};
+  if (slowDown(req, res, email)) return;
+  try {
+    const ok = await accounts.checkLogin(email, password);
+    if (ok) {
+      accounts.forget(`email:${accounts.emailKey(email)}`);
+      return signInTo(req, res, ok, remember);
+    }
+    if ((await studioDoor(req, accounts.emailKey(email)))?.door === "password") return moveOver(req, res, { email, password, remember });
+    for (const k of tryKeys(req, email)) accounts.counted(k);
+    res.status(401).json({ error: "That email and password don't match.", code: "invalid_credentials" });
+  } catch (err) {
+    console.error(`Login failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+
+/* Studio's one more step, while moving over: an admin or master with Face ID
+   set up at Studio, on a browser new to Studio, types the code Studio has
+   just sent (CodeStep.jsx). Studio checks it; their Coach account is made
+   with the password held since. */
 app.post("/api/auth/login-code", async (req, res) => {
   try {
-    const { ticket, code, remember, link } = req.body || {};
-    const r = await studio(req, "/auth/login-code", { method: "POST", body: { ticket, code, remember: remember === true } });
-    passStudioCookies(r, res);
+    const { ticket, code, remember } = req.body || {};
+    const r = await studioPlain(req, "/auth/login-code", { ticket, code, remember: false });
+    const out = await readJson(r);
     const retry = r.headers.get("retry-after");
     if (retry) res.set("Retry-After", retry);
-    let out = {};
-    try { out = await r.json(); } catch { /* not JSON */ }
     if (!r.ok || !out.user) return res.status(r.status).json(out);
-    let account = null;
-    try { account = link ? await coachAccount(req) : await accounts.accountByEmail(out.user.email); } catch (err) { console.error(`Coach link after a code failed: ${err.message}`); }
-    if (!account) {
-      res.append("Set-Cookie", clearCookie(accounts.COOKIE));
-      return res.json(out);
+    await endStudioSession(req, r);
+    const held = moving.get(ticket);
+    moving.delete(ticket);
+    if (!held || Date.now() - held.at > MOVING_MS || held.email !== accounts.emailKey(out.user.email)) {
+      return res.status(401).json({ error: "That took too long. Log in again.", code: "start_again" });
     }
-    const { samePlaces } = await accounts.link(account, out.user);
-    res.append("Set-Cookie", clearCookie(accounts.COOKIE));
-    return res.json({ ...out, linked: true, samePlaces: await placesToAsk(samePlaces) });
+    return finishMove(req, res, out.user, held.hash, { remember: held.remember || remember === true, hashed: true });
   } catch (err) {
     return unreachable(res, "POST /auth/login-code", err);
   }
 });
+app.post("/api/auth/login-code/again", async (req, res) => {
+  try {
+    const r = await studioPlain(req, "/auth/login-code/again", req.body || {});
+    res.status(r.status).json(await readJson(r));
+  } catch (err) { unreachable(res, "POST /auth/login-code/again", err); }
+});
+
+/* ---------------------------------------------------- linking to Studio
+
+   studio-link.js: Studio's own Link Coach page, and a key back. */
+
+/* Where to send them: Studio's /link/coach, with a state and a challenge. */
+app.post("/api/link/start", async (req, res) => {
+  try {
+    const account = await coachAccount(req);
+    if (!account) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
+    if (mustChoose(res, account)) return;
+    if (studioLink.open(account.studio_key)) return res.status(409).json({ error: "Your Trainability account is linked already.", code: "linked" });
+    res.json({ url: await studioLink.start(account, STUDIO_PUBLIC) });
+  } catch (err) {
+    console.error(`Link start failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+
+/* Back from Studio with a one-time code: traded for the key. */
+app.post("/api/link/done", async (req, res) => {
+  try {
+    const account = await coachAccount(req);
+    if (!account) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
+    const verifier = await studioLink.takeStart(account, req.body?.state);
+    if (!verifier) return res.status(400).json({ error: "That link took too long, or was started on another device. Start again from Coach.", code: "link_expired" });
+    const r = await studioPlain(req, "/coach-link/exchange", { code: String(req.body?.code || ""), verifier });
+    const out = await readJson(r);
+    if (!r.ok || !out.key || !out.user?.id) return res.status(400).json({ error: "Trainability didn't confirm the link. Start again from Coach.", code: "link_refused" });
+    /* Refused here: the key is let go at Studio at once, so nothing is left linked. */
+    const letGo = () => fetch(`${STUDIO_ORIGIN}/api/coach-link`, { method: "DELETE", headers: { Authorization: `Bearer ${out.key}` }, signal: AbortSignal.timeout(15000) }).catch(() => {});
+    if (account.studio_user_id && account.studio_user_id !== out.user.id) {
+      await letGo();
+      return res.status(409).json({ error: "This Coach account belongs with another Trainability account. Sign in to Trainability as that one to link it.", code: "link_other" });
+    }
+    if (await studioLink.otherLinked(account.id, out.user.id)) {
+      await letGo();
+      return res.status(409).json({ error: "That Trainability account is linked to another Coach account already.", code: "link_taken" });
+    }
+    let samePlaces = [];
+    const first = !account.studio_user_id;
+    if (first) ({ samePlaces } = await accounts.link(account, out.user));
+    await studioLink.saveKey(account.id, out.key, out.user);
+    res.json({ user: accounts.asUser(await accounts.byId(account.id)), linked: true, samePlaces: first ? await placesToAsk(samePlaces) : [] });
+  } catch (err) {
+    unreachable(res, "POST /link/done", err);
+  }
+});
+
+/* Unlinked from Coach: the key let go at Studio too. What they made stays theirs. */
+app.delete("/api/link", async (req, res) => {
+  try {
+    const account = await coachAccount(req);
+    if (!account) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
+    const key = studioLink.open(account.studio_key);
+    if (key) await fetch(`${STUDIO_ORIGIN}/api/coach-link`, { method: "DELETE", headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) }).catch(() => {});
+    await studioLink.forgetKey(account.id);
+    res.json({ user: accounts.asUser(await accounts.byId(account.id)) });
+  } catch (err) {
+    console.error(`Unlink failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
 
 /* A new Coach account: name, email and password. Not for an email that
-   already has one, nor for a Trainability team account, which signs in with
-   Studio's password. Signed in at once. */
+   already has one, nor for a Trainability team account, whose first sign-in
+   makes theirs from their Studio password. Signed in at once. */
 app.post("/api/auth/signup", async (req, res) => {
   try {
     const { name, email, password, remember, country } = req.body || {};
@@ -2693,7 +2755,7 @@ app.post("/api/auth/signup", async (req, res) => {
     const wrong = accounts.checkSignup({ name, email, password, country });
     if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
     if (await accounts.accountByEmail(email)) return res.status(409).json({ error: "There's already a Coach account for that email. Log in instead.", code: "account_exists" });
-    if (await studioDoor(req, accounts.emailKey(email)) === "password") {
+    if ((await studioDoor(req, accounts.emailKey(email)))?.door === "password") {
       return res.status(409).json({ error: "That email already has a Trainability account. Log in with it instead.", code: "team_account" });
     }
     const id = await accounts.createAccount({ name, email, password, country });
@@ -2707,30 +2769,48 @@ app.post("/api/auth/signup", async (req, res) => {
   }
 });
 
-app.get("/api/auth/me", async (req, res, next) => {
+/* What Studio says of a linked trainer now (their role, Primary Master),
+   kept for the next answer; never waited for. A key Studio refuses is
+   forgotten in studio(), so the page asks them to link again. */
+async function refreshFromStudio(req, account) {
+  const r = await studio(req, "/auth/me");
+  if (r.ok) { const { user } = await r.json(); if (user?.id === account.studio_user_id) await studioLink.saveRole(account.id, user); }
+  else r.body?.cancel();
+}
+
+app.get("/api/auth/me", async (req, res) => {
   try {
     const own = await coachAccount(req);
-    if (own) { res.set("Cache-Control", "private, no-store"); return res.json({ user: accounts.asUser(own) }); }
-  } catch (err) { console.error(`Coach me failed: ${err.message}`); }
-  next();
+    if (!own) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
+    if (own.studio_key) refreshFromStudio(req, own).catch(err => console.warn(`Studio not asked about ${own.id}: ${err.message}`));
+    res.set("Cache-Control", "private, no-store");
+    res.json({ user: accounts.asUser(own) });
+  } catch (err) {
+    console.error(`Coach me failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
 });
 
-app.post("/api/auth/logout", async (req, res, next) => {
+app.post("/api/auth/logout", async (req, res) => {
   const token = cookieOf(req, accounts.COOKIE);
-  if (!token) return next();
-  try { await accounts.endSession(token); } catch (err) { console.error(`Coach logout failed: ${err.message}`); }
+  try { if (token) await accounts.endSession(token); } catch (err) { console.error(`Coach logout failed: ${err.message}`); }
   res.append("Set-Cookie", clearCookie(accounts.COOKIE));
+  res.append("Set-Cookie", clearCookie(SESSION_COOKIE));
   res.json({ ok: true });
 });
 
-/* A Coach account's forgotten password, Studio's way (accounts.resetPassword):
-   a temporary one emailed, and the same answer whoever asks, so the page
-   can't be used to learn who has an account. Any other email is Studio's. */
-app.post("/api/auth/forgot-password", async (req, res, next) => {
+/* A forgotten password, Studio's way (accounts.resetPassword): a temporary one
+   emailed, and the same answer whoever asks, so the page can't be used to
+   learn who has an account. A Trainability trainer who hasn't signed in to
+   Coach on its own yet is sent Studio's, which then makes their Coach one. */
+app.post("/api/auth/forgot-password", async (req, res) => {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const account = email ? await accounts.accountByEmail(email) : null;
-    if (!account) return next();
+    if (!account) {
+      const r = await studioPlain(req, "/auth/forgot-password", { email });
+      return res.status(r.status).json(await readJson(r));
+    }
     const wait = accounts.resetAllowed(req.ip, email);
     if (wait) {
       res.set("Retry-After", String(wait));
@@ -2746,11 +2826,11 @@ app.post("/api/auth/forgot-password", async (req, res, next) => {
 
 /* Choosing their own password (Studio's /api/auth/password): a Coach
    account's here; a Studio account's is relayed to Studio. */
-app.post("/api/auth/password", async (req, res, next) => {
+app.post("/api/auth/password", async (req, res) => {
   try {
     const token = cookieOf(req, accounts.COOKIE);
     const account = token ? await accounts.accountOfSession(token) : null;
-    if (!account) return next();
+    if (!account) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
     const wrong = await accounts.changePassword(account, req.body || {}, token);
     if (wrong) return res.status(wrong.status).json({ error: wrong.error, ...(wrong.code ? { code: wrong.code } : {}) });
     res.json({ ok: true });
@@ -2762,10 +2842,10 @@ app.post("/api/auth/password", async (req, res, next) => {
 
 /* A Coach account's wide screen, as Studio's route: { on } in, { user } back.
    A Trainability trainer's goes on to Studio through the relay below. */
-app.post("/api/auth/wide-screen", async (req, res, next) => {
+app.post("/api/auth/wide-screen", async (req, res) => {
   try {
     const own = await coachAccount(req);
-    if (!own) return next();
+    if (!own) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
     if (mustChoose(res, own)) return;
     if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Say on: true or false", code: "invalid" });
     await accounts.setWideScreen(own, req.body.on);
@@ -2779,10 +2859,10 @@ app.post("/api/auth/wide-screen", async (req, res, next) => {
 /* A Coach account's Accessibility, one route each as Studio's: { user } back.
    A Trainability trainer's goes on to Studio through the relay below. */
 for (const [route, key] of [["theme", "theme"], ["tone", "tone"], ["contrast", "contrast"], ["motion", "motion"], ["color", "color"], ["text-size", "textSize"]]) {
-  app.post(`/api/auth/${route}`, async (req, res, next) => {
+  app.post(`/api/auth/${route}`, async (req, res) => {
     try {
       const own = await coachAccount(req);
-      if (!own) return next();
+      if (!own) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
       if (mustChoose(res, own)) return;
       if (!await accounts.setLook(own, key, req.body?.[key])) {
         return res.status(400).json({ error: "That is not one of the choices for how a screen looks", code: "invalid", field: key, allowed: accounts.LOOK[key].allowed });
@@ -2795,54 +2875,10 @@ for (const [route, key] of [["theme", "theme"], ["tone", "tone"], ["contrast", "
   });
 }
 
-/**
- * A photo from Studio, at the same address Studio gives it
- * (/api/photos/trainer/<id> or /client/<id>, ?v= the picture's hash), so the
- * links in Studio's answers work here as they are: the trainer's own in the
- * account menu, and their clients' (Glenn, 19 Oct 2026). Fetched with the
- * trainer's Studio session, so Studio decides who may see whose: a client's
- * face only to those who may see the client, answered as missing to anyone
- * else. Cached as Studio caches it: privately, and for good, since a new
- * picture comes with a new link. A Coach account has no Studio session and
- * gets no photos; their initials show instead.
- */
-app.get("/api/photos/:kind/:id", async (req, res) => {
-  const { kind, id } = req.params;
-  if ((kind !== "trainer" && kind !== "client") || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || !studioCookie(req.headers.cookie)) return res.status(404).end();
-  const v = typeof req.query.v === "string" ? `?v=${encodeURIComponent(req.query.v.slice(0, 80))}` : "";
-  try {
-    const cookie = studioCookie(req.headers.cookie);
-    const upstream = await fetch(`${STUDIO_ORIGIN}/api/photos/${kind}/${id}${v}`, {
-      headers: { Cookie: cookie, "User-Agent": req.headers["user-agent"] || "Trainability Coach", "X-Forwarded-For": req.ip,
-        ...(req.headers["if-none-match"] ? { "If-None-Match": req.headers["if-none-match"] } : {}) },
-      redirect: "manual", signal: AbortSignal.timeout(15000),
-    });
-    if (upstream.status === 304) return res.status(304).end();
-    const type = upstream.headers.get("content-type") || "";
-    if (!upstream.ok || !type.startsWith("image/")) return res.status(404).end();
-    res.set({ "Content-Type": type, "Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
-    const etag = upstream.headers.get("etag");
-    if (etag) res.set("ETag", etag);
-    res.send(Buffer.from(await upstream.arrayBuffer()));
-  } catch (err) {
-    console.error(`Photo from Studio failed: ${err.message}`);
-    res.status(404).end();
-  }
-});
-
-app.all(/^\/api\/.*/, async (req, res) => {
-  const route = req.path.replace(/^\/api/, "");
-  if (!RELAYED.has(route)) return res.status(404).json({ error: "Not found", code: "not_found" });
-  try {
-    const upstream = await studio(req, route, { method: req.method, body: req.body });
-    passStudioCookies(upstream, res);
-    const retry = upstream.headers.get("retry-after");
-    if (retry) res.set("Retry-After", retry);
-    res.status(upstream.status).type("application/json").send(await upstream.text());
-  } catch (err) {
-    unreachable(res, `${req.method} ${route}`, err);
-  }
-});
+/* Anything else under /api is nobody's: since 25 Dec 2026 nothing is relayed
+   to Studio. (A Studio photo's address, /api/photos/…, isn't among the routes
+   Studio lets Coach's key use, so faces show initials here.) */
+app.all(/^\/api\/.*/, (_req, res) => res.status(404).json({ error: "Not found", code: "not_found" }));
 
 /* The built page, on hosts that run this one process (GoDaddy Airo). The
    fallback refuses /api so an unknown endpoint stays a JSON 404. */
@@ -2880,4 +2916,4 @@ try {
 } catch (err) {
   console.error(`Database not ready (${db.describe()}): ${err.message}`);
 }
-app.listen(PORT, () => console.log(`Coach on http://localhost:${PORT}, signing in through ${STUDIO_ORIGIN}`));
+app.listen(PORT, () => console.log(`Coach on http://localhost:${PORT}, linked to Studio at ${STUDIO_ORIGIN}`));

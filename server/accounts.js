@@ -10,9 +10,12 @@ import { emailShell, panel, rows, mono, para, cta, esc, MAIL, SIGNER, signedBy }
  * Coach's own accounts, for trainers who aren't on Trainability's team
  * (Glenn, 18 Oct 2026: "anyone (a trainer) can create an account at Coach to
  * use its functionality. But if you have a Studio account, it just syncs it
- * better"). Trainability's own trainers keep signing in with their Studio
- * account, relayed as before; an email with a Coach account here signs in
- * here instead.
+ * better"). Since 25 Dec 2026 everybody signs in here, Trainability's own
+ * trainers too (Glenn: "coach needs to be on its own account, but just syncs
+ * what it needs from studio"): a trainer's Coach account is linked to their
+ * Studio account by a key (studio-link.js), and the first time a Trainability
+ * trainer signs in to Coach on its own, their Studio password makes their
+ * Coach account (`moveOver`).
  *
  * Passwords are kept as Studio keeps them (its server/auth.js): scrypt from
  * node:crypto, the same cost and the same stored form, compared in constant
@@ -66,9 +69,8 @@ export function checkSignup({ name, email, password, country } = {}) {
   return null;
 }
 
-/* An account that still signs in here: one linked to Studio signs in with
-   Studio's password, so it no longer answers. */
-export const accountByEmail = (email) => get(`SELECT * FROM coach_accounts WHERE email = ? AND studio_user_id = ''`, [emailKey(email)]);
+/* The account for an email. Linked to Studio or not, it signs in here (25 Dec 2026). */
+export const accountByEmail = (email) => get(`SELECT * FROM coach_accounts WHERE email = ?`, [emailKey(email)]);
 
 /* A new account's id must not already be a trainer here: ids share Studio's
    tag, so one that happened to match a Studio trainer's would mix two
@@ -109,6 +111,8 @@ export async function startSession(accountId, remember) {
   return { token, maxAge: remember ? ms : null };
 }
 
+export const byId = (id) => get(`SELECT * FROM coach_accounts WHERE id = ?`, [id]);
+
 /** The account signed in with this token, or null. */
 export async function accountOfSession(token) {
   if (!token) return null;
@@ -120,8 +124,17 @@ export async function accountOfSession(token) {
 
 export const endSession = (token) => token ? run(`DELETE FROM coach_sessions WHERE token_hash = ?`, [tokenHash(token)]) : null;
 
-/** An account as the app sees a signed-in person: a trainer, marked as Coach's own. */
-export const asUser = (a) => ({ id: a.id, name: a.name, email: a.email, role: "trainer", coachAccount: true, country: a.country || "",
+/**
+ * An account as the app sees a signed-in person. Linked to Studio by a key, it
+ * is that Studio user (their id, everything made in Coach keyed to it since
+ * the link, and Studio's role); `coachAccount` stays for one not linked,
+ * whose clients are kept in Coach. Linked once and its key gone (unlinked at
+ * Studio, or never linked after moving over), `needsLink` asks them to link
+ * again; what they made keeps the Studio id.
+ */
+export const asUser = (a) => ({ id: a.studio_user_id || a.id, name: a.name, email: a.email, country: a.country || "",
+  ...(a.studio_key ? { role: a.studio_role || "trainer", studioLinked: true, ...(Number(a.studio_primary) ? { isPrimary: true } : {}) }
+    : { role: "trainer", coachAccount: true, ...(a.studio_user_id ? { needsLink: true } : {}) }),
   ...(Number(a.must_change_password) ? { mustChangePassword: true } : {}),
   theme: a.theme || "system", tone: a.tone || "", contrast: a.contrast || "system", motion: a.motion || "system",
   color: a.color || "full", textSize: a.text_size || "medium", wideScreen: !!Number(a.wide_screen) });
@@ -260,6 +273,8 @@ export async function changePassword(account, { currentPassword, newPassword }, 
  * The account's sessions end; it no longer signs in here.
  */
 export async function link(account, studioUser) {
+  /* Since 25 Dec 2026 the account goes on signing in here, linked by a key
+     (studio-link.js); its sessions stay. */
   const from = account.id, to = studioUser.id;
   /* Places of the same name on both sides ("Where I usually train", which
      each starts with): moved across as they are, and returned so the page
@@ -294,9 +309,36 @@ export async function link(account, studioUser) {
     await run(`UPDATE coach_photo_consent SET trainer_id = ?, trainer_name = ? WHERE trainer_id = ?`, [to, String(studioUser.name || account.name).slice(0, 120), from]);
   }
   await run(`UPDATE coach_accounts SET studio_user_id = ?, linked_at = ? WHERE id = ?`, [to, now(), from]);
-  await run(`DELETE FROM coach_sessions WHERE account_id = ?`, [from]);
   return { samePlaces };
 }
+
+/**
+ * A Trainability trainer's first sign-in to Coach on its own (25 Dec 2026):
+ * their Studio password, just checked by Studio, becomes their Coach
+ * password. New, the account takes their Studio id, so their programs,
+ * places and everything else made in Coach before are theirs at once; one
+ * they had before (a Coach account linked to Studio the old way, whose
+ * Coach password went out of use) has the password set. A temporary Studio
+ * password is temporary here too. `password` may be a hash already (the code
+ * step's, kept while Studio's code was on its way).
+ */
+export async function moveOver(studioUser, password, { hashed = false } = {}) {
+  const hash = hashed ? password : await hashPassword(password);
+  const mustChange = studioUser.mustChangePassword ? 1 : 0;
+  const had = await get(`SELECT * FROM coach_accounts WHERE email = ? OR studio_user_id = ? ORDER BY studio_user_id = ? DESC`, [emailKey(studioUser.email), studioUser.id, studioUser.id]);
+  if (had) {
+    await run(`UPDATE coach_accounts SET password_hash = ?, must_change_password = ?, last_login_at = ? WHERE id = ?`, [hash, mustChange, now(), had.id]);
+    return { account: await get(`SELECT * FROM coach_accounts WHERE id = ?`, [had.id]), before: had };
+  }
+  const taken = await get(`SELECT 1 AS x FROM coach_accounts WHERE id = ?`, [studioUser.id]);
+  const insert = async (id) => run(`INSERT INTO coach_accounts (id, email, name, password_hash, country, created_at, last_login_at, must_change_password, studio_user_id, linked_at, studio_role, studio_primary)
+    VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)`, [id, emailKey(studioUser.email), String(studioUser.name || studioUser.email).trim().slice(0, 120), hash, now(), now(), mustChange,
+    studioUser.id, now(), String(studioUser.role || "trainer").slice(0, 16), studioUser.isPrimary ? 1 : 0]);
+  const id = taken ? await insertWithNewId("account", insert) : (await insert(studioUser.id), studioUser.id);
+  return { account: await get(`SELECT * FROM coach_accounts WHERE id = ?`, [id]), before: null };
+}
+/** A password hashed as Coach keeps them, for the code step to hold while Studio's code is on its way. */
+export const hashFor = (password) => hashPassword(String(password || ""));
 
 /* Sign-in and sign-up tries in fifteen minutes, then a wait: ten for one
    email, fifty from one address (a gym's trainers can share one). */

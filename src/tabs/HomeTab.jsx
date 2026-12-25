@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { LinkDialog } from "../auth/LinkDialog";
 import { Link2, X } from "lucide-react";
 import { SECTIONS } from "./sections";
 import { ComingSoonCard } from "./ComingSoonCard";
@@ -27,6 +28,7 @@ function clientCount(clients, weeks) {
    own tab. */
 export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOpenClient, onSignedOut }) {
   const [linked, setLinked] = useState(() => { try { const v = sessionStorage.getItem("cx-linked"); sessionStorage.removeItem("cx-linked"); return !!v; } catch { return false; } });
+  const [asking, setAsking] = useState(false);
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   const [{ measureEvery }] = useMySettings();
   return (
@@ -47,12 +49,28 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOp
           <div className="cx-card p-4 mb-4 flex items-start gap-3" role="status" style={{ borderColor: "var(--accent)" }}>
             <Link2 size={20} className="flex-none mt-0.5" style={{ color: "var(--accent)" }} aria-hidden="true" />
             <div className="text-sm flex-1">
-              <strong className="block">Your Coach account is now connected to your Trainability account.</strong>
-              <span style={{ color: "var(--iron)" }}>From now on, sign in with your Trainability password. Everything you made in Coach is still here.</span>
+              <strong className="block">Coach is now linked to your Trainability account.</strong>
+              <span style={{ color: "var(--iron)" }}>Your clients and sessions from Trainability Studio show here. Everything you made in Coach is still here.</span>
             </div>
             <button type="button" className="cx-icon-btn" aria-label="Dismiss" onClick={() => setLinked(false)}><X size={16} aria-hidden="true" /></button>
           </div>
         )}
+        {user.needsLink && !linked && (
+          /* A Trainability trainer whose Coach account isn't linked (yet, or
+             any more: unlinked at Studio): their clients and sessions are
+             Studio's, so Home asks until they link (25 Dec 2026). */
+          <div className="cx-card p-4 mb-4 flex items-start gap-3" role="status" style={{ borderColor: "var(--accent)" }}>
+            <Link2 size={20} className="flex-none mt-0.5" style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <div className="text-sm flex-1 grid gap-2">
+              <div>
+                <strong className="block">Link your Trainability account</strong>
+                <span style={{ color: "var(--iron)" }}>Your clients and sessions are kept in Trainability Studio. Link once to see them here.</span>
+              </div>
+              <div><button type="button" className="cx-btn-primary px-4 py-2 text-sm" onClick={() => setAsking(true)}>Link your account</button></div>
+            </div>
+          </div>
+        )}
+        {asking && <LinkDialog user={user} onClose={() => setAsking(false)} />}
         {/* A Coach account has no schedule and no messages to clients (both
             come through Trainability), so neither card shows for it until it
             is linked (Run 1, U-10; Glenn, 19 Oct 2026: "Hide them"). */}

@@ -45,9 +45,10 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
   const [mode, setMode] = useState("email"); // email | password | client | signup | forgot
   /* A Coach account's temporary password works in Coach only (Run 1, M-8). */
   const [coachAccount, setCoachAccount] = useState(false);
-  const [linking, setLinking] = useState(false);
+  /* A Trainability trainer's first sign-in to Coach on its own (server: "move"): their Trainability password, once. */
+  const [moving, setMoving] = useState(false);
   /* On Trainability's team and a member or client too, on the same email (Studio's door, `also`): their own page is Studio's, by code. */
-  const [also, setAlso] = useState(false); // a Coach account whose email now has a Trainability account
+  const [also, setAlso] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -72,12 +73,13 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
     setBusy(true);
     try {
       const out = await apiRequest("POST", "/auth/door", { email: address });
-      /* A team account's password is Studio's; a Coach account's ("coach")
-         is Coach's own; anybody else may make a Coach account. */
-      setLinking(out.door === "link");
-      setAlso(out.door === "password" && out.also === true);
+      /* A Coach account ("coach") signs in with its password; a Trainability
+         trainer without one yet ("move") with their Trainability password,
+         once; anybody else may make a Coach account. */
+      setMoving(out.door === "move");
+      setAlso(out.door === "move" && out.also === true);
       setCoachAccount(out.door === "coach");
-      setMode(out.door === "password" || out.door === "coach" || out.door === "link" ? "password" : "client");
+      setMode(out.door === "move" || out.door === "coach" ? "password" : "client");
     } catch (err) {
       setError(err.status >= 500 || !err.status ? "Couldn't reach Trainability. Check your connection and try again." : err.message || "That didn't work. Try again.");
     } finally { setBusy(false); }
@@ -133,7 +135,7 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
     } finally { setBusy(false); }
   }
 
-  function backToEmail() { setMode("email"); setPassword(""); setName(""); setError(""); setMoved(false); setLinking(false); setAlso(false); }
+  function backToEmail() { setMode("email"); setPassword(""); setName(""); setError(""); setMoved(false); setMoving(false); setAlso(false); }
   function backToLogin() { setMode("password"); setResetResult(null); setError(""); }
 
   /* Studio's sign-in, in Coach's colours (its auth/LoginScreen.jsx and
@@ -252,12 +254,12 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
               onBack={() => { setStep(null); setPassword(""); setMode("password"); }} />
           ) : mode === "password" ? (
             <form onSubmit={handleLogin} className="space-y-4 pt-4" noValidate>
-              {linking && (
-                /* Stage three: their Coach account and a Trainability account
-                   share this email; Trainability's password joins them. */
+              {moving && (
+                /* Coach on its own (25 Dec 2026): the first time, their
+                   Trainability password makes their Coach account. */
                 <div className="text-sm rounded-lg p-3" style={{ background: "var(--accent-soft)", color: "var(--ink-soft)" }}>
-                  <strong className="block" style={{ color: "var(--ink)" }}>This email now has a Trainability account.</strong>
-                  Log in with its password, and your Coach account will be connected to it: everything you made in Coach stays yours.
+                  <strong className="block" style={{ color: "var(--ink)" }}>First time in the new Coach?</strong>
+                  Log in with your Trainability password. It becomes your Coach password too, and everything you made in Coach stays yours.
                 </div>
               )}
               <Field label="Email">

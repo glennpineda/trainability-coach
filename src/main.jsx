@@ -5,11 +5,15 @@ import { createRoot } from "react-dom/client";
 import "./lib/install";
 import App from "./App";
 import { MePage } from "./me/MePage";
+import { LinkDone } from "./auth/LinkDone";
 import "./index.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     {/* A client's own page (me/MePage.jsx): its own sign-in, never the trainer's. */}
-    {/^\/me\/?$/.test(window.location.pathname) ? <MePage /> : <App />}
+    {/^\/me\/?$/.test(window.location.pathname) ? <MePage />
+      /* Back from Studio's Link Coach page (auth/LinkDone.jsx). */
+      : window.location.pathname === "/link/done" ? <LinkDone />
+      : <App />}
   </React.StrictMode>
 );

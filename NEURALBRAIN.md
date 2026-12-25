@@ -22,6 +22,78 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach on its own, linked to Studio by a key** (25 Dec 2026; Glenn, asked for Face ID: "Just start with the face I'd now"; then, when it turned out that only Studio's half of this morning's split had been built: "Yes, coach needs to be on its own account, but just syncs what it needs from studio. We determined this cause users of coach doesn't necessarily need a studio account. Or be part of the business as trainers.", "I think we just talked about it but didn't do anything", and "Yes, build Coach on its own, then Face ID"). Build 1.0.197.
+
+**How it was found:** Face ID for a Trainability trainer needed a Studio change either way, so I read Studio first. Studio's main had "Coach links to a team account by a key" (d05ea21, PR 4717, build 3.2.2434, merged 25 Dec 2026 09:03 PST). Its NEURALBRAIN says Coach's side "is in its own repo (its NEURALBRAIN, same day)" and was tested with both apps running together. It wasn't on GitHub, though. The Mac session that wrote Studio's half ("Development 16") left only a prompt for Coach's sign-in look (docs/COACH-SIGNIN-PROMPT.md, uncommitted on the Mac), and Glenn confirmed Coach's half was talked about but never built. The five-screen mock-up (docs/coach-own-accounts-mock.html) isn't in Studio's repo either, so Coach's half follows Studio's code and notes. Glenn's mid-build ask there ("Lets have a first name and last name field" on Coach's sign-up) is not done yet: it is on the list to ask about.
+
+**Studio's half, as it is** (its server/coach-link.js, src/public/CoachLinkPage.jsx, src/components/CoachLinkGroup.jsx):
+- /link/coach?state&challenge: Studio's sign-in first, then "Link Coach to your account?" with Link Coach and Dismiss;
+- a one-time code back to COACH_ORIGIN/link/done; /api/coach-link/exchange with the PKCE verifier gives a `cxk_` key;
+- the key acts as that person on Coach's routes only (ALLOWED: GET /auth/me; clients list, add, match, link, PATCH, archive, session-numbers; GET /locations, /appointments; DELETE /coach-link);
+- Unlink on Studio's Profile ends every key.
+
+**Coach's half (this build):**
+1. **Everybody signs in to Coach.** server/index.js no longer relays anything: RELAYED, studioCookie, passStudioCookies, the ts_browser cookie and the Studio photo route are gone, and `app.all(/api/…)` answers 404. `whoIsSignedIn` is the Coach account or 401. `/api/auth/me`, `logout`, `password`, `wide-screen` and Accessibility's six answer for the Coach account only. Accessibility is no longer shared with Studio (AccessibilityDialog says "on every device you sign in on" for everyone): Studio's ALLOWED has no route for it.
+2. **Moving over** (`accounts.moveOver`): the door answers "move" for a Studio team email with no Coach account (Studio's `also` passed on for the member page link). The password step says "First time in the new Coach? Log in with your Trainability password. It becomes your Coach password too, and everything you made in Coach stays yours." `/api/auth/login` tries the Coach password first. Otherwise, for a team email, Studio's /auth/login is asked server to server (`studioPlain`, no cookies of the browser's), and Studio's session is ended at once (`endStudioSession`).
+   - The account is made with Studio's id, so programs and everything else keyed to it stay theirs. One already there (by email or studio_user_id) gets the password set; a plain Coach account on the same email is joined (`accounts.link`, places asked about).
+   - A temporary Studio password is temporary here too (must_change_password).
+   - Studio's code step is passed through for that first time: the password is held hashed against the ticket for 15 minutes (`moving`), and `/api/auth/login-code` finishes the move; `/login-code/again` goes straight to Studio. The old `/api/auth/link` (Studio password with another email) is gone.
+   - `/api/auth/forgot-password` for an email with no Coach account goes to Studio's, so a team trainer not yet moved gets Studio's temporary password, which then moves them over.
+3. **Linking** (new server/studio-link.js):
+   - `start`: a 24-byte state and a 48-byte verifier in `coach_link_starts` (new table; state's SHA-256, 10 minutes, one per account), answering `STUDIO_PUBLIC_URL/link/coach?state&challenge`.
+   - `/api/link/done`: the state must be this account's own; the code is traded at Studio's exchange with the verifier. Refused, and the key let go at Studio at once (DELETE /api/coach-link with it), when this Coach account already belongs with another Studio user ("This Coach account belongs with another Trainability account. Sign in to Trainability as that one to link it."), or when another Coach account belongs with that Studio user ("That Trainability account is linked to another Coach account already."): one person, one Coach account.
+   - First link of a plain Coach account: `accounts.link` re-keys its data to the Studio id as before, but no longer ends its sessions.
+   - The key is sealed with AES-256-GCM from COACH_LINK_SECRET (`studio-key:` + the secret, SHA-256), kept "plain." only where the secret isn't set (a copy on a computer, said once in the log). New columns: coach_accounts.studio_key, studio_role, studio_primary.
+   - `DELETE /api/link` unlinks: the key is let go at Studio, then forgotten.
+4. **Calling Studio with the key:** `studio()` is async, reads the account once a request (`coachAccount` memoised as `req._account`), and sends `Authorization: Bearer <key>`. No key answers 409 not_linked. A 401 from Studio (unlinked from Studio's Profile) forgets the key and answers not_linked, and `readClients` then gives what Coach keeps. `/api/auth/me` refreshes Studio's role and Primary Master in the background.
+5. **Who they are** (`accounts.asUser`):
+   - linked: Studio's id, `studioLinked`, Studio's role and isPrimary;
+   - not linked: `coachAccount`, and `needsLink` when it belonged with a Studio user (moved over, or unlinked).
+   - Every screen's existing `coachAccount` checks (Today, Messages, Billy's tools, Clients' move) work unchanged.
+6. **Screens:**
+   - src/auth/LinkDialog.jsx rewritten: Studio's three lines with ticks, then **Continue to Trainability** and Not now; linked, **Unlink** (ember) and Keep it.
+   - New src/auth/LinkDone.jsx at /link/done (main.jsx): "Linking your Trainability account…", then Home. Dismissed goes straight back; a refusal shows **Not linked**, the reason and **Back to Coach**.
+   - Home: a card while `needsLink` ("Link your Trainability account", **Link your account**), and the linked notice reworded: "Coach is now linked to your Trainability account. Your clients and sessions from Trainability Studio show here. Everything you made in Coach is still here."
+   - Account menu: **Link your Trainability account** for everyone not linked; **Trainability account** with *Linked* under it once linked.
+7. **Stand-in** (scripts/standin-studio.mjs): /link/coach (a purple stand-in page, always Alex), its approve, /api/coach-link/exchange checking the PKCE challenge, keys accepted as Bearer, and DELETE /api/coach-link.
+
+**Tested on the stand-in** (Coach on 4803, scratch sqlite, COACH_LINK_SECRET set):
+- door "move"; a wrong password refused; moving over; door "coach" after;
+- not linked: no clients;
+- link start, approve, done; the same code again refused;
+- linked: role, 10 Studio clients, Today's sessions;
+- Accessibility saved in Coach;
+- unlink, then no clients;
+- the Coach password signs in after; sign-up refused for that email;
+- moving over through the code step (a wrong code, then 123456);
+- the stand-in restarted, so Studio refuses the key: the key is forgotten, clients fall back, needsLink;
+- a second Coach account linking to the same Studio user refused.
+
+Screens at 375 × 812: the first-time note, Home asking to link, the dialog, Studio's stand-in page, Home linked with Today, the account menu, Unlink.
+
+**Not tested here:** Studio's real /link/coach and exchange (a cloud session can't run Studio). Glenn checks it after deploying both. COACH_ORIGIN on Studio must be https://trainabilitycoach.com (Studio's default), and Coach needs COACH_LINK_SECRET set.
+
+**Lost by the split:**
+- Studio photos (the key can't reach /api/photos), so faces show initials;
+- Accessibility and wide screen shared with Studio.
+
+Either would need a Studio change (ALLOWED). Not asked for.
+
+**Manual:**
+- "Your Coach account, linked to Trainability" replaces "One account for every Trainability app";
+- 2.1: Coach password; the first time; the code, the first time; *Linking Coach to Trainability*, with unlink and the three refusals;
+- the account menu item, the troubleshooting line, Accessibility's "It follows you", 3.1's password line, wide screen, 3.2's first line;
+- chapter 10's table ("Not linked" column, the Studio sign-in row replaced).
+
+README's sign-in section and CLAUDE.md's "What Coach is" are rewritten.
+
+Files:
+- server: index.js, accounts.js, studio-link.js (new), db.js;
+- src: auth/LinkDialog.jsx, auth/LinkDone.jsx (new), auth/LoginScreen.jsx, main.jsx, tabs/HomeTab.jsx, chrome/AccountMenu.jsx, chrome/AccessibilityDialog.jsx;
+- scripts/standin-studio.mjs;
+- docs: MANUAL.md, README.md, CLAUDE.md, CHANGELOG.md, NEURALBRAIN.md;
+- package.json, package-lock.json.
+
 **Review, phase 1: Getting in, against Studio as it is today** (25 Dec 2026; Glenn: "I was designing Coach during my travels back in October, i want to get back into it and design it properly, but we have to go through it one by one again since i don't remember exactly everything that we did. Can we make phases and start reviewing the app as it is currently then slowly continue building more", then "Also have in mind how we've changed Studio since and make sure it all aligns together"; to the list: "New password screen, Member page link, Back to login button, Face ID, later"). Build 1.0.196. From Next up, the review's first phase (the phases themselves went into Next up with build 1.0.195).
 
 **How the review went:** every screen of getting in was photographed on the stand-in at 375 × 812:
@@ -956,30 +1028,30 @@ programs you build for them, and your messages with them. Your day (3.4), your
 list of clients (chapter 4), your programs (chapter 5) and your messages
 with clients (chapter 7) are all here.
 
-#### One account for every Trainability app
+#### Your Coach account, linked to Trainability
 
-If you train for Trainability, you do not need a new account for Coach.
-**The email and password you use for Trainability Studio work here too.**
-There is only one list of Trainability accounts, kept by Studio, so:
+Everyone who uses Coach has a **Coach account**, with its own email and
+password. You don't have to work at Trainability, or have a Trainability
+Studio account, to have one (2.1).
 
-- If you change your password, it changes for both apps.
-- If you are sent a temporary password, it works in both.
-- If your account is archived or locked in Studio, it cannot sign in to Coach
-  either.
+If you train clients at Trainability, **link** your Coach account to your
+Trainability account once (2.1). Coach then shows your clients and your
+sessions from Studio, and keeps them up to date. The first time you sign in,
+your Trainability password makes your Coach password, so you start with the
+same one. After that the two are separate: changing one doesn't change the
+other.
 
-> **Signed in to one is not signed in to the other.** The password is shared,
-> but each app keeps its own sign-in. Signing in to Coach does not sign you in
-> to Studio in another tab, and signing out of one leaves the other as it was.
+> **Signed in to one is not signed in to the other.** Each app has its own
+> sign-in. Signing in to Coach does not sign you in to Studio in another tab,
+> and signing out of one leaves the other as it was.
 
-A trainer who isn't on Trainability's team makes a free **Coach account**
-instead (2.1). It is kept in Coach, and works in Coach only. Chapter 10 sets
-out what each kind of account can do.
+Chapter 10 sets out what each kind of account can do.
 
 #### What you need
 
-- The email address you use for Trainability Studio, and your Studio
-  password; or, if you don't use Studio, an email address to make a Coach
-  account with (2.1).
+- Your Coach account's email and password. The first time, if you train at
+  Trainability, your Trainability email and password; if you don't, an email
+  address to make a Coach account with (2.1).
 - A web browser on your phone, tablet or computer. Coach is at
   **trainabilitycoach.com**.
 
@@ -1013,7 +1085,7 @@ out what each kind of account can do.
 4. Tap **Continue**. It says **One moment…** while the app checks which way
    in your email takes.
 5. The box now shows your **Email** (greyed) and an empty **Password** box.
-   Type your password, the same as in Studio. If the email is wrong, tap
+   Type your Coach password. If the email is wrong, tap
    **Use a different email**: you are back at step 3 with the address chosen,
    so whatever you type replaces it.
    With no password typed, tapping **Log in** says *Type your password.*
@@ -1031,9 +1103,19 @@ or **Skip**, to end it sooner. With **Motion** set to **Reduced** in
 **Accessibility** (or on your phone or computer), it doesn't play. Then you
 land on the home screen (3.4).
 
-**A code on a new browser.** If you are an admin or master in Studio and have
-set up Face ID or a fingerprint there, signing in on a phone or computer you
-haven't used before takes one more step:
+**The first time, if you train clients at Trainability.** Coach has its own
+accounts now, for everyone. If you are a trainer at Trainability and haven't
+signed in to Coach since, the password step says *First time in the new
+Coach? Log in with your Trainability password. It becomes your Coach password
+too, and everything you made in Coach stays yours.* Type your Trainability
+password and tap **Log in**. From then on it is your Coach password. Changing
+it in one app later doesn't change it in the other. Home then asks you to
+link your Trainability account, so your clients and sessions show (see
+*Linking Coach to Trainability*, below).
+
+**A code, the first time.** If you are an admin or master in Studio and have
+set up Face ID or a fingerprint there, that first sign-in may take one more
+step:
 
 1. After **Log in**, the box says **One more step**: *You haven't signed in on
    this browser before. We've emailed a 6-digit code to …* (or *texted*).
@@ -1046,9 +1128,7 @@ haven't used before takes one more step:
    run out. Type your password again for a new one.* Tap **Type your password
    again**.
 
-**Back** returns to the password. Next time on that browser, no code is asked
-for. The same step appears in **Sign in again** and in **Link your
-Trainability account**.
+**Back** returns to the password. It is only asked for that first time.
 
 **Training at Trainability, not coaching?** Under **Continue** and the word
 *or*, tap **Training with Trainability? Open my member page**. It opens your
@@ -1087,21 +1167,39 @@ With a Coach account, everything works the same: clients (chapter 4),
 programs, equipment, exercises and Billy. A Coach account's clients are its
 own; no one else sees them.
 
-**If you also have a Trainability account.** Your Coach account can be
-connected to it, so you have one sign-in:
+**Linking Coach to Trainability.** If you train clients at Trainability, link
+your Coach account to your Trainability account once. Coach then shows your
+clients and your sessions from Trainability Studio, and keeps them up to date.
+Coach can read your clients and their numbers, and add and change your
+clients. It never sees payments, or other trainers' clients.
 
-- If your Trainability account has the same email, the password step says
-  *This email now has a Trainability account. Log in with its password, and
-  your Coach account will be connected to it: everything you made in Coach
-  stays yours.* Log in with your **Trainability** password (your old Coach
-  password no longer works).
-- If it has a different email, sign in to Coach, open your account menu
-  (3.5), tap **Link your Trainability account**, type that account's email
-  and password, and tap **Link accounts**.
+1. On Home, tap **Link your account** in the box **Link your Trainability
+   account**. Or open your account menu (3.5) and tap **Link your
+   Trainability account**.
+2. A box says what linking does. Tap **Continue to Trainability**. (**Not
+   now** closes it.)
+3. Trainability Studio opens. Sign in there if it asks, with your
+   Trainability email and password.
+4. Studio asks *Link Coach to your account?* Tap **Link Coach**. (**Dismiss**
+   goes back to Coach without linking.)
+5. You are back in Coach. It says *Linking your Trainability account…*, then
+   Home says *Coach is now linked to your Trainability account.* Your
+   programs, equipment, exercises and settings are all still there. Clients
+   you kept in Coach stay private until you move them (4.6).
 
-Either way, Home then says *Your Coach account is now connected to your
-Trainability account.* Your programs, equipment, exercises and settings are
-all still there. Your clients stay private until you move them (4.6).
+To unlink, open your account menu, tap **Trainability account** (it says
+*Linked* under it), then **Unlink**. (**Keep it** closes the box.) You can
+also unlink from your Profile in Trainability Studio. Either way your clients
+and sessions from Studio stop showing, and Home asks you to link again.
+Everything you made in Coach stays yours.
+
+If something goes wrong, the screen says *Not linked*, with the reason and
+**Back to Coach**:
+- *That link took too long, or was started on another device. Start again
+  from Coach.*
+- *That Trainability account is linked to another Coach account already.*
+- *This Coach account belongs with another Trainability account. Sign in to
+  Trainability as that one to link it.*
 
 If both accounts had a place of the same name (each starts with *Where I
 usually train*), Home asks about each one: *Two places called “Where I
@@ -1177,8 +1275,8 @@ If the two don't match, it says *Passwords don't match.*; if it is too short,
 one again (*Choose a password different from the one you have now.*).
 **Log out instead** leaves without choosing.
 
-For a Trainability account, your new password works in Studio too, as it is
-the same account. For a Coach account, it is Coach's.
+Your new password is Coach's: your password in Trainability Studio stays as
+it was.
 
 > **An account that came over from the old app.** If your account was moved
 > across from the old Trainability app and has not been given a password yet,
@@ -1236,7 +1334,7 @@ measurements chart sits beside the measurements rather than under them
 (4.8). The button then sits on the panel's edge, filled
 in blue (**Leave wide screen**, two arrows pointing together); tap it to go
 back. Your choice is kept with your account, so it is the same on every
-computer you sign in on, and, with a Trainability account, in Studio too.
+computer you sign in on.
 On a narrower window the button isn't there.
 
 #### 3.1 The bar at the top
@@ -1263,8 +1361,7 @@ The bar stays at the top as you scroll.
 
 *The apps panel, open from the logo*
 
-Coach and Studio are two apps with one account, and the logo is the quick way
-between them.
+Coach and Studio are two apps, and the logo is the quick way between them.
 
 1. Tap the Coach logo in the top left corner — or, on a computer, just point
    at it with the mouse. A panel folds down from the logo with the heading
@@ -1403,8 +1500,9 @@ appear once your Coach account is linked to your Trainability account
      the library (3.9).
    - **Installation** — only for the Primary Master: settings for this copy of
      Coach on its server (3.10).
-   - **Link your Trainability account** — only with a Coach account (2.1):
-     connects it to a Trainability account with another email.
+   - **Link your Trainability account** — links Coach to your Trainability
+     account (2.1). Once linked, it reads **Trainability account**, with
+     *Linked* under it, and is where you unlink.
    - **Settings** — the line under it says what you have chosen, such as
      *Imperial · measurements every 5 weeks* (or *Imperial · measurements due
      off*). Tap it, and a box opens with:
@@ -1603,9 +1701,8 @@ gets cramped.
 
 **It follows you.** All six are kept with your account rather than on the
 device, so picking **Dark** or **Large** on your phone changes your computer
-too the next time you sign in there. With a Trainability account they are the
-same settings as in Studio: change them in either app and both change. With a
-Coach account (2.1) they are Coach's own. Signed out, the sign-in screen goes
+too the next time you sign in there. They are Coach's own: Studio keeps its
+settings separately. Signed out, the sign-in screen goes
 back to the device's own size and colors.
 
 The pictures in this manual were all taken with these settings left where
@@ -3287,7 +3384,7 @@ and you can write to clients moved there.
 | **Primary Master** | The one Master account who looks after Coach IQ, the equipment set for everyone at a place in Studio, and the server's settings (3.7, 3.9–3.11, chapter 10). |
 | **Temporary password** | A password emailed to you when yours is reset or forgotten. Use it once; Coach then asks you to choose your own (2.4). |
 | **Keep me logged in** | The tick box that keeps you signed in for up to 30 days on this device (2.2). |
-| **Accessibility** | Light or dark, the app's colors, contrast, motion and text size, chosen in the account menu (3.6). The same as in Studio for a Trainability account. |
+| **Accessibility** | Light or dark, the app's colors, contrast, motion and text size, chosen in the account menu (3.6). |
 | **Active client** | A client on your list who you are still training. |
 | **Program** | A plan of training days for one client, designed in Coach (chapter 5). Only the trainer who wrote it sees it. |
 | **Conversation** | All the messages between you and one client, in Messages (chapter 7). |
@@ -3327,8 +3424,9 @@ and you can write to clients moved there.
 
 **"That email and password don't match."**
 One of them is wrong. Check the email for a typing mistake, and that Caps Lock
-is off for the password. It is the same password as Studio — if it works there,
-it works here. If you cannot remember it, use **Forgot password?** (2.3).
+is off for the password. It is your Coach password. If you haven't signed in
+to the new Coach yet, it is your Trainability password that first time (2.1).
+If you cannot remember it, use **Forgot password?** (2.3).
 
 **"Too many failed sign-in attempts. Try again in … minutes."**
 After several wrong passwords in a row, signing in is paused for a few
@@ -3449,7 +3547,9 @@ make sure the address is the one you use for Studio.
 
 The short version: **in Coach, a Trainer, an Admin and a Master can do the
 same things; the Primary Master also looks after Coach IQ and the places;
-and a Coach account has everything that doesn't come through Trainability.**
+and a Coach account not linked to Trainability has everything that doesn't
+come through Trainability.** The first two columns are for a Coach account
+linked to Trainability (2.1), by the role you have in Studio.
 
 What you see in Coach is your own: your clients, your programs, your
 equipment, your exercises and your settings. Being an Admin or a Master in
@@ -3459,9 +3559,9 @@ seen by every trainer of that client (4.7 to 4.10).
 
 ✅ means yes, ❌ means no.
 
-| | Trainer, Admin or Master | Primary Master | Coach account |
+| | Trainer, Admin or Master | Primary Master | Not linked |
 |---|:-:|:-:|:-:|
-| Sign in with the Trainability Studio password (2.1) | ✅ | ✅ | ❌ its own password |
+| Your clients and sessions from Trainability Studio, once linked (2.1) | ✅ | ✅ | ❌ |
 | Today: your sessions from Trainability's schedule (3.4) | ✅ | ✅ | ❌ |
 | Add, change and archive clients (4.5, 4.6) | ✅ | ✅ | ✅ kept in Coach |
 | A client's limitations, measurements, photos and tests (4.7–4.10) | ✅ | ✅ | ✅ |
