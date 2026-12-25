@@ -125,7 +125,7 @@ Files:
 
 Screens at 375 × 812: the first-time note, Home asking to link, the dialog, Studio's stand-in page, Home linked with Today, the account menu, Unlink.
 
-**Confirmed live** (25 Dec 2026; Glenn, after deploying 1.0.198: "Deployed, it works").
+**Confirmed live** (25 Dec 2026; Glenn, after deploying 1.0.198: "Deployed, it works"). Then "It takes me to studio to link, i log in, but nothing happens": live Studio was on 3.2.2420, before its coach-link (3.2.2434), so /link/coach was Studio's ordinary app and /api/coach-link answered "Cannot GET" (read from outside, nothing signed in to). No code change: Glenn deployed Studio's main, then "Deployed Studio, linking works now". Coach's half needs Studio 3.2.2434 or later live.
 
 **Not tested here:** Studio's real /link/coach and exchange (a cloud session can't run Studio). Glenn checks it after deploying both. COACH_ORIGIN on Studio must be https://trainabilitycoach.com (Studio's default), and Coach needs COACH_LINK_SECRET set.
 
