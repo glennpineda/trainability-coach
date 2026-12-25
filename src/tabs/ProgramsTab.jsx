@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ClipboardList, Plus, Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { ClipboardList, Plus, Archive, ArchiveRestore, Trash2, ChevronRight } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
 import { Designer, DetailsForm, KindForm } from "../programs/Designer";
@@ -67,7 +67,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   };
   const putBack = async (p) => {
     setBusy(true); setError("");
-    try { const o = await apiRequest("POST", `/programs/${p.id}/back`); setData(d => ({ ...d, ...o })); setToast({ message: `${p.name} is back on your list.`, id: Date.now() }); }
+    try { const o = await apiRequest("POST", `/programs/${p.id}/back`); setData(d => ({ ...d, ...o })); if (!(o.putAway || []).length) setShowPutAway(false); setToast({ message: `${p.name} is back on your list.`, id: Date.now() }); }
     catch (err) { fail(err); } finally { setBusy(false); }
   };
 
@@ -76,6 +76,15 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   return (
     <div className="max-w-5xl mx-auto px-4">
       <Toast toast={toast} onGone={toastGone} />
+      {/* Putting away asked in a dialog: the quiet icon on the card only asks,
+          the weighty button lives here (Studio's "Quiet on the row, weighty in
+          the dialog"), in place of a red strip inside the card. */}
+      {asking && (
+        <ConfirmDialog title={`Put “${asking.name}” away?`} yes={busy ? "Putting away…" : "Put away"} no="Keep it" busy={busy}
+          onNo={() => setAsking(null)} onYes={() => archive(asking)}>
+          It goes under Put away, where you can put it back.
+        </ConfirmDialog>
+      )}
       {deleting && (
         <ConfirmDialog title={`Delete “${deleting.name}” for good?`} yes="Delete for good" no="Keep it" busy={busy}
           onNo={() => setDeleting(null)} onYes={() => deleteForGood(deleting)}>
@@ -101,7 +110,8 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           </p>
           {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
           {making ? (
-            <section className="cx-card p-4 mb-4">
+            /* The frosted frame of the lists (calm look). */
+            <section className="cx-card cx-panel cx-frost-behind p-4 mb-4">
               <h2 className="cx-display text-xl mb-3">A new program</h2>
               {active.length === 0 ? <p className="text-sm" style={muted}>You have no clients yet. Add them on the Clients page first.</p>
                 : !data ? <LoadingLine />
@@ -119,7 +129,8 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
             </section>
           ) : null}
           {/* While a new program is being made, only its questions. */}
-          {data && !making && (
+          {/* Put away only once something is (Studio: a list with nobody in it gets no tab). */}
+          {data && !making && ((data.putAway || []).length > 0 || showPutAway) && (
             <SegRow className="mb-3 sm:w-64" label="Which programs" value={showPutAway ? "away" : "active"}
               onPick={(k) => { setShowPutAway(k === "away"); setAsking(null); }}
               items={[{ key: "active", label: "Active", figure: data.programs.length }, { key: "away", label: "Put away", figure: (data.putAway || []).length }]} />
@@ -128,7 +139,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
             (data.putAway || []).length === 0 ? <EmptyState>You have no programs put away.</EmptyState> : (
               <ul className="grid gap-3">
                 {data.putAway.map(p => (
-                  <li key={p.id} className="cx-card p-4 flex items-start gap-3">
+                  <li key={p.id} className="cx-soft cx-frost p-4 flex items-start gap-3">
                     <ClipboardList size={20} className="flex-none mt-0.5" style={muted} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{p.name}</span>
@@ -150,27 +161,21 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           ) : (
             <ul className="grid gap-3">
               {data.programs.map(p => (
-                <li key={p.id} className="cx-card p-4">
-                  <div className="flex items-start gap-3">
+                /* Home's card button (Studio's soft, frosted card with a
+                   chevron); the put-away icon beside it only asks. */
+                <li key={p.id} className="cx-soft cx-frost flex items-stretch">
+                  <button type="button" className="min-w-0 flex-1 text-left flex items-start gap-3 p-4" onClick={() => setOpenId(p.id)}>
                     <ClipboardList size={20} className="flex-none mt-0.5" style={{ color: "var(--accent)" }} aria-hidden="true" />
-                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpenId(p.id)}>
+                    <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{p.name}</span>
-                      <span className="block text-sm" style={muted}>
+                      <span className="block text-sm" style={{ color: "var(--ink-soft)" }}>
                         For {p.clientName} · {p.kindLabel || p.goalLabel} · {p.days} {p.days === 1 ? "day" : "days"}, {p.exercises} {p.exercises === 1 ? "exercise" : "exercises"}
                       </span>
-                      <span className="block text-xs" style={muted}>{p.frozen ? `${p.clientName} is no longer on your list · read only` : `Changed ${fmtDay(p.updatedAt)}`}</span>
-                    </button>
-                    {asking !== p.id && <button type="button" className="cx-icon-btn" onClick={() => setAsking(p.id)} aria-label={`Put ${p.name} away`} title="Put away"><Archive size={16} aria-hidden="true" /></button>}
-                  </div>
-                  {asking === p.id && (
-                    <div className="mt-3 rounded-lg p-2.5 flex flex-wrap items-center gap-2" style={{ background: "var(--ember-soft)", color: "var(--ink-soft)" }}>
-                      <span className="text-sm flex-1 min-w-[10rem]">Put “{p.name}” away? It goes under Put away, where you can put it back.</span>
-                      <span className="flex items-center gap-1">
-                        <button type="button" className="cx-btn-ember px-3 py-1.5 text-sm" disabled={busy} aria-busy={busy} onClick={() => archive(p)}>{busy ? "Putting away…" : "Put away"}</button>
-                        <button type="button" className="px-3 py-1.5 text-sm" style={{ color: "var(--ink-soft)" }} onClick={() => setAsking(null)}>Keep it</button>
-                      </span>
-                    </div>
-                  )}
+                      <span className="block text-xs" style={{ color: "var(--ink-soft)" }}>{p.frozen ? `${p.clientName} is no longer on your list · read only` : `Changed ${fmtDay(p.updatedAt)}`}</span>
+                    </span>
+                    <ChevronRight size={18} className="flex-none self-center" style={muted} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="cx-icon-btn cx-icon-bare self-center mr-3" onClick={() => setAsking(p)} aria-label={`Put ${p.name} away`} title="Put away"><Archive size={16} aria-hidden="true" /></button>
                 </li>
               ))}
             </ul>

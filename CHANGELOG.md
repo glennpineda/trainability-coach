@@ -8,6 +8,13 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Programs, in Studio's calmer look.** Each program in the list is a
+  frosted card with an arrow, and putting one away asks in a box. The
+  warm-up, the log's and the exercise box's parts are white boxes with
+  sentence-case headings; Coach IQ's lighter-week tip is an amber note.
+  Every dialog's buttons now read action first, then the way out in grey
+  (*Put away · Keep it*, *Save · Cancel*, *Next · Back*).
+
 - **A client's page, in Studio's calmer look.** The five tabs sit along
   the top of one card. *Logged sessions* and the fitness tests' headings
   are no longer in capitals, each logged session is a white box with a

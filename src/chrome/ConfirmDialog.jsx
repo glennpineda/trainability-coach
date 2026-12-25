@@ -22,9 +22,12 @@ export function ConfirmDialog({ title, children, yes, no = "Cancel", busy, onYes
           <h2 id="cx-confirm-title" className="cx-display text-lg">{title}</h2>
           <p className="text-sm" style={{ color: "var(--iron)" }}>{children}</p>
         </div>
-        <div className="p-4 border-t flex gap-2" style={{ borderColor: "var(--iron-line)" }}>
-          <button type="button" autoFocus className="flex-1 py-2 text-sm" style={{ color: "var(--iron)" }} onClick={onNo}>{no}</button>
-          <button type="button" className={`${danger ? "cx-btn-ember" : "cx-btn-primary"} flex-1 py-2 text-sm`} disabled={busy} aria-busy={busy} onClick={onYes}>{yes}</button>
+        {/* Studio's footer since its calm look: the action first, then its
+            way out in grey words, sharing one row ("Remove it · Keep it").
+            The safe answer still has the focus, so Enter keeps. */}
+        <div className="p-4 border-t cx-btn-share" style={{ borderColor: "var(--iron-line)" }}>
+          <button type="button" className={`${danger ? "cx-btn-ember" : "cx-btn-primary"} py-2.5 text-sm`} disabled={busy} aria-busy={busy} onClick={onYes}>{yes}</button>
+          <button type="button" autoFocus className="cx-quiet py-2.5 text-sm" onClick={onNo}>{no}</button>
         </div>
       </div>
     </div>,

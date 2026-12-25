@@ -1475,8 +1475,8 @@ questions and start with an empty program** under any question (see
 
 Along the top, a row of numbered dots shows how far you are: **Who**,
 **Focus**, **Days**, **Warm-up**, **Level** and **Make it**. The dots you have
-done get a tick. Under each question, **Next** goes on and **Back** goes to
-the question before. On the first question, **Cancel** stops without making
+done get a tick. Under each question, **Next** goes on and **Back**, in grey
+beside it, goes to the question before. On the first question, **Cancel** stops without making
 anything.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
@@ -1621,8 +1621,8 @@ tap **Edit the details**.
 **Putting a program away.** Programs you no longer use can be put away. They
 are kept, not deleted.
 
-1. Tap the box button beside the program in the list (**Put away**).
-2. It asks *Put “Next block” away? It goes under Put away, where you can put
+1. Tap the box beside the program in the list (**Put away**).
+2. A box asks *Put “Next block” away? It goes under Put away, where you can put
    it back.* Tap **Put away**, or **Keep it** to leave it.
 3. A note says *Next block put away.*
 
@@ -1634,8 +1634,8 @@ program can be read and printed but not changed.*, and nothing new of
 theirs (their latest 1RMs or limitations) is read into it. Billy doesn't
 offer it.
 
-Above the list, **Active** and **Put away** switch between your programs and
-the ones put away, with how many of each. To bring one back, tap **Put away**,
+Once you have put one away, **Active** and **Put away** above the list switch
+between your programs and the ones put away, with how many of each. To bring one back, tap **Put away**,
 then **Put back** beside it; a note says *Next block is back on your list.*
 
 **Deleting a program for good.** Only a program already put away can be

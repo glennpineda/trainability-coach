@@ -117,9 +117,10 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
       <div role="dialog" aria-modal="true" aria-label={editing ? "Change an exercise" : `Add an exercise to ${dayName}`}
         className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)" }}>
-        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-          <h2 className="cx-display text-lg">{editing ? "Change the exercise" : `Add an exercise to ${dayName}`}</h2>
-          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={18} aria-hidden="true" /></button>
+        {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
+        <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
+          <h2 className="cx-display text-xl min-w-0">{editing ? "Change the exercise" : `Add an exercise to ${dayName}`}</h2>
+          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
         </div>
 
         {step === "pick" ? (
@@ -127,9 +128,10 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
             onAskBilly={onAskBilly ? (words) => { onClose(); onAskBilly(words); } : null} />
         ) : (
           <form onSubmit={save} className="flex flex-col min-h-0">
-            <div className="overflow-y-auto px-4 pb-3 grid gap-4" style={{ overscrollBehavior: "contain" }}>
+            <div className="overflow-y-auto p-4 grid gap-4" style={{ overscrollBehavior: "contain" }}>
               {/* What it is. */}
-              <div className="rounded-xl p-3" style={{ background: "var(--ghost-fill)" }}>
+              {/* Studio's inner box: 10px, the faint edge, white. */}
+              <div className="rounded-[10px] border p-3" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
                 {!info ? <LoadingLine /> : info.failed ? <p className="text-sm" style={{ color: "var(--ember)" }}>That exercise couldn't be loaded.</p> : (
                   <>
                     <div className="flex items-start justify-between gap-2">
@@ -211,11 +213,12 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
               </div>
               {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
             </div>
-            <div className="p-4 border-t flex items-center gap-2" style={line}>
-              <button type="submit" className="cx-btn-primary px-5 py-2 text-sm flex-1 sm:flex-none" disabled={busy || !pick || !info || info.failed}>
+            {/* The action first, then its way out, sharing one row (Studio's footer). */}
+            <div className="p-4 border-t cx-btn-share flex-none" style={line}>
+              <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy || !pick || !info || info.failed}>
                 {editing ? "Save" : `Add to ${dayName}`}
               </button>
-              <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onClose}>Cancel</button>
+              <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onClose}>Cancel</button>
             </div>
           </form>
         )}

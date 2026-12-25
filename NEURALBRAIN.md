@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's calm look, group 5: Programs** (25 Dec 2026; Glenn, to the list of five: "All five"). Build 1.0.188.
+
+**Studio first.** The same Studio sources as groups 2 to 4 (main e86b7ec): its card buttons (`iw-soft` with `iw-frost` and a chevron, as Home's cards), CONTRIBUTING "Quiet on the row, weighty in the dialog" and "A dialog's footer" (the action first, then the way out in grey words, one `iw-btn-share` row), `GroupHead`, `FoldGroup`'s inner box, `iw-note`.
+
+**The five:**
+1. **The list.** src/tabs/ProgramsTab.jsx: each active program is a `cx-soft cx-frost` card button (the name, "For … · Full body · 3 days, 45 exercises" and "Changed …" in `--ink-soft`, which reads at 5:1 on frost where `--iron` doesn't, and a ChevronRight), with the put-away box beside it as a bare icon. The red strip that opened inside the card is now a ConfirmDialog, *Put “…” away?* / *It goes under Put away, where you can put it back.*, **Put away** · Keep it. Put-away programs are the same soft cards. The Active · Put away row shows only once something is put away (or while that list is open); putting the last one back returns to Active.
+2. **Sentence-case headings.** The designer's warm-up and cool-down box ("Warm-up", 15px semibold in ink, was accent small capitals) and a superset's line ("Superset · 2 together…", was small capitals); the log's parts (src/programs/LogSession.jsx `Part`: "How Avery came in", "The exercises", "How it went").
+3. **White boxes.** `--ghost-fill` boxes became `rounded-[10px]`, the `--iron-line` edge on `--chalk`: the warm-up and cool-down box and Swap for (src/programs/Designer.jsx), the exercise's summary in Change the exercise (src/programs/ExerciseDialog.jsx), each exercise in the log and the days in Which day was it? (LogSession.jsx). The read-only note (a client no longer on the list) is `cx-note`; Coach IQ's lighter-week tip `cx-note cx-note-amber`.
+4. **The dialogs' frame.** Change the exercise / Add an exercise, Log … / Change the session, and Which day was it? keep their own code (two steps inside one, in the exercise dialog) but take DialogShell's head (`p-4 border-b`, `cx-display text-xl`, a 16px ×) and footer (`cx-btn-share`: **Save** / **Add to Day A** / **Save the session** first, Cancel in `cx-quiet`), and their bodies `p-4`.
+5. **The steps.** The new program's card is the frosted frame (`cx-card cx-panel cx-frost-behind`); src/programs/ProgramSteps.jsx's footer is **Next** (or **Make the program**) first, then Back (Cancel on the first) in grey, sharing one row.
+
+**And the shared question.** src/chrome/ConfirmDialog.jsx, every "are you sure?" in Coach (archive a client, put away, delete for good, send as it is), had the way out first as a plain button; now Studio's order, the action then the way out in `cx-quiet`, sharing one row. The safe answer keeps the focus, so Enter still keeps. Seen first on the put-away picture, where Keep it came before Put away.
+
+**Checked** at 375 × 812 (light, dark) and 1440 × 900: the list, put away asked, the designer (top and the warm-up), Change the exercise, Log Day A. A sample program for Avery was made through the steps on the scratch database for the pictures. `npm run check-ui` passes. MANUAL 5.1 (Back in grey beside Next) and 5.x putting away (a box asks; the Active · Put away row once one is put away) updated; no manual picture shows Programs.
+
+Files: src/tabs/ProgramsTab.jsx, src/programs/ProgramSteps.jsx, src/programs/Designer.jsx, src/programs/ExerciseDialog.jsx, src/programs/LogSession.jsx, src/chrome/ConfirmDialog.jsx, MANUAL.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio's calm look, group 4: a client's record** (25 Dec 2026; Glenn, to the list of five: "All five"). Build 1.0.187.
 
 **Studio first.** Read on Studio's main (e86b7ec): src/tabs/ClientsTab.jsx `ClientDetailDialog` (the record as a `TabbedCard` with its bar inside the card, `barClassName="px-4 pt-4"`), src/components/primitives.jsx `FoldGroup` (`rounded-[10px] border iw-line`, `px-3 py-2.5`, the title `font-semibold` at 15px, the rest in `--iron`, a ChevronDown that turns) and `GroupHead` (15px semibold, sentence case, ink), and its `iw-hit` icons on a dialog's header (no box). Copied, in Coach's colours.
@@ -2163,8 +2180,8 @@ questions and start with an empty program** under any question (see
 
 Along the top, a row of numbered dots shows how far you are: **Who**,
 **Focus**, **Days**, **Warm-up**, **Level** and **Make it**. The dots you have
-done get a tick. Under each question, **Next** goes on and **Back** goes to
-the question before. On the first question, **Cancel** stops without making
+done get a tick. Under each question, **Next** goes on and **Back**, in grey
+beside it, goes to the question before. On the first question, **Cancel** stops without making
 anything.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
@@ -2309,8 +2326,8 @@ tap **Edit the details**.
 **Putting a program away.** Programs you no longer use can be put away. They
 are kept, not deleted.
 
-1. Tap the box button beside the program in the list (**Put away**).
-2. It asks *Put “Next block” away? It goes under Put away, where you can put
+1. Tap the box beside the program in the list (**Put away**).
+2. A box asks *Put “Next block” away? It goes under Put away, where you can put
    it back.* Tap **Put away**, or **Keep it** to leave it.
 3. A note says *Next block put away.*
 
@@ -2322,8 +2339,8 @@ program can be read and printed but not changed.*, and nothing new of
 theirs (their latest 1RMs or limitations) is read into it. Billy doesn't
 offer it.
 
-Above the list, **Active** and **Put away** switch between your programs and
-the ones put away, with how many of each. To bring one back, tap **Put away**,
+Once you have put one away, **Active** and **Put away** above the list switch
+between your programs and the ones put away, with how many of each. To bring one back, tap **Put away**,
 then **Put back** beside it; a note says *Next block is back on your list.*
 
 **Deleting a program for good.** Only a program already put away can be

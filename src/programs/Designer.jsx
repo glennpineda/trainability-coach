@@ -111,7 +111,7 @@ function Swaps({ peId, onPick, onCancel, busy, placeName }) {
     return () => { alive = false; };
   }, [peId]);
   return (
-    <div className="mt-2 p-3 rounded-lg grid gap-2" style={{ background: "var(--ghost-fill)" }}>
+    <div className="mt-2 p-3 rounded-[10px] border grid gap-2" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">Swap for</span>
         <button type="button" className="cx-icon-btn" onClick={onCancel} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
@@ -176,9 +176,10 @@ const PART_WORDS = { warmup: "Warm-up", cooldown: "Cool-down" };
 function PartList({ part, day, list, points, busy, frozen, units, onOpen, onCall, onTake, swapOpen, onSwap, placeName }) {
   if (!list.length && frozen) return null;
   return (
-    <div className="mt-3 rounded-lg p-3" style={{ background: "var(--ghost-fill)" }}>
+    /* Studio's inner box: 10px, the faint edge, white (calm look). */
+    <div className="mt-3 rounded-[10px] border p-3" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--accent)" }}>{PART_WORDS[part]}</span>
+        <span className="text-[15px] font-semibold" style={{ color: "var(--ink)" }}>{PART_WORDS[part]}</span>
         {!frozen && (
           <button type="button" className="text-xs cx-link" onClick={() => onOpen({ day, part })}>
             <Plus size={13} aria-hidden="true" /> Add to the {PART_WORDS[part].toLowerCase()}
@@ -336,7 +337,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
       <button type="button" className="text-sm cx-link justify-self-start" onClick={onBack}><ChevronLeft size={16} aria-hidden="true" /> All programs</button>
       {/* Its client no longer on the trainer's list (Run 1, B-2; Glenn: "Freeze them"). */}
       {p.frozen && (
-        <p className="text-sm rounded-lg p-3 flex items-start gap-2" style={{ background: "var(--ghost-fill)", color: "var(--ink-soft)" }}>
+        <p className="cx-note text-sm p-3 flex items-start gap-2">
           <Info size={16} className="flex-none mt-0.5" style={{ color: "var(--iron)" }} aria-hidden="true" />
           {p.clientName} is no longer on your list, so this program can be read and printed but not changed. Their newest 1RMs and limitations aren't read into it.
         </p>
@@ -407,7 +408,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
 
       {/* A lighter week, when the client looks worn down (next-time.js lighterWeek). */}
       {p.lighterWeek && !p.frozen && (
-        <p className="text-sm rounded-xl px-3 py-2.5" style={{ background: "rgba(183,121,31,0.1)", color: "var(--ink)" }}>
+        <p className="cx-note cx-note-amber text-sm px-3 py-2.5">
           <Lightbulb size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
           <strong>Coach IQ: </strong>{p.lighterWeek.why}
         </p>
@@ -474,7 +475,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
                 const mine = points(c => c.exercise === e.id);
                 return (
                   <li key={e.id} id={`ex-${e.id}`} className="py-2.5 border-t first:border-t-0 rounded-lg transition-colors duration-700" style={{ ...line, ...(flash === e.id ? { background: "var(--accent-soft)" } : {}) }}>
-                    {starts && <div className="text-xs font-semibold uppercase tracking-wide mb-1 ml-9" style={{ color: "var(--accent)" }}>{groupName(size)} · {size} together, little rest between</div>}
+                    {starts && <div className="text-sm font-semibold mb-1 ml-9" style={{ color: "var(--accent)" }}>{groupName(size)} · {size} together, little rest between</div>}
                     <div className="flex items-start gap-2">
                       <span className="text-xs font-semibold w-7 flex-none pt-0.5" style={{ color: inPair ? "var(--accent)" : "var(--iron)" }}>
                         {e.superset && <Link2 size={11} className="inline mr-0.5" aria-label="With the one above" />}{label}

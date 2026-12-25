@@ -37,15 +37,16 @@ export function LogSession(props) {
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
       <div role="dialog" aria-modal="true" aria-label="Which day was it?" className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)" }}>
-        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-          <h2 className="cx-display text-lg">Which day was it?</h2>
-          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={18} aria-hidden="true" /></button>
+        {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
+        <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
+          <h2 className="cx-display text-xl min-w-0">Which day was it?</h2>
+          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
         </div>
-        <div className="overflow-y-auto px-4 pb-4 grid gap-2">
+        <div className="overflow-y-auto p-4 grid gap-2">
           <p className="text-sm" style={{ color: "var(--iron)" }}>{program.name}: choose the day of the program you trained.</p>
           {days.length === 0 ? <p className="text-sm" style={{ color: "var(--iron)" }}>This program has no exercises yet.</p>
             : days.map(d => (
-              <button key={d.id} type="button" className="w-full text-left rounded-lg p-3" style={{ background: "var(--ghost-fill)" }} onClick={() => setDay(d)}>
+              <button key={d.id} type="button" className="w-full text-left rounded-[10px] border p-3" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} onClick={() => setDay(d)}>
                 <span className="block text-sm font-medium">{d.name}</span>
                 <span className="block text-xs" style={{ color: "var(--iron)" }}>{d.exercises.map(e => e.name).join(", ")}</span>
               </button>
@@ -140,7 +141,8 @@ function PickExercise({ kind, exerciseId, value, onPick, base = "" }) {
 }
 
 /* A small heading inside the form. */
-const Part = ({ children }) => <h3 className="text-xs uppercase tracking-wide mt-1" style={muted}>{children}</h3>;
+/* Studio's GroupHead: sentence case, 15px semibold, in ink. */
+const Part = ({ children }) => <h3 className="text-[15px] font-semibold mt-1" style={{ color: "var(--ink)" }}>{children}</h3>;
 
 function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, self = false, onClose, onSaved }) {
   const first = (program.clientName || "").split(" ")[0] || "the client";
@@ -227,11 +229,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
       <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save}
         className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)" }}>
-        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-          <h2 className="cx-display text-lg">{existing ? "Change the session" : `Log ${day.name}`}</h2>
-          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={18} aria-hidden="true" /></button>
+        {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
+        <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
+          <h2 className="cx-display text-xl min-w-0">{existing ? "Change the session" : `Log ${day.name}`}</h2>
+          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
         </div>
-        <div className="overflow-y-auto overflow-x-hidden px-4 pb-2 grid gap-3 min-w-0">
+        <div className="overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0">
           <p className="text-sm" style={muted}>
             {program.name}{self ? "" : ` · ${first}`}. Each exercise is ticked as done as planned; untick one that wasn&apos;t done, or tap it to write each set as it went. Everything else is optional.
           </p>
@@ -273,7 +276,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               const labels = r.sets.map(s => (s.warmup ? "Warm-up" : `Set ${++num}`));
               const summary = !r.done ? "Not done" : r.open ? "Set by set" : entryText({ done: true, planned: r.planned, sets: null }, units);
               return (
-                <li key={r.e.id} className="rounded-lg p-2.5" style={{ background: "var(--ghost-fill)" }}>
+                <li key={r.e.id} className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
                   <div className="flex items-start gap-2.5">
                     <button type="button" role="checkbox" aria-checked={r.done} aria-label={`${r.e.name}: done`} onClick={() => set(i, { done: !r.done })}
                       className="flex-none mt-0.5 w-6 h-6 rounded-md flex items-center justify-center border"
@@ -386,11 +389,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               placeholder="Such as: tired today, slept badly" onChange={e => setNote(e.target.value)} />
           </label>
         </div>
-        <div className="px-4 pt-2 pb-4 grid gap-2 border-t" style={{ borderColor: "var(--iron-line)" }}>
+        <div className="p-4 grid gap-2 border-t flex-none" style={{ borderColor: "var(--iron-line)" }}>
           {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
-          <div className="flex gap-2">
-            <button type="submit" className="cx-btn-primary px-5 py-2 text-sm" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save the session"}</button>
-            <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onClose}>Cancel</button>
+          {/* The action first, then its way out, sharing one row (Studio's footer). */}
+          <div className="cx-btn-share">
+            <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save the session"}</button>
+            <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onClose}>Cancel</button>
           </div>
         </div>
       </form>

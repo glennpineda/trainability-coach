@@ -347,13 +347,15 @@ export function ProgramSteps({ vocab, clients, places, forClient, onSkip, onCanc
       <StepBar at={step.part} />
       {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {body}
-      <div className="flex gap-2 mt-5 pt-4 border-t" style={{ borderColor: "var(--iron-line)" }}>
-        {/* Backing out is quiet: plain grey words, never the weight of Next (Studio, Run 17, A8). */}
-        <button type="button" className="cx-quiet flex-1 py-2 text-base" onClick={at === 0 ? onCancel : back}>{at === 0 ? "Cancel" : "Back"}</button>
-        <button type="button" className="cx-btn-primary flex-1 py-2 text-base" disabled={!ready}
+      {/* Studio's footer: the action first, then its way out, sharing one row
+          (cx-btn-share). Backing out is quiet: plain grey words, never the
+          weight of Next (Studio, Run 17, A8). */}
+      <div className="cx-btn-share mt-5 pt-4 border-t" style={{ borderColor: "var(--iron-line)" }}>
+        <button type="button" className="cx-btn-primary py-2 text-base" disabled={!ready}
           aria-busy={busy} onClick={last ? make : next}>
           {last ? (busy ? "Making it…" : "Make the program") : "Next"}
         </button>
+        <button type="button" className="cx-quiet py-2 text-base" onClick={at === 0 ? onCancel : back}>{at === 0 ? "Cancel" : "Back"}</button>
       </div>
       <p className="text-sm mt-3 text-center">
         <button type="button" className="cx-link" onClick={onSkip}>Skip the questions and start with an empty program</button>
