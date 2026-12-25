@@ -25,7 +25,7 @@ export function SettingsDialog({ onClose }) {
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-label="Settings" className="cx-card w-full sm:max-w-lg p-5 grid gap-5 overflow-y-auto" style={{ borderRadius: 16, maxHeight: "90dvh" }}>
+      <div role="dialog" aria-label="Settings" className="cx-card w-full sm:max-w-lg p-5 grid gap-5 overflow-y-auto" style={{ maxHeight: "90dvh" }}>
         <div className="flex items-start gap-3">
           <h2 className="cx-display text-xl flex-1">Settings</h2>
           <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>

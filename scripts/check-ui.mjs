@@ -16,6 +16,12 @@
  *      icon, never underlined (Studio, Glenn 29 Sep 2026).
  *   4. The old look: Billy's panel icon (cx-billy-icon) outside his panel,
  *      where an icon button is cx-icon-btn.
+ *   5. A button level reshaped by hand: a pill (rounded-full), a bigger
+ *      corner (rounded-xl and up) or a gradient on a cx-btn-*. Every button
+ *      has the controls' 8px corner and no gradient, pill or glow (Studio's
+ *      calm look, 14 Nov 2026).
+ *   6. The levels themselves drifting back (src/index.css): a primary, ember,
+ *      quiet or row button with a gradient, a 999px corner or a glow.
  *
  * A real exception carries a comment on the line before the tag:
  *
@@ -70,11 +76,22 @@ for await (const file of glob("src/**/*.jsx")) {
     const levels = cls.filter(c => LEVELS.includes(c));
     if (levels.length > 1) wrong.push(`two levels at once: ${levels.join(" and ")}`);
     if (cls.some(c => /^(hover:)?underline$/.test(c))) wrong.push("an underline: links are accent words after an icon");
+    if (cls.some(c => /^cx-btn-/.test(c)) && cls.some(c => /^rounded-(full|xl|2xl|3xl)$|^bg-(linear|gradient)/.test(c))) wrong.push("a button reshaped by hand: buttons keep the 8px corner, no pill or gradient");
     if (cls.includes("cx-billy-icon") && !file.startsWith("src/billy/")) wrong.push("cx-billy-icon outside Billy's panel: an icon button is cx-icon-btn");
     if (!wrong.length) continue;
     if (why) exceptions.push(`${where}: ${why}`);
     else for (const w of wrong) problems.push(`${where}: ${w}`);
   }
+}
+
+/* The levels as src/index.css draws them. */
+const css = await readFile("src/index.css", "utf8");
+for (const level of ["cx-btn-primary", "cx-btn-ember", "cx-btn-quiet", "cx-btn-row"]) {
+  const body = new RegExp(`@utility ${level} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1];
+  if (!body) { problems.push(`src/index.css: no ${level}`); continue; }
+  if (/gradient/.test(body)) problems.push(`src/index.css: ${level} has a gradient; buttons are flat`);
+  if (/border-radius:\s*(999|[1-9]\d)px/.test(body)) problems.push(`src/index.css: ${level} is not the controls' 8px corner`);
+  if (/accent-glow/.test(body)) problems.push(`src/index.css: ${level} has a glow`);
 }
 
 for (const e of exceptions) console.log(`exception ${e}`);

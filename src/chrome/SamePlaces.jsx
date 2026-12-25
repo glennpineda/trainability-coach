@@ -33,7 +33,7 @@ export function SamePlaces() {
   };
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="cx-same-title" className="cx-card w-full sm:max-w-md p-5 grid gap-3" style={{ borderRadius: 16, color: "var(--ink)" }}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="cx-same-title" className="cx-card w-full sm:max-w-md p-5 grid gap-3" style={{ color: "var(--ink)" }}>
         <h2 id="cx-same-title" className="cx-display text-xl">Two places called “{pair.name}”</h2>
         <p className="text-sm" style={{ color: "var(--iron)" }}>
           Your Coach account had one ({answers(pair.coachAnswers)} about its equipment) and your Trainability account had one ({answers(pair.keepAnswers)}). What should happen to them?

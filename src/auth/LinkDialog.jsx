@@ -40,7 +40,7 @@ export function LinkDialog({ onClose }) {
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
       <form role="dialog" aria-label="Link your Trainability account" onSubmit={link}
-        className="cx-card w-full sm:max-w-md p-5 grid gap-3" style={{ borderRadius: 16 }}>
+        className="cx-card w-full sm:max-w-md p-5 grid gap-3">
         <div className="flex items-start gap-3">
           <h2 className="cx-display text-xl flex-1">Link your Trainability account</h2>
           <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>

@@ -122,7 +122,7 @@ export function NotificationsDialog({ info, state, setState, onClose }) {
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-label="Notifications" className="cx-card w-full sm:max-w-md p-5 grid gap-4" style={{ borderRadius: 16 }}>
+      <div role="dialog" aria-label="Notifications" className="cx-card w-full sm:max-w-md p-5 grid gap-4">
         <div className="flex items-start gap-3">
           <h2 className="cx-display text-xl flex-1">Notifications on this device</h2>
           <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>

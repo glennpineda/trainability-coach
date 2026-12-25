@@ -38,7 +38,7 @@ export function SignInAgain({ user, onLogin, onLogout }) {
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 80, background: "rgba(0,0,0,0.5)" }}>
       <form role="dialog" aria-modal="true" aria-labelledby="cx-again-title" onSubmit={signIn}
-        className="cx-card w-full sm:max-w-md p-5 grid gap-3" style={{ borderRadius: 16, color: "var(--ink)" }}>
+        className="cx-card w-full sm:max-w-md p-5 grid gap-3" style={{ color: "var(--ink)" }}>
         <h2 id="cx-again-title" className="cx-display text-xl">Sign in again</h2>
         <p className="text-sm" style={{ color: "var(--iron)" }}>
           You&apos;ve been signed out. Sign in again to carry on: what you were doing is still here, so you can save it.
