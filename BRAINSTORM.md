@@ -70,6 +70,44 @@ _Not thought through yet._
   clients as well."): their page is built (NEURALBRAIN, build 1.0.181), with
   programs and logging; "perhaps their Messages", which today reach only
   clients kept in Studio, is not.
+- **Billy checks a lift from a video.** (10 Dec 2026; Glenn, after an
+  Instagram post of people using Claude for coding projects: "It's about
+  using Claude in particular to analyze an exercise movement that the person
+  uploaded", then "This should be trainer only at first yes, I like the
+  order you suggested".) Researched, nothing built (NEURALBRAIN, build
+  1.0.193). Studio has nothing like it (searched its main for form checks,
+  pose and movement analysis).
+  - **What Claude takes** (Anthropic's vision docs, 10 Dec 2026): no video,
+    only JPEG, PNG, GIF (first frame) and WebP; up to 600 pictures a request,
+    10 MB each, 8000 × 8000 px (3000 px once there are more than 20); Claude
+    4.7 and later read up to 2,576 px on the long edge, 4,784 visual tokens.
+    A 1,000 × 1,000 frame is about 1,300 tokens: ten frames about 13,000
+    tokens, roughly 3¢ on Sonnet 5.5 (Billy's default) or 5¢ on Opus 5.5.
+    Claude's positions in a picture are approximate, so it isn't the one to
+    measure; and it never names people, nor diagnoses.
+  - **How**: the trainer gives Billy a short clip of one set (side on for a
+    squat or hinge, front on for knees caving in). In the browser, the video
+    plays through a body tracker (Google's MediaPipe Pose: 33 points a frame,
+    runs on the device; to be checked when built), so the video needn't
+    leave the phone, and Coach measures the reps, each one's time, depth (hip
+    to knee), knee, hip and elbow angles, trunk lean, left against right and
+    the path of the knees and hands. Then 6 to 12 stills with the skeleton
+    drawn on (the start, each rep's bottom, the worst rep), the numbers, the
+    exercise's Coach IQ notes and the client's limitations go to Claude.
+    Billy answers: reps, what was good, one to three fixes most important
+    first with the rep they showed on and a cue, an easier version if
+    needed; and offers to mark "the form broke down" on the set in the
+    session log, or add a note. The tracker alone has numbers but no
+    judgement; the stills alone can't count, time or measure reliably.
+  - **Honest limits**: the angle, baggy clothes and poor light weaken the
+    tracking, so Billy says how to film and when he can't tell. Coaching,
+    never a diagnosis: pain goes to the pain alert and Limitations.
+  - **Order** (Glenn: "trainer only at first"): 1. trainers, in Billy,
+    squats, hinges, pushes and pulls; 2. clients upload on /me, their
+    trainer checks Billy's notes before the client sees them; 3. the same
+    lift compared over time.
+  - **Still to decide**: whether Coach keeps the video, or only the stills
+    and numbers (suggested: only those, as a client's video is sensitive).
 - **Health trackers, starting with Oura.** (21 Oct 2026; Glenn: "With the
   measurements, let's integrate with health tracker devices such as Oura,
   Whoop, and Fitbit. Let's go with them one by one and see what's possible.
