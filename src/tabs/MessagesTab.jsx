@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Camera, HeartPulse, ChevronLeft, ClipboardList, FileBarChart, Loader2, Paperclip, PenSquare, Image as ImageIcon, Ruler, Search, X, RefreshCw } from "lucide-react";
 import { apiRequest } from "../lib/api";
+import { DialogShell } from "../chrome/DialogShell";
 import { TabHeading } from "./TabHeading";
 import { uploadAttachment, fileUrl } from "../messages/upload";
 import { rowsOf } from "../lib/measures";
@@ -36,12 +37,13 @@ const dayLine = (iso) => (sameDay(iso, Date.now()) ? "Today"
   : new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-/* Their photo from Studio, else their initials. */
+/* Their photo from Studio, else their initials: white on Cerulean, as on
+   Clients, so a person looks the same on both pages (calm look). */
 function Initials({ who, size = 40 }) {
   return (
     <Face photoUrl={who.photoUrl} size={size}>
-      <span className="flex-none rounded-full flex items-center justify-center text-sm font-semibold"
-        style={{ width: size, height: size, background: "var(--accent-soft)", color: "var(--accent)" }} aria-hidden="true">
+      <span className={`flex-none rounded-full flex items-center justify-center font-semibold ${size < 36 ? "text-xs" : "text-sm"}`}
+        style={{ width: size, height: size, background: "var(--fill-cerulean)", color: "#fff" }} aria-hidden="true">
         {initials(who)}
       </span>
     </Face>
@@ -87,7 +89,8 @@ export function MessagesTab({ clients, onSignedOut, onUnread }) {
         )}
       </div>
       {picking && <PickClient clients={clients} onPick={(id) => { setPicking(false); setOpen(id); }} onClose={() => setPicking(false)} />}
-      <div className="cx-card overflow-hidden">
+      {/* The frosted frame of the Clients list: 12px, a plain edge, no shadow. */}
+      <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
         {error ? (
           <div className="p-6 text-center">
             <p className="text-sm" style={{ color: "var(--ember)" }}>{error}</p>
@@ -131,17 +134,17 @@ function PickClient({ clients, onPick, onClose }) {
   const [q, setQ] = useState("");
   const active = (clients || []).filter(c => !c.archived);
   const shown = active.filter(c => `${c.firstName} ${c.lastName}`.toLowerCase().includes(q.trim().toLowerCase()));
+  /* A dialog, as Studio's searchable person picker opens: the search at
+     the top and the clients under it (calm look), in place of a box that
+     pushed the conversations down. */
   return (
-    <div className="cx-card mb-4 overflow-hidden">
-      <div className="p-3 flex items-center gap-2 border-b" style={{ borderColor: "var(--iron-line)" }}>
-        <label className="relative flex-1">
-          <span className="sr-only">Search clients</span>
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--iron)" }} aria-hidden="true" />
-          <input autoFocus type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Write to…" className="cx-input" style={{ paddingLeft: "2.4rem" }} />
-        </label>
-        <button type="button" className="cx-icon-btn" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
-      </div>
-      <div className="max-h-72 overflow-y-auto">
+    <DialogShell title="New message" onClose={onClose}>
+      <label className="relative block mb-3">
+        <span className="sr-only">Search clients</span>
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--iron)" }} aria-hidden="true" />
+        <input autoFocus type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Write to…" className="cx-input" style={{ paddingLeft: "2.4rem" }} />
+      </label>
+      <div className="rounded-[10px] border overflow-hidden" style={{ borderColor: "var(--iron-line)" }}>
         {shown.length === 0 && (clients === undefined ? <LoadingLine className="p-4 justify-center" />
           : <p className="p-4 text-sm text-center" style={{ color: "var(--iron)" }}>No client by that name.</p>)}
         {shown.map(c => (
@@ -151,7 +154,7 @@ function PickClient({ clients, onPick, onClose }) {
           </button>
         ))}
       </div>
-    </div>
+    </DialogShell>
   );
 }
 
@@ -311,11 +314,12 @@ function Thread({ clientId, clients, onBack, onSignedOut, onRead }) {
   return (
     <div className="max-w-5xl mx-auto px-4">
       <div className="flex items-center gap-2 pt-4 pb-3">
-        <button type="button" className="cx-icon-btn" aria-label="All messages" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
+        <button type="button" className="cx-icon-btn cx-icon-bare" aria-label="All messages" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
         {name && <Initials who={t?.client || fromList || {}} size={36} />}
         <h1 className="cx-display text-xl truncate">{name}</h1>
       </div>
-      <div className="cx-card px-3 py-2 min-h-[12rem]">
+      {/* The conversation on the frosted frame; the box to write in stays solid. */}
+      <div className="cx-card cx-panel cx-frost-behind px-3 py-2 min-h-[12rem]">
         {error ? <p className="p-4 text-sm text-center" style={{ color: "var(--ember)" }}>{error}</p>
           : !t ? <LoadingLine className="py-8 justify-center" />
           : t.messages.length === 0 ? <EmptyState>No messages with {first} yet. Write the first one below; {first} is emailed to say it&apos;s there.</EmptyState>

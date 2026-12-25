@@ -8,6 +8,10 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Messages, in Studio's calmer look.** The conversations and each
+  conversation sit on the frosted card, faces look as they do on Clients,
+  and **New message** opens a box to pick who to write to.
+
 - **Programs, in Studio's calmer look.** Each program in the list is a
   frosted card with an arrow, and putting one away asks in a box. The
   warm-up, the log's and the exercise box's parts are white boxes with

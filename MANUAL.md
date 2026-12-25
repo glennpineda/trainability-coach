@@ -2279,9 +2279,10 @@ your account menu (3.5).
 ### 7.2 Writing to a client
 
 1. On **Messages**, tap **New message**.
-2. Your clients are listed. Type in **Write to…** to find one by name, then
-   tap their name. If nobody matches, it says *No client by that name.* (Tap
-   **X** to close the list.)
+2. A box opens, headed **New message**, with your clients listed. Type in
+   **Write to…** to find one by name, then tap their name. If nobody
+   matches, it says *No client by that name.* (Tap the **×** at the top to
+   close the box.)
 3. Their conversation opens. Before the first message it says *No messages
    with … yet. Write the first one below; … is emailed to say it's there.*
 4. Type your message in the box at the bottom (**Message …**).

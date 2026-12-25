@@ -22,6 +22,19 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's calm look, group 6: Messages** (25 Dec 2026; Glenn, to the list of four: "All four"). Build 1.0.189.
+
+Messages was already near Studio's look (sentence case, square fields, plain buttons), so the list was four. Studio's sources as before (main e86b7ec): the frosted frame of its lists, its searchable PersonPicker (src/components/primitives.jsx) opening over the page, and its chat (src/components/ChatPanel.jsx), whose box to write in stays solid.
+
+1. **The list of conversations** (src/tabs/MessagesTab.jsx) is `cx-card cx-panel cx-frost-behind`, as the Clients list.
+2. **Faces as on Clients.** `Initials` was pale accent letters on `--accent-soft`; now white on `--fill-cerulean` (text-xs under 36px), so a person looks the same on both pages. A photo from Studio still wins (Face).
+3. **New message is a dialog.** `PickClient` is a DialogShell titled **New message**: the **Write to…** search at the top (autofocused), the clients under it in a 10px box with a hairline between them; the × of the shell closes it, as does Escape. Was a card that pushed the conversations down, with its own X.
+4. **A conversation's top line and frame.** The back arrow is `cx-icon-bare` (as on a client's record) beside their face; the messages sit on the frosted frame; the composer stays a solid card.
+
+**Checked** at 375 × 812 (light, dark) and 1440 × 900: the list, New message, a conversation. Two sample messages (to Avery and Casey) were written on the scratch database for the pictures. `npm run check-ui` passes. MANUAL 7 (New message: a box headed **New message**; the × closes it) updated; no manual picture shows Messages.
+
+Files: src/tabs/MessagesTab.jsx, MANUAL.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio's calm look, group 5: Programs** (25 Dec 2026; Glenn, to the list of five: "All five"). Build 1.0.188.
 
 **Studio first.** The same Studio sources as groups 2 to 4 (main e86b7ec): its card buttons (`iw-soft` with `iw-frost` and a chevron, as Home's cards), CONTRIBUTING "Quiet on the row, weighty in the dialog" and "A dialog's footer" (the action first, then the way out in grey words, one `iw-btn-share` row), `GroupHead`, `FoldGroup`'s inner box, `iw-note`.
@@ -2984,9 +2997,10 @@ your account menu (3.5).
 #### 7.2 Writing to a client
 
 1. On **Messages**, tap **New message**.
-2. Your clients are listed. Type in **Write to…** to find one by name, then
-   tap their name. If nobody matches, it says *No client by that name.* (Tap
-   **X** to close the list.)
+2. A box opens, headed **New message**, with your clients listed. Type in
+   **Write to…** to find one by name, then tap their name. If nobody
+   matches, it says *No client by that name.* (Tap the **×** at the top to
+   close the box.)
 3. Their conversation opens. Before the first message it says *No messages
    with … yet. Write the first one below; … is emailed to say it's there.*
 4. Type your message in the box at the bottom (**Message …**).
