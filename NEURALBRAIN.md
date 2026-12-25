@@ -76,6 +76,8 @@ downwards means going backwards in time.
 - `npm run screenshots` retook the manual's six pictures from the stand-in.
 - Not tested: real push notifications reaching a phone (the list was filled by hand), today's no-program line with a session still to come (it was evening), Payouts lines (Stripe isn't set up here).
 
+**Confirmed live** (25 Dec 2026; Glenn, after deploying 1.0.201: "Deployed, it works").
+
 **Manual:** chapter 3 (the bar at the top, the bar at the bottom, 3.4 rewritten as At a glance, 3.5's one-line menu and Notifications' list with Settings for this device), 2.1's linking steps, 4.1, 4.2, 5.7, chapter 6 (opening Billy from Messages), 7.1, the words table, troubleshooting.
 
 Files:
