@@ -67,13 +67,15 @@ http.createServer((req, res) => {
     const send = (s, o, h = {}) => { res.writeHead(s, { "Content-Type": "application/json", ...h }); res.end(JSON.stringify(o)); };
     const b = (() => { try { return JSON.parse(body || "{}"); } catch { return {}; } })();
     const url = req.url.split("?")[0];
-    if (url === "/api/auth/door") return send(200, b.email === USER.email ? { door: "password", also: false } : { door: "code" });
+    if (url === "/api/auth/door") return send(200, b.email === USER.email ? { door: "password", also: process.env.STANDIN_ALSO === "on" } : { door: "code" });
     /* STANDIN_CODE=on: Studio's one more step (passkeys.js), the code being
        123456, and a browser that has typed it (ts_browser=known) not asked
        again. */
     const knownBrowser = /(?:^|;\s*)ts_browser=known/.test(req.headers.cookie || "");
     const inCookies = { "Set-Cookie": ["ts_session=standin; Path=/; HttpOnly; SameSite=Lax", "ts_browser=known; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000"] };
     if (url === "/api/auth/login") {
+      /* "temp-pass": signed in with a temporary password, so Coach asks for their own first. */
+      if (b.email === USER.email && b.password === "temp-pass") return send(200, { user: { ...USER, mustChangePassword: true } }, { "Set-Cookie": "ts_session=standin; Path=/; HttpOnly; SameSite=Lax" });
       if (b.email !== USER.email || b.password !== PASSWORD) return send(401, { error: "Incorrect email or password", code: "bad_credentials" });
       if (process.env.STANDIN_CODE === "on" && !knownBrowser) return send(401, { error: "One more step: type the code we've just sent you.", code: "sign_in_code", step: { ticket: "t1", to: "a•••@fixture.test", by: "email" } });
       return send(200, { user: USER }, { "Set-Cookie": "ts_session=standin; Path=/; HttpOnly; SameSite=Lax" });
@@ -81,6 +83,8 @@ http.createServer((req, res) => {
     if (url === "/api/auth/login-code") return b.code === "123456" ? send(200, { user: USER }, inCookies)
       : send(401, { error: "That code doesn't match. Check it and try again.", code: "sign_in_code_wrong" });
     if (url === "/api/auth/login-code/again") return send(200, { ok: true, to: "a•••@fixture.test", by: "email" });
+    /* Studio's answer whether or not the address has an account (its 2.4). */
+    if (url === "/api/auth/forgot-password") return send(200, { ok: true, message: "If that email has an account, a temporary password is on its way to it." });
     if (url === "/api/auth/logout") return send(200, { ok: true }, { "Set-Cookie": "ts_session=; Path=/; Max-Age=0" });
     if (!signedIn(req)) return send(401, { error: "Not signed in", code: "unauthenticated" });
     if (url === "/api/auth/me") return send(200, { user: USER });

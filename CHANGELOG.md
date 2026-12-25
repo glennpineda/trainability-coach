@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Getting in, reviewed against Studio.** Set a new password (after a
+  temporary one) is a card on the app's pale ground with the drifting
+  hexagons, as the sign-in is. A Trainability trainer who is also a member
+  sees Open my member page instead under Forgot password?. After asking for a
+  temporary password, Back to login is the main button.
+
 - **The growth rings after signing in.** Studio's new intro, in Coach's
   colours: the Coach badge, hexagons opening out from pale sky to navy, then
   drifting apart onto your own theme. Three seconds, Skip to end it, not

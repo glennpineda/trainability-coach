@@ -147,6 +147,9 @@ out what each kind of account can do.
    **Use a different email**: you are back at step 3 with the address chosen,
    so whatever you type replaces it.
    With no password typed, tapping **Log in** says *Type your password.*
+   If your email is also a member's or a client's at Trainability, **Open my
+   member page instead** is under **Forgot password?**: it opens your own
+   page in Trainability Studio, where you sign in with a code.
 6. If this is your own phone or computer, tick **Keep me logged in**. Leave it
    unticked on a shared machine — see 2.2.
 7. Tap the blue **Log in** button. It says **Signing in…** for a moment while

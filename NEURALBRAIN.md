@@ -22,6 +22,46 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Review, phase 1: Getting in, against Studio as it is today** (25 Dec 2026; Glenn: "I was designing Coach during my travels back in October, i want to get back into it and design it properly, but we have to go through it one by one again since i don't remember exactly everything that we did. Can we make phases and start reviewing the app as it is currently then slowly continue building more", then "Also have in mind how we've changed Studio since and make sure it all aligns together"; to the list: "New password screen, Member page link, Back to login button, Face ID, later"). Build 1.0.196. From Next up, the review's first phase (the phases themselves went into Next up with build 1.0.195).
+
+**How the review went:** every screen of getting in was photographed on the stand-in at 375 × 812:
+- email; password; a wrong password; Forgot password and after sending;
+- no trainer account; Create your Coach account; Set a new password;
+- the code step and the intro (both from earlier today).
+
+Each was set beside Studio's current code (main 8c353b0: src/auth/LoginScreen.jsx, ForcedPasswordResetScreen.jsx, NewBrowserCode.jsx) and its manual's chapter 2.
+
+**Already aligned:**
+- the sign-in card, stage, typed headline and lockup (build 1.0.185);
+- the code step (1.0.192) and the intro (1.0.194; Studio's master switch has no Coach counterpart, so Coach always plays the rings);
+- Forgot password's words and its one answer whether or not the address has an account;
+- the install banner (InstallBanner).
+
+Studio took out its "What this is" section under the sign-in on 21 Nov, so Coach not having one already matches.
+
+Coach-only, kept: Create a Coach account (with country of residence, for payouts) and the client's way out (My page in Coach / My page in Studio).
+
+**Changed:**
+1. **Set a new password** (src/auth/ForcedPasswordScreen.jsx) still had October's look: a white card with the whole lockup on the cerulean `--ground` with HexBackdrop. Now, as Studio's ForcedPasswordResetScreen (a card, its mark alone over a magenta title):
+   - one `cx-card` (20px corners, a soft blue shadow `0 10px 40px rgba(0,123,167,.16)`) on `--paper` with DriftingHexes held to the window, as the sign-in has;
+   - the badge alone (64px, light or dark with the page) over "Set a new password" in `--accent`.
+   - Words unchanged.
+2. **Open my member page instead** (src/auth/LoginScreen.jsx): Studio's door answers `also: true` for a team account whose email is also a member's or client's. Coach now keeps it (`also`, cleared by Use a different email) and, on the password step, shows the link under Forgot password? (`cx-link`, UserRound), opening Studio's /me, as Studio's password step does. Only for `door: "password"`, not a Coach account or a link.
+3. **Back to login** after Send temporary password is the main button (`cx-btn-primary`, 50px, as the sign-in's), with Studio's reason as a `ui-exception` comment: "primary because it is the only action in this state". check-ui lists it as an exception.
+
+**Face ID, later:** written up under BRAINSTORM, Ideas, *Face ID or a fingerprint in Coach*, and added to the review's phase 8 list. Studio's passkeys belong to its own web address, so Coach would need its own.
+
+**Stand-in** (scripts/standin-studio.mjs):
+- a `temp-pass` password signs in with `mustChangePassword`;
+- forgot-password answers as Studio does, with its message (it answered "Not signed in" before);
+- `STANDIN_ALSO=on` makes the door say `also`.
+
+**Checked** at 375 × 812 (light, dark) and 1440 × 900: the password step with the link, the sent screen, Set a new password.
+
+**Manual:** 2.1 step 5 (the link).
+
+Files: src/auth/ForcedPasswordScreen.jsx, src/auth/LoginScreen.jsx, scripts/standin-studio.mjs, MANUAL.md, BRAINSTORM.md, CHANGELOG.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **The growth rings intro, in Coach** (25 Dec 2026; Glenn: "Also, the intro animation is not here, the new studio growing rings"). Build 1.0.194.
 
 **Copied from Studio** (main 8c353b0): src/components/StudioIntro.jsx and introRings.js (Glenn's, 20–23 Dec 2026). Coach never had an intro at all.
@@ -977,6 +1017,9 @@ out what each kind of account can do.
    **Use a different email**: you are back at step 3 with the address chosen,
    so whatever you type replaces it.
    With no password typed, tapping **Log in** says *Type your password.*
+   If your email is also a member's or a client's at Trainability, **Open my
+   member page instead** is under **Forgot password?**: it opens your own
+   page in Trainability Studio, where you sign in with a code.
 6. If this is your own phone or computer, tick **Keep me logged in**. Leave it
    unticked on a shared machine — see 2.2.
 7. Tap the blue **Log in** button. It says **Signing in…** for a moment while

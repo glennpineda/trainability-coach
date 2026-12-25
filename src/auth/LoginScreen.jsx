@@ -45,7 +45,9 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
   const [mode, setMode] = useState("email"); // email | password | client | signup | forgot
   /* A Coach account's temporary password works in Coach only (Run 1, M-8). */
   const [coachAccount, setCoachAccount] = useState(false);
-  const [linking, setLinking] = useState(false); // a Coach account whose email now has a Trainability account
+  const [linking, setLinking] = useState(false);
+  /* On Trainability's team and a member or client too, on the same email (Studio's door, `also`): their own page is Studio's, by code. */
+  const [also, setAlso] = useState(false); // a Coach account whose email now has a Trainability account
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -73,6 +75,7 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
       /* A team account's password is Studio's; a Coach account's ("coach")
          is Coach's own; anybody else may make a Coach account. */
       setLinking(out.door === "link");
+      setAlso(out.door === "password" && out.also === true);
       setCoachAccount(out.door === "coach");
       setMode(out.door === "password" || out.door === "coach" || out.door === "link" ? "password" : "client");
     } catch (err) {
@@ -130,7 +133,7 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
     } finally { setBusy(false); }
   }
 
-  function backToEmail() { setMode("email"); setPassword(""); setName(""); setError(""); setMoved(false); setLinking(false); }
+  function backToEmail() { setMode("email"); setPassword(""); setName(""); setError(""); setMoved(false); setLinking(false); setAlso(false); }
   function backToLogin() { setMode("password"); setResetResult(null); setError(""); }
 
   /* Studio's sign-in, in Coach's colours (its auth/LoginScreen.jsx and
@@ -290,6 +293,15 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
                   <KeyRound size={15} aria-hidden="true" /> Forgot password?
                 </button>
               </div>
+              {/* On the team, and a member or a client too on the same email: their own page is Studio's, by
+                  code, as Studio's password step offers (Glenn, 25 Dec 2026, reviewing Getting in: "Member page link"). */}
+              {also && (
+                <div className="text-center">
+                  <a href={`${STUDIO_URL}me`} className="cx-link text-sm">
+                    <UserRound size={15} aria-hidden="true" /> Open my member page instead
+                  </a>
+                </div>
+              )}
               <button type="button" onClick={backToEmail} className="cx-quiet w-full text-sm">Use a different email</button>
             </form>
           ) : (
@@ -315,7 +327,8 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
                       It may take a minute to arrive. Check the junk folder before trying again — each attempt replaces the last password sent.
                     </div>
                   )}
-                  <button type="button" onClick={backToLogin} className="cx-quiet w-full py-2 text-sm">Back to login</button>
+                  {/* ui-exception: primary because it is the only action in this state (Studio's own exception) */}
+                  <button type="button" onClick={backToLogin} className="cx-btn-primary w-full text-base font-semibold" style={{ height: 50, borderRadius: 12 }}>Back to login</button>
                 </>
               )}
             </form>

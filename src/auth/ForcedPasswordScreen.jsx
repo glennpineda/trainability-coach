@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { HexBackdrop } from "./HexBackdrop";
-import { CoachLockup } from "./CoachLockup";
+import { DriftingHexes } from "../chrome/DriftingHexes";
+import badgeLight from "../assets/coach-badge-light.svg";
+import badgeDark from "../assets/coach-badge-dark.svg";
+import { useScheme } from "../hooks/useScheme";
 import { apiRequest } from "../lib/api";
 
 const PASSWORD_MIN = 8;
@@ -13,6 +15,12 @@ const PASSWORD_MIN = 8;
  * new password, "Set password & continue", "Log out instead". Saved through
  * /api/auth/password, Coach's own for a Coach account, Studio's for a
  * Trainability one (stage four, build 1.0.52).
+ *
+ * Its look is Studio's today (Glenn, 25 Dec 2026, reviewing Getting in: "New
+ * password screen"): one card on the app's own pale ground with the drifting
+ * hexagons, as the sign-in has; the badge alone over the title, in the
+ * accent, as Studio's mark over its magenta title. It was a white card with
+ * the whole lockup on October's cerulean field.
  */
 export function ForcedPasswordScreen({ user, onDone, onLogout }) {
   const [newPassword, setNewPassword] = useState("");
@@ -39,14 +47,16 @@ export function ForcedPasswordScreen({ user, onDone, onLogout }) {
   const problem = touched && !isValid
     ? (newPassword.length < PASSWORD_MIN ? `New password must be at least ${PASSWORD_MIN} characters.` : "Passwords don't match.")
     : "";
+  const scheme = useScheme() === "dark" ? "dark" : "light";
   return (
-    <div className="min-h-dvh flex justify-center items-center p-4 relative overflow-hidden"
-      style={{ background: "var(--ground)" }}>
-      <HexBackdrop />
-      <form onSubmit={save} noValidate className="w-full max-w-sm relative z-10 cx-card p-7 space-y-4" style={{ borderRadius: 20, boxShadow: "0 18px 50px rgba(0,0,0,0.35)" }}>
+    <div className="min-h-dvh flex justify-center items-center p-3 relative" style={{ background: "var(--paper)" }}>
+      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
+        <DriftingHexes bodyShare={0.75} />
+      </div>
+      <form onSubmit={save} noValidate className="w-full max-w-sm relative z-10 cx-card p-6 space-y-4" style={{ borderRadius: 20, boxShadow: "0 10px 40px rgba(0,123,167,0.16)" }}>
         <div className="flex flex-col items-center text-center">
-          <CoachLockup style={{ height: 48, width: "auto" }} />
-          <h1 className="cx-display text-2xl mt-4">Set a new password</h1>
+          <img src={scheme === "dark" ? badgeDark : badgeLight} alt="Trainability Coach" width={64} height={64} className="mb-2" />
+          <h1 className="cx-display text-2xl" style={{ color: "var(--accent)" }}>Set a new password</h1>
           <p className="text-sm mt-1" style={{ color: "var(--iron)" }}>Hi {user.name}, you logged in with a temporary password. Choose your own to continue.</p>
         </div>
         <div>
