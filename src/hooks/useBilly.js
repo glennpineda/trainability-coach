@@ -102,7 +102,7 @@ export function useBilly(onSignedOut) {
     try {
       const out = await apiRequest("POST", "/assistant", { messages: [...thread.current, { role: "user", content }] });
       thread.current = out.messages;
-      setTurns(t => [...t, { who: "billy", text: out.reply }]);
+      setTurns(t => [...t, { who: "billy", text: out.reply, questionId: out.questionId || null }]);
       return true;
     } catch (err) {
       if (err.status === 401) { onSignedOut?.(); return false; }

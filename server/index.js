@@ -24,6 +24,7 @@ import * as passkeys from "./passkeys.js";
 import * as coachClients from "./coach-clients.js";
 import * as today from "./today.js";
 import * as messages from "./messages.js";
+import * as billyQuestions from "./billy-questions.js";
 import * as push from "./push.js";
 import * as measurements from "./measurements.js";
 import * as fitnessTests from "./fitness-tests.js";
@@ -758,9 +759,10 @@ app.get("/api/messages", asSignedIn("GET /messages", async (req, res, user) => {
   if (user.coachAccount) return res.json({ available: false, conversations: [], unread: 0 });
   const clients = await studioClientsOf(req, user);
   const photos = new Map(clients.map(c => [c.id, c.photoUrl || null]));
-  const conversations = (await messages.trainerConversations(user.id, new Set(photos.keys())))
-    .map(c => ({ ...c, photoUrl: photos.get(c.clientId) || null }));
-  res.json({ available: true, conversations, unread: conversations.reduce((n, c) => n + c.unread, 0) });
+  /* The newest 50, or all with ?older=1 (Studio's Show older). */
+  const list = await messages.trainerConversations(user.id, new Set(photos.keys()), { older: req.query.older === "1" });
+  const conversations = list.map(c => ({ ...c, photoUrl: photos.get(c.clientId) || null }));
+  res.json({ available: true, conversations, unread: list.unread, more: list.more });
 }));
 
 /* One client's conversation, read now; `messages: []` before the first. */
@@ -768,8 +770,11 @@ app.get("/api/messages/:client", asSignedIn("GET /messages/client", async (req, 
   res.set("Cache-Control", "private, no-store");
   const client = (await studioClientsOf(req, user)).find(c => c.id === req.params.client);
   if (!client) return res.status(404).json({ error: "Not found", code: "not_found" });
-  const thread = await messages.trainerThread(user.id, client.id);
-  res.json({ client: { id: client.id, firstName: client.firstName, lastName: client.lastName, photoUrl: client.photoUrl || null }, ...(thread || { id: null, clientReadAt: null, messages: [] }) });
+  /* ?after=<message id>: only what came since (Studio's Run 31, O-3). */
+  const thread = await messages.trainerThread(user.id, client.id, { after: req.query.after ? String(req.query.after) : null });
+  const untold = messages.untoldOf(client, thread ? await messages.conversationById(thread.id) : null);
+  res.json({ client: { id: client.id, firstName: client.firstName, lastName: client.lastName, photoUrl: client.photoUrl || null }, untold,
+    ...(thread || { id: null, clientReadAt: null, messages: [], since: false, seen: null }) });
 }));
 
 app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req, res, user) => {
@@ -793,7 +798,8 @@ app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req
         inboxUrl: `${STUDIO_PUBLIC}/me#messages`, origin: process.env.APP_ORIGIN || `${req.protocol}://${req.get("host")}`,
       }).catch(err => console.error(`Message notice failed: ${err.message}`));
     }
-    res.json(await messages.trainerThread(user.id, client.id));
+    const thread = await messages.trainerThread(user.id, client.id);
+    res.json({ ...thread, untold: messages.untoldOf(client, await messages.conversationById(thread.id)) });
   } catch (err) {
     if (err.status) return sendFailure(res, err);
     throw err;
@@ -804,11 +810,11 @@ app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req
    waiting in the composer until the message goes. */
 app.post("/api/attachments/begin", asSignedIn("POST /attachments/begin", async (req, res, user) => {
   if (user.coachAccount) return res.status(403).json({ error: "Not available", code: "forbidden" });
-  try { res.json(await messages.beginUpload({ kind: req.body?.kind, bytes: req.body?.bytes })); } catch (err) { if (err.status) return sendFailure(res, err); throw err; }
+  try { res.json(await messages.beginUpload({ kind: req.body?.kind, bytes: req.body?.bytes, owner: user.id })); } catch (err) { if (err.status) return sendFailure(res, err); throw err; }
 }));
-app.post("/api/attachments/:upload/chunk", express.raw({ type: "application/octet-stream", limit: "8mb" }), asSignedIn("POST /attachments/chunk", async (req, res) => {
+app.post("/api/attachments/:upload/chunk", express.raw({ type: "application/octet-stream", limit: "8mb" }), asSignedIn("POST /attachments/chunk", async (req, res, user) => {
   if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: "That piece arrived empty", code: "empty_chunk" });
-  try { res.json(await messages.appendUpload(req.params.upload, req.body)); } catch (err) { if (err.status) return sendFailure(res, err); throw err; }
+  try { res.json(await messages.appendUpload(req.params.upload, req.body, user.id)); } catch (err) { if (err.status) return sendFailure(res, err); throw err; }
 }));
 app.post("/api/attachments/:upload/finish", asSignedIn("POST /attachments/finish", async (req, res, user) => {
   try { res.json(await messages.finishUpload(req.params.upload, user.id, req.body || {})); } catch (err) { if (err.status) return sendFailure(res, err); throw err; }
@@ -2619,8 +2625,13 @@ app.post("/api/assistant", async (req, res) => {
         return { saved: true, place: place.name };
       },
     });
+    /* The question kept, so "Didn't help" has something to point at
+       (Studio's assistant/answers.js `recordQuestion`); null where it
+       couldn't be, and the screen offers no button then. */
+    const asked = typeof last?.content === "string" ? last.content : (Array.isArray(last?.content) ? last.content.filter(b => b?.type === "text").map(b => b.text).join(" ") : "");
+    const questionId = await billyQuestions.record(user.id, asked, { withFile: fromDocument });
     res.set("Cache-Control", "private, no-store");
-    res.json({ reply: out.reply, messages: out.messages, model: out.model, usage: out.usage });
+    res.json({ reply: out.reply, messages: out.messages, model: out.model, usage: out.usage, questionId });
   } catch (err) {
     console.error(`Billy failed: ${err.status || ""} ${err.message}`);
     /* A refused key is the server's problem, not the trainer's: said so, in
@@ -2635,6 +2646,16 @@ app.post("/api/assistant", async (req, res) => {
     });
   }
 });
+
+/**
+ * Somebody said Billy's answer was no good (Studio's
+ * `/api/assistant/questions/:id/unhelpful`): one flag on their own question,
+ * and nothing else.
+ */
+app.post("/api/assistant/questions/:id/unhelpful", asSignedIn("POST /assistant/unhelpful", async (req, res, user) => {
+  if (!await billyQuestions.markUnhelpful(String(req.params.id), user.id)) return res.status(404).json({ error: "Not found", code: "not_found" });
+  res.json({ ok: true });
+}));
 
 /* ---------------------------------------------------- Coach's own accounts
 

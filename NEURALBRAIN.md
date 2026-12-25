@@ -22,6 +22,38 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Review phase 5, Billy and Messages, aligned with Studio** (25 Dec 2026; Glenn: "Start phase 5", then, asked which of Studio's Chat ways to bring over, every one offered: list "Side by side on a computer, Newest 50, Show older, Unread as 9+, name bold, Notifications under the list"; conversation "Read with its time, Group by sender, Studio's message box, Say who won't be told"; Billy "Studio's intro bar, His box like Studio's, Serious face when idle, Didn't help button"; behind the scenes "Check faster, read less, Skip bad email addresses, Studio's wording and limits"; and the new record's tag "qst, as Studio"). Build 1.0.205.
+
+**How it was reviewed.** Screenshots of the list, New message, a conversation, the paperclip menu, attaching a program and Billy (phone and computer), sent to Glenn. A subagent compared Coach's MessagesTab, Billy.jsx and server/messages.js with Studio's nearest, its Chat panel (src/components/ChatPanel.jsx, server/chat.js) and Billy (src/components/Assistant.jsx, server/assistant/answers.js), Studio main at build 3.2.2439 (it has no other branch). Studio's MessagesView is its contact-form inbox, not this. Bugs it found, fixed whatever Glenn chose: a failed email to a client still held the next one back 15 minutes (`notified_at` was written before sending); the attach menu had no Escape or outside tap; a new message pulled a trainer reading older ones back down (`scrollIntoView` every time); Billy's thread scrolled the whole page; an upload's pieces and finish were taken from anybody, the finisher becoming its owner; a stored "billy" conversation stayed after Billy went away; the list asked two queries per conversation every load.
+
+**Server** (server/messages.js, server/index.js, server/db.js, server/email.js):
+- **Read times** (Studio's chat.js `markSeen` / `seenOf`; Glenn, 10 Nov 2026: "have a read timestamp on messages, if the message is read then the question may be answered"): `coach_messages.read_at`, set once, the first time the other side reads it (`markRead` in `clientThread` for the trainer's, in `trainerThread` for the client's). `trainerThread` gives `seen: { messageId, at }`, the trainer's newest message read. Messages from before have no `read_at`: the newest at or before `client_read_at` counts as read then (the best there is).
+- **Only what's new** (Studio's Run 31, O-3): `GET /api/messages/:client?after=<message id>` gives only the messages since, `since: true`; an id not in the conversation gives the whole, `since: false`. `messagesOf(id, { after })`.
+- **Newest 50** (Studio's `LIST_FIRST`, Run 31, O-2, Glenn: "newest 50 and Show older"): `GET /api/messages?older=1` for all; `more` says there are more; `unread` counts all of them. `withLast` now three queries for the whole list (the last message of each, its attachment count, the unread counts), not two per conversation. Tested on a scratch database with 55 conversations: 50 and `more`, then 55.
+- **Who won't be told** (Studio's `untoldOf`; Glenn, 17 Nov 2026: "Build all three"): `untoldOf(client, conversation)`, true where messages are off, the server sends no email, the client's address isn't one, or it bounced. On `GET` and `POST /api/messages/:client` as `untold`. Only whether, not why.
+- **Email**: `notifyClient` skips an address that bounced (`coach_conversations.email_bounced`, the address and not a flag, as Studio's `clients.email_bounced`), notes `notified_at` only once the email went, and keeps the address when the mail server refused it (email.js: a 550–559 about the recipient returns `bounced: true`). Glenn's rule stays: one email, no message in it, at most every 15 minutes.
+- **Wording and limits**: "A message is at most 4,000 characters." (Studio's chat.js); Billy's conversation at most 40 messages (Studio's), from 60.
+- **Uploads**: `beginUpload` writes `<upload>.who` with the owner beside the piece; `appendUpload` and `finishUpload` refuse anybody else as "That upload has expired. Try again.".
+- **Billy's questions** (server/billy-questions.js new; Studio's assistant/answers.js `recordQuestion`, `markUnhelpful`): `coach_billy_questions` (id `qst…`, Glenn's tag, Studio's own for the same thing; at, user_id, question words only, with_file, unhelpful), kept 183 days unless marked, as Studio's. `POST /api/assistant` hands back `questionId`; `POST /api/assistant/questions/:id/unhelpful` marks the asker's own only (404 otherwise).
+
+**Messages** (tabs/MessagesTab.jsx; index.css):
+- One card holding the list and the conversation (Studio's Chat panel), `.cx-messages-panel` the height between the heading and the bottom bar (212px off on a phone, 226px plus the frame on a computer; measured 12px clear of the bar at 375×812, 375×667, 1024×768 and 1440×900). **Side by side** from 720px of panel (ResizeObserver, Studio's; Glenn, 3 Nov 2026), the open row shaded, no back arrow; under it, the list, then the conversation with ‹.
+- The list read every 10 seconds (Studio's; was 30) and left alone when nothing changed (its JSON compared); **Show older** under the 50; unread **bold** and **9+**; Billy's row with his live face (`billyMood`).
+- **Messages from clients** at the list's foot (Studio's `ChatAlerts`, Glenn, 3 Nov 2026: "have the communication setting for it at the bottom (sticky)"): *Notification*, *Off: the count in Messages alone* or *Count only: off on this device*, and **Change** opening the account menu's Notifications box. Not where the server has no push keys or the account has no client messages to be told of (a Coach account).
+- A conversation read every 4 seconds (Studio's; was 15) with `?after=`, merged; scrolled down only when already at the foot (Studio's).
+- **Grouped** (Studio's): *You · 2:14 PM* or the client's name and time above the first of a run, a run being the same side within 5 minutes on one day; the day lines stay. **Read 2:20 PM** under the message `seen` names (Studio's `timeOf`).
+- **Studio's box** (ChatPanel `Box`): the words in a bordered box (`.cx-msg-box`, `.cx-msg-field`), growing to 160px; under them the paperclip and **Send** (↵ beside it on a keyboard, a plane on a phone; *Sending…*). Enter sends everywhere, Shift Enter is a new line (Coach sent on Enter only with a mouse). The attach menu opens above, right-aligned, and closes on Escape or a tap outside.
+- **Untold line** under the box: *Avery won't be told. It waits on Avery's page.* (Studio's words for a member).
+
+**Billy** (billy/Billy.jsx, hooks/useBilly.js, billy/AssistantMark.jsx):
+- In Messages, his intro bar in his own fill (`--billy-fill`, `--billy-line`, Studio's theme.jsx values) with his moving face (Studio's, Glenn, 9 Nov 2026: "have his animated icon to the left of the text inside this bar"): *Billy is an automated assistant. He can tell you about your clients and read a photo or a PDF you send him, 24 hours a day, 7 days a week.* (Studio's words, with what Coach's Billy does), New conversation at its right. The panel from the designer keeps its header.
+- His box is the Messages box: **Send** (*Asking…*), the paperclip beside it, *Ask Billy…* then *Ask something else…* after an answer.
+- **Serious face** after 15 seconds of an empty box (Studio's `wondering`), gone with a key; `billyMood` shared with his row. The mark now carries `data-mood`.
+- **This didn't help** under each answer with a `questionId` (Studio's `NoHelp`), then *Noted — thank you*.
+- Scrolls inside his thread, not the page.
+
+**Tested** in Chromium against the stand-in Studio, with test push keys: the alerts row, grouping (two sent together share one line), *Read* after marking the client's reading in the database (Studio's client page reads through the client link, not run here), the untold line (no email set up here), the attach menu's Escape and outside tap, reading back up held through a poll, Billy's This didn't help and Noted, his face serious after 16 seconds, side by side at 1440 with no back arrow; the API: `?after` with a known and an unknown id, 4,001 characters refused in Studio's words, 41 turns refused, the question id and its 404 for another's id, an upload begun. check-ui, check-docs, the build. Not tested: an email actually bouncing (no mail server here). Manual 6.1–6.4, 7.1–7.3 and two lines of chapter 9; CHANGELOG.
+
 **Review phase 4, Programs, aligned with Studio** (25 Dec 2026; Glenn: "Start phase 4", then, asked which of Studio's ways to bring over, every one offered: list "Archive, not Put away, Search with clear X, Two across, sticky head, Pick several"; questions "Back before Next, Ask before discarding, Cancel on every step, Spinner while making"; designer "Edit in a dialog, Drag to reorder, Sticky day tabs, Fold rare fields"; log and print "Discard question in Log, Fold How they came in, Print in the app, Dates the US way"). Build 1.0.204.
 
 **How it was reviewed.** Screenshots of the Programs list, the six questions, the designer (phone and computer), the exercise box, Log and the printed page, sent to Glenn as sheets. A subagent compared Coach's ProgramsTab, ProgramSteps, Designer, ExerciseDialog, LogSession and PrintProgram with Studio's patterns since October and listed what differed; Glenn chose from that list. Four bugs it found were fixed whatever he chose: with no clients, "A new program" had no way out (now **Cancel**); Escape did nothing on Log; Escape in the exercise box lost what was typed; Log didn't sign out on a 401 (it now calls `onSignedOut`, passed by the designer).
@@ -3572,12 +3604,17 @@ business yet.
 1. Tap **Messages** on the bar at the bottom (the speech bubble).
 2. Billy is the first row, with his face: **Billy**, *Automated assistant ·
    24/7*. Tap it.
-3. His conversation opens, with a box at the bottom that says **Ask Billy…**
+3. His conversation opens. At the top, beside his face, it says *Billy is an
+   automated assistant. He can tell you about your clients and read a photo
+   or a PDF you send him, 24 hours a day, 7 days a week.* At the bottom is a
+   box that says **Ask Billy…**, with the paperclip and **Send** under it.
 
-To go back to your messages, tap the arrow **‹** at the top left. Going back
-keeps the conversation: open him again and it is all still there. While he
-is looking, his row says *Looking…*; once he has answered, it says *His
-answer is still here*, with a small blue dot on his face.
+On a computer, his conversation opens beside your messages, and his row
+stays shaded while it is open. On a phone, tap the arrow **‹** at the top
+left to go back to your messages. Going back keeps the conversation: open
+him again and it is all still there. While he is looking, his row says
+*Looking…*; once he has answered, it says *His answer is still here*, with a
+small blue dot on his face.
 
 When you ask him from a program (**Ask Billy about it** in Coach IQ, 5.4), his panel
 opens under the bar at the top instead, over the page, with everything else
@@ -3589,22 +3626,28 @@ Messages.
 
 1. Tap the **Ask Billy…** box and type your question, such as *When did
    Avery last train?* or *Which of my clients have nothing booked?*
-2. Tap the blue arrow button, or press Enter on a keyboard.
-3. While he works it out, the panel says **Billy is looking…** His answer
-   then appears under your question.
+2. Tap **Send**, or press Enter. (Shift and Enter starts a new line.)
+3. While he works it out, the button says *Asking…* and the panel says
+   **Billy is looking…** His answer then appears under your question.
 
-You can carry on asking: he remembers what was said earlier in the same
-conversation, so *What about Jordan?* works after a question about Avery.
+You can carry on asking: the box now says **Ask something else…**, and he
+remembers what was said earlier in the same conversation, so *What about
+Jordan?* works after a question about Avery. Leave the box empty for a while
+and his face turns puzzled, wondering what you will ask.
+
+**When an answer didn't help.** Under each answer, tap **This didn't help**.
+It says *Noted — thank you*. Your question is kept, so whoever looks after
+Billy can see where he fell short; nothing else is changed.
 
 #### 6.3 Giving Billy a photo or a PDF
 
-1. Tap the **paper clip** to the left of the **Ask Billy…** box.
+1. Tap the **paper clip** beside **Send**, under the **Ask Billy…** box.
 2. Choose a photo or a PDF. On a phone you can take a photo there and then.
 3. It appears above the box with its name. To take it off again, tap the
    **×** beside it.
 4. The box now says **What should Billy look for?** Type what you want to
-   know about it, such as *How much protein is in this day?*, and tap the
-   blue arrow. If you type nothing, Billy is asked to have a
+   know about it, such as *How much protein is in this day?*, and tap
+   **Send**. If you type nothing, Billy is asked to have a
    look at it.
 
 Billy reads JPEG, PNG, GIF and WebP photos, and PDFs up to 15 MB. A large
@@ -3612,7 +3655,8 @@ photo is made smaller before it is sent, which does not stop him reading it.
 
 #### 6.4 Starting again
 
-Tap the **round arrow** at the top right of the panel (**New conversation**).
+Tap the **round arrow** at the right of the bar at the top of his
+conversation (**New conversation**).
 The conversation is cleared and Billy starts fresh. Leaving or reloading the
 page clears it too: Coach does not keep your conversations with Billy.
 
@@ -3675,15 +3719,24 @@ test results (4.10).
    listed under him, the latest first. Each shows the client's
    photo (or initials) and name, when the last message was sent, and its
    first words. **You:** in front means you wrote it.
-3. A conversation with messages you haven't read has the client's name in
-   bold and a blue number at its end: how many are waiting.
-4. Tap a conversation to open it.
+3. A conversation with messages you haven't read has a blue number at its
+   end: how many are waiting.
+4. Tap a conversation to open it. On a computer it opens beside the list,
+   and its row is shaded; on a phone it takes the list's place, with the
+   arrow **‹** at the top left to go back.
+
+A conversation with messages you haven't read has the client's name in
+bold; the number at its end stops at **9+**. The list holds your newest 50
+conversations; with more, **Show older** at its foot shows the rest.
 
 With no conversations yet, the page says *No messages yet. Tap New message
 to write to a client.*
 
-To be told on your phone when a client writes, turn on **Notifications** in
-your account menu (3.5).
+**Being told when a client writes.** At the foot of the list, **Messages
+from clients** says how this phone or computer tells you: *Notification*, or
+*Count only: off on this device* when it shows only the number on the
+bottom bar. Tap **Change** to turn notifications on or off here, the same
+box as **Notifications** in your account menu (3.5).
 
 #### 7.2 Writing to a client
 
@@ -3695,23 +3748,33 @@ your account menu (3.5).
 3. Their conversation opens. Before the first message it says *No messages
    with … yet. Write the first one below; … is emailed to say it's there.*
 4. Type your message in the box at the bottom (**Message …**).
-5. Tap the blue arrow to send it. On a computer, the **Enter** key sends it
-   too, and **Shift** and **Enter** starts a new line.
+5. Tap **Send** under the box, or press **Enter**, on a phone too. **Shift**
+   and **Enter** starts a new line. While it goes, the button says
+   *Sending…*
 
 Your messages are on the right, in pale blue; your client's are on the left,
-in grey. The time is under each one, and the day above the first message of
-each day (**Today**, **Yesterday**, or the date). **Seen** next to the time
-of your last message means your client has read it.
+in grey. Above them is who wrote them and when, such as *You · 2:14 PM*:
+messages from the same person within 5 minutes share one line. The day is
+above the first message of each day (**Today**, **Yesterday**, or the date).
+Under the newest of yours that your client has read, it says when they first
+read it, such as *Read 2:20 PM*.
+
+If your client won't be told of the message (they have no email address
+that works, or this server sends no email), it says so under the box:
+*Avery won't be told. It waits on Avery's page.* Send it all the same; they
+see it next time they look.
 
 Tap the arrow at the top left to go back to all your messages.
 
-A conversation opened on screen checks for new messages every 15 seconds,
-so a reply appears without you doing anything. If a conversation can't be
+A conversation opened on screen checks for new messages every few seconds,
+so a reply appears without you doing anything. If you have scrolled up to
+read older messages, a new one doesn't pull you down. If a conversation can't be
 read, it says *Messages couldn't be loaded. Try again in a minute.*
 
 #### 7.3 Attaching a picture, a video, a program or a client's records
 
-1. In a conversation, tap the paperclip, left of the box.
+1. In a conversation, tap the paperclip beside **Send**, under the box. (Tap
+   it again, anywhere else, or press Esc to close the list.)
 2. Choose what to attach:
    - **Picture or video**: pick one or more from your phone or computer.
      Each is shown above the box with **Uploading …%** until it is ready.
@@ -3736,7 +3799,7 @@ read, it says *Messages couldn't be loaded. Try again in a minute.*
      first and latest progress photos, if they have agreed to photos. With
      nothing to report it says *There's nothing to report for … yet: no
      measurements, fitness tests or progress photos.*
-3. Add words if you like, then tap the blue arrow. You can send attachments
+3. Add words if you like, then tap **Send**. You can send attachments
    with no words.
 
 To take one off before sending, tap the **X** beside it.
@@ -3917,10 +3980,10 @@ Send fewer pages: save just the pages you need as a new PDF, or take photos
 of them instead.
 
 **"Billy couldn't answer just now. Try again in a minute."**
-Your question is still in the box. Wait a minute and tap the blue arrow again.
+Your question is still in the box. Wait a minute and tap **Send** again.
 
 **"Billy is getting a lot of questions just now. Try again in a minute."**
-Billy is busy. Wait a minute and tap the blue arrow again.
+Billy is busy. Wait a minute and tap **Send** again.
 
 **"That file is too big for Billy. Try a smaller photo or a shorter PDF."**
 Send a smaller photo, or just the pages of the PDF you need.

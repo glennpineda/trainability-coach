@@ -36,7 +36,7 @@ _Things actually ready to do._
   2. ~~**Getting around**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.201).
   3. ~~**Clients**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.203).
   4. ~~**Programs**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.204).
-  5. **Billy and Messages.**
+  5. ~~**Billy and Messages**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.205).
   6. **The client's side**: their own page (/me).
   7. **Behind the scenes**: My equipment, My exercises, and the Primary
      Master's Coach IQ review, installation and reading a book in.

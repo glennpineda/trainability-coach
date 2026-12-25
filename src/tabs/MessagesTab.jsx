@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Camera, HeartPulse, ChevronLeft, ClipboardList, FileBarChart, Loader2, Paperclip, PenSquare, Image as ImageIcon, Ruler, Search, X, RefreshCw } from "lucide-react";
+import { Bell, BellOff, Camera, HeartPulse, ChevronLeft, ClipboardList, FileBarChart, Paperclip, PenSquare, Image as ImageIcon, Ruler, Search, Send, X, RefreshCw } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { DialogShell } from "../chrome/DialogShell";
 import { TabHeading } from "./TabHeading";
@@ -10,7 +10,12 @@ import { Face } from "../clients/Face";
 import { usePoll } from "../hooks/usePoll";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
 import { AssistantMark } from "../billy/AssistantMark";
-import { BillyPanel, hasAnswer } from "../billy/Billy";
+import { BillyPanel, hasAnswer, billyMood } from "../billy/Billy";
+import { BusyWords } from "../chrome/BusyWords";
+import { NotificationsDialog, currentSubscription } from "../chrome/NotificationsDialog";
+
+/* A mouse and keyboard, for the ↵ beside Send (Studio's `KEYBOARD`). */
+const KEYBOARD = typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
 
 /*
  * Messages (Glenn, 18 Oct 2026: "Let's do messages now, apart from basic
@@ -61,13 +66,14 @@ function lastLine(c) {
 
 /* Billy's row, first in the list (Studio's ChatPanel `BillyRow`; Glenn, 25 Dec 2026, reviewing Getting around:
    "Billy into Messages"): his face, with the mood it has, and what he is. */
-function BillyRow({ billy, onOpen }) {
+function BillyRow({ billy, on, onOpen }) {
   const waiting = hasAnswer(billy);
   return (
-    <button type="button" onClick={onOpen} data-billy-row="" className="w-full text-left px-4 py-3 flex items-center gap-3">
+    <button type="button" onClick={onOpen} data-billy-row="" className="w-full text-left px-4 py-3 flex items-center gap-3 border-b"
+      style={{ borderColor: "var(--iron-line)", background: on ? "var(--accent-soft)" : "transparent" }}>
       <span className="relative flex-none inline-flex items-center justify-center" style={{ width: 40, height: 40 }}>
-        <AssistantMark size={40} id="billy-row" mood={billy.asking ? "thinking" : "normal"} />
-        {waiting && <span className="cx-billy-dot" aria-hidden="true" />}
+        <AssistantMark size={40} id="billy-row" mood={billyMood(billy)} />
+        {!on && waiting && <span className="cx-billy-dot" aria-hidden="true" />}
       </span>
       <span className="flex-1 min-w-0">
         <span className="block font-medium truncate">Billy</span>
@@ -79,20 +85,28 @@ function BillyRow({ billy, onOpen }) {
   );
 }
 
-/* His conversation, opened from his row: back, his name, then his panel as it hung from the header (Studio's `BillyThread`). */
-function BillyThread({ billy, onBack }) {
+/* The head of a conversation in the panel: back (not where the list is beside it), then who it is with. */
+function PaneHead({ wide, onBack, children }) {
   return (
-    <div className="max-w-5xl mx-auto px-4">
-      <div className="flex items-center gap-2 pt-4 pb-3">
-        <button type="button" className="cx-icon-btn cx-icon-bare" aria-label="All messages" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
-        <h1 className="cx-display text-xl truncate">Billy</h1>
-      </div>
-      <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
-        <BillyPanel billy={billy} inline />
-      </div>
+    <div className="flex-none flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: "var(--iron-line)" }}>
+      {!wide && <button type="button" className="cx-icon-btn cx-icon-bare" aria-label="All messages" title="Back" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>}
+      {children}
     </div>
   );
 }
+
+/* His conversation, opened from his row: his panel, its box at the foot (Studio's `BillyThread`). */
+function BillyThread({ billy, wide, onBack }) {
+  return (
+    <>
+      <PaneHead wide={wide} onBack={onBack}><h2 className="cx-display text-lg truncate">Billy</h2></PaneHead>
+      <BillyPanel billy={billy} inline />
+    </>
+  );
+}
+
+const LIST_EVERY_MS = 10_000;    // Studio's ChatPanel
+const THREAD_EVERY_MS = 4_000;
 
 export function MessagesTab({ clients, onSignedOut, onUnread, billy }) {
   const [list, setList] = useState(null);
@@ -100,73 +114,152 @@ export function MessagesTab({ clients, onSignedOut, onUnread, billy }) {
   const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(STORE) || null; } catch { return null; } });
   const [picking, setPicking] = useState(false);
   useEffect(() => { try { open ? sessionStorage.setItem(STORE, open) : sessionStorage.removeItem(STORE); } catch { /* not kept */ } }, [open]);
+  /* Billy kept open from before, once he isn't here: the list (review phase 5). */
+  useEffect(() => { if (open === "billy" && billy && !billy.available) setOpen(null); }, [open, billy]);
 
+  /* The newest 50 until Show older (Studio's Run 31, O-2); a list that hasn't changed is left as it is, so no row is
+     drawn again every 10 seconds. */
+  const [older, setOlder] = useState(false);
+  const was = useRef("");
   const load = useCallback(() => {
-    apiRequest("GET", "/messages")
-      .then(d => { setList(d); setError(""); onUnread?.(d.unread || 0); })
+    apiRequest("GET", `/messages${older ? "?older=1" : ""}`)
+      .then(d => {
+        const text = JSON.stringify(d);
+        if (text !== was.current) { was.current = text; setList(d); }
+        setError(""); onUnread?.(d.unread || 0);
+      })
       .catch(err => {
         if (err.status === 401) return onSignedOut?.();
         setError(err.code === "studio_unreachable" || !err.status ? "Couldn't reach Trainability. Check your connection and try again." : "Your messages couldn't be loaded. Try again in a minute.");
       });
-  }, [onSignedOut, onUnread]);
-  useEffect(() => { if (!open) load(); }, [open, load]);
+  }, [onSignedOut, onUnread, older]);
+  useEffect(() => { load(); }, [load]);
   /* His panel from the header folds away here, where he has his own row. */
-  useEffect(() => { billy?.setOpen(false); }, []);
-  /* Asked again every half minute while the list is on screen and in sight. */
-  usePoll(load, 30 * 1000, !open);
+  const putBillyAway = billy?.setOpen;
+  useEffect(() => { putBillyAway?.(false); }, [putBillyAway]);
+  usePoll(load, LIST_EVERY_MS);
 
-  if (open === "billy" && billy?.available) return <BillyThread billy={billy} onBack={() => setOpen(null)} />;
-  if (open && open !== "billy") return <Thread clientId={open} clients={clients} onBack={() => setOpen(null)} onSignedOut={onSignedOut} onRead={load} />;
+  /* Side by side where the panel is wide enough (Studio's, 720px; Glenn, 3 Nov 2026); otherwise the list, then the
+     conversation, with a way back. */
+  const panel = useRef(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = panel.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const see = new ResizeObserver(() => setWide(el.clientWidth >= 720));
+    see.observe(el);
+    return () => see.disconnect();
+  }, []);
+
+  const billyOn = open === "billy" && !!billy?.available;
+  const shown = billyOn || (open && open !== "billy");
+  const available = list?.available;
 
   return (
     <div className="max-w-5xl mx-auto px-4">
       <div className="flex items-center justify-between gap-3">
         <TabHeading>Messages</TabHeading>
-        {list?.available && (
+        {available && (
           <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" onClick={() => setPicking(true)}>
             <PenSquare size={16} aria-hidden="true" /> New message
           </button>
         )}
       </div>
       {picking && <PickClient clients={clients} onPick={(id) => { setPicking(false); setOpen(id); }} onClose={() => setPicking(false)} />}
-      {/* The frosted frame of the Clients list: 12px, a plain edge, no shadow. */}
-      <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
-        {billy?.available && <BillyRow billy={billy} onOpen={() => setOpen("billy")} />}
-        {billy?.available && <div className="border-t" style={{ borderColor: "var(--iron-line)" }} />}
-        {error ? (
-          <div className="p-6 text-center">
-            <p className="text-sm" style={{ color: "var(--ember)" }}>{error}</p>
-            <button type="button" onClick={() => { setList(null); load(); }} className="cx-btn-row mt-3"><RefreshCw size={16} aria-hidden="true" /> Try again</button>
+      {/* The frosted frame of the Clients list, holding the list and the conversation (Studio's Chat panel). */}
+      {/* Its height (index.css .cx-messages-panel): the page between the heading and the bottom bar, as Studio's Chat
+          panel is a card of its own height with the list and the conversation scrolling inside it. */}
+      <div ref={panel} className="cx-card cx-panel cx-frost-behind overflow-hidden flex cx-messages-panel" data-messages-panel="" data-wide={wide ? "" : undefined}>
+        <div className={`${shown && !wide ? "hidden" : "flex"} flex-col min-h-0 ${wide ? "w-80 flex-none border-r" : "w-full"}`} style={{ borderColor: "var(--iron-line)" }}>
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {billy?.available && <BillyRow billy={billy} on={billyOn && wide} onOpen={() => setOpen("billy")} />}
+            {error ? (
+              <div className="p-6 text-center">
+                <p className="text-sm" style={{ color: "var(--ember)" }}>{error}</p>
+                <button type="button" onClick={() => { setList(null); load(); }} className="cx-btn-row mt-3"><RefreshCw size={16} aria-hidden="true" /> Try again</button>
+              </div>
+            ) : !list ? (
+              <LoadingLine className="py-8 justify-center">Finding your messages…</LoadingLine>
+            ) : !available ? (
+              <EmptyState>
+                Your clients read messages on Trainability&apos;s client page. Once your Coach account is linked to your Trainability account
+                and your clients are moved there, you can write to them here.
+              </EmptyState>
+            ) : list.conversations.length === 0 ? (
+              <EmptyState>No messages yet. Tap <strong>New message</strong> to write to a client.</EmptyState>
+            ) : list.conversations.map(c => (
+              <button key={c.id} type="button" onClick={() => setOpen(c.clientId)} data-conversation={c.clientId}
+                className="w-full text-left px-4 py-3 flex items-center gap-3 border-b"
+                style={{ borderColor: "var(--iron-line)", background: wide && open === c.clientId ? "var(--accent-soft)" : "transparent" }}>
+                <Initials who={c} />
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-baseline justify-between gap-2">
+                    {/* Unread in bold, as Studio's. */}
+                    <span className={`truncate ${c.unread ? "font-bold" : "font-medium"}`}>{c.clientName}</span>
+                    <span className="text-xs flex-none" style={{ color: c.unread ? "var(--accent)" : "var(--iron)" }}>{when(c.lastAt)}</span>
+                  </span>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-sm truncate" style={{ color: c.unread ? "var(--ink)" : "var(--iron)" }}>{lastLine(c)}</span>
+                    {c.unread > 0 && (
+                      <span className="flex-none text-[11px] font-semibold rounded-full px-1.5 min-w-[18px] h-[18px] inline-flex items-center justify-center"
+                        style={{ background: "var(--fill-cerulean)", color: "#fff" }} aria-label={`${c.unread} new`}>{c.unread > 9 ? "9+" : c.unread}</span>
+                    )}
+                  </span>
+                </span>
+              </button>
+            ))}
+            {list?.more && !older && (
+              <div className="p-3">
+                <button type="button" className="cx-btn-quiet w-full py-2 text-sm" onClick={() => setOlder(true)}>Show older</button>
+              </div>
+            )}
           </div>
-        ) : !list ? (
-          <LoadingLine className="py-8 justify-center">Finding your messages…</LoadingLine>
-        ) : !list.available ? (
-          <EmptyState>
-            Your clients read messages on Trainability&apos;s client page. Once your Coach account is linked to your Trainability account
-            and your clients are moved there, you can write to them here.
-          </EmptyState>
-        ) : list.conversations.length === 0 ? (
-          <EmptyState>No messages yet. Tap <strong>New message</strong> to write to a client.</EmptyState>
-        ) : list.conversations.map((c, i) => (
-          <button key={c.id} type="button" onClick={() => setOpen(c.clientId)}
-            className={`w-full text-left px-4 py-3 flex items-center gap-3${i ? " border-t" : ""}`} style={{ borderColor: "var(--iron-line)" }}>
-            <Initials who={c} />
-            <span className="flex-1 min-w-0">
-              <span className="flex items-baseline justify-between gap-2">
-                <span className={`truncate ${c.unread ? "font-semibold" : "font-medium"}`}>{c.clientName}</span>
-                <span className="text-xs flex-none" style={{ color: c.unread ? "var(--accent)" : "var(--iron)" }}>{when(c.lastAt)}</span>
-              </span>
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-sm truncate" style={{ color: c.unread ? "var(--ink)" : "var(--iron)" }}>{lastLine(c)}</span>
-                {c.unread > 0 && (
-                  <span className="flex-none text-[11px] font-semibold rounded-full px-1.5 min-w-[18px] h-[18px] inline-flex items-center justify-center"
-                    style={{ background: "var(--fill-cerulean)", color: "#fff" }} aria-label={`${c.unread} new`}>{c.unread}</span>
-                )}
-              </span>
-            </span>
-          </button>
-        ))}
+          {available && <MessageAlerts />}
+        </div>
+        <div className={`${shown || wide ? "flex" : "hidden"} flex-1 min-w-0 flex-col min-h-0`}>
+          {billyOn ? <BillyThread billy={billy} wide={wide} onBack={() => setOpen(null)} />
+            : shown ? <Thread key={open} clientId={open} clients={clients} wide={wide} onBack={() => setOpen(null)} onSignedOut={onSignedOut} onRead={load} />
+            : <div className="m-auto p-6"><EmptyState>Pick a conversation, or tap <strong>New message</strong>.</EmptyState></div>}
+        </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Their Messages notification, held at the foot of the list (Studio's ChatPanel `ChatAlerts`; Glenn, 3 Nov 2026:
+ * "have the communication setting for it at the bottom (sticky)"): what it is on this device now, and Change for the
+ * Notifications box the account menu opens. Not where this server has no notifications, or they offer no messages.
+ */
+function MessageAlerts() {
+  const [push, setPush] = useState(null);
+  const [state, setState] = useState({ on: false, kinds: [] });
+  const [changing, setChanging] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const got = await apiRequest("GET", "/push");
+        if (!live || !got.publicKey || !got.kinds?.some(k => k.kind === "client_message")) return;
+        const sub = await currentSubscription().catch(() => null);
+        if (sub) { const found = await apiRequest("POST", "/push/lookup", { endpoint: sub.endpoint }); if (live) setState(found); }
+        if (live) setPush(got);
+      } catch { /* no row is the right answer to a server that can't say */ }
+    })();
+    return () => { live = false; };
+  }, []);
+  if (!push) return null;
+  const on = state.on && state.kinds.includes("client_message");
+  const words = on ? "Notification" : state.on ? "Off: the count in Messages alone" : "Count only: off on this device";
+  return (
+    <div className="flex-none flex items-center gap-2 px-3 py-2 border-t" data-message-alerts="" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
+      <Bell size={16} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+      <span className="flex-1 min-w-0 text-sm">
+        <span className="font-medium">Messages from clients</span>
+        <span className="block text-xs" style={{ color: "var(--iron)" }}>{words}</span>
+      </span>
+      <button type="button" className="cx-btn-quiet px-3 py-1 text-sm flex-none" onClick={() => setChanging(true)}>Change</button>
+      {changing && <NotificationsDialog info={push} state={state} setState={setState} onClose={() => setChanging(false)} />}
     </div>
   );
 }
@@ -318,71 +411,88 @@ function Attachment({ a }) {
 const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short" });
 const setDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 
-function Bubble({ m, mine, seen }) {
+/* The time of a message or of its reading: the time today, else the day and the time (Studio's `timeOf`). */
+function timeOf(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return sameDay(d, Date.now()) ? t : `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${t}`;
+}
+
+/* One message: who and when above the first of a run (Studio's grouping: the same person within 5 minutes shares one
+   line), its attachments and words, and "Read 2:14 PM" under the newest of the trainer's the client has read. */
+function Bubble({ m, mine, run, read }) {
   return (
-    <div className={`flex flex-col gap-1.5 my-1.5 ${mine ? "items-end" : "items-start"}`}>
+    <div className={`flex flex-col gap-1.5 ${run ? "mt-1" : "mt-3"} ${mine ? "items-end" : "items-start"}`} data-message={m.id}>
+      {!run && <span className="text-xs px-1" style={{ color: "var(--iron)" }}>{mine ? "You" : m.authorName || "Them"} · {new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>}
       {m.attachments.map(a => <Attachment key={a.id} a={a} />)}
       {m.text && <div className={mine ? "cx-msg-mine" : "cx-msg-theirs"}>{m.text}</div>}
-      <span className="text-[11px] px-1" style={{ color: "var(--iron)" }}>
-        {new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{seen ? " · Seen" : ""}
-      </span>
+      {read && <span className="text-xs px-1" data-read="" style={{ color: "var(--iron)" }}>Read {timeOf(read)}</span>}
     </div>
   );
 }
 
-function Thread({ clientId, clients, onBack, onSignedOut, onRead }) {
+function Thread({ clientId, clients, wide, onBack, onSignedOut, onRead }) {
   const [t, setT] = useState(null);
   const [error, setError] = useState("");
-  const end = useRef(null);
-  const load = useCallback(() => apiRequest("GET", `/messages/${encodeURIComponent(clientId)}`)
-    /* The list (and the tab's red number) asked again only when this
-       reading took some away, not on every 15 seconds (Run 1, O-4). */
-    .then(d => { setT(d); setError(""); if (d.wasUnread) onRead?.(); })
+  const scroller = useRef(null);
+  const atEnd = useRef(true);
+  const lastSeen = useRef(null);
+  /* After the first read, only what came since the last message it has (Studio's Run 31, O-3); whole after a send. */
+  const load = useCallback((whole = false) => apiRequest("GET", `/messages/${encodeURIComponent(clientId)}${whole !== true && lastSeen.current ? `?after=${encodeURIComponent(lastSeen.current)}` : ""}`)
+    .then(d => {
+      setT(g => (d.since && g ? { ...d, messages: [...g.messages, ...d.messages.filter(m => !g.messages.some(x => x.id === m.id))] } : d));
+      setError("");
+      const last = d.messages[d.messages.length - 1]?.id || (d.since ? lastSeen.current : null);
+      lastSeen.current = last;
+      /* The list (and the tab's red number) asked again only when this reading took some away (Run 1, O-4). */
+      if (d.wasUnread) onRead?.();
+    })
     .catch(err => {
       if (err.status === 401) return onSignedOut?.();
       if (err.status === 404) return setError("That client isn't on your list.");
       setError("Messages couldn't be loaded. Try again in a minute.");
     }), [clientId, onSignedOut, onRead]);
-  useEffect(() => { load(); }, [load]);
-  usePoll(load, 15 * 1000);
+  useEffect(() => { load(true); }, [load]);
+  usePoll(load, THREAD_EVERY_MS);
+  /* Down to the newest only for somebody already at the foot: reading back up isn't pulled away (Studio's). */
   const count = t?.messages.length || 0;
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [count]);
+  useEffect(() => { const el = scroller.current; if (el && atEnd.current) el.scrollTop = el.scrollHeight; }, [count]);
 
   const fromList = (clients || []).find(c => c.id === clientId);
   const name = t?.client ? `${t.client.firstName} ${t.client.lastName}`.trim() : fromList ? `${fromList.firstName} ${fromList.lastName}` : "";
   const first = t?.client?.firstName || fromList?.firstName || "them";
-  const lastMine = t ? [...t.messages].reverse().find(m => m.authorKind === "trainer") : null;
 
   return (
-    <div className="max-w-5xl mx-auto px-4">
-      <div className="flex items-center gap-2 pt-4 pb-3">
-        <button type="button" className="cx-icon-btn cx-icon-bare" aria-label="All messages" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
-        {name && <Initials who={t?.client || fromList || {}} size={36} />}
-        <h1 className="cx-display text-xl truncate">{name}</h1>
-      </div>
-      {/* The conversation on the frosted frame; the box to write in stays solid. */}
-      <div className="cx-card cx-panel cx-frost-behind px-3 py-2 min-h-[12rem]">
+    <>
+      <PaneHead wide={wide} onBack={onBack}>
+        {name && <Initials who={t?.client || fromList || {}} size={32} />}
+        <h2 className="cx-display text-lg truncate">{name}</h2>
+      </PaneHead>
+      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-3 pb-3" data-thread=""
+        onScroll={e => { const el = e.currentTarget; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
         {error ? <p className="p-4 text-sm text-center" style={{ color: "var(--ember)" }}>{error}</p>
           : !t ? <LoadingLine className="py-8 justify-center" />
           : t.messages.length === 0 ? <EmptyState>No messages with {first} yet. Write the first one below; {first} is emailed to say it&apos;s there.</EmptyState>
-          : t.messages.map((m, i) => (
-            <React.Fragment key={m.id}>
-              {(i === 0 || !sameDay(t.messages[i - 1].at, m.at)) && (
-                <div className="text-xs text-center my-3" style={{ color: "var(--iron)" }}>{dayLine(m.at)}</div>
-              )}
-              <Bubble m={m} mine={m.authorKind === "trainer"} seen={m === lastMine && t.clientReadAt && t.clientReadAt >= m.at} />
-            </React.Fragment>
-          ))}
-        {/* Room for the box over the bottom bar, which the newest message scrolls clear of. */}
-        <div ref={end} style={{ scrollMarginBottom: 200 }} />
+          : t.messages.map((m, i) => {
+            const prev = t.messages[i - 1];
+            const newDay = !prev || !sameDay(prev.at, m.at);
+            const run = !newDay && prev.authorKind === m.authorKind && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60_000;
+            return (
+              <React.Fragment key={m.id}>
+                {newDay && <div className="text-xs text-center mt-3" style={{ color: "var(--iron)" }}>{dayLine(m.at)}</div>}
+                <Bubble m={m} mine={m.authorKind === "trainer"} run={run} read={t.seen?.messageId === m.id ? t.seen.at : null} />
+              </React.Fragment>
+            );
+          })}
       </div>
-      {t && <Composer clientId={clientId} first={first} onSent={setT} />}
-    </div>
+      {t && <Composer clientId={clientId} first={first} untold={t.untold} onSent={(out) => { atEnd.current = true; setT(g => ({ ...g, ...out })); lastSeen.current = out.messages?.[out.messages.length - 1]?.id || lastSeen.current; }} />}
+    </>
   );
 }
 
 /* The box at the foot: words, and what is attached waiting to go. */
-function Composer({ clientId, first, onSent }) {
+function Composer({ clientId, first, untold, onSent }) {
   const [text, setText] = useState("");
   const [items, setItems] = useState([]);   // { key, kind, name, progress, att, error, preview }
   const [menu, setMenu] = useState(null);   // null | "menu" | "programs"
@@ -391,7 +501,19 @@ function Composer({ clientId, first, onSent }) {
   const [error, setError] = useState("");
   const pick = useRef(null);
   const box = useRef(null);
+  const menuRef = useRef(null);
   const busy = items.some(x => !x.att && !x.error);
+  /* The attach menu closes on Escape and on a tap outside it (review phase 5). */
+  useEffect(() => {
+    if (!menu) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); setMenu(null); } };
+    const onDown = (e) => { if (!menuRef.current?.contains(e.target)) setMenu(null); };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("mousedown", onDown); document.removeEventListener("touchstart", onDown); };
+  }, [menu]);
+  useEffect(() => { const el = box.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight + 2, 160)}px`; } }, [text]);
   const ready = items.filter(x => x.att);
 
   const update = (key, patch) => setItems(xs => xs.map(x => (x.key === key ? { ...x, ...patch } : x)));
@@ -493,8 +615,8 @@ function Composer({ clientId, first, onSent }) {
       const out = await apiRequest("POST", `/messages/${encodeURIComponent(clientId)}`, { text, attachments: ready.map(x => x.att.id) });
       items.forEach(x => x.preview && URL.revokeObjectURL(x.preview));
       setText(""); setItems([]);
-      box.current?.style.removeProperty("height");
-      onSent(t => ({ ...t, ...out }));
+      onSent(out);
+      box.current?.focus();
     } catch (err) {
       setError(err.message || "That didn't send. Try again.");
     } finally {
@@ -503,7 +625,7 @@ function Composer({ clientId, first, onSent }) {
   }
 
   return (
-    <form onSubmit={send} className="cx-card cx-msg-composer mt-3 p-3">
+    <form onSubmit={send} className="flex-none relative p-3 border-t" style={{ borderColor: "var(--iron-line)" }} data-composer="">
       {error && <p className="text-sm mb-2" style={{ color: "var(--ember)" }}>{error}</p>}
       {items.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-2">
@@ -529,22 +651,33 @@ function Composer({ clientId, first, onSent }) {
           ))}
         </div>
       )}
-      <div className="flex items-end gap-2">
+      {/* Studio's box (ChatPanel `Box`): the words, then the paperclip and Send in a row at its foot. Enter sends, on a
+          phone too; Shift and Enter is a new line. */}
+      <div className="cx-msg-box" onClick={() => box.current?.focus()}>
         <input ref={pick} type="file" accept="image/*,video/*" multiple className="hidden" onChange={choose} />
-        <button type="button" className="cx-icon-btn w-10 h-10 flex-none" aria-label="Attach" aria-expanded={!!menu} onClick={() => setMenu(m => (m ? null : "menu"))}>
-          <Paperclip size={20} aria-hidden="true" />
-        </button>
         <textarea ref={box} rows={1} value={text} maxLength={4000}
-          onChange={e => { setText(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight + 2}px`; }}
-          onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) send(e); }}
-          placeholder={`Message ${first}`} aria-label={`Message ${first}`} className="cx-input flex-1 resize-none" style={{ maxHeight: "8rem" }} />
-        <button type="submit" className="cx-btn-primary w-10 h-10 flex-none flex items-center justify-center"
-          disabled={sending || busy || (!text.trim() && !ready.length)} aria-label="Send">
-          {sending ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <ArrowUp size={20} aria-hidden="true" />}
-        </button>
+          onChange={e => { setText(e.target.value); setError(""); }}
+          onKeyDown={e => { if (e.key !== "Enter" || e.shiftKey) return; e.preventDefault(); send(e); }}
+          placeholder={`Message ${first}`} aria-label={`Message ${first}`} className="cx-msg-field" />
+        <div className="flex items-center justify-end gap-1.5">
+          <button type="button" className="cx-icon-btn" aria-label="Attach" title="Attach" aria-expanded={!!menu}
+            onClick={e => { e.stopPropagation(); setMenu(m => (m ? null : "menu")); }}>
+            <Paperclip size={18} aria-hidden="true" />
+          </button>
+          <button type="submit" onClick={e => e.stopPropagation()} aria-keyshortcuts="Enter" className="cx-btn-primary text-sm px-3 py-1.5 inline-flex items-center gap-1"
+            disabled={sending || busy || (!text.trim() && !ready.length)}>
+            {sending ? <BusyWords>Sending…</BusyWords> : <>Send{KEYBOARD ? <span className="ml-1 text-[11px] opacity-75" aria-hidden="true">↵</span> : <Send size={14} aria-hidden="true" />}</>}
+          </button>
+        </div>
       </div>
+      {/* Who won't be told of it (Studio's `untoldLine`; Glenn, 17 Nov 2026: "Build all three"): only whether, not why. */}
+      {untold && (
+        <div data-untold="" className="text-xs mt-1.5 flex items-start gap-1.5" style={{ color: "var(--iron)" }}>
+          <BellOff size={13} className="flex-none mt-px" aria-hidden="true" />{first} won&rsquo;t be told. It waits on {first}&rsquo;s page.
+        </div>
+      )}
       {menu && (
-        <div className="absolute left-3 bottom-full mb-2 cx-card p-1.5 w-72 z-10" role="menu">
+        <div ref={menuRef} className="absolute right-3 bottom-full mb-2 cx-card p-1.5 w-72 z-10 max-h-[60vh] overflow-y-auto" role="menu">
           {menu === "menu" ? (
             <>
               <MenuItem icon={ImageIcon} label="Picture or video" onClick={() => pick.current?.click()} />

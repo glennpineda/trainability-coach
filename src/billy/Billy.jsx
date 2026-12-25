@@ -1,7 +1,38 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Paperclip, ArrowUp, X, FileText, RotateCcw } from "lucide-react";
+import { Paperclip, X, FileText, RotateCcw, Send, Loader2 } from "lucide-react";
 import { AssistantMark } from "./AssistantMark";
 import { prepareFile } from "../hooks/useBilly";
+import { apiRequest } from "../lib/api";
+
+/* A mouse and keyboard, for the ↵ beside Send (Studio's `KEYBOARD`). */
+const KEYBOARD = typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+
+/* What he is, at the top of his conversation in Messages (Studio's ChatPanel `BillyThread`). */
+const INTRO = "Billy is an automated assistant. He can tell you about your clients and read a photo or a PDF you send him, 24 hours a day, 7 days a week.";
+
+/* "This didn't help", quiet under an answer (Studio's Assistant.jsx `NoHelp`):
+   one flag on the question asked, then it goes. */
+function NoHelp({ questionId }) {
+  const [said, setSaid] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (said) return <span className="text-xs" style={{ color: "var(--iron)" }}>Noted — thank you</span>;
+  return (
+    <button type="button" className="cx-quiet text-xs" disabled={busy} data-no-help="" onClick={async () => {
+      if (busy) return;
+      setBusy(true);
+      try { await apiRequest("POST", `/assistant/questions/${encodeURIComponent(questionId)}/unhelpful`); } catch { /* said all the same */ }
+      setSaid(true);
+    }}>This didn&apos;t help</button>
+  );
+}
+
+/* His face, for his row and his conversation alike (Studio passes `billy.mood` to its row): thinking while he looks,
+   serious after a quarter of a minute of an empty box, waving before the first question. */
+export function billyMood(billy, { wondering = false } = {}) {
+  if (billy.asking) return "thinking";
+  if (wondering) return "serious";
+  return billy.turns.length ? "normal" : "waving";
+}
 
 /* Billy's button in the header is gone: he is the first row in Messages (Glenn, 25 Dec 2026, reviewing Getting
    around: "Billy into Messages", Studio's "move Billy to chat Panel", 9 Nov 2026). Whether his answer is waiting. */
@@ -64,11 +95,23 @@ export function BillyPanel({ billy, inline = false }) {
   const [reading, setReading] = useState(false);
   const pick = useRef(null);
   const box = useRef(null);
-  const end = useRef(null);
+  const scroller = useRef(null);
 
   const shown = inline || open;
   useEffect(() => { if (open && !inline) box.current?.focus(); }, [open, inline]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, asking, shown]);
+  /* Scrolled inside his own thread, not the page (review phase 5). */
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; }, [turns, asking, shown]);
+  /* A quarter of a minute of an empty box and he starts wondering (Studio's
+     Assistant.jsx): his face says the question is still open. Gone the
+     moment a key lands. */
+  const [wondering, setWondering] = useState(false);
+  useEffect(() => {
+    if (!shown || asking || text.trim() || file) { setWondering(false); return undefined; }
+    const t = window.setTimeout(() => setWondering(true), 15000);
+    return () => window.clearTimeout(t);
+  }, [shown, asking, text, file]);
+  /* The box grows with what is typed, as Studio's. */
+  useEffect(() => { const el = box.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight + 2, 96)}px`; } }, [text]);
   useEffect(() => {
     if (!open || inline) return undefined;
     const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
@@ -94,29 +137,43 @@ export function BillyPanel({ billy, inline = false }) {
   };
 
   if (!shown) return null;
-  const mood = asking ? "thinking" : turns.length ? "normal" : "waving";
+  const mood = billyMood(billy, { wondering });
+  const fresh = () => { reset(); setText(""); setFile(null); setFileError(""); box.current?.focus(); };
+  const answered = turns.length > 0 && turns[turns.length - 1].who === "billy";
   return (
     <div id={inline ? undefined : "cx-billy-panel"} className={inline ? "cx-billy-inline" : "cx-billy-panel"} role={inline ? "region" : "dialog"} aria-label="Billy">
-      <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-        <AssistantMark id="billy-panel" size={44} mood={mood} />
-        <div className="min-w-0 flex-1">
-          <div className="font-semibold">Billy</div>
-          <div className="text-xs" style={{ color: "var(--iron)" }}>{asking ? "Looking…" : "Ask about your clients, or send a photo or a PDF."}</div>
-        </div>
-        {turns.length > 0 && (
-          <button type="button" onClick={() => { reset(); setText(""); setFile(null); setFileError(""); box.current?.focus(); }}
-            className="cx-billy-icon" title="New conversation" aria-label="New conversation" disabled={asking}>
-            <RotateCcw size={18} aria-hidden="true" />
-          </button>
-        )}
-        {!inline && (
+      {!inline && (
+        <div className="flex items-center gap-3 px-4 pt-3 pb-2">
+          <AssistantMark id="billy-panel" size={44} mood={mood} />
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">Billy</div>
+            <div className="text-xs" style={{ color: "var(--iron)" }}>{asking ? "Looking…" : "Ask about your clients, or send a photo or a PDF."}</div>
+          </div>
+          {turns.length > 0 && (
+            <button type="button" onClick={fresh} className="cx-billy-icon" title="New conversation" aria-label="New conversation" disabled={asking}>
+              <RotateCcw size={18} aria-hidden="true" />
+            </button>
+          )}
           <button type="button" onClick={() => setOpen(false)} className="cx-billy-icon" title="Hide — the conversation is kept" aria-label="Hide Billy">
             <X size={18} aria-hidden="true" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="cx-billy-thread" aria-live="polite">
+      <div ref={scroller} className="cx-billy-thread" aria-live="polite">
+        {/* In Messages, what he is in a bar of his own colour with his face moving beside it (Studio's, Glenn, 9 Nov
+            2026: "have his animated icon to the left of the text inside this bar"). */}
+        {inline && (
+          <div className="cx-billy-intro mt-3 mb-1 flex items-center gap-3 text-sm px-3 py-2 rounded-[10px]" data-billy-intro="">
+            <span className="flex-none"><AssistantMark size={44} id="billy-panel" mood={mood} /></span>
+            <span className="min-w-0 flex-1">{INTRO}</span>
+            {turns.length > 0 && (
+              <button type="button" onClick={fresh} className="cx-billy-icon flex-none" title="New conversation" aria-label="New conversation" disabled={asking}>
+                <RotateCcw size={18} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
         {turns.length === 0 && !asking && (
           <p className="text-sm px-1 py-2" style={{ color: "var(--iron)" }}>
             I can tell you about the clients on your list, and read what you send me — a food log, a form, a program. I don&apos;t change your clients or their programs: you do that on their pages.
@@ -128,10 +185,12 @@ export function BillyPanel({ billy, inline = false }) {
             <div className="cx-billy-you">{t.text}</div>
           </div>
         ) : (
-          <div key={i} className="cx-billy-says text-sm my-2"><Answer text={t.text} /></div>
+          <div key={i} className="cx-billy-says text-sm my-2">
+            <Answer text={t.text} />
+            {t.questionId && <div className="flex justify-end mt-1"><NoHelp questionId={t.questionId} /></div>}
+          </div>
         ))}
         {asking && <p className="text-sm my-2" style={{ color: "var(--iron)" }}>Billy is looking…</p>}
-        <div ref={end} />
       </div>
 
       <form onSubmit={send} className="px-3 pb-3 pt-2 border-t" style={{ borderColor: "var(--iron-line)" }}>
@@ -142,20 +201,25 @@ export function BillyPanel({ billy, inline = false }) {
               : <FileChip file={file} onRemove={() => setFile(null)} />}
           </div>
         )}
-        <div className="flex items-end gap-2">
+        {/* The box as every conversation in Messages has it (Studio's, Glenn, 9 Nov 2026: "change his buttons to look
+            like this"): the words, and under them the paperclip and Send. */}
+        <div className="cx-msg-box" onClick={() => box.current?.focus()}>
           <input ref={pick} type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" className="hidden" onChange={choose} />
-          <button type="button" onClick={() => pick.current?.click()} className="cx-billy-icon" title="Add a photo or a PDF"
-            aria-label="Add a photo or a PDF" disabled={asking || reading}>
-            <Paperclip size={20} aria-hidden="true" />
-          </button>
-          <textarea ref={box} rows={1} value={text} onChange={e => setText(e.target.value)} maxLength={4000}
-            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) send(e); }}
-            placeholder={file ? "What should Billy look for?" : "Ask Billy…"}
-            className="cx-input flex-1 resize-none" style={{ maxHeight: "8rem" }} />
-          <button type="submit" className="cx-btn-primary w-10 h-10 flex-none flex items-center justify-center"
-            disabled={asking || reading || (!text.trim() && !file)} aria-label="Send">
-            <ArrowUp size={20} aria-hidden="true" />
-          </button>
+          <textarea ref={box} rows={1} value={text} onChange={e => setText(e.target.value)} maxLength={4000} aria-label="Ask Billy"
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(e); } }}
+            placeholder={file ? "What should Billy look for?" : answered ? "Ask something else…" : "Ask Billy…"}
+            className="cx-msg-field" />
+          <div className="flex items-center justify-end gap-1.5">
+            <button type="button" onClick={e => { e.stopPropagation(); pick.current?.click(); }} className="cx-icon-btn" title="Add a photo or a PDF"
+              aria-label="Add a photo or a PDF" disabled={asking || reading}>
+              <Paperclip size={18} aria-hidden="true" />
+            </button>
+            <button type="submit" onClick={e => e.stopPropagation()} aria-keyshortcuts="Enter" className="cx-btn-primary text-sm px-3 py-1.5 inline-flex items-center gap-1"
+              disabled={asking || reading || (!text.trim() && !file)}>
+              {asking ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" />Asking…</>
+                : <>Send{KEYBOARD ? <span className="ml-1 text-[11px] opacity-75" aria-hidden="true">↵</span> : <Send size={14} aria-hidden="true" />}</>}
+            </button>
+          </div>
         </div>
       </form>
     </div>

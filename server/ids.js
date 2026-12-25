@@ -41,6 +41,8 @@ export const PREFIX = {
   notification: "ntf",   // one notification sent to an account, for the list in the account menu
   /* Studio's tag, Glenn's on 15 Dec 2026 ("psk"), for the same thing (Face ID, 25 Dec 2026). */
   passkey: "psk",        // a device a Coach account signs in with, by Face ID or fingerprint
+  /* Studio's tag, Glenn's on 25 Dec 2026 ("qst, as Studio"), for the same thing. */
+  billyQuestion: "qst",  // a question asked of Billy, kept for "Didn't help"
 };
 
 const DIGITS = "0123456789";

@@ -510,6 +510,15 @@ const SCHEMA = [
     client_read_at VARCHAR(32) NULL,
     notified_at VARCHAR(32) NULL
   )`,
+  /* A question asked of Billy, for "Didn't help" (billy-questions.js). */
+  `CREATE TABLE IF NOT EXISTS coach_billy_questions (
+    id VARCHAR(40) PRIMARY KEY,
+    at VARCHAR(32) NOT NULL,
+    user_id VARCHAR(64) NOT NULL,
+    question VARCHAR(4000) NOT NULL DEFAULT '',
+    with_file INTEGER NOT NULL DEFAULT 0,
+    unhelpful INTEGER NOT NULL DEFAULT 0
+  )`,
   /* author_kind is "trainer" or "client". */
   `CREATE TABLE IF NOT EXISTS coach_messages (
     id VARCHAR(40) PRIMARY KEY,
@@ -621,6 +630,12 @@ const SCHEMA = [
  * NOT EXISTS can't add: each is added once, where it is missing. Newest last.
  */
 const COLUMNS = [
+  /* When the other side first read a message, for "Read 2:14 PM" (review
+     phase 5; Studio's chat_messages.read_at). */
+  ["coach_messages", "read_at", "VARCHAR(32) NULL"],
+  /* The client's address that bounced, not a flag, so a new one is tried
+     (Studio's clients.email_bounced). */
+  ["coach_conversations", "email_bounced", "VARCHAR(200) NULL"],
   /* The library entry a trainer's suggested exercise became (build 1.0.12). */
   ["coach_private_exercises", "accepted_into", "VARCHAR(40) NOT NULL DEFAULT ''"],
   /* What kind of program, asked before it is made (build 1.0.25; Glenn, 17

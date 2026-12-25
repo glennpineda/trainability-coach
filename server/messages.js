@@ -4,7 +4,7 @@ import path from "node:path";
 import { all, get, run } from "./db.js";
 import { insertWithNewId } from "./ids.js";
 import { filePath } from "./durable-home.js";
-import { sendEmail } from "./email.js";
+import { sendEmail, looksLikeEmail, EMAIL_CONFIGURED, messagesOff } from "./email.js";
 import { emailShell, esc, para, cta, MAIL, SIGNER, signedBy } from "./email-template.js";
 
 /**
@@ -46,6 +46,14 @@ const incomingPath = (upload) => {
   if (!UPLOAD.test(String(upload))) throw Object.assign(new Error("That upload has expired. Try again."), { status: 404, code: "no_such_upload" });
   return path.join(incomingDir(), `${upload}.part`);
 };
+/* Whose an upload is, beside it from its first piece (review phase 5): a
+   piece or the finish from anybody else is refused as if it had expired. It
+   was whoever finished it. */
+const ownerPath = (upload) => incomingPath(upload).replace(/\.part$/, ".who");
+async function mustOwn(upload, owner) {
+  const who = await fs.readFile(ownerPath(upload), "utf8").catch(() => null);
+  if (!owner || who !== String(owner)) throw Object.assign(new Error("That upload has expired. Try again."), { status: 404, code: "no_such_upload" });
+}
 export const attachmentPath = (id) => {
   if (!ATT.test(String(id))) throw new Error("Bad attachment id");
   return path.join(dir(), id);
@@ -60,7 +68,7 @@ export const stillPath = (id) => `${attachmentPath(id)}.still`;
 const failure = (status, code, error) => Object.assign(new Error(error), { status, code });
 
 /** A new upload of `bytes`: an empty file to append to, and its name. */
-export async function beginUpload({ kind, bytes }) {
+export async function beginUpload({ kind, bytes, owner }) {
   const max = kind === "video" ? VIDEO_MAX_BYTES : kind === "picture" ? PICTURE_MAX_BYTES : 0;
   if (!max) throw failure(400, "invalid", "Choose a picture or a video.");
   if (!(Number(bytes) > 0)) throw failure(400, "empty", "That file is empty.");
@@ -68,13 +76,15 @@ export async function beginUpload({ kind, bytes }) {
   await fs.mkdir(incomingDir(), { recursive: true });
   const upload = crypto.randomBytes(16).toString("hex");
   await fs.writeFile(incomingPath(upload), Buffer.alloc(0));
+  await fs.writeFile(ownerPath(upload), String(owner || ""));
   sweepIncoming().catch(() => {});
   return { upload };
 }
 
 /** One piece on the end. Refused once the whole would pass the video limit. */
-export async function appendUpload(upload, bytes) {
+export async function appendUpload(upload, bytes, owner) {
   const file = incomingPath(upload);
+  await mustOwn(upload, owner);
   const stat = await fs.stat(file).catch(() => null);
   if (!stat) throw failure(404, "no_such_upload", "That upload has expired. Try again.");
   if (stat.size + bytes.length > VIDEO_MAX_BYTES) {
@@ -108,6 +118,8 @@ const dimension = (n) => (Number.isInteger(n) && n > 0 && n < 20000 ? n : null);
 /** The finished upload, checked and kept as an attachment waiting to be sent. */
 export async function finishUpload(upload, owner, { kind, name, width, height, still }) {
   const file = incomingPath(upload);
+  await mustOwn(upload, owner);
+  await fs.rm(ownerPath(upload), { force: true });
   const handle = await fs.open(file, "r").catch(() => null);
   if (!handle) throw failure(404, "no_such_upload", "That upload has expired. Try again.");
   const head = Buffer.alloc(16);
@@ -344,24 +356,42 @@ function shapeConversation(c, last, side) {
 }
 
 /* Each conversation's last message, and how many from the other side came
-   after `side` last read it. */
+   after `side` last read it: three questions for the whole list, not two for
+   each conversation every time it is read (review phase 5). */
 async function withLast(rows, side) {
+  if (!rows.length) return [];
   const other = side === "trainer" ? "client" : "trainer";
-  const out = [];
-  for (const c of rows) {
-    const last = await get(`SELECT m.text, m.author_kind, (SELECT COUNT(*) FROM coach_attachments a WHERE a.message_id = m.id) AS attachments
-      FROM coach_messages m WHERE m.conversation_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT 1`, [c.id]);
-    const readAt = side === "trainer" ? c.trainer_read_at : c.client_read_at;
-    const unread = await get(`SELECT COUNT(*) AS n FROM coach_messages WHERE conversation_id = ? AND author_kind = ? AND created_at > ?`, [c.id, other, readAt || ""]);
-    out.push(shapeConversation({ ...c, unread: unread.n }, last, side));
-  }
-  return out;
+  const ids = rows.map(c => c.id);
+  const marks = ids.map(() => "?").join(", ");
+  const lasts = await all(`SELECT m.id, m.conversation_id, m.text, m.author_kind, m.created_at FROM coach_messages m
+    WHERE m.conversation_id IN (${marks}) AND m.created_at = (SELECT MAX(x.created_at) FROM coach_messages x WHERE x.conversation_id = m.conversation_id)
+    ORDER BY m.created_at, m.id`, ids);
+  const lastOf = new Map(lasts.map(m => [m.conversation_id, m]));   // the later id wins a tie
+  const counts = lasts.length ? await all(`SELECT message_id, COUNT(*) AS n FROM coach_attachments WHERE message_id IN (${lasts.map(() => "?").join(", ")}) GROUP BY message_id`, lasts.map(m => m.id)) : [];
+  const attOf = new Map(counts.map(r => [r.message_id, Number(r.n)]));
+  const readCol = side === "trainer" ? "trainer_read_at" : "client_read_at";
+  const unread = await all(`SELECT m.conversation_id, COUNT(*) AS n FROM coach_messages m JOIN coach_conversations c ON c.id = m.conversation_id
+    WHERE m.conversation_id IN (${marks}) AND m.author_kind = ? AND m.created_at > COALESCE(c.${readCol}, '') GROUP BY m.conversation_id`, [...ids, other]);
+  const unreadOf = new Map(unread.map(r => [r.conversation_id, Number(r.n)]));
+  return rows.map(c => {
+    const last = lastOf.get(c.id);
+    return shapeConversation({ ...c, unread: unreadOf.get(c.id) || 0 }, last ? { ...last, attachments: attOf.get(last.id) || 0 } : null, side);
+  });
 }
 
+/* The newest 50 until Show older (Studio's chat.js `LIST_FIRST`; its Run 31,
+   O-2, Glenn: "newest 50 and Show older"); the unread count is over them all. */
+export const LIST_FIRST = 50;
+
 /** A trainer's conversations, the latest first, only with clients still on their list. */
-export async function trainerConversations(trainerId, clientIds) {
-  const rows = await all(`SELECT * FROM coach_conversations WHERE trainer_id = ? ORDER BY last_at DESC`, [trainerId]);
-  return withLast(rows.filter(c => clientIds.has(c.client_id)), "trainer");
+export async function trainerConversations(trainerId, clientIds, { older = true } = {}) {
+  const rows = (await all(`SELECT * FROM coach_conversations WHERE trainer_id = ? ORDER BY last_at DESC`, [trainerId])).filter(c => clientIds.has(c.client_id));
+  const shown = older ? rows : rows.slice(0, LIST_FIRST);
+  const conversations = await withLast(shown, "trainer");
+  /* Unread beyond the first 50 still counts for the bottom bar's number. */
+  const rest = older ? [] : await withLast(rows.slice(LIST_FIRST), "trainer");
+  const unread = [...conversations, ...rest].reduce((n, c) => n + c.unread, 0);
+  return Object.assign(conversations, { more: rows.length > shown.length, unread });
 }
 
 /** A client's conversations with their trainers in Coach, the latest first. */
@@ -371,9 +401,13 @@ export async function clientConversations(clientId) {
 
 export const conversationById = (id) => get(`SELECT * FROM coach_conversations WHERE id = ?`, [id]);
 
-/** The messages of a conversation, oldest first, each with its attachments. */
-export async function messagesOf(conversationId) {
-  const rows = await all(`SELECT * FROM coach_messages WHERE conversation_id = ? ORDER BY created_at, id`, [conversationId]);
+/** The messages of a conversation, oldest first, each with its attachments;
+    with `after` (a message id the screen has), only those since it. */
+export async function messagesOf(conversationId, { after = null } = {}) {
+  const mark = after ? await get(`SELECT id, created_at FROM coach_messages WHERE id = ? AND conversation_id = ?`, [String(after), conversationId]) : null;
+  const rows = mark
+    ? await all(`SELECT * FROM coach_messages WHERE conversation_id = ? AND (created_at > ? OR (created_at = ? AND id > ?)) ORDER BY created_at, id`, [conversationId, mark.created_at, mark.created_at, mark.id])
+    : await all(`SELECT * FROM coach_messages WHERE conversation_id = ? ORDER BY created_at, id`, [conversationId]);
   const atts = rows.length ? await all(`SELECT * FROM coach_attachments WHERE message_id IN (${rows.map(() => "?").join(", ")}) ORDER BY created_at, id`, rows.map(r => r.id)) : [];
   /* Asked once per client in the conversation (Run 1, A-14). */
   const hide = new Map();
@@ -384,23 +418,66 @@ export async function messagesOf(conversationId) {
   }));
 }
 
-/** The trainer's side of one conversation, read now. Null where there is none yet. */
-export async function trainerThread(trainerId, clientId) {
+/* Read times (Studio's chat.js `markSeen`; Glenn, 10 Nov 2026: "have a read
+   timestamp on messages, if the message is read then the question may be
+   answered"): each message marked once, the first time the other side reads
+   it, so "Read 2:14 PM" is when they first saw it, not when they last looked. */
+async function markRead(conversationId, author, at) {
+  await run(`UPDATE coach_messages SET read_at = ? WHERE conversation_id = ? AND author_kind = ? AND read_at IS NULL AND created_at <= ?`,
+    [at, conversationId, author, at]);
+}
+
+/* The trainer's newest message the client has read, and when they first did,
+   for its "Read 2:14 PM". One sent before read times were kept counts as read
+   at the conversation's last reading, the best there is for it. */
+async function seenOf(c) {
+  const r = await get(`SELECT id, read_at FROM coach_messages WHERE conversation_id = ? AND author_kind = 'trainer' AND read_at IS NOT NULL
+    ORDER BY created_at DESC, id DESC LIMIT 1`, [c.id]);
+  const old = c.client_read_at ? await get(`SELECT id, created_at FROM coach_messages WHERE conversation_id = ? AND author_kind = 'trainer' AND read_at IS NULL AND created_at <= ?
+    ORDER BY created_at DESC, id DESC LIMIT 1`, [c.id, c.client_read_at]) : null;
+  if (old && (!r || old.created_at > (await get(`SELECT created_at FROM coach_messages WHERE id = ?`, [r.id])).created_at)) return { messageId: old.id, at: c.client_read_at };
+  return r ? { messageId: r.id, at: r.read_at } : null;
+}
+
+/**
+ * Whether the client won't be told of a message sent now (Studio's chat.js
+ * `untoldOf`; Glenn, 17 Nov 2026: "Build all three"): Coach tells a client
+ * by email, so not when their address can't take one, has bounced, or this
+ * server sends no email. Only whether, not why, as Studio's.
+ */
+export function untoldOf(client, conversation) {
+  const email = String(client?.email || "").trim().toLowerCase();
+  const bounced = conversation?.email_bounced && String(conversation.email_bounced).trim().toLowerCase() === email;
+  return messagesOff() || !EMAIL_CONFIGURED() || !looksLikeEmail(email) || !!bounced;
+}
+
+/** The trainer's side of one conversation, read now. Null where there is none yet.
+    `after`: only the messages since that one (Studio's Run 31, O-3), `since`
+    saying so; the whole conversation where it isn't there any more. */
+export async function trainerThread(trainerId, clientId, { after = null } = {}) {
   const c = await conversationOf(trainerId, clientId);
   if (!c) return null;
-  const messages = await messagesOf(c.id);
+  const since = !!after && !!(await get(`SELECT id FROM coach_messages WHERE id = ? AND conversation_id = ?`, [String(after), c.id]));
+  const messages = await messagesOf(c.id, { after: since ? after : null });
   /* Marked read only when the client has written since: every reading wrote
      before, every 15 seconds while a conversation was open (Run 1, O-4).
      `wasUnread` tells the page to ask for its red number again. */
-  const wasUnread = messages.some(m => m.authorKind === "client" && m.at > (c.trainer_read_at || ""));
-  if (wasUnread) await run(`UPDATE coach_conversations SET trainer_read_at = ? WHERE id = ?`, [now(), c.id]);
-  return { id: c.id, clientReadAt: c.client_read_at, messages, wasUnread };
+  const waiting = await get(`SELECT COUNT(*) AS n FROM coach_messages WHERE conversation_id = ? AND author_kind = 'client' AND created_at > ?`, [c.id, c.trainer_read_at || ""]);
+  const wasUnread = Number(waiting?.n) > 0;
+  if (wasUnread) {
+    const at = now();
+    await run(`UPDATE coach_conversations SET trainer_read_at = ? WHERE id = ?`, [at, c.id]);
+    await markRead(c.id, "client", at);
+  }
+  return { id: c.id, clientReadAt: c.client_read_at, messages, since, seen: await seenOf(c), wasUnread };
 }
 
 /** The client's side of one conversation, read now. */
 export async function clientThread(conversation) {
   const messages = await messagesOf(conversation.id);
-  await run(`UPDATE coach_conversations SET client_read_at = ? WHERE id = ?`, [now(), conversation.id]);
+  const at = now();
+  await run(`UPDATE coach_conversations SET client_read_at = ? WHERE id = ?`, [at, conversation.id]);
+  await markRead(conversation.id, "trainer", at);
   return { id: conversation.id, trainerId: conversation.trainer_id, trainerName: conversation.trainer_name, trainerReadAt: conversation.trainer_read_at, messages };
 }
 
@@ -408,7 +485,7 @@ export async function clientThread(conversation) {
 export function checkMessage({ text, attachments = [] }) {
   const t = typeof text === "string" ? text.trim() : "";
   if (!t && !attachments.length) return "Write a message or attach something.";
-  if (t.length > TEXT_MAX) return `Keep a message under ${TEXT_MAX.toLocaleString("en-US")} characters.`;
+  if (t.length > TEXT_MAX) return `A message is at most ${TEXT_MAX.toLocaleString("en-US")} characters.`;
   if (attachments.length > 10) return "Attach up to 10 things to one message.";
   return null;
 }
@@ -463,8 +540,7 @@ export async function sendFromClient(conversation, { clientName, text }) {
 
 /** How many messages from clients this trainer hasn't read, for the badge. */
 export async function unreadFor(trainerId, clientIds) {
-  const list = await trainerConversations(trainerId, clientIds);
-  return list.reduce((n, c) => n + c.unread, 0);
+  return (await trainerConversations(trainerId, clientIds)).unread;
 }
 
 /* ------------------------------------------------------------ the email */
@@ -491,9 +567,21 @@ export function noticeEmail({ clientFirst, trainerName, inboxUrl, origin }) {
 
 /** The email, sent if one is due, and the time noted so the next waits. */
 export async function notifyClient(conversationId, { email, clientFirst, trainerName, inboxUrl, origin }) {
-  await run(`UPDATE coach_conversations SET notified_at = ? WHERE id = ?`, [now(), conversationId]);
+  /* Not to an address that bounced before (Studio's chat-first-email.js). */
+  const c = await get(`SELECT email_bounced FROM coach_conversations WHERE id = ?`, [conversationId]);
+  if (c?.email_bounced && String(c.email_bounced).trim().toLowerCase() === String(email || "").trim().toLowerCase()) {
+    return { sent: false, reason: "email bounces" };
+  }
   const result = await sendEmail({ to: email, ...noticeEmail({ clientFirst, trainerName, inboxUrl, origin }) });
-  if (!result.sent) console.log(`Message notice to ${email || "a client with no email"} not sent: ${result.reason}`);
+  /* The time noted only once it went: one that failed held the next back
+     for 15 minutes (review phase 5). */
+  if (result.sent) await run(`UPDATE coach_conversations SET notified_at = ? WHERE id = ?`, [now(), conversationId]);
+  else {
+    /* The address itself refused: kept, as Studio's `email_bounced`, the
+       address and not a flag, so a new one is tried. */
+    if (result.bounced) await run(`UPDATE coach_conversations SET email_bounced = ? WHERE id = ?`, [String(email).trim(), conversationId]);
+    console.log(`Message notice to ${email || "a client with no email"} not sent: ${result.reason}`);
+  }
   return result;
 }
 

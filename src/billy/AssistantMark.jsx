@@ -109,6 +109,7 @@ export function AssistantMark({ size = 28, id = "assistant-mark", title, still =
   return (
     <svg
       className="cx-billy"
+      data-mood={ART[mood] ? mood : "normal"}
       viewBox={face.viewBox}
       width={size}
       height={size}

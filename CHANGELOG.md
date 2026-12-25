@@ -8,6 +8,19 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Messages and Billy, as Studio's Chat now.** On a computer your
+  conversations sit beside the one open. The list holds the newest 50, with
+  Show older; an unread name is bold and its count stops at 9+; at its foot,
+  Messages from clients says how this device tells you, with Change. In a
+  conversation, messages from one person within 5 minutes share a "You ·
+  2:14 PM" line, the newest one your client has read says when ("Read 2:20
+  PM"), and a client who won't be told says so under the box. The box is
+  Studio's, with Send under it and the paperclip beside it; Enter sends on a
+  phone too. Replies show within seconds, and reading back up isn't pulled
+  down. Billy opens with his own bar and face, his box is the same, his face
+  wonders when nothing is typed, and "This didn't help" sits under each
+  answer.
+
 - **Programs, as Studio's now.** Put away is now Archive, with Pick several to
   archive or put back many at once, a search box with its own ×, two across
   on a computer and the heading staying at the top. The new-program questions

@@ -2432,12 +2432,17 @@ business yet.
 1. Tap **Messages** on the bar at the bottom (the speech bubble).
 2. Billy is the first row, with his face: **Billy**, *Automated assistant ·
    24/7*. Tap it.
-3. His conversation opens, with a box at the bottom that says **Ask Billy…**
+3. His conversation opens. At the top, beside his face, it says *Billy is an
+   automated assistant. He can tell you about your clients and read a photo
+   or a PDF you send him, 24 hours a day, 7 days a week.* At the bottom is a
+   box that says **Ask Billy…**, with the paperclip and **Send** under it.
 
-To go back to your messages, tap the arrow **‹** at the top left. Going back
-keeps the conversation: open him again and it is all still there. While he
-is looking, his row says *Looking…*; once he has answered, it says *His
-answer is still here*, with a small blue dot on his face.
+On a computer, his conversation opens beside your messages, and his row
+stays shaded while it is open. On a phone, tap the arrow **‹** at the top
+left to go back to your messages. Going back keeps the conversation: open
+him again and it is all still there. While he is looking, his row says
+*Looking…*; once he has answered, it says *His answer is still here*, with a
+small blue dot on his face.
 
 When you ask him from a program (**Ask Billy about it** in Coach IQ, 5.4), his panel
 opens under the bar at the top instead, over the page, with everything else
@@ -2449,22 +2454,28 @@ Messages.
 
 1. Tap the **Ask Billy…** box and type your question, such as *When did
    Avery last train?* or *Which of my clients have nothing booked?*
-2. Tap the blue arrow button, or press Enter on a keyboard.
-3. While he works it out, the panel says **Billy is looking…** His answer
-   then appears under your question.
+2. Tap **Send**, or press Enter. (Shift and Enter starts a new line.)
+3. While he works it out, the button says *Asking…* and the panel says
+   **Billy is looking…** His answer then appears under your question.
 
-You can carry on asking: he remembers what was said earlier in the same
-conversation, so *What about Jordan?* works after a question about Avery.
+You can carry on asking: the box now says **Ask something else…**, and he
+remembers what was said earlier in the same conversation, so *What about
+Jordan?* works after a question about Avery. Leave the box empty for a while
+and his face turns puzzled, wondering what you will ask.
+
+**When an answer didn't help.** Under each answer, tap **This didn't help**.
+It says *Noted — thank you*. Your question is kept, so whoever looks after
+Billy can see where he fell short; nothing else is changed.
 
 ### 6.3 Giving Billy a photo or a PDF
 
-1. Tap the **paper clip** to the left of the **Ask Billy…** box.
+1. Tap the **paper clip** beside **Send**, under the **Ask Billy…** box.
 2. Choose a photo or a PDF. On a phone you can take a photo there and then.
 3. It appears above the box with its name. To take it off again, tap the
    **×** beside it.
 4. The box now says **What should Billy look for?** Type what you want to
-   know about it, such as *How much protein is in this day?*, and tap the
-   blue arrow. If you type nothing, Billy is asked to have a
+   know about it, such as *How much protein is in this day?*, and tap
+   **Send**. If you type nothing, Billy is asked to have a
    look at it.
 
 Billy reads JPEG, PNG, GIF and WebP photos, and PDFs up to 15 MB. A large
@@ -2472,7 +2483,8 @@ photo is made smaller before it is sent, which does not stop him reading it.
 
 ### 6.4 Starting again
 
-Tap the **round arrow** at the top right of the panel (**New conversation**).
+Tap the **round arrow** at the right of the bar at the top of his
+conversation (**New conversation**).
 The conversation is cleared and Billy starts fresh. Leaving or reloading the
 page clears it too: Coach does not keep your conversations with Billy.
 
@@ -2535,15 +2547,24 @@ test results (4.10).
    listed under him, the latest first. Each shows the client's
    photo (or initials) and name, when the last message was sent, and its
    first words. **You:** in front means you wrote it.
-3. A conversation with messages you haven't read has the client's name in
-   bold and a blue number at its end: how many are waiting.
-4. Tap a conversation to open it.
+3. A conversation with messages you haven't read has a blue number at its
+   end: how many are waiting.
+4. Tap a conversation to open it. On a computer it opens beside the list,
+   and its row is shaded; on a phone it takes the list's place, with the
+   arrow **‹** at the top left to go back.
+
+A conversation with messages you haven't read has the client's name in
+bold; the number at its end stops at **9+**. The list holds your newest 50
+conversations; with more, **Show older** at its foot shows the rest.
 
 With no conversations yet, the page says *No messages yet. Tap New message
 to write to a client.*
 
-To be told on your phone when a client writes, turn on **Notifications** in
-your account menu (3.5).
+**Being told when a client writes.** At the foot of the list, **Messages
+from clients** says how this phone or computer tells you: *Notification*, or
+*Count only: off on this device* when it shows only the number on the
+bottom bar. Tap **Change** to turn notifications on or off here, the same
+box as **Notifications** in your account menu (3.5).
 
 ### 7.2 Writing to a client
 
@@ -2555,23 +2576,33 @@ your account menu (3.5).
 3. Their conversation opens. Before the first message it says *No messages
    with … yet. Write the first one below; … is emailed to say it's there.*
 4. Type your message in the box at the bottom (**Message …**).
-5. Tap the blue arrow to send it. On a computer, the **Enter** key sends it
-   too, and **Shift** and **Enter** starts a new line.
+5. Tap **Send** under the box, or press **Enter**, on a phone too. **Shift**
+   and **Enter** starts a new line. While it goes, the button says
+   *Sending…*
 
 Your messages are on the right, in pale blue; your client's are on the left,
-in grey. The time is under each one, and the day above the first message of
-each day (**Today**, **Yesterday**, or the date). **Seen** next to the time
-of your last message means your client has read it.
+in grey. Above them is who wrote them and when, such as *You · 2:14 PM*:
+messages from the same person within 5 minutes share one line. The day is
+above the first message of each day (**Today**, **Yesterday**, or the date).
+Under the newest of yours that your client has read, it says when they first
+read it, such as *Read 2:20 PM*.
+
+If your client won't be told of the message (they have no email address
+that works, or this server sends no email), it says so under the box:
+*Avery won't be told. It waits on Avery's page.* Send it all the same; they
+see it next time they look.
 
 Tap the arrow at the top left to go back to all your messages.
 
-A conversation opened on screen checks for new messages every 15 seconds,
-so a reply appears without you doing anything. If a conversation can't be
+A conversation opened on screen checks for new messages every few seconds,
+so a reply appears without you doing anything. If you have scrolled up to
+read older messages, a new one doesn't pull you down. If a conversation can't be
 read, it says *Messages couldn't be loaded. Try again in a minute.*
 
 ### 7.3 Attaching a picture, a video, a program or a client's records
 
-1. In a conversation, tap the paperclip, left of the box.
+1. In a conversation, tap the paperclip beside **Send**, under the box. (Tap
+   it again, anywhere else, or press Esc to close the list.)
 2. Choose what to attach:
    - **Picture or video**: pick one or more from your phone or computer.
      Each is shown above the box with **Uploading …%** until it is ready.
@@ -2596,7 +2627,7 @@ read, it says *Messages couldn't be loaded. Try again in a minute.*
      first and latest progress photos, if they have agreed to photos. With
      nothing to report it says *There's nothing to report for … yet: no
      measurements, fitness tests or progress photos.*
-3. Add words if you like, then tap the blue arrow. You can send attachments
+3. Add words if you like, then tap **Send**. You can send attachments
    with no words.
 
 To take one off before sending, tap the **X** beside it.
@@ -2777,10 +2808,10 @@ Send fewer pages: save just the pages you need as a new PDF, or take photos
 of them instead.
 
 **"Billy couldn't answer just now. Try again in a minute."**
-Your question is still in the box. Wait a minute and tap the blue arrow again.
+Your question is still in the box. Wait a minute and tap **Send** again.
 
 **"Billy is getting a lot of questions just now. Try again in a minute."**
-Billy is busy. Wait a minute and tap the blue arrow again.
+Billy is busy. Wait a minute and tap **Send** again.
 
 **"That file is too big for Billy. Try a smaller photo or a shorter PDF."**
 Send a smaller photo, or just the pages of the PDF you need.

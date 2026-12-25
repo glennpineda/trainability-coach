@@ -299,7 +299,8 @@ export async function answer(user, history, tools) {
    left, so they are let through; the shape is checked, not trusted. */
 export function checkHistory(history) {
   if (!Array.isArray(history) || !history.length) return "Ask something.";
-  if (history.length > 60) return "That conversation is too long. Start a new one.";
+  /* Studio's 40 (review phase 5): long enough to follow a conversation. */
+  if (history.length > 40) return "That conversation is too long. Start a new one.";
   if (history[0].role !== "user") return "A conversation starts with a question.";
   for (const m of history) {
     if (m?.role !== "user" && m?.role !== "assistant") return "Each message is from you or from Billy.";
