@@ -33,9 +33,7 @@ _Things actually ready to do._
   Glenn's call on each part (keep, change, remove). Changes are built and
   shown before moving on, one phase at a time.
   1. ~~**Getting in**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.196).
-  2. **Getting around**: the top bar, switching to Studio, the bottom bar,
-     Home, the account menu (Settings, Payouts, Accessibility,
-     Notifications, Link your Trainability account).
+  2. ~~**Getting around**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.201).
   3. **Clients**: the list, archived, adding and editing, a client's record
      (details, limitations, measurements, progress photos, fitness tests).
   4. **Programs**: the six questions, the designer, Coach IQ, days and

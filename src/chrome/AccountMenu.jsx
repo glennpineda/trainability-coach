@@ -1,16 +1,16 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Accessibility, Bell, ScanFace, Landmark, SlidersHorizontal, BookOpen, ChevronDown, ClipboardCheck, Dumbbell, Link2, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { FaceIdDialog } from "./Passkeys";
 import { AccessibilityDialog } from "./AccessibilityDialog";
 import { NotificationsDialog, currentSubscription } from "./NotificationsDialog";
 import { apiRequest } from "../lib/api";
-import { lookOf, lookSummary } from "../lib/look";
 import { VERSION_LABEL } from "../version";
 import { Avatar } from "./Avatar";
-import { useMySettings } from "../hooks/useUnits";
 import { SettingsDialog } from "./SettingsDialog";
 import { PayoutsDialog, StatusTag } from "./PayoutsDialog";
+import { NotificationSheet } from "./NotificationSheet";
+import { useRecentNotices } from "../hooks/useRecentNotices";
 
 const ROLE = { master: "Master", admin: "Admin", staff: "Front desk", trainer: "Trainer" };
 
@@ -21,7 +21,7 @@ const ROLE = { master: "Master", admin: "Admin", staff: "Front desk", trainer: "
  * after the role badge, and is the one place for these — the tab bar has no
  * Profile. Your name shows beside the photo where there is room.
  */
-export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
+export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook, shut = 0, onOpened }) {
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
   const [faceId, setFaceId] = useState(false);
@@ -52,7 +52,9 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
   /* One or the other, never both (Glenn, 18 Oct 2026: "When the profile menu
      opens, Billy's panel should close, and vice versa"): opening this folds
      Billy up, and Billy opening, however he is opened, closes this. */
-  useEffect(() => { if (open) billy?.setOpen(false); }, [open]);
+  useEffect(() => { if (open) { billy?.setOpen(false); onOpened?.(); } }, [open]);
+  /* And the apps panel opening closes this (Header's `shut`). */
+  useEffect(() => { if (shut) setOpen(false); }, [shut]);
   useEffect(() => { if (billy?.open) setOpen(false); }, [billy?.open]);
 
   useEffect(() => {
@@ -88,134 +90,91 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
   }, [user.id]);
 
   const role = user.isPrimary ? "Primary Master" : ROLE[user.role];
-  const [mine] = useMySettings();
+  const first = String(user.name || "").trim().split(/\s+/)[0];
   const [setting, setSetting] = useState(false);
+  /* Notifications: the list of what you were sent lately (NotificationSheet; Studio's, Glenn, 25 Dec 2026, reviewing
+     Getting around: "Notifications list"), its number on your picture and the row. The push on and off for this
+     device, which this row opened before, is at the list's foot. */
+  const [notices, setNotices] = useState(false);
+  const recent = useRecentNotices({ enabled: !!push, open: notices });
+  const unseen = recent.unseen;
+  const closeNotices = useCallback(() => setNotices(false), []);
+  /* A row closes the menu, then does its thing. */
+  const closeMenu = useCallback(() => setOpen(false), []);
   return (
     <div className="relative cx-account" ref={ref}>
       {linking && <LinkDialog user={user} onClose={() => setLinking(false)} />}
       {faceId && <FaceIdDialog userId={user.id} onClose={() => setFaceId(false)} />}
       {notifying && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}
+      {push && <NotificationSheet open={notices} onClose={closeNotices} items={recent.items} onSettings={() => setNotifying(true)} />}
       {setting && <SettingsDialog onClose={() => setSetting(false)} />}
       {paying && <PayoutsDialog welcome={!!paying.welcome} back={paying.back || null} onChanged={setPayout} onClose={() => setPaying(null)} />}
       {looking && chooseLook && <AccessibilityDialog user={user} chooseLook={chooseLook} onClose={() => setLooking(false)} />}
       <button ref={btnRef} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="menu"
-        aria-label={`${user.name}: account menu`}
+        aria-label={`${user.name}: account menu${unseen ? `, ${unseen} new ${unseen === 1 ? "notification" : "notifications"}` : ""}`}
         className="flex items-center gap-1.5 rounded-full pl-0.5 pr-1.5 h-9 transition-colors hover:bg-(--ghost-fill)"
         /* Highlighted for as long as its menu is open, not only under the pointer. */
         style={open ? { background: "var(--ghost-fill)" } : undefined}>
-        <Avatar user={user} size={32} />
-        <span className="hidden sm:block text-sm font-medium max-w-48 truncate" style={{ color: "var(--ink)" }}>{user.name}</span>
+        <span className="relative inline-flex flex-none">
+          <Avatar user={user} size={30} />
+          {!open && unseen > 0 && <span className="cx-count" aria-hidden="true">{unseen > 9 ? "9+" : unseen}</span>}
+        </span>
+        {/* The first name where there is room for it (Studio's; Glenn, 25 Dec 2026: "First name on the button"). */}
+        <span className="hidden sm:block text-sm font-medium truncate" style={{ maxWidth: "8em", color: "var(--ink)" }}>{first}</span>
         <ChevronDown size={16} style={{ color: "var(--iron)", transform: open ? "rotate(180deg)" : undefined, transition: "transform .2s ease" }} aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className="cx-card absolute right-0 mt-2 w-64 p-2" style={{ borderRadius: 14, zIndex: 40, background: "var(--badge-open)" }}>
+        <div role="menu" aria-label="Account" className="cx-card absolute right-0 mt-2 w-64 p-2" style={{ borderRadius: 14, zIndex: 40, background: "var(--badge-open)" }}>
           <div className="px-3 py-2 flex items-center gap-3">
             <Avatar user={user} size={40} />
             <div className="min-w-0">
               <div className="font-semibold truncate">{user.name}</div>
-              <div className="text-xs truncate" style={{ color: "var(--iron)" }}>{user.email}</div>
+              {/* No email (Studio's, 3 Nov 2026: "no need to put the logged in user's email next to the their picture"). */}
               <RoleBadge user={user} role={role} />
             </div>
           </div>
           <div className="my-1 border-t" />
           {/* The trainer's personal memory: their equipment and their exercises. */}
-          {onOpen && (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); onOpen("equipment"); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm hover:bg-(--ghost-fill)">
-              <Dumbbell size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> My equipment
-            </button>
-          )}
-          {onOpen && (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); onOpen("exercises"); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm hover:bg-(--ghost-fill)">
-              <BookOpen size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> My exercises
-            </button>
-          )}
-          {/* Passing Coach IQ's library is the Primary Master's alone. */}
-          {onOpen && user.isPrimary && user.role === "master" && (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); onOpen("review"); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm hover:bg-(--ghost-fill)">
-              <ClipboardCheck size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Review Coach IQ
-            </button>
-          )}
-          {/* Settings for this copy of Coach on its server, as Studio's
-              Installation: the Primary Master's alone. */}
-          {onOpen && user.isPrimary && user.role === "master" && (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); onOpen("installation"); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm hover:bg-(--ghost-fill)">
-              <Settings size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Installation
-            </button>
-          )}
-          {/* Linked to Trainability Studio by a key, or not (auth/LinkDialog.jsx;
-              25 Dec 2026): linking, or where it stands with Unlink. */}
-          <button role="menuitem" type="button" onClick={() => { setOpen(false); setLinking(true); }}
-            className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
-            <Link2 size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block">{user.studioLinked ? "Trainability account" : "Link your Trainability account"}</span>
-              {user.studioLinked && <span className="block text-xs" style={{ color: "var(--iron)" }}>Linked</span>}
-            </span>
-          </button>
-          {/* The trainer's own settings (Glenn, 19 Oct 2026): units, and how
-              often measurements are due; the line says what is chosen. */}
-          <button role="menuitem" type="button" onClick={() => { setOpen(false); setSetting(true); }}
-            className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
-            <SlidersHorizontal size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block">Settings</span>
-              <span className="block text-xs" style={{ color: "var(--iron)" }}>
-                {mine.units === "metric" ? "Metric" : "Imperial"} · {mine.measureEvery ? `measurements every ${mine.measureEvery === 1 ? "week" : `${mine.measureEvery} weeks`}` : "measurements due off"}
-              </span>
-            </span>
-          </button>
-          {/* Face ID or a fingerprint (chrome/Passkeys.jsx; Glenn, 25 Dec 2026), Coach's place for Studio's Settings › Sign in › Account. */}
-          <button role="menuitem" type="button" onClick={() => { setOpen(false); setFaceId(true); }}
-            className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
-            <ScanFace size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block">Face ID or fingerprint</span>
-              <span className="block text-xs" style={{ color: "var(--iron)" }}>Sign in without your password</span>
-            </span>
-          </button>
-          {/* Payouts, with where they stand (Glenn, 9 Nov 2026). */}
-          <button role="menuitem" type="button" onClick={() => { setOpen(false); setPaying({}); }}
-            className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
-            <Landmark size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block">Payouts</span>
-              <span className="block text-xs mt-0.5">{payout ? <StatusTag status={payout.status} /> : <span style={{ color: "var(--iron)" }}>Paid work in Coach</span>}</span>
-            </span>
-          </button>
-          {/* Studio's Accessibility (its Profile → Accessibility): the line
-              says light, dark or matching the device, and what else differs. */}
-          {chooseLook && (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); setLooking(true); }}
-              className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
-              <Accessibility size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
-              <span className="min-w-0">
-                <span className="block">Accessibility</span>
-                <span className="block text-xs" style={{ color: "var(--iron)" }}>{lookSummary(lookOf(user))}</span>
-              </span>
-            </button>
-          )}
+          {onOpen && <MenuRow close={closeMenu} icon={Dumbbell} label="My equipment" onClick={() => onOpen("equipment")} />}
+          {onOpen && <MenuRow close={closeMenu} icon={BookOpen} label="My exercises" onClick={() => onOpen("exercises")} />}
+          {/* Passing Coach IQ's library, and this copy of Coach's settings on its server (Studio's Installation): the
+              Primary Master's alone. */}
+          {onOpen && user.isPrimary && user.role === "master" && <MenuRow close={closeMenu} icon={ClipboardCheck} label="Review Coach IQ" onClick={() => onOpen("review")} />}
+          {onOpen && user.isPrimary && user.role === "master" && <MenuRow close={closeMenu} icon={Settings} label="Installation" onClick={() => onOpen("installation")} />}
           {push && (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); setNotifying(true); }}
-              className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
-              <Bell size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
-              <span className="min-w-0">
-                <span className="block">Notifications</span>
-                <span className="block text-xs" style={{ color: "var(--iron)" }}>{pushState.on ? "On for this device" : "Off on this device"}</span>
-              </span>
-            </button>
+            <MenuRow close={closeMenu} icon={Bell} label="Notifications" onClick={() => setNotices(true)} data-notices-row="">
+              {unseen > 0 && <span className="text-xs font-bold px-1.5 rounded-full flex-none" style={{ background: "var(--fill-cerulean)", color: "#fff" }}>{unseen > 9 ? "9+" : unseen}</span>}
+            </MenuRow>
           )}
+          {/* Linked to Trainability Studio by a key, or not (auth/LinkDialog.jsx; 25 Dec 2026): the words say which. */}
+          <MenuRow close={closeMenu} icon={Link2} label={user.studioLinked ? "Trainability account" : "Link your Trainability account"} onClick={() => setLinking(true)} />
+          {/* The trainer's own settings (Glenn, 19 Oct 2026): units, and how often measurements are due. */}
+          <MenuRow close={closeMenu} icon={SlidersHorizontal} label="Settings" onClick={() => setSetting(true)} />
+          {/* Face ID or a fingerprint (chrome/Passkeys.jsx; Glenn, 25 Dec 2026). */}
+          <MenuRow close={closeMenu} icon={ScanFace} label="Face ID or fingerprint" onClick={() => setFaceId(true)} />
+          {/* Payouts (Glenn, 9 Nov 2026), with where they stand once started, on the same line. */}
+          <MenuRow close={closeMenu} icon={Landmark} label="Payouts" onClick={() => setPaying({})}>
+            {payout && payout.status !== "not_started" && <span className="flex-none"><StatusTag status={payout.status} /></span>}
+          </MenuRow>
+          {/* Studio's Accessibility (its Profile → Accessibility). */}
+          {chooseLook && <MenuRow close={closeMenu} icon={Accessibility} label="Accessibility" onClick={() => setLooking(true)} />}
           <div className="my-1 border-t" />
-          <button role="menuitem" type="button" onClick={onLogout} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm hover:bg-(--ghost-fill)">
-            <LogOut size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Log out
-          </button>
+          <MenuRow close={closeMenu} icon={LogOut} label="Log out" onClick={onLogout} />
           <p className="px-3 pt-1 pb-1 text-[11px]" style={{ color: "var(--iron)" }}>Version {VERSION_LABEL}</p>
         </div>
       )}
     </div>
+  );
+}
+
+/* One line a row, an 18px icon (Studio's iw-acct-row; Glenn, 25 Dec 2026: "One line per row"). */
+function MenuRow({ icon: Icon, label, onClick, close, children = null, ...rest }) {
+  return (
+    <button role="menuitem" type="button" className="cx-acct-row" onClick={() => { close(); onClick(); }} {...rest}>
+      <Icon size={18} aria-hidden="true" />
+      <span className={`truncate${children ? " flex-1" : ""}`}>{label}</span>
+      {children}
+    </button>
   );
 }
 

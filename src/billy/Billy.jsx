@@ -1,27 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronUp, Paperclip, ArrowUp, X, FileText, RotateCcw } from "lucide-react";
+import { Paperclip, ArrowUp, X, FileText, RotateCcw } from "lucide-react";
 import { AssistantMark } from "./AssistantMark";
 import { prepareFile } from "../hooks/useBilly";
 
-/**
- * Billy's button, beside the badges in the header, as in Studio. His face is
- * the button; open, it is an arrow folding the panel back up (nothing is
- * thrown away, so not a cross). A dot says an answer is waiting.
- */
-export function BillyButton({ billy }) {
-  const { open, setOpen, asking, turns } = billy;
-  const answered = turns.length > 0 && turns[turns.length - 1].who === "billy";
-  return (
-    <button type="button" onClick={() => setOpen(o => !o)}
-      className={`cx-billy-button${open ? " cx-billy-button-open" : ""}`}
-      aria-expanded={open} aria-controls="cx-billy-panel"
-      aria-label={open ? "Hide Billy" : "Ask Billy"}
-      title={open ? "Hide — the conversation is kept" : asking ? "Billy is looking…" : answered ? "Billy's answer is still here" : "Ask Billy"}>
-      {open ? <ChevronUp size={20} aria-hidden="true" /> : <AssistantMark id="billy-button" size={30} mood={asking ? "thinking" : "normal"} />}
-      {!open && answered && <span className="cx-billy-dot" />}
-    </button>
-  );
-}
+/* Billy's button in the header is gone: he is the first row in Messages (Glenn, 25 Dec 2026, reviewing Getting
+   around: "Billy into Messages", Studio's "move Billy to chat Panel", 9 Nov 2026). Whether his answer is waiting. */
+export const hasAnswer = (billy) => billy.turns.length > 0 && billy.turns[billy.turns.length - 1].who === "billy";
 
 /* His answers are short Markdown: paragraphs, "- " lists and **bold**. Drawn
    as that and no more, from text, never as HTML. */
@@ -66,11 +50,13 @@ function FileChip({ file, onRemove }) {
 }
 
 /**
- * The panel hanging from the header: the conversation, and a box to ask in
- * with a paperclip for a photo or a PDF. Folding it away keeps the
+ * His conversation, and a box to ask in with a paperclip for a photo or a PDF.
+ * `inline`: his thread in Messages (MessagesTab). Otherwise it hangs from the
+ * header's corner when another page asks him something (the program
+ * designer's Ask Billy), with a cross to fold it away. Either keeps the
  * conversation; New conversation clears it.
  */
-export function BillyPanel({ billy }) {
+export function BillyPanel({ billy, inline = false }) {
   const { open, setOpen, turns, asking, error, ask, reset } = billy;
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
@@ -80,14 +66,15 @@ export function BillyPanel({ billy }) {
   const box = useRef(null);
   const end = useRef(null);
 
-  useEffect(() => { if (open) box.current?.focus(); }, [open]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, asking, open]);
+  const shown = inline || open;
+  useEffect(() => { if (open && !inline) box.current?.focus(); }, [open, inline]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, asking, shown]);
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || inline) return undefined;
     const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, setOpen]);
+  }, [open, inline, setOpen]);
 
   const choose = async (e) => {
     const f = e.target.files?.[0];
@@ -106,10 +93,10 @@ export function BillyPanel({ billy }) {
     if (await ask(text, file)) { setText(""); setFile(null); }
   };
 
-  if (!open) return null;
+  if (!shown) return null;
   const mood = asking ? "thinking" : turns.length ? "normal" : "waving";
   return (
-    <div id="cx-billy-panel" className="cx-billy-panel" role="dialog" aria-label="Billy">
+    <div id={inline ? undefined : "cx-billy-panel"} className={inline ? "cx-billy-inline" : "cx-billy-panel"} role={inline ? "region" : "dialog"} aria-label="Billy">
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <AssistantMark id="billy-panel" size={44} mood={mood} />
         <div className="min-w-0 flex-1">
@@ -120,6 +107,11 @@ export function BillyPanel({ billy }) {
           <button type="button" onClick={() => { reset(); setText(""); setFile(null); setFileError(""); box.current?.focus(); }}
             className="cx-billy-icon" title="New conversation" aria-label="New conversation" disabled={asking}>
             <RotateCcw size={18} aria-hidden="true" />
+          </button>
+        )}
+        {!inline && (
+          <button type="button" onClick={() => setOpen(false)} className="cx-billy-icon" title="Hide — the conversation is kept" aria-label="Hide Billy">
+            <X size={18} aria-hidden="true" />
           </button>
         )}
       </div>

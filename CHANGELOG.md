@@ -8,6 +8,17 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **At a glance, and getting around, as Studio's now.** Home is At a glance:
+  Needs you now first (a client today with no program, new messages,
+  measurements overdue, Payouts needing you), then Your sessions (today, then
+  each of the next days to open; a week in seven columns on a computer), then
+  Follow up. Billy is the first row in Messages, not a button in the top bar.
+  The account menu has one line per item, your first name on the button and
+  no email; Notifications opens the list of what Coach sent you, with a count
+  on your photo. The bottom bar's circle can be dragged, its icons are bigger,
+  and on a phone on its side it stands in the bottom right corner. The
+  wide-screen button is easier to see.
+
 - **Face ID or a fingerprint.** Sign in without your password on a phone or
   computer that can. Offered once after you log in with your password (Skip
   the password next time?), then Use Face ID or fingerprint on the sign-in.

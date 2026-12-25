@@ -7,7 +7,7 @@ import coachIcon from "../assets/coach-app-icon.png";
 import studioIcon from "../assets/studio-app-icon.png";
 import { CoachWordmark } from "./CoachWordmark";
 import { AccountMenu } from "./AccountMenu";
-import { BillyButton, BillyPanel } from "../billy/Billy";
+import { BillyPanel } from "../billy/Billy";
 import { STUDIO_URL } from "../lib/api";
 import { useScheme } from "../hooks/useScheme";
 
@@ -23,8 +23,7 @@ const SLIDE_MS = 220;
  * The mark sits in the corner in a 36px badge, with COACH beside it.
  *
  * Pointed at with a mouse, or tapped, it folds out the apps panel underneath: Coach (ticked, where you
- * are) and Studio, a tap away, each with a line on what it is for. Every Coach account is a Studio account, so both are
- * always there. Open, the badge stops being a badge on top of a panel and
+ * are) and Studio, a tap away, each with a line on what it is for (Studio only once the account is linked). Open, the badge stops being a badge on top of a panel and
  * becomes the top of it: one fill, one outline (.cx-logo-badge-open).
  */
 export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
@@ -32,6 +31,11 @@ export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef(null);
   const panelRef = useRef(null);
+  /* One panel at a time (Studio's Header, one `panel` for all of them; Glenn, 25 Dec 2026, reviewing Getting
+     around: "One panel at a time"): the apps panel, the account menu and Billy each close the others. */
+  const [shutMenu, setShutMenu] = useState(0);
+  useEffect(() => { if (open) { billy?.setOpen(false); setShutMenu(n => n + 1); } }, [open]);
+  useEffect(() => { if (billy?.open) setOpen(false); }, [billy?.open]);
 
   /* Under a mouse the panel opens as the pointer arrives, as if clicked
      (Glenn, 16 Oct 2026), and folds up a moment after it leaves both the
@@ -93,7 +97,7 @@ export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
 
   return (
     <header className={`cx-headbar${billy?.open ? " cx-headbar-billy" : ""}`}
-      onMouseDown={billy?.open ? (e) => { if (!e.target.closest(".cx-billy-panel, .cx-billy-button")) billy.setOpen(false); } : undefined}>
+      onMouseDown={billy?.open ? (e) => { if (!e.target.closest(".cx-billy-panel")) billy.setOpen(false); } : undefined}>
       {/* With Billy open, everything behind him greyed and blurred (Glenn, 18
           Oct 2026); tapping it folds him back up. Put on the app's panel
           (Shell.jsx, .cx-app-shell), since the header's own blur would hold
@@ -134,12 +138,11 @@ export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
 
         <div className="flex-1" />
 
-        {/* Billy, then you with your account menu, in the corner. The role
-            badge is in the account menu now, as on Studio's (build 1.0.44). */}
+        {/* You, with your account menu, in the corner. Billy's button was here; he is the first row in Messages now
+            (Studio's, 9 Nov 2026). His panel still hangs from here when a page asks him something. */}
         <div className="cx-badge-row">
-          {/* Billy, when this server has him (useBilly). */}
-          {billy?.available && <BillyButton billy={billy} />}
-          <AccountMenu user={user} onLogout={onLogout} onOpen={onOpen} billy={billy} chooseLook={chooseLook} />
+          <AccountMenu user={user} onLogout={onLogout} onOpen={onOpen} billy={billy} chooseLook={chooseLook}
+            shut={shutMenu} onOpened={() => setOpen(false)} />
         </div>
         {billy?.available && <BillyPanel billy={billy} />}
 

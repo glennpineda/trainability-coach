@@ -28,7 +28,7 @@ own chapter here as it arrives.
    - [3.1 The bar at the top](#31-the-bar-at-the-top)
    - [3.2 Switching between Coach and Studio](#32-switching-between-coach-and-studio)
    - [3.3 The bar at the bottom](#33-the-bar-at-the-bottom)
-   - [3.4 The home screen](#34-the-home-screen)
+   - [3.4 At a glance](#34-at-a-glance)
    - [3.5 Your account menu](#35-your-account-menu)
    - [3.6 Accessibility — light or dark, theme, contrast, color, motion and text size](#36-accessibility--light-or-dark-theme-contrast-color-motion-and-text-size)
    - [3.7 My equipment](#37-my-equipment)
@@ -159,7 +159,7 @@ You are now signed in. A short animation plays: the Coach badge, then blue
 hexagons that open out and drift apart. It lasts three seconds; tap anywhere,
 or **Skip**, to end it sooner. With **Motion** set to **Reduced** in
 **Accessibility** (or on your phone or computer), it doesn't play. Then you
-land on the home screen (3.4).
+land on At a glance (3.4).
 
 **The first time, if you train clients at Trainability.** Coach has its own
 accounts now, for everyone. If you are a trainer at Trainability and haven't
@@ -167,7 +167,7 @@ signed in to Coach since, the password step says *First time in the new
 Coach? Log in with your Trainability password. It becomes your Coach password
 too, and everything you made in Coach stays yours.* Type your Trainability
 password and tap **Log in**. From then on it is your Coach password. Changing
-it in one app later doesn't change it in the other. Home then asks you to
+it in one app later doesn't change it in the other. At a glance then asks you to
 link your Trainability account, so your clients and sessions show (see
 *Linking Coach to Trainability*, below).
 
@@ -231,9 +231,9 @@ clients and your sessions from Trainability Studio, and keeps them up to date.
 Coach can read your clients and their numbers, and add and change your
 clients. It never sees payments, or other trainers' clients.
 
-1. On Home, tap **Link your account** in the box **Link your Trainability
-   account**. Or open your account menu (3.5) and tap **Link your
-   Trainability account**.
+1. On At a glance, under **Follow up**, tap **Link your Trainability account
+   to see your clients and sessions here**. Or open your account menu (3.5)
+   and tap **Link your Trainability account**.
 2. A box says what linking does. Tap **Continue to Trainability**. (**Not
    now** closes it.)
 3. Trainability Studio opens. Sign in there if it asks, with your
@@ -241,14 +241,14 @@ clients. It never sees payments, or other trainers' clients.
 4. Studio asks *Link Coach to your account?* Tap **Link Coach**. (**Dismiss**
    goes back to Coach without linking.)
 5. You are back in Coach. It says *Linking your Trainability account…*, then
-   Home says *Coach is now linked to your Trainability account.* Your
+   At a glance says *Coach is now linked to your Trainability account.* Your
    programs, equipment, exercises and settings are all still there. Clients
    you kept in Coach stay private until you move them (4.6).
 
-To unlink, open your account menu, tap **Trainability account** (it says
-*Linked* under it), then **Unlink**. (**Keep it** closes the box.) You can
+To unlink, open your account menu, tap **Trainability account**, then
+**Unlink**. (**Keep it** closes the box.) You can
 also unlink from your Profile in Trainability Studio. Either way your clients
-and sessions from Studio stop showing, and Home asks you to link again.
+and sessions from Studio stop showing, and At a glance asks you to link again.
 Everything you made in Coach stays yours.
 
 If something goes wrong, the screen says *Not linked*, with the reason and
@@ -260,7 +260,7 @@ If something goes wrong, the screen says *Not linked*, with the reason and
   Trainability as that one to link it.*
 
 If both accounts had a place of the same name (each starts with *Where I
-usually train*), Home asks about each one: *Two places called “Where I
+usually train*), At a glance asks about each one: *Two places called “Where I
 usually train”*, with how many equipment answers each has. Tap **Merge them
 into one** (the Trainability one's answers are kept where both answered, and
 the rest added), **Keep both** (the Coach one is renamed *Where I usually
@@ -310,7 +310,7 @@ still works. Closing your phone's own Face ID box changes nothing.
 > **On a shared computer, leave it unticked.** Unticked, closing the browser
 > signs you out, so the next person to use it cannot open Coach as you.
 
-When you are still signed in, opening Coach goes straight to the home screen.
+When you are still signed in, opening Coach goes straight to At a glance.
 
 ### 2.3 If you have forgotten your password
 
@@ -345,7 +345,7 @@ to continue.*
 
 1. Type your own password into **New password**: at least 8 characters.
 2. Type it again into **Confirm new password**.
-3. Tap **Set password & continue**. You are on the home screen.
+3. Tap **Set password & continue**. You are on At a glance.
 
 If the two don't match, it says *Passwords don't match.*; if it is too short,
 *New password must be at least 8 characters.*; and it can't be the temporary
@@ -408,7 +408,8 @@ whole window, with the blue field showing only round its edges, and the
 pages inside use the room: an open client keeps your client list beside it
 on the left, to go from one client to the next with a tap (4.3), and a
 measurements chart sits beside the measurements rather than under them
-(4.8). The button then sits on the panel's edge, filled
+(4.8), and **Your sessions** shows the week in seven columns (3.4). The
+button is white with a blue ring; once tapped, it sits on the panel's edge, filled
 in blue (**Leave wide screen**, two arrows pointing together); tap it to go
 back. Your choice is kept with your account, so it is the same on every
 computer you sign in on.
@@ -416,19 +417,24 @@ On a narrower window the button isn't there.
 
 ### 3.1 The bar at the top
 
-![The home screen, with the bar at the top and the bar at the bottom](docs/images/02-home.png)
+![At a glance, with the bar at the top and the bar at the bottom](docs/images/02-home.png)
 
-*The home screen, with the bar at the top and the bar at the bottom*
+*At a glance, with the bar at the top and the bar at the bottom*
 
 Across the top of every screen:
 
 - **On the left**, the Coach logo — a hexagon with a **C** in it — and the word
   **COACH** beside it. Tapping the logo, or pointing at it on a computer, opens the apps panel (3.2).
-- **Billy's face**, in a lilac square, when Billy is set up for your
-  business — tap it to ask him something (chapter 6).
 - **In the corner**, your photo from Studio (or your initials) with a small
-  arrow pointing down — your account menu (3.5). On a wider screen your name is
-  beside it.
+  arrow pointing down — your account menu (3.5). On a wider screen your first
+  name is beside it. A blue number on the corner of your photo says how many
+  notifications you haven't seen (3.5).
+
+Billy isn't in the bar any more: he is the first row in **Messages**
+(chapter 6).
+
+Only one thing opens from the bar at a time: opening the apps panel closes
+your account menu, and the other way round.
 
 The bar stays at the top as you scroll.
 
@@ -466,53 +472,69 @@ parts of Coach. It has four buttons, as pictures with no words:
 
 | Button | Picture | Goes to |
 |---|---|---|
-| **Home** | A house | The home screen (3.4). |
+| **At a glance** | A house | Where Coach opens (3.4). |
 | **Clients** | Two people | Your clients (chapter 4). |
 | **Programs** | A clipboard with a list | Your programs (chapter 5). |
 | **Messages** | A speech bubble | Your messages with clients (chapter 7). |
 
 The one you are on sits in a filled blue circle, which slides across when you
-tap another. On a computer, pointing at a button shows its name.
+tap another. You can also drag the circle: press it, slide your finger along
+the bar, and let go on the button you want. On a computer, pointing at a
+button shows its name.
+
+**On a phone turned on its side**, the bar stands up in the bottom right
+corner instead, the buttons one above the other.
 
 When a client has written to you and you haven't read it yet, a small red
 number on the corner of **Messages** says how many messages are waiting.
 
-### 3.4 The home screen
+### 3.4 At a glance
 
-Coach opens on Home. From the top:
+Coach opens on **At a glance**, the same page as Studio's. From the top:
 
-- **Today's date**, and under it a greeting with your first name:
-  **Good morning** until noon, **Good afternoon** until 5 PM, and
-  **Good evening** after that.
-- **Today**: your sessions, read from Trainability's schedule (see *Today*,
-  below).
-- **Three cards**, one for each of the other parts of Coach, each with an
-  arrow **›** on its right:
+- **At a glance · Friday, Dec 25**: the page's name and today's date in blue.
+  This line stays at the top as you scroll down.
+- A greeting with your first name: **Good morning** until noon, **Good
+  afternoon** until 5 PM, and **Good evening** after that.
+- **Needs you now** (see below).
+- **Your sessions**: your sessions, read from Trainability's schedule (see
+  *Your sessions*, below).
+- **Follow up** (see below).
 
-| Card | What it is for |
-|---|---|
-| **Clients** | Everyone you coach, with their contact details and sessions. |
-| **Programs** | Programs you design for your clients, with Coach IQ beside you. |
-| **Messages** | Messages with your clients: words, pictures, videos and programs. |
+#### Needs you now
 
-Under **Clients** it says how many clients you have, such as **5 active
-clients**; under **Messages**, how many messages from clients are waiting,
-such as **2 new**. Tapping a card opens its page, the same as its button on
-the bottom bar.
+A soft yellow box with what needs you today, one line each. Tap a line to go
+to it:
 
-#### Today
+- **A client you see today has no program yet**, such as *Avery Lane at 7:00
+  AM today has no program yet*. It opens their details on the Clients page.
+  It goes once the session is over.
+- **New messages from clients**, such as *2 new messages from clients*. It
+  opens Messages (chapter 7).
+- **Measurements overdue**: clients whose last measurements are older than
+  your **Measurements every** (3.5), or who have none, such as *Measurements
+  overdue: Avery Lane, Casey Brooks, Gustav Lind and 7 more*. It opens the
+  Clients page (or the client, when it is only one).
+- **Payouts**: *Stripe needs something from you before it can pay you*. It
+  opens Payouts (3.5).
 
-Today shows your own sessions, the ones booked for you in Trainability. Coach
-only shows them: it does not book, move or cancel anything. It has two tabs
-at its top, each with how many sessions are on in brackets, such as
-**Today (3)** and **7 days (7)**:
+With nothing in it, a green line says **Nothing needs you right now**.
 
-- **Today**: today's sessions, in time order.
-- **7 days**: today and the next six days, one line per day with something
-  booked, such as **Tuesday, Oct 20 · 1 appointment**. Today's line starts
-  with **Today**, such as **Today, Oct 19 · 4 appointments**. Cancelled
-  sessions are listed but not counted. The first day with something booked
-  is open; tap a day's line to open or close it.
+#### Your sessions
+
+Your own sessions, the ones booked for you in Trainability. Coach only shows
+them: it does not book, move or cancel anything.
+
+1. **Today**, with the date, such as **Today, Dec 25**, and how many sessions
+   are on, such as **3 sessions**. Today's sessions are under it, in time order.
+2. Then one line for each of the next six days with something booked, such as
+   **Saturday, Dec 26 · 1 session**. Cancelled sessions are listed but not
+   counted. Tap a day's line to open or close it. When nothing is booked
+   today, the next day with something is open.
+
+On a computer (and a tablet on its side), the week is in seven columns
+instead, today first, each session with its time and the client's first name
+(and *No program yet* when they have none). Tap one to open it.
 
 Each session shows, from the left:
 
@@ -543,18 +565,34 @@ greyed out and crossed through, with **Cancelled** on the right.
 **Tap a session** to open the client's program. If they have no program yet,
 their details open on the Clients page instead.
 
-When nothing is booked today, Today says **Nothing booked today.** and when
-the next one is, such as *Next: Tue, Oct 20 at 10:00 AM with Sam.* With
-nothing in the next week it says **Nothing booked in the next 7 days.**
+When nothing is booked today, it says **Nothing booked today.** and when
+the next one is, such as *Next: Tue, Oct 20 at 10:00 AM with Sam.*
 
 If your sessions can't be read, it says *Your sessions couldn't be loaded.
 Try again in a minute.* with **Try again** (or, with no connection,
 *Couldn't reach Trainability. Check your connection and try again.*).
 
 Signed in with a Coach account (2.1), you have no schedule in Trainability,
-so Home has no Today card, and no Messages card or tab either (7). Both
-appear once your Coach account is linked to your Trainability account
-(3.5).
+so there is no Your sessions card until your Coach account is linked to your
+Trainability account (3.5).
+
+#### Follow up
+
+Good to know, with no deadline, one line each. Tap a line to go to it. The
+number beside **Follow up** says how many lines there are.
+
+- **Measurements due this week**: clients whose measurements come due in the
+  next seven days.
+- **No program yet**: clients on your list with no program at all. It opens
+  Programs (or the client, when it is only one).
+- **Set up Payouts, to be paid for your work in Coach**: while Payouts isn't
+  started. It opens Payouts (3.5).
+- **Link your Trainability account to see your clients and sessions here**:
+  for a Trainability trainer whose Coach account isn't linked (2.1).
+
+With nothing in it, it says **Nothing to follow up.**
+
+Clients, Programs and Messages are on the bar at the bottom (3.3).
 
 ### 3.5 Your account menu
 
@@ -564,8 +602,8 @@ appear once your Coach account is linked to your Trainability account
 
 1. Tap your photo or initials in the top right corner. The button stays
    shaded, and its arrow turns to point up, while the menu is open.
-2. The menu shows:
-   - **Your name**, your email address, and what kind of account you have:
+2. The menu shows, one line each:
+   - **Your name**, and what kind of account you have:
      **Trainer**, **Admin**, **Master**, **Primary Master** or **Front desk** —
      the same as in Studio. An Admin, Master or Primary Master account says
      so on a small shield badge: gold with a sparkle for the Primary Master,
@@ -577,10 +615,14 @@ appear once your Coach account is linked to your Trainability account
      the library (3.9).
    - **Installation** — only for the Primary Master: settings for this copy of
      Coach on its server (3.10).
+   - **Notifications** — the notifications Coach sent you lately (see
+     *Notifications*, below), with a blue number when some are new. It isn't
+     there while Coach's server isn't set up for them.
    - **Link your Trainability account** — links Coach to your Trainability
-     account (2.1). Once linked, it reads **Trainability account**, with
-     *Linked* under it, and is where you unlink.
-   - **Face ID or fingerprint** — *Sign in without your password*. A box
+     account (2.1). Once linked, it reads **Trainability account**, and is
+     where you unlink.
+   - **Settings** — your units and how often measurements are due (see below).
+   - **Face ID or fingerprint** — sign in without your password. A box
      lists the phones and computers you sign in with this way, each with when
      it was added and last used. **Add this device** adds the one you are on
      (if you typed your password more than ten minutes ago, it asks for it
@@ -589,9 +631,20 @@ appear once your Coach account is linked to your Trainability account
      more, nor can a device it shares that with.*; tap **Remove it**, or
      **Keep it**. Lost a phone? Remove it here, and change your password.
      On a browser that can't do it, the box says *This browser can't do it.*
-   - **Settings** — the line under it says what you have chosen, such as
-     *Imperial · measurements every 5 weeks* (or *Imperial · measurements due
-     off*). Tap it, and a box opens with:
+   - **Payouts** — where you are paid for paid work in Coach (see *Payouts*,
+     below). Once started, where your payouts stand is beside it: **Needs
+     info**, **Verified** or **Payouts on**.
+   - **Accessibility** — light or dark, the app's colors, contrast, motion and
+     text size (3.6).
+   - **Log out** — signs you out (2.5).
+   - **The last line** is the version the app is on, such as
+     *Version 1.0.1 · Caesious*. If you ever report a problem, say which
+     version it was.
+
+To close it without choosing anything, tap the photo again, tap anywhere else,
+or press Esc on a keyboard.
+
+**Settings.** Tap **Settings** in the menu, and a box opens with:
      - **Units** — **Imperial** (pounds, inches, feet, yards, miles) or
        **Metric** (kilograms, centimetres, metres, kilometres). Tap one to
        choose it. It starts on **Imperial**. Weights and distances in Coach
@@ -606,32 +659,27 @@ appear once your Coach account is linked to your Trainability account
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
-   - **Payouts** — where you are paid for paid work in Coach (see *Payouts*,
-     below). Under it, where your payouts stand: **Not started**, **Needs
-     info**, **Verified** or **Payouts on**.
-   - **Accessibility** — light or dark, the app's colors, contrast, motion and
-     text size (3.6). The line under it says what you have chosen, such as
-     *Matches this device* or *Dark · High contrast*.
-   - **Notifications** — news from Coach on this phone or computer (see
-     *Notifications*, below). The line under it says *On for this device* or
-     *Off on this device*. It isn't there while Coach's server isn't set up
-     for them.
-   - **Log out** — signs you out (2.5).
-   - **The last line** is the version the app is on, such as
-     *Version 1.0.1 · Caesious*. If you ever report a problem, say which
-     version it was.
-
-To close it without choosing anything, tap the photo again, tap anywhere else,
-or press Esc on a keyboard.
 
 #### Notifications
 
 Coach can tell you when a client writes to you in Messages (chapter 7), or
 logs pain on their own page (5.8), with a notification on your phone or
-computer, even when Coach isn't open. It is
-turned on for one device at a time: do it on each one you want told.
+computer, even when Coach isn't open.
 
-1. Open your account menu and tap **Notifications**.
+**The list.** Open your account menu and tap **Notifications**. A panel slides
+down from the top with today's date and **Notifications**, and the ones Coach
+sent you in the last 30 days (the latest 20), each with what it was about,
+when, and its words. The ones you hadn't seen are under **New**, with a blue
+dot, and the rest under **Earlier**. Tap one to go to it. Opening the list
+counts them all as seen, on every device. With none, it says *No
+notifications yet.* To put it away, tap the bar at its foot (or push it up),
+tap the app behind it, or press Esc.
+
+**Turning them on.** They are turned on for one device at a time: do it on
+each one you want told.
+
+1. Open your account menu, tap **Notifications**, then **Settings for this
+   device** at the foot of the list.
 2. Tap **On**. Your phone or computer asks whether Coach may show
    notifications; tap **Allow**. (If you tap **Don't Allow** there, it can only
    be changed in the browser's own settings, so the box says so.)
@@ -644,14 +692,14 @@ turned on for one device at a time: do it on each one you want told.
 
    A Coach account has only the second, so it says it in a line instead.
    If you turned notifications on before 1.0.181, only messages are
-   ticked: open **Notifications** and tick the pain one.
+   ticked: open **Settings for this device** and tick the pain one.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
    seconds.*
 
 Tapping a message's notification opens Coach on that client's
 conversation; a pain one opens Coach.
 
-To stop them on this device, open **Notifications** again and tap **Off**.
+To stop them on this device, open **Settings for this device** again and tap **Off**.
 
 **On an iPhone or iPad**, notifications only work once Coach is on your Home
 Screen (2.6). In Safari the box says *On an iPhone or iPad, notifications
@@ -1054,8 +1102,7 @@ either shows in the other the next time you open it.
 
 ### 4.1 Opening your clients
 
-1. Tap **Clients** on the bar at the bottom (the two people), or the
-   **Clients** card on the home screen.
+1. Tap **Clients** on the bar at the bottom (the two people).
 2. The **Clients** page opens. Under its name it says how many active clients
    you have.
 
@@ -1086,9 +1133,8 @@ Each client has one line, in order of first name:
   again: their last measurements (4.8) were taken at least as many weeks ago
   as you have chosen, or none have been taken yet. How many weeks is yours
   to choose in your account menu, **Settings**, **Measurements every** (3.5); it starts at
-  5 weeks. Once you add their measurements, it goes. The **Clients** card on
-  the home screen says how many are due too, such as *3 active clients · 2
-  due for measurements*.
+  5 weeks. Once you add their measurements, it goes. At a glance lists them
+  too, under **Needs you now** (3.4).
 
 To see only the clients whose measurements are due, tap **Due** beside
 **Active** next to the search box; the number in brackets is how many. If
@@ -2017,7 +2063,7 @@ who logged it. Only the trainer who logged a session can change or delete
 it.
 
 1. Open the program (5.1) and find the day you trained. Or, on the home
-   screen's Today (3.4), tap **Log this session** under the session: it opens
+   At a glance (3.4), tap **Log this session** under the session: it opens
    their program and asks *Which day was it?* (when the program has more
    than one day with exercises); tap the day. The session's day is filled
    in, and Today then shows it as **Logged**.
@@ -2242,22 +2288,26 @@ about the clients on your list, how they are progressing, and he can read a phot
 — a client's food log, a form they filled in, a program — and answer
 questions about it.
 
-If you do not see his face in the bar at the top, Billy has not been set up
-for your business yet.
+If he isn't the first row in Messages, Billy has not been set up for your
+business yet.
 
 ### 6.1 Opening Billy
 
-1. Tap **Billy's face** in the bar at the top, next to your photo.
-2. His panel opens under the bar, joined to his button, with a box at the
-   bottom that says **Ask Billy…** Everything else on the screen goes grey
-   and blurred behind him.
+1. Tap **Messages** on the bar at the bottom (the speech bubble).
+2. Billy is the first row, with his face: **Billy**, *Automated assistant ·
+   24/7*. Tap it.
+3. His conversation opens, with a box at the bottom that says **Ask Billy…**
 
-To close the panel, tap the arrow where his face was, tap anywhere on the
-grey screen behind him, or press Esc on a keyboard. Tapping your photo
-closes him too and opens your menu; opening Billy closes your menu. Only one
-is open at a time. Closing it keeps the conversation: open it again and it is all
-still there. While it is closed, a small blue dot on his face means he has
-answered and the answer is waiting.
+To go back to your messages, tap the arrow **‹** at the top left. Going back
+keeps the conversation: open him again and it is all still there. While he
+is looking, his row says *Looking…*; once he has answered, it says *His
+answer is still here*, with a small blue dot on his face.
+
+When you ask him from a program (**Ask Billy about it** in Coach IQ, 5.4), his panel
+opens under the bar at the top instead, over the page, with everything else
+grey and blurred behind him. Tap **X** in its corner, anywhere on the grey
+screen, or press Esc, to put it away; the conversation is the same one as in
+Messages.
 
 ### 6.2 Asking a question
 
@@ -2345,7 +2395,8 @@ test results (4.10).
 ### 7.1 Your messages
 
 1. Tap **Messages** on the bottom bar (the speech bubble).
-2. Your conversations are listed, the latest first. Each shows the client's
+2. Billy is first, when he is set up (chapter 6). Your conversations are
+   listed under him, the latest first. Each shows the client's
    photo (or initials) and name, when the last message was sent, and its
    first words. **You:** in front means you wrote it.
 3. A conversation with messages you haven't read has the client's name in
@@ -2488,12 +2539,15 @@ and you can write to clients moved there.
 | **Limitation** | Something a client should not do, or should do with care, written down by one of their trainers (4.7). |
 | **Archived client** | A client you have archived (4.5) because you no longer train them. They are under **Archived** on the Clients page. |
 | **Place** | Somewhere you train, with its own list of equipment: one of Studio's places, or one of your own, such as a client's home (3.7). |
-| **Today** | The card on Home with your sessions for today and the next 7 days (3.4). |
+| **At a glance** | Where Coach opens: Needs you now, Your sessions and Follow up (3.4). |
+| **Your sessions** | The card on At a glance with your sessions for today and the next 6 days (3.4). |
+| **Needs you now** | The yellow box at the top of At a glance: what needs you today (3.4). |
+| **Follow up** | The card at the foot of At a glance: good to know, with no deadline (3.4). |
 | **Superset** | Two exercises done one after the other, before resting; three or more are a giant set (5.5). |
 | **Settings** | Your units and how often measurements are due, in the account menu (3.5). |
 | **Wide screen** | On a computer, the button beside the panel that spreads Coach across the whole window (chapter 3). |
 | **Apps panel** | The panel that folds down from the Coach logo, for switching between Coach and Studio (3.2). |
-| **Account menu** | The menu under your photo in the top right corner: who is signed in, your equipment and exercises, Review Coach IQ and Installation (Primary Master), Link your Trainability account (Coach account), Settings, Accessibility, Notifications, Log out and the version (3.5). To go to Studio, use the apps panel under the logo (3.2). |
+| **Account menu** | The menu under your photo in the top right corner: who is signed in, your equipment and exercises, Review Coach IQ and Installation (Primary Master), Notifications, Link your Trainability account, Settings, Face ID or fingerprint, Payouts, Accessibility, Log out and the version (3.5). To go to Studio, use the apps panel under the logo (3.2). |
 | **Version** | Which release of Coach you are using: a number such as 1.0.1, and the release's name, such as Caesious. Shown at the foot of your account menu (3.5). |
 
 <div style="page-break-after: always;"></div>
@@ -2556,7 +2610,7 @@ Studio answered, but not with your list. Wait a minute and tap **Try again**.
 If it keeps happening, tell whoever looks after the app.
 
 **"Your sessions couldn't be loaded. Try again in a minute."**
-Home's Today couldn't read your sessions from Trainability. Wait a minute and
+At a glance couldn't read your sessions from Trainability. Wait a minute and
 tap **Try again**.
 
 **"Your messages couldn't be loaded. Try again in a minute."**

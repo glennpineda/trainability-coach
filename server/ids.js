@@ -37,6 +37,8 @@ export const PREFIX = {
   progressPhotos: "pph", // one day's progress photos for one client
   /* Glenn's tag, 19 Oct 2026 (the session log, Run 1, I-14). */
   workoutLog: "wkl",     // one session as it was done: a program day, logged
+  /* Studio's tag for the same thing (its push_log), for the notifications list (25 Dec 2026). */
+  notification: "ntf",   // one notification sent to an account, for the list in the account menu
   /* Studio's tag, Glenn's on 15 Dec 2026 ("psk"), for the same thing (Face ID, 25 Dec 2026). */
   passkey: "psk",        // a device a Coach account signs in with, by Face ID or fingerprint
 };

@@ -677,6 +677,12 @@ app.put("/api/push", pushRoute("PUT /push", async (req, res, user) =>
   res.json(await push.subscribe(user, { subscription: req.body?.subscription, kinds: req.body?.kinds, userAgent: req.get("user-agent") }))));
 app.post("/api/push/off", pushRoute("POST /push/off", async (req, res, user) => res.json(await push.unsubscribe(user, req.body?.endpoint))));
 app.post("/api/push/test", pushRoute("POST /push/test", async (req, res, user) => res.json(await push.pushTest(user, req.body?.endpoint))));
+/* The notifications this account was sent lately, and opening the list (Studio's /api/notifications/recent and seen). */
+app.get("/api/notifications/recent", asSignedIn("GET /notifications/recent", async (_req, res, user) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json(await push.recentPushes(user.id));
+}));
+app.post("/api/notifications/seen", asSignedIn("POST /notifications/seen", async (_req, res, user) => res.json(await push.markPushesSeen(user.id))));
 
 /* ------------------------------------------------------------ messages */
 

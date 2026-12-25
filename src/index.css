@@ -444,6 +444,20 @@ select.cx-input { border-radius: 12px; }
     background: linear-gradient(135deg, var(--fill-deep), var(--fill-cerulean));
     box-shadow: 0 3px 10px var(--accent-glow);
     transition: transform .3s cubic-bezier(.3, .7, .2, 1), width .3s cubic-bezier(.3, .7, .2, 1); }
+  /* Following a finger: no slide, and nothing under it to select (Studio's .iw-tabbar-dragging). */
+  .cx-navwrap { touch-action: pan-y; }
+  .cx-nav-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+  .cx-nav-dragging .cx-nav-lit { transition: none; }
+  .cx-nav-dragging .cx-navbtn:hover { transform: none; }
+  /* A phone on its side (BottomNav `SIDE_RAIL`, Studio's rail; Glenn, 25 Dec 2026: "Sideways phone rail"): the bar
+     stands up at the bottom right, frosted and round-ended, and the page keeps clear of it on the right. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .cx-navslot { left: auto; top: auto; right: 0; bottom: 0; padding: 10px max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) 0; }
+    .cx-navslot::before { display: none; }
+    .cx-navwrap { flex-direction: column; width: 60px; max-width: none; padding: 10px 4px; border-radius: 30px; touch-action: pan-x; }
+    .cx-navbtn { flex: none; width: 52px; height: 48px; min-width: 0; }
+    .cx-app-scroll { padding-right: calc(72px + env(safe-area-inset-right, 0px)); }
+  }
 
   /* Frost, Studio's (its theme.jsx, .iw-frost, .iw-frost-behind, .iw-soft;
      the calm look, 14 Nov 2026): the drifting hexagons show through,
@@ -473,20 +487,7 @@ select.cx-input { border-radius: 12px; }
      His button beside the badges, Studio's: a square the badges' size in a
      wash of his own lilac, his face in it. His panel hangs from the header's
      right-hand corner, the width of a phone at most. */
-  .cx-billy-button { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px;
-    border-radius: 10px; flex-shrink: 0; background: rgba(201, 162, 220, 0.16); color: var(--ink); transition: background-color .15s ease; }
-  .cx-billy-button:hover { background: rgba(201, 162, 220, 0.32); }
-  /* Open, the button and the panel are one shape (Glenn, 18 Oct 2026: "Make
-     sure Billy's button connect with the panel"): the panel's fill and
-     outline, squared off at the bottom, and a neck of the same fill down to
-     the panel, covering its outline where they meet, as the logo badge and
-     the apps panel do. The neck is the header's bottom padding plus the
-     panel's 6px gap. */
-  .cx-billy-button-open, .cx-billy-button-open:hover { z-index: 41; background: var(--chalk); color: var(--accent);
-    border: 1px solid var(--iron-line); border-bottom: 0; border-radius: 10px 10px 0 0; }
-  .cx-billy-button-open::after { content: ""; position: absolute; left: -1px; right: -1px; top: 100%;
-    height: calc(0.75rem + 7px); background: var(--chalk);
-    border-left: 1px solid var(--iron-line); border-right: 1px solid var(--iron-line); }
+  /* His button in the header is gone (he is in Messages); his panel still hangs from the header's corner. */
   /* Everything behind him greyed and blurred: the page under a veil, and the
      rest of the header (which sits over the veil, so he stays sharp) filtered
      itself. */
@@ -496,16 +497,57 @@ select.cx-input { border-radius: 12px; }
   .cx-headbar-billy { z-index: 40; background: color-mix(in srgb, var(--paper) 70%, transparent);
     -webkit-backdrop-filter: grayscale(1) blur(4px); backdrop-filter: grayscale(1) blur(4px); }
   .cx-headbar-billy > div > *:not(.cx-badge-row):not(.cx-billy-panel),
-  .cx-headbar-billy .cx-badge-row > *:not(.cx-billy-button) {
+  .cx-headbar-billy .cx-badge-row > * {
     filter: grayscale(1) blur(2px); opacity: .7; pointer-events: none; }
   /* Except the account menu, which stays tappable: opening it closes Billy. */
   .cx-headbar-billy .cx-badge-row > .cx-account { pointer-events: auto; }
-  .cx-billy-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 999px;
+  .cx-billy-dot { position: absolute; top: -1px; right: -1px; width: 8px; height: 8px; border-radius: 999px;
     background: var(--cerulean); box-shadow: 0 0 0 2px var(--paper); }
   .cx-billy-panel { position: absolute; right: 0; top: calc(100% + 0.75rem + 6px); z-index: 40; width: min(26rem, calc(100vw - 2rem));
     display: flex; flex-direction: column; max-height: calc(100vh - 12rem); max-height: calc(100dvh - 12rem);
     background: var(--chalk); color: var(--ink); border: 1px solid var(--iron-line); border-radius: 16px;
     box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.4); }
+  /* At a glance (HomeTab): its small heading, kept under the header as the page scrolls, frosted once the page is
+     under it (Studio's .iw-glance-head and StickyTabHead); Needs you now in soft amber, or one green line. */
+  .cx-glance-head { position: sticky; top: calc(61px + env(safe-area-inset-top, 0px)); z-index: 20; padding: 1.1rem 0 0.4rem; }
+  .cx-glance-stuck { background: color-mix(in srgb, var(--paper) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--iron-line); padding-bottom: 0.5rem; }
+  .cx-needs { background: var(--amber-soft); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); border-radius: 16px; padding: 10px 14px; }
+  .cx-needs-none { display: flex; align-items: center; gap: 6px; font-size: .875rem; font-weight: 500; color: var(--moss-text, var(--moss));
+    background: var(--moss-soft); border: 1px solid color-mix(in srgb, var(--moss) 40%, transparent); border-radius: 16px; padding: 6px 14px; }
+  /* Notifications not seen yet, by number, on your picture (AccountMenu; Studio's .iw-billy-count). */
+  .cx-count { position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+    background: var(--fill-cerulean); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--chalk); }
+  .cx-recent-new { display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: var(--accent); margin-right: 6px; vertical-align: middle; }
+  /* Notifications, slid down from the top like a phone's (NotificationSheet.jsx; Studio's .iw-notes-*). */
+  .cx-notes-root { position: fixed; inset: 0; z-index: 70; }
+  .cx-notes-back { position: absolute; inset: 0; background: rgba(23, 42, 58, 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px);
+    transition: background .28s ease, backdrop-filter .28s ease, -webkit-backdrop-filter .28s ease; }
+  .cx-notes-back-on { background: rgba(23, 42, 58, .38); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .cx-notes-sheet { position: absolute; top: 0; left: 50%; width: min(34rem, 100vw); max-height: 88dvh; display: flex; flex-direction: column;
+    transform: translate(-50%, -105%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+    background: color-mix(in srgb, var(--chalk) 94%, transparent); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    border: 1px solid var(--iron-line); border-top: none; border-radius: 0 0 24px 24px; box-shadow: 0 18px 50px rgba(23, 42, 58, .28);
+    padding-top: env(safe-area-inset-top, 0px); }
+  .cx-notes-down { transform: translate(-50%, 0); }
+  .cx-notes-head { padding: 18px 18px 8px; }
+  .cx-notes-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 4px; }
+  .cx-notes-group { font-size: 12px; font-weight: 500; color: var(--iron); padding: 6px; }
+  .cx-notes-card { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 16px;
+    background: var(--chalk); border: 1px solid var(--iron-line); box-shadow: 0 2px 8px rgba(23, 42, 58, .06); }
+  button.cx-notes-card:hover { background: var(--chalk); }
+  .cx-notes-icon { flex: none; width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent); margin-top: 1px; }
+  .cx-notes-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 20px; color: var(--iron); font-size: 14px; }
+  .cx-notes-grab { flex: none; height: 28px; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; }
+  .cx-notes-grab span { display: block; width: 40px; height: 5px; border-radius: 999px; background: var(--iron); opacity: .4; }
+  @media (prefers-reduced-motion: reduce) { .cx-notes-sheet, .cx-notes-back { transition: none; } }
+  /* The account menu's rows: one line, an 18px icon (Studio's .iw-acct-row; Glenn, 25 Dec 2026: "One line per row"). */
+  .cx-acct-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border-radius: 10px; font-size: .9rem; color: var(--ink); text-align: left; }
+  .cx-acct-row:hover, .cx-acct-row:focus-visible { background: var(--ghost-fill); }
+  .cx-acct-row > svg { flex: none; color: var(--accent); }
+  /* His thread in Messages: the panel's insides on the frosted frame, filling it. */
+  .cx-billy-inline { display: flex; flex-direction: column; min-height: min(28rem, calc(100dvh - 17rem)); max-height: calc(100dvh - 15rem); }
   .cx-billy-thread { flex: 1; min-height: 4rem; overflow-y: auto; padding: 0 1rem; overscroll-behavior: contain; }
   .cx-billy-you { max-width: 85%; padding: 0.5rem 0.75rem; border-radius: 14px 14px 4px 14px; font-size: 0.875rem;
     background: var(--accent-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -600,9 +642,12 @@ select.cx-input { border-radius: 12px; }
   .cx-wide .cx-beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
   .cx-wide .cx-app-shell .max-w-5xl { max-width: none; }
   .cx-wide-at { display: block; order: 2; width: 0; align-self: center; position: relative; z-index: 2; }
+  /* Solid, cerulean on the panel's own white, ringed and lifted (Studio's, 15 Nov 2026: "the wide-screen mode button
+     blends too much with the background"; Glenn, 25 Dec 2026: "Clearer wide-screen button"). */
   .cx-wide-btn { display: inline-flex; align-items: center; justify-content: center; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-    width: 40px; height: 40px; border-radius: 999px; color: rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.14); }
-  .cx-wide-btn:hover, .cx-wide-btn:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.28); }
+    width: 40px; height: 40px; border-radius: 999px; color: var(--accent); background: var(--chalk); border: 1.5px solid var(--accent);
+    box-shadow: 0 4px 14px rgba(23, 42, 58, 0.18); transition: background 120ms ease, border-color 120ms ease; }
+  .cx-wide-btn:hover, .cx-wide-btn:focus-visible { color: var(--accent); background: var(--accent-soft); }
   .cx-wide .cx-wide-btn { left: -22px; color: #fff; background: linear-gradient(135deg, var(--cerulean), var(--sky));
     border: 1.5px solid rgba(255, 255, 255, 0.75); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
   .cx-wide .cx-wide-btn:hover, .cx-wide .cx-wide-btn:focus-visible { filter: brightness(1.12); }

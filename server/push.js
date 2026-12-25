@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import webpush from "web-push";
 import { all, get, run } from "./db.js";
 import { messagesOff } from "./email.js";
+import { newId } from "./ids.js";
 
 /**
  * Notifications on a phone or computer: web push (Glenn, 18 Oct 2026:
@@ -198,11 +199,52 @@ export async function pushTo(userId, kind, payload) {
       const r = await deliver(row, payload);
       if (r.sent) sent++; else reasons.push(r.reason);
     }
+    if (sent) await logPush(userId, kind, payload);
     return { sent, devices: rows.length, ...(sent ? {} : { reason: reasons[0] || "not sent" }) };
   } catch (err) {
     console.warn("Push failed:", err.message);
     return { sent: 0, reason: err.message };
   }
+}
+
+/*
+ * The notifications an account was sent lately, for Notifications in the account menu (Studio's push-log.js; Glenn,
+ * 25 Dec 2026, reviewing Getting around: "Notifications list"). One row a push that reached at least one of their
+ * devices, not the test; 30 days, the last 20 shown; seen once the list is opened anywhere, so a push read on the phone
+ * still counts on the computer until then.
+ */
+export const KEEP_DAYS = 30;
+export const SHOWN = 20;
+const since = (now = new Date()) => new Date(now.getTime() - KEEP_DAYS * 86_400_000).toISOString();
+
+/** Write one down. Never throws: the push has already gone. */
+export async function logPush(userId, kind, payload) {
+  try {
+    await run(`INSERT INTO coach_push_log (id, user_id, kind, title, body, url, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [newId("notification"), userId, String(kind || "").slice(0, 64) || null, String(payload?.title || "").slice(0, 255),
+        String(payload?.body || "").slice(0, 1000), payload?.url ? String(payload.url).slice(0, 512) : null, new Date().toISOString()]);
+    await run(`DELETE FROM coach_push_log WHERE user_id = ? AND sent_at < ?`, [userId, since()]);
+  } catch (err) {
+    console.warn("Push not written down:", err.message);
+  }
+}
+
+/** `{ items: [{ id, kind, title, body, url, at, seen }], unseen }`, newest first. */
+export async function recentPushes(userId, { now = new Date() } = {}) {
+  const rows = await all(
+    `SELECT id, kind, title, body, url, sent_at, seen_at FROM coach_push_log WHERE user_id = ? AND sent_at >= ? ORDER BY sent_at DESC LIMIT ${SHOWN}`,
+    [userId, since(now)]);
+  const n = await get(`SELECT COUNT(*) AS n FROM coach_push_log WHERE user_id = ? AND sent_at >= ? AND seen_at IS NULL`, [userId, since(now)]);
+  return {
+    items: rows.map(r => ({ id: r.id, kind: r.kind || null, title: r.title, body: r.body, url: r.url, at: r.sent_at, seen: !!r.seen_at })),
+    unseen: Number(n?.n || 0),
+  };
+}
+
+/** The list opened: every one of theirs is seen. */
+export async function markPushesSeen(userId) {
+  await run(`UPDATE coach_push_log SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL`, [new Date().toISOString(), userId]);
+  return { unseen: 0 };
 }
 
 /** "Send a test": one notification to this device only, so it can be seen to arrive. */

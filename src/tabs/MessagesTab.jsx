@@ -9,6 +9,8 @@ import { describe, titleOf } from "../lib/fitness-tests";
 import { Face } from "../clients/Face";
 import { usePoll } from "../hooks/usePoll";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
+import { AssistantMark } from "../billy/AssistantMark";
+import { BillyPanel, hasAnswer } from "../billy/Billy";
 
 /*
  * Messages (Glenn, 18 Oct 2026: "Let's do messages now, apart from basic
@@ -57,7 +59,42 @@ function lastLine(c) {
   return c.last.authorKind === "trainer" ? `You: ${words}` : words;
 }
 
-export function MessagesTab({ clients, onSignedOut, onUnread }) {
+/* Billy's row, first in the list (Studio's ChatPanel `BillyRow`; Glenn, 25 Dec 2026, reviewing Getting around:
+   "Billy into Messages"): his face, with the mood it has, and what he is. */
+function BillyRow({ billy, onOpen }) {
+  const waiting = hasAnswer(billy);
+  return (
+    <button type="button" onClick={onOpen} data-billy-row="" className="w-full text-left px-4 py-3 flex items-center gap-3">
+      <span className="relative flex-none inline-flex items-center justify-center" style={{ width: 40, height: 40 }}>
+        <AssistantMark size={40} id="billy-row" mood={billy.asking ? "thinking" : "normal"} />
+        {waiting && <span className="cx-billy-dot" aria-hidden="true" />}
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-medium truncate">Billy</span>
+        <span className="block text-sm truncate" style={{ color: "var(--iron)" }}>
+          {billy.asking ? "Looking…" : waiting ? "His answer is still here" : "Automated assistant · 24/7"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/* His conversation, opened from his row: back, his name, then his panel as it hung from the header (Studio's `BillyThread`). */
+function BillyThread({ billy, onBack }) {
+  return (
+    <div className="max-w-5xl mx-auto px-4">
+      <div className="flex items-center gap-2 pt-4 pb-3">
+        <button type="button" className="cx-icon-btn cx-icon-bare" aria-label="All messages" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
+        <h1 className="cx-display text-xl truncate">Billy</h1>
+      </div>
+      <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
+        <BillyPanel billy={billy} inline />
+      </div>
+    </div>
+  );
+}
+
+export function MessagesTab({ clients, onSignedOut, onUnread, billy }) {
   const [list, setList] = useState(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(STORE) || null; } catch { return null; } });
@@ -73,10 +110,13 @@ export function MessagesTab({ clients, onSignedOut, onUnread }) {
       });
   }, [onSignedOut, onUnread]);
   useEffect(() => { if (!open) load(); }, [open, load]);
+  /* His panel from the header folds away here, where he has his own row. */
+  useEffect(() => { billy?.setOpen(false); }, []);
   /* Asked again every half minute while the list is on screen and in sight. */
   usePoll(load, 30 * 1000, !open);
 
-  if (open) return <Thread clientId={open} clients={clients} onBack={() => setOpen(null)} onSignedOut={onSignedOut} onRead={load} />;
+  if (open === "billy" && billy?.available) return <BillyThread billy={billy} onBack={() => setOpen(null)} />;
+  if (open && open !== "billy") return <Thread clientId={open} clients={clients} onBack={() => setOpen(null)} onSignedOut={onSignedOut} onRead={load} />;
 
   return (
     <div className="max-w-5xl mx-auto px-4">
@@ -91,6 +131,8 @@ export function MessagesTab({ clients, onSignedOut, onUnread }) {
       {picking && <PickClient clients={clients} onPick={(id) => { setPicking(false); setOpen(id); }} onClose={() => setPicking(false)} />}
       {/* The frosted frame of the Clients list: 12px, a plain edge, no shadow. */}
       <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
+        {billy?.available && <BillyRow billy={billy} onOpen={() => setOpen("billy")} />}
+        {billy?.available && <div className="border-t" style={{ borderColor: "var(--iron-line)" }} />}
         {error ? (
           <div className="p-6 text-center">
             <p className="text-sm" style={{ color: "var(--ember)" }}>{error}</p>
@@ -359,7 +401,7 @@ function Composer({ clientId, first, onSent }) {
     let want = null;
     try { want = JSON.parse(sessionStorage.getItem("coach-attach-program") || "null"); sessionStorage.removeItem("coach-attach-program"); } catch { /* not kept */ }
     if (want?.id && want.clientId === clientId) attachProgram(want);
-  }, [clientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [clientId]);
   function choose(e) {
     const files = [...(e.target.files || [])];
     e.target.value = "";

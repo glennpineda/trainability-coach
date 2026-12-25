@@ -22,7 +22,8 @@ import { SECTIONS } from "./tabs/sections";
 import { usePoll } from "./hooks/usePoll";
 
 const TABS = [
-  { id: "home", label: "Home", icon: House },
+  /* Studio's name for its first tab (Glenn, 25 Dec 2026: "At a glance heading"). */
+  { id: "home", label: "At a glance", icon: House },
   { id: "clients", label: "Clients", icon: Users },
   { id: "programs", label: "Programs", icon: ClipboardList },
   { id: "messages", label: "Messages", icon: MessageCircle },
@@ -32,7 +33,9 @@ const TABS = [
    all from the account menu. */
 /* No Messages for a Coach account: clients read them on Trainability's own
    page, which it has no part in until linked (Run 1, U-10). */
-const tabsFor = (user) => (user?.coachAccount ? TABS.filter(t => t.id !== "messages") : TABS);
+/* Messages is for a linked account's clients, and Billy's row is first in it (Glenn, 25 Dec 2026), so an account not
+   linked has it too where Billy is here. */
+const tabsFor = (user, billy = false) => (user?.coachAccount && !billy ? TABS.filter(t => t.id !== "messages") : TABS);
 const PAGES = ["equipment", "exercises", "review", "installation"];
 const PRIMARY_PAGES = ["review", "installation"];
 const KEY = "coach-tab";
@@ -51,7 +54,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
     /* Only a page this person may open: Review and Installation are the
        Primary Master's, and somebody else signing in on the same tab was
        left on an empty page (Run 1, B-3). */
-    const mayOpen = (t) => tabsFor(user).some(x => x.id === t) || (PAGES.includes(t) && (!PRIMARY_PAGES.includes(t) || isPrimaryMaster(user)));
+    const mayOpen = (t) => tabsFor(user, true).some(x => x.id === t) || (PAGES.includes(t) && (!PRIMARY_PAGES.includes(t) || isPrimaryMaster(user)));
     try { const t = sessionStorage.getItem(KEY); return mayOpen(t) ? t : "home"; } catch { return "home"; }
   });
   useEffect(() => { try { sessionStorage.setItem(KEY, tab); } catch { /* not kept */ } }, [tab]);
@@ -165,7 +168,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
         {tab === "clients" && <ClientsTab {...clients} onSignedOut={onSignedOut} onOpenProgram={openProgram} onNewProgram={newProgramFor}
           onMessage={user.coachAccount ? null : messageClient} />}
         {tab === "programs" && <ProgramsTab clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={user.coachAccount ? null : sendProgram} />}
-        {tab === "messages" && <MessagesTab key={opened} clients={clients.clients} onSignedOut={onSignedOut} onUnread={setUnread} />}
+        {tab === "messages" && <MessagesTab key={opened} clients={clients.clients} onSignedOut={onSignedOut} onUnread={setUnread} billy={billy} />}
         {tab === "equipment" && <EquipmentTab onSignedOut={onSignedOut} />}
         {tab === "exercises" && <ExercisesTab onSignedOut={onSignedOut} />}
         {tab === "review" && isPrimaryMaster(user) && <ReviewTab onSignedOut={onSignedOut} />}
@@ -173,7 +176,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
         {SECTIONS[tab] && !SECTIONS[tab].built && <ComingSoonTab section={SECTIONS[tab]} />}
       </main>
       </div>
-      <BottomNav tabs={tabsFor(user).map(t => (t.id === "messages" ? { ...t, count: unread, countWord: "new" } : t))} activeTab={tab} onChange={open} />
+      <BottomNav tabs={tabsFor(user, billy.available).map(t => (t.id === "messages" ? { ...t, count: unread, countWord: "new" } : t))} activeTab={tab} onChange={open} />
       </div>
     </div>
   );

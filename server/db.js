@@ -573,6 +573,18 @@ const SCHEMA = [
     account_id VARCHAR(40) NULL,
     expires_at VARCHAR(32) NOT NULL
   )`,
+  /* The notifications an account was sent lately, for the list in the account menu (push.js; Studio's push_log,
+     Glenn, 25 Dec 2026, reviewing Getting around: "Notifications list"). Kept 30 days. */
+  `CREATE TABLE IF NOT EXISTS coach_push_log (
+    id VARCHAR(40) PRIMARY KEY,
+    user_id VARCHAR(40) NOT NULL,
+    kind VARCHAR(64) NULL,
+    title VARCHAR(255) NOT NULL,
+    body VARCHAR(1000) NOT NULL,
+    url VARCHAR(512) NULL,
+    sent_at VARCHAR(32) NOT NULL,
+    seen_at VARCHAR(32) NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_link_starts (
     state_hash VARCHAR(64) PRIMARY KEY,
     account_id VARCHAR(40) NOT NULL,
