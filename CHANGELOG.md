@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Choosing a client for a program is a searchable list.** A new program's
+  Who is this program for?, and the Client of an empty program, open a list
+  of your clients with their faces; from 8 clients up it has a box to type
+  part of a name in. Saving an empty program with no client says Choose a
+  client.
+
 - **The account menu's boxes, and every dropdown.** Settings, Payouts,
   Accessibility, Notifications and Link your Trainability account have a
   thin line under their title, as the other boxes do, and every dropdown

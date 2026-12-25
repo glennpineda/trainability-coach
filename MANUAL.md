@@ -1480,8 +1480,9 @@ beside it, goes to the question before. On the first question, **Cancel** stops 
 anything.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
-2. Tap **New program**. It asks *Who is this program for?* Tap the client,
-   then **Next**. (Started from a client's page (4.4), they are already
+2. Tap **New program**. It asks *Who is this program for?* Tap **Choose a
+   client…** and tap the client in the list, then **Next**. With 8 clients or
+   more, the list has a box at the top: type part of a name to find them. (Started from a client's page (4.4), they are already
    chosen.)
 3. *Where does Avery train?* Coach IQ only chooses exercises that can be done
    there. Tap one of your places (3.7). If the client has a gym in Studio, it
@@ -1580,8 +1581,10 @@ program** opens the shorter way, with no exercises filled in:
    **Conditioning**, or none. Tap one again to take it off.
 6. Under **How long is a session?**, tap **30 min**, **45 min**, **60 min**,
    **75 min** or **90 min**. Then tap **Next**.
-7. Choose the **Client**. The **Name** fills in as *Avery's program*; change
-   it if you like.
+7. Under **Client**, tap **Choose a client…** and tap the client (type part
+   of a name to find them). The **Name** fills in as *Avery's program*;
+   change it if you like. Saved with no client chosen, it says *Choose a
+   client.*
 8. **What it's for** is chosen to suit the kind (**Muscle size** for upper and
    lower, say); change it if you like (**Strength**, **Power**, **Muscle
    size**, **Strength endurance**, **Fat loss and conditioning**, **General

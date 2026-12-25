@@ -29,6 +29,9 @@ const people = [
   ["cl1", "Avery", "Lane", "female"], ["cl2", "Jordan", "Reyes", "male"], ["cl3", "Sam", "Park", "male"],
   ["cl4", "Priya", "Shah", "female"], ["cl5", "Morgan", "Ellis", "nonbinary"], ["cl6", "Casey", "Brooks", "female"],
 ];
+/* STANDIN_MORE=on: four more, so a list of people is long enough for its
+   search box (PersonPicker shows one from 8 names up, as Studio's). */
+if (process.env.STANDIN_MORE === "on") people.push(["cl7", "Rafael", "Núñez", "male"], ["cl8", "Gustav", "Lind", "male"], ["cl9", "Oliver", "Grant", "male"], ["cl10", "Zoë", "Adams", "female"]);
 let n = 0;
 const appt = (clientId, d, startH, status = "scheduled", studioId = "std1") => ({ id: `apt${++n}`, date: day(d), start: startH * 60, duration: 60, status, trainerId: USER.id, clientId, studioId, isAssessment: false });
 const appointments = [

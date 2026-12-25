@@ -17,6 +17,8 @@ import { NextTime } from "./NextTime";
 import { Toast } from "../chrome/Toast";
 import { minutesWords } from "../lib/session-time";
 import { SegRow } from "../chrome/SegRow";
+import { PersonPicker } from "../chrome/PersonPicker";
+import { clientInitials } from "../clients/format";
 
 /**
  * The program designer (Glenn, 17 Oct 2026: "Go"): one program, day by day,
@@ -693,6 +695,9 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
     focus: initial.focus || [], minutes: initial.minutes ?? null,
   });
   const set = (k) => (e) => setF(d => ({ ...d, [k]: e.target.value }));
+  /* Saved with no client chosen: the picker can't stop it as a select's
+     `required` did, so it says so under it. */
+  const [needClient, setNeedClient] = useState(false);
   /* A new program starts at the first place, once the places have come. */
   useEffect(() => {
     if (initial.placeId === undefined && places?.length) setF(d => (d.placeId ? d : { ...d, placeId: places[0].id }));
@@ -729,20 +734,26 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
   const firstName = clients?.find(c => c.id === f.clientId)?.firstName;
   const lab = (name, el) => <label className="grid gap-1 text-xs" style={muted}>{name}{el}</label>;
   return (
-    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave(clients ? { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, clientId: f.clientId }
+    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (clients && !f.clientId) { setNeedClient(true); return; } onSave(clients ? { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, clientId: f.clientId }
       : { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, ...(vocab ? { focus: f.focus, minutes: f.minutes } : {}) }); }}>
       {onBack && <button type="button" className="text-sm cx-link justify-self-start" onClick={onBack}><ChevronLeft size={15} aria-hidden="true" /> Back to the kind of program</button>}
-      {clients && lab("Client", (
-        <select className="cx-input" value={f.clientId} required onChange={e => {
-          const c = clients.find(x => x.id === e.target.value);
-          /* The name follows the client while it is still the one made up for the last. */
-          const was = clients.find(x => x.id === f.clientId);
-          setF(d => ({ ...d, clientId: e.target.value, name: (!d.name || (was && d.name === `${was.firstName}'s program`)) && c ? `${c.firstName}'s program` : d.name }));
-        }} style={{ color: "var(--ink)" }}>
-          <option value="">Choose a client…</option>
-          {clients.map(c => <option key={c.id} value={c.id}>{`${c.firstName} ${c.lastName}`.trim()}</option>)}
-        </select>
-      ))}
+      {/* Picking a client: Studio's searchable dropdown (PersonPicker; its rule,
+          "a searchable drop down for people searching should be standard"). */}
+      {clients && (
+        <div className="grid gap-1 text-xs" style={muted}>
+          <span id="program-client-label">Client</span>
+          <PersonPicker label="Client" placeholder="Choose a client…" valueId={f.clientId} invalid={needClient && !f.clientId}
+            emptyText="You have no clients yet."
+            options={clients.map(c => ({ id: c.id, label: `${c.firstName} ${c.lastName}`.trim(), photoUrl: c.photoUrl, initials: clientInitials(c) }))}
+            onChange={(id) => {
+              const c = clients.find(x => x.id === id);
+              /* The name follows the client while it is still the one made up for the last. */
+              const was = clients.find(x => x.id === f.clientId);
+              setF(d => ({ ...d, clientId: id, name: (!d.name || (was && d.name === `${was.firstName}'s program`)) && c ? `${c.firstName}'s program` : d.name }));
+            }} />
+          {needClient && !f.clientId && <span role="alert" style={{ color: "var(--ember)" }}>Choose a client.</span>}
+        </div>
+      )}
       {lab("Name", <input className="cx-input" value={f.name} maxLength={120} required onChange={set("name")} style={{ color: "var(--ink)" }} />)}
       <div className="grid sm:grid-cols-3 gap-3">
         {lab("What it's for", <select className="cx-input" value={f.goal} onChange={set("goal")} style={{ color: "var(--ink)" }}>{goals.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}</select>)}

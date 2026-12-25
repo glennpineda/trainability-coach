@@ -22,6 +22,33 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Picking a client for a program is a searchable dropdown** (25 Dec 2026; Glenn, offered after the calm-look pass: "Make it searchable"). Build 1.0.191.
+
+**Copied from Studio:** its PersonPicker and PersonList (src/components/primitives.jsx, main e86b7ec), under its rule in CONTRIBUTING.md (Glenn, 16 Dec 2026: "a searchable drop down for people searching should be standard to our app… use PersonPicker… not a native select, a Picker, or a row of name chips"). Coach's copy is the new **src/chrome/PersonPicker.jsx**, keeping Studio's behaviour:
+- a rounded button (12px) with the face and name, a ChevronDown, and the placeholder in grey;
+- the list underneath, its search box only from 8 people up (`FILTER_FROM = 8`), with the Search icon in the faces' column, "Type a name", and an × to clear it;
+- accents ignored when searching (`fold`: "zoe" finds Zoë);
+- Escape clears the typing before it closes the list, and Enter takes the one name left;
+- the box is focused only where there is a mouse (`pointer: fine`), so on a phone the keyboard doesn't cover the names;
+- the chosen row is scrolled into view, with a tick;
+- "Nobody matches “…”." for a search that finds nobody, as distinct from an empty list.
+
+Coach's differences: faces are Coach's Face with white initials on `--fill-cerulean` (as on Clients and Messages); the chosen row is `--accent-soft` with an `--accent` tick (Studio's magenta in Coach's colours); and the list is drawn under the button inside the card, not floated through a portal, since neither place sits in a scrolling dialog.
+
+**Where:** it is used in two places.
+1. **The New program steps' "Who is this program for?"** (src/programs/ProgramSteps.jsx) was a grid of name cards (`Cards`), which is a row of name chips under Studio's rule. It found while building that this, not the Client select I'd listed, is the main way in. `Cards` is kept for the other questions.
+2. **The empty program's Client** (src/programs/Designer.jsx, DetailsForm) was a native select with `required`. The picker can't use the browser's own check, so DetailsForm keeps a `needClient` flag: saving with no client stops, edges the button in ember and says "Choose a client." under it (role="alert"). The browser still checks Name and level first, as before.
+
+The name still follows the client ("Casey's program") while it is the one made up for the last.
+
+**Stand-in:** scripts/standin-studio.mjs takes `STANDIN_MORE=on` for four more clients (Rafael Núñez, Gustav Lind, Oliver Grant, Zoë Adams), so the list reaches 10 and shows its box.
+
+**Checked** at 375 × 812 (light, dark) and 1440 × 900: the list closed and open, the search for "zoe", picking Casey Brooks (her face and name in the button, Next lit), and the empty program's "Choose a client." Not checked: the steps opened from a client's page (that client already chosen), and a keyboard-only run.
+
+**Manual:** 5.1 step 2 (Choose a client…, the box from 8 clients) and the empty program's step 7.
+
+Files: src/chrome/PersonPicker.jsx (new), src/programs/ProgramSteps.jsx, src/programs/Designer.jsx, scripts/standin-studio.mjs, MANUAL.md, CHANGELOG.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **Studio's calm look, group 7: the account menu's dialogs, and rounded pickers** (25 Dec 2026; Glenn, to the list of two: "Yes"). Build 1.0.190.
 
 The menu itself and Accessibility were already Studio's (sentence case, its grey SegRows, the small status tag), so two changes:
@@ -2210,8 +2237,9 @@ beside it, goes to the question before. On the first question, **Cancel** stops 
 anything.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
-2. Tap **New program**. It asks *Who is this program for?* Tap the client,
-   then **Next**. (Started from a client's page (4.4), they are already
+2. Tap **New program**. It asks *Who is this program for?* Tap **Choose a
+   client…** and tap the client in the list, then **Next**. With 8 clients or
+   more, the list has a box at the top: type part of a name to find them. (Started from a client's page (4.4), they are already
    chosen.)
 3. *Where does Avery train?* Coach IQ only chooses exercises that can be done
    there. Tap one of your places (3.7). If the client has a gym in Studio, it
@@ -2310,8 +2338,10 @@ program** opens the shorter way, with no exercises filled in:
    **Conditioning**, or none. Tap one again to take it off.
 6. Under **How long is a session?**, tap **30 min**, **45 min**, **60 min**,
    **75 min** or **90 min**. Then tap **Next**.
-7. Choose the **Client**. The **Name** fills in as *Avery's program*; change
-   it if you like.
+7. Under **Client**, tap **Choose a client…** and tap the client (type part
+   of a name to find them). The **Name** fills in as *Avery's program*;
+   change it if you like. Saved with no client chosen, it says *Choose a
+   client.*
 8. **What it's for** is chosen to suit the kind (**Muscle size** for upper and
    lower, say); change it if you like (**Strength**, **Power**, **Muscle
    size**, **Strength endurance**, **Fat loss and conditioning**, **General
