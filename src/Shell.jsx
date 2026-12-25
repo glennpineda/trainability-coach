@@ -166,7 +166,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
       <main className="pb-32 relative z-[1]">
         {tab === "home" && <HomeTab user={user} onOpen={open} clients={clients.clients} unread={unread} onOpenProgram={openProgram} onOpenClient={openClient} onSignedOut={onSignedOut} />}
         {tab === "clients" && <ClientsTab {...clients} onSignedOut={onSignedOut} onOpenProgram={openProgram} onNewProgram={newProgramFor}
-          onMessage={user.coachAccount ? null : messageClient} />}
+          onMessage={user.coachAccount ? null : messageClient} me={user.name} />}
         {tab === "programs" && <ProgramsTab clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={user.coachAccount ? null : sendProgram} />}
         {tab === "messages" && <MessagesTab key={opened} clients={clients.clients} onSignedOut={onSignedOut} onUnread={setUnread} billy={billy} />}
         {tab === "equipment" && <EquipmentTab onSignedOut={onSignedOut} />}

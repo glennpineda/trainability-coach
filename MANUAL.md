@@ -1104,7 +1104,9 @@ either shows in the other the next time you open it.
 
 1. Tap **Clients** on the bar at the bottom (the two people).
 2. The **Clients** page opens. Under its name it says how many active clients
-   you have.
+   you have, and how many inactive, such as *4 active clients · 6 inactive*.
+   The name, this line and **Add client** stay at the top as you scroll down
+   the list.
 
 To leave it, tap another button on the bottom bar.
 
@@ -1114,36 +1116,97 @@ To leave it, tap another button on the bottom bar.
 
 *Your clients*
 
-Each client has one line, in order of first name:
+The list is in a card with tabs along its top. Each tab says how many people
+are in it, such as **Active 4**. A tab with nobody in it isn't there.
+
+| Tab | Who is in it |
+|---|---|
+| **Active** | Clients you have trained in the last 10 weeks, or added in the last two. |
+| **Inactive** | Clients you haven't trained in 10 weeks or more. |
+| **Due** | Clients whose measurements are due (below). It isn't there when **Measurements every** is **Off**. |
+| **Archived** | Clients you no longer train (4.5). On a phone it says **Arch**. |
+
+Tap **What this list is**, under the tabs, to read what the open tab is.
+
+A client kept only in Coach (with a Coach account, or not yet moved to
+Trainability) is always under **Active**: Coach has no sessions to tell by.
+
+On a tablet or a computer the clients are two to a row. Each client shows:
 
 - **Their photo**, the one in Studio, or a circle with their initials when
   Studio has no photo of them. To add or change a client's photo, do it in
   Studio; Coach shows it the next time the list is loaded.
 - **Their name.** If they have told Studio their pronouns, those are next to
   the name in brackets, such as *(they/them)*.
-- **One line about their sessions:**
+- **What is next for them**, read from Trainability's schedule:
 
 | It says | What it means |
 |---|---|
-| **Last session October 14** | The last session they had, with you or another trainer. |
-| **First session booked for October 18** | They have not had a session yet, but one is booked. |
-| **No sessions yet** | Nothing has happened and nothing is booked. |
+| **Next today 7 AM**, **Next tomorrow 9 AM**, **Next Tue 6 PM**, **Next Jan 8 10 AM** | Their next session with you. |
+| **Nothing booked · last trained Dec 2** (in amber) | Nothing is booked with you, and when they last trained. |
+| **Nothing booked** (in amber) | Nothing is booked, and they haven't trained yet. |
 
+  With a Coach account there is no schedule, so it says instead **Last
+  session October 14**, **First session booked for October 18** or **No
+  sessions yet**.
 - **Measurements due**, in blue after it, when it is time to measure them
   again: their last measurements (4.8) were taken at least as many weeks ago
   as you have chosen, or none have been taken yet. How many weeks is yours
   to choose in your account menu, **Settings**, **Measurements every** (3.5); it starts at
   5 weeks. Once you add their measurements, it goes. At a glance lists them
   too, under **Needs you now** (3.4).
+- **A paper plane** on the right, to reach them (see *Reaching a client*,
+  below).
 
-To see only the clients whose measurements are due, tap **Due** beside
-**Active** next to the search box; the number in brackets is how many. If
-none are, it says *No one's measurements are due.* **Due** isn't there when
-**Measurements every** is **Off**.
+**The order.** On **Active**, two buttons choose the order:
 
-If you have no clients yet, the list says *You have no clients yet. Tap Add
-a client to add your first.* While the list is being read it says *Loading
-your clients…* beside a small turning circle.
+- **A to Z**: by first name.
+- **Needs doing first**: those with nothing booked first, then those whose
+  measurements are due, then everyone else.
+
+Your choice is kept on this phone or computer.
+
+**Clients you haven't trained in months.** When some are inactive, a pale
+blue box above the list says, for example, *6 clients you have not trained in
+months. Archive the ones who have stopped: they come off your list and keep
+everything they ever had, and you can put any of them back at any time.*
+
+- Tap **Review them** to open **Inactive** with all of them picked, ready to
+  archive (see *Picking several*, below).
+- Or tap **Not now**: the box doesn't show again on this phone or computer
+  for 30 days.
+
+If you have no clients yet, the list says *No clients yet. Add the first one
+above.* While the list is being read it says *Loading your clients…* beside a
+small turning circle.
+
+#### Reaching a client
+
+Tap the paper plane on a client's line, or on their card (4.3). A short menu
+opens:
+
+- **Message**: your conversation with them in Messages (chapter 7). It isn't
+  there for a client kept only in Coach, or with a Coach account.
+- **Email**: writes to them in your own email app.
+- **Text message**: writes to them in your phone's messages app.
+- **Phone call**: rings them from your phone.
+
+To close it, tap anywhere else.
+
+#### Picking several
+
+To archive several clients at once, or put several back:
+
+1. Tap **Pick several**, at the top of the list on the right.
+2. A tick box shows on each line. Tap the clients you want. The strip at the
+   top says how many are picked, such as *2 of 4 picked*. **All** picks
+   everyone in the list; **None** unpicks them.
+3. Tap **Archive** (or, under **Archived**, **Put back**).
+4. A box asks *Archive these clients?* with their names. Tap **Archive 2**, or
+   **Cancel**. Under **Archived** it asks *Put these back?* with **Put 2 back**.
+5. A note says, for example, *2 clients archived.*
+
+**Cancel**, in the strip, stops picking.
 
 ### 4.3 Seeing a client's details
 
@@ -1151,46 +1214,76 @@ your clients…* beside a small turning circle.
 
 *A client's page*
 
-1. Tap the client's line. Their own page opens in place of the list: their
-   name at the top, with their photo and their last session, and under it
-   a card with five tabs along its top:
-   - **Details & limitations**: who they are (below), their limitations
-     (4.7), and **Edit details**. **Archive** is the box at the top right
-     (4.5). Beside it, the speech bubble opens your conversation with
-     them in Messages (chapter 7). It isn't there for a client kept only in
-     Coach, or with a Coach account.
+1. Tap the client's line. Their own page opens in place of the list.
+2. At the top, a card with who they are: their photo (or initials), their
+   name, and their email and phone number. When no emergency contact is
+   written for them, it says so in amber: *No emergency contact on file*.
+   - Tap the card to change their details (4.6).
+   - Tap their photo to see it big. (Tap **×** to close it.)
+   - Tap the paper plane to reach them (4.2).
+3. Under it, a card with six tabs along its top, each with a picture:
+   - **Details**: who they are (below), their limitations (4.7), and
+     **Archive** at the foot (4.5).
    - **Programs**: your programs for them, each opening in the designer (5),
      and **New program for Avery**, which starts a new program (5.1) with
      them already chosen; then their **Logged sessions** (5.7).
    - **Measurements** (4.8).
-   - **Progress photos** (4.9).
-   - **Fitness tests** (4.10).
+   - **Photos**: their progress photos (4.9).
+   - **Tests**: their fitness tests (4.10).
+   - **Timeline**: everything that happened with them (below).
 
-   On a phone the tabs say **Details**, **Programs**, **Measurements**,
-   **Photos** and **Tests**. Tap one to see it. A tab you have opened stays
-   as it was while you look at the others, so going back to it is quick.
-   The page opens on **Details & limitations**, which shows:
+   On a phone there isn't room for every name, so the tabs show their
+   pictures, and only the open one has its name. Tap one to see it. A tab
+   you have opened stays as it was while you look at the others, so going
+   back to it is quick.
+
+   The page opens on **Details**, which shows:
 
 | Detail | What it shows |
 |---|---|
 | **Email** | Their email address. Tap it to write to them. |
 | **Phone** | Their phone number, written the usual way, such as *(415) 299-5154*. Tap it to call them from a phone. |
+| **Emergency contact** | Who to call in an emergency, such as *Ray Quinn (dad) · 415-555-0199*. **None on file** (in amber) when nobody is written. |
 | **Birthday** | The day, and how old they are now, such as *March 12 (age 36)*. |
 | **Your client since** | The day they joined your list. |
 | **Last session** | The last session they had. |
-| **Next booked** | The next session booked for them. |
+| **Next booked** | The next session booked for them, with its time. |
 | **Shared** | Only for a client who also trains with somebody else: *Also trains with 1 other trainer*. |
 
    Anything Studio does not have says **Not given**, **Not known**,
    **None yet** or **Nothing booked**.
-2. To go back to the list, tap the arrow pointing left, beside their name.
+4. To go back to the list, tap the arrow pointing left, at the top (beside
+   **Clients**).
+
+#### Timeline
+
+The **Timeline** tab lists everything that happened with the client, newest
+first, under the month it happened in. Each line says what it was, the day,
+and who did it when it wasn't you:
+
+- **Session trained**, **Session today**, **Session booked** or **Session
+  cancelled** (crossed through), with the time: their sessions with you, from
+  Trainability's schedule. An assessment says **Assessment**.
+- **Program started:** and the program's name (and **Put away** if it is).
+- **Session logged**, with the program and the day (5.7); **They logged a
+  session** when they did it on their own page (5.8).
+- **Measurements taken**, with their weight (4.8).
+- **Progress photos taken**, with how many (4.9).
+- A fitness test's name, such as **3-minute step test** (4.10).
+- **Limitation written**, with what it says (4.7).
+- **Became your client**: the day they joined your list.
+
+With nothing yet it says *Nothing yet. Sessions, programs, measurements and
+tests show here as they happen.* If the schedule can't be read, it says
+*Sessions from Trainability's schedule couldn't be read just now, so they
+aren't here.* under the rest.
 
 ### 4.4 Finding a client
 
 1. Tap the box that says **Search by name, email or phone**.
 2. Type part of their name, their email, or at least three digits of their
    phone number. The list shrinks to the people who match as you type.
-3. To see everybody again, empty the box.
+3. To see everybody again, tap the **×** at the right end of the box.
 
 If nobody matches, the list says *No one matches* and what you typed.
 
@@ -1199,70 +1292,77 @@ If nobody matches, the list says *No one matches* and what you typed.
 Clients you have archived — people you no longer train — are kept apart from
 the rest. To archive one:
 
-1. Open them (4.3) and tap the box at the top right, beside their name
-   (**Archive**).
-2. It asks *Archive Jamie? They go under Archived, with everything kept, and
-   you can put them back on your list from there.* Tap **Archive**, or **Keep
-   them** to leave them as they are.
-3. The list comes back, and a note rises above the tab bar for a few
-   seconds: *Jamie archived.*
+1. Open them (4.3). At the foot of **Details**, tap **Archive**.
+2. They are archived at once, with nothing lost. The list comes back, and a
+   note rises above the tab bar for a few seconds: *Jamie archived.*
+
+To archive several at once, see *Picking several* (4.2).
 
 To see them:
 
-1. Tap **Archived** at the top of the list, beside **Active**. The number in
-   brackets is how many there are. When you have archived nobody, there is no
-   **Archived** tab.
+1. Tap **Archived** at the top of the list (**Arch** on a phone). When you
+   have archived nobody, there is no **Archived** tab.
 2. The list now shows only your archived clients, with grey circles. Tapping
    one shows the same details as in 4.3.
-3. To bring one back, open them and tap **Put back on my list**. The list of
-   the people you are training comes back, and a note says *Jamie is back on
-   your list.*
+3. To bring one back, open them and tap **Put back on my client list**, at
+   the foot of **Details**. The list of the people you are training comes
+   back, and a note says *Jamie is back on your list.*
 4. Otherwise, tap **Active** to go back to the people you are training.
 
 ### 4.6 Adding or changing a client
 
-1. On the Clients page, tap **Add a client** (top right).
-2. A box opens, headed **Add a client**. Under **Who they are**, fill in
-   **First name**, **Last name**, **Email** and **Phone**; all four are
-   needed. Under **About them, if you know**, **Birthday**, **Gender** and
-   **Pronouns** can be left empty. For gender and pronouns, type what the
-   client uses, or tap the small arrow in the box and pick from the list
-   (such as **Woman**, **Non-binary**, **she/her**, **they/them**). Pronouns
-   are kept in small letters. Under the phone box it says *If they're
-   already a client of ours, with this email, they're added to your list
-   instead.*
-3. Tap **Add client**. The new client's page opens (4.3), and a note rises
+1. On the Clients page, tap **Add client** (top right).
+2. A box opens, headed **Add client**: *Their email first, so we can see
+   whether they're already here.* Type their **Email** and tap **Continue**.
+   (If it isn't a whole address, it says *That email address is not
+   complete.*)
+3. If nobody has that email, the form opens, with the email filled in:
+   - Under **Who they are**: **First name**, **Last name**, **Email** and
+     **Phone**. All four are needed.
+   - Under **For their training**: **Emergency contact**, written as *Name
+     (relation) · phone*, and **Birthday**. Both can be left empty.
+   - **More about them** is folded; its line says what is in it, or *Gender,
+     Pronouns: not given*. Tap it to open **Gender** and **Pronouns**. Type
+     what the client uses, or tap the small arrow in the box and pick from
+     the list (such as **Woman**, **Non-binary**, **she/her**,
+     **they/them**). Pronouns are kept in small letters.
+4. Tap **Save client**. The new client's page opens (4.3), and a note rises
    above the tab bar for a few seconds: *Jamie Ortiz added.* (Tap it to close
-   it sooner.) **Cancel**, or the **×** at the top, closes the box without
-   adding anyone.
+   it sooner.)
 
-If someone with that email is already a client of ours, their page opens
-instead:
+**Somebody already here.** If someone has that email, a box headed
+**Already here** shows their name, and under it:
 
-- someone you had archived comes back: *Morgan Hart is back on your list.*
-- someone on another trainer's list is added to yours too, and a box says so
-  (**Already a client of ours**): *Riley Hart was already a client of ours,
-  with that email, so they're on your list now.* Tap **OK**.
-- someone already on your list is left as they are, and a box says so
-  (**Already on your list**): *Casey Moss is already on your list, with that
-  email.* Tap **OK**.
+- *Already on your client list*: tap **Open their record**.
+- *Archived from your client list*: tap **Put back on my client list**. Their
+  page opens and a note says *Morgan Hart is back on your list.*
+- *Already a client of Trainability's* (someone on another trainer's list):
+  *Link them to your client list instead of adding them again: one record,
+  with their history and details as they are.* Tap **Link to your client
+  list**. Their page opens, and a box says so (**Already a client of
+  ours**): *Riley Hart was already a client of ours, with that email, so
+  they're on your list now.* Tap **OK**.
 
-If the name you typed is not theirs, the box also says so, for example *The
-name you typed, Riley Novak, wasn't used: that email is Riley Hart's.*
+Or tap **Use a different email** to type another.
 
 If only the phone number matches another client, nobody is added, since
 families and twins often share a phone. It says, for example, *Riley Hart
 already has that phone number. If this is them, use the email they gave us;
 if it's someone else, use a different phone number.*
 
-If one of the four is empty, tapping **Add client** points to it, with your
+If one of the four is empty, tapping **Save client** points to it, with your
 browser's own words, such as *Please fill out this field.* Fill it in and tap
-**Add client** again.
+**Save client** again.
 
-**To change a client's details**, open them (4.3) and tap **Edit details**
-at the bottom of **Details & limitations**. The same box opens over their
-page, headed *Edit Jamie's details*, with what is there now. Change what you need and tap **Save**. Their page opens again, and a note
-says *Jamie Ortiz's details saved.*
+**Closing without saving.** **Cancel**, or the **×** at the top, closes the
+box. If you have typed something, it asks first: *Discard what you've
+changed? None of it has been saved, so closing now loses it.* Tap
+**Discard**, or **Keep editing** to go back to the form.
+
+**To change a client's details**, open them (4.3) and tap the card at the
+top with their name. The same form opens, headed **Edit client**, with what
+is there now. Change what you need and tap **Save changes**. Their page opens
+again, and a note says *Jamie Ortiz's details saved.*
 
 **Clients from a Coach account.** If you have just connected a Coach account
 to your Trainability account (2.1), the Clients page shows its clients with
@@ -1273,7 +1373,7 @@ a pale blue box.
 
 1. Tap **Move them to Trainability** to move them. A box opens, headed for
    example **2 clients moved**, and says *2 clients moved to Trainability.*
-   Tap **OK**. Their programs and limitations go with
+   Tap **OK**. Their programs, limitations and emergency contact go with
    them. Anyone Trainability already has, by the same email, is put on your
    list instead of being added twice.
 2. Or tap **Not now**: they stay as they are, private to you, and you're
@@ -1288,7 +1388,7 @@ A limitation is something a client should not do, or should do with care: a
 new knee, a sore shoulder, a pregnancy. Billy reads them before he suggests
 anything for that client.
 
-1. Open the client (4.3). Under their details, on **Details & limitations**,
+1. Open the client (4.3). Under their details, on **Details**,
    is **Limitations**.
 2. Tap **+ Add a limitation**.
 3. Write it in plain words, such as *No kneeling, new knee in March*.
@@ -1382,7 +1482,7 @@ To send a set to the client, attach it to a message (7.3).
 
 ### 4.9 A client's progress photos
 
-A client's **Progress photos** tab (4.3; **Photos** on a phone) shows them:
+A client's **Photos** tab (4.3) shows them:
 the front, the left side, the right side and the back, one set for each day
 they were taken. Coach guides each photo so that one day's can be put beside
 the next.
@@ -1398,7 +1498,7 @@ recorded it and when, such as *Avery agreed · recorded by you on Oct 19,
 
 **Taking a set:**
 
-1. Open the client (4.3), tap the **Progress photos** tab, and tap **Take
+1. Open the client (4.3), tap the **Photos** tab, and tap **Take
    progress photos**. The screen turns
    dark and fills the whole phone.
 2. A short list says how to take them the same way every time: the same spot
@@ -1462,7 +1562,7 @@ To send photos to the client, attach them to a message (7.3).
 
 ### 4.10 A client's fitness tests
 
-A client's **Fitness tests** tab (4.3; **Tests** on a phone) shows them, in
+A client's **Tests** tab (4.3) shows them, in
 two groups: **Heart and lungs** and **Strength**. Every trainer of the client
 sees the results, with who recorded each one.
 
@@ -1520,7 +1620,7 @@ rated: the tables start at 18.
 
 **Adding a result:**
 
-1. Open the client (4.3), tap the **Fitness tests** tab, and tap **Add a test
+1. Open the client (4.3), tap the **Tests** tab, and tap **Add a test
    result**.
 2. Under **Which test?**, tap the test. Each says how it is done.
 3. The form shows again how it is done. **Day of the test** starts on today.
@@ -2537,6 +2637,9 @@ and you can write to clients moved there.
 | **VO2 max** | The most oxygen the body can use in exercise, in ml for each kg of weight each minute. The higher, the fitter (4.10). |
 | **Waist to hip** | A client's waist measurement divided by their hips, worked out from a set of measurements (4.8). |
 | **Limitation** | Something a client should not do, or should do with care, written down by one of their trainers (4.7). |
+| **Inactive client** | A client you haven't trained in 10 weeks or more; under **Inactive** on the Clients page (4.2). |
+| **Timeline** | The tab on a client's page listing everything that happened with them (4.3). |
+| **Emergency contact** | Who to call in an emergency, written on a client's details as *Name (relation) · phone* (4.3, 4.6). |
 | **Archived client** | A client you have archived (4.5) because you no longer train them. They are under **Archived** on the Clients page. |
 | **Place** | Somewhere you train, with its own list of equipment: one of Studio's places, or one of your own, such as a client's home (3.7). |
 | **At a glance** | Where Coach opens: Needs you now, Your sessions and Follow up (3.4). |
@@ -2625,7 +2728,7 @@ page in Trainability whether or not the email arrives.
 
 **A client is missing from your list.**
 Check under **Archived** (4.5): an archived client is kept there. If they
-aren't there either, add them with **Add a client** (4.6); if they are
+aren't there either, add them with **Add client** (4.6); if they are
 already a client of the business, with that email, they are simply added to
 your list.
 

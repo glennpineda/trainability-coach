@@ -8,6 +8,17 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Clients, as Studio's now.** Each client's line says what is next (Next
+  Tue 7 AM, or Nothing booked in amber), with a button to message, email, text
+  or call them, and the list can be put in Needs doing first order. New tabs:
+  Inactive (not trained in 10 weeks) beside Active, Due and Archived, with
+  What this list is under them. Pick several archives or puts back many at
+  once, and a box offers to review clients not trained in months. Add client
+  asks for the email first and offers anyone already here. Clients have an
+  emergency contact. A client's page has a card on top (tap it to edit, tap
+  the photo to see it big), tabs with pictures, a Timeline tab, and Archive
+  at the foot of Details, in one tap. The search box has its own ×.
+
 - **At a glance, and getting around, as Studio's now.** Home is At a glance:
   Needs you now first (a client today with no program, new messages,
   measurements overdue, Payouts needing you), then Your sessions (today, then

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { apiRequest } from "../lib/api";
+import { todayIso } from "../lib/date";
 
 /**
  * The signed-in trainer's clients, read from Studio through Coach's server
@@ -17,12 +18,21 @@ export function useClients(onSignedOut) {
   /* A linked Coach account's clients still kept in Coach, waiting for the
      trainer to say they may move into Trainability (stage three). */
   const [toMove, setToMove] = useState(0);
+  /* Whether each client's next session came with them (`next`), read from
+     the schedule: not for a Coach account, nor when it couldn't be read. */
+  const [schedule, setSchedule] = useState(false);
+  /* A list sent back after a change comes without `next`: kept from the
+     list before, for the ones already on it. */
+  const keepNext = useCallback((list) => setClients(was => {
+    const before = new Map((was || []).map(c => [c.id, c]));
+    return (list || []).map(c => ("next" in c || !before.has(c.id) ? c : { ...c, next: before.get(c.id).next }));
+  }), []);
 
   const load = useCallback(() => {
     let alive = true;
     setError("");
-    apiRequest("GET", "/clients")
-      .then(({ clients, toMove }) => { if (alive) { setClients(clients || []); setToMove(toMove || 0); } })
+    apiRequest("GET", `/clients?date=${todayIso()}`)
+      .then(({ clients, toMove, schedule }) => { if (alive) { setClients(clients || []); setToMove(toMove || 0); setSchedule(!!schedule); } })
       .catch((err) => {
         if (!alive) return;
         if (err.status === 401) return onSignedOut?.();
@@ -41,26 +51,26 @@ export function useClients(onSignedOut) {
   const add = useCallback(async (fields) => {
     try {
       const out = await apiRequest("POST", "/clients", fields);
-      setClients(out.clients || []);
+      keepNext(out.clients);
       return out;
     } catch (err) {
       if (err.status === 401) onSignedOut?.();
       throw err;
     }
-  }, [onSignedOut]);
+  }, [onSignedOut, keepNext]);
 
   /* A client's details changed, or archived / put back (PATCH and POST
      /api/clients/:id…), the same way. */
   const send = useCallback(async (method, path, body) => {
     try {
       const out = await apiRequest(method, path, body);
-      setClients(out.clients || []);
+      keepNext(out.clients);
       return out;
     } catch (err) {
       if (err.status === 401) onSignedOut?.();
       throw err;
     }
-  }, [onSignedOut]);
+  }, [onSignedOut, keepNext]);
   const edit = useCallback((id, fields) => send("PATCH", `/clients/${id}`, fields), [send]);
   const archive = useCallback((id, archived) => send("POST", `/clients/${id}/archive`, { archived }), [send]);
 
@@ -71,5 +81,11 @@ export function useClients(onSignedOut) {
     return out;
   }, [send]);
 
-  return { clients, error, retry, refresh: load, add, edit, archive, toMove, move };
+  /* Is this email somebody already here? (Add client's email first.) */
+  const lookup = useCallback(async (email) => {
+    try { return await apiRequest("POST", "/clients/lookup", { email }); }
+    catch (err) { if (err.status === 401) onSignedOut?.(); throw err; }
+  }, [onSignedOut]);
+
+  return { clients, error, retry, refresh: load, add, edit, archive, toMove, move, schedule, lookup };
 }

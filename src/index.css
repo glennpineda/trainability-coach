@@ -357,6 +357,10 @@ select.cx-input { border-radius: 12px; }
   .cx-seg-fit > .cx-seg-btn { flex: 1 1 auto; }
   /* Many tabs on a phone (a client's record): smaller words below 640px. */
   @media (max-width: 639px) { .cx-seg-small .cx-seg-btn { font-size: 0.75rem; padding: 0.375rem 0.25rem; } }
+  /* Icon tabs (SegRow `icon`): the icon and its name on one line; a tab shown as
+     its icon alone takes only the room it needs, the named one the rest. */
+  .cx-seg-icon-head { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; min-width: 0; }
+  .cx-seg-icon:not(.cx-seg-named) { flex: 0 0 auto; padding-left: 0.7rem; padding-right: 0.7rem; }
   .cx-seg-short { display: none; }
   @container (max-width: 5rem) { .cx-seg-long { display: none; } .cx-seg-short { display: inline; } }
   .cx-seg-thumb { position: absolute; z-index: 0; left: 0; top: 0; border-radius: 9px; pointer-events: none;
@@ -509,6 +513,23 @@ select.cx-input { border-radius: 12px; }
     box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.4); }
   /* At a glance (HomeTab): its small heading, kept under the header as the page scrolls, frosted once the page is
      under it (Studio's .iw-glance-head and StickyTabHead); Needs you now in soft amber, or one green line. */
+  /* Clients (Phase 3, 25 Dec 2026): Studio's ClientBox, one row a client with
+     a rule between, two across from a tablet up (its 15 Nov 2026 list); the
+     heading staying put over it (StickyTabHead); the order switch's picked
+     one (Studio's iw-chip-active). */
+  .cx-client-box { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .cx-client-row { border-top: 1px solid var(--iron-line); }
+  .cx-client-box > .cx-client-row:first-child { border-top: 0; }
+  @media (min-width: 640px) {
+    .cx-client-box-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cx-client-box-two > .cx-client-row:nth-child(2) { border-top: 0; }
+    .cx-client-box-two > .cx-client-row:nth-child(odd) { border-right: 1px solid var(--iron-line); }
+  }
+  .cx-sticky-head { position: sticky; top: calc(61px + env(safe-area-inset-top, 0px)); z-index: 20; padding: 1.25rem 0 0.75rem; margin-bottom: 0.5rem; }
+  .cx-chip-on { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important; font-weight: 500; }
+  .cx-tick { width: 18px; height: 18px; accent-color: var(--accent); }
+  /* The browser's own clear X gives way to Studio's (SearchBox). */
+  .cx-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
   .cx-glance-head { position: sticky; top: calc(61px + env(safe-area-inset-top, 0px)); z-index: 20; padding: 1.1rem 0 0.4rem; }
   .cx-glance-stuck { background: color-mix(in srgb, var(--paper) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--iron-line); padding-bottom: 0.5rem; }

@@ -20,6 +20,14 @@ import React, { useLayoutEffect, useRef, useState } from "react";
  * WAI-ARIA tabs pattern). `items`: `{ key, label, short?, figure? }`, `short`
  * shown when the tab is too narrow for `label` (a container query, index.css).
  * `idOf(key)` names each tab, and `panelId` the panel they show.
+ *
+ * An item's `icon` (a lucide icon) draws it before the name, Studio's icon
+ * tabs (its TabbedCard SegRow, Glenn, 3 Dec 2026: "if there is enough room for
+ * both icon and text (on all tabs) then let's show both icon and text on all.
+ * If not, text being cut, then lets just show text on the selected tab"):
+ * every name while all fit whole, else icons with only the open one named,
+ * named again once the row is wider than when it ran out. The name is always
+ * there for a screen reader.
  */
 export function SegRow({ items, value, onPick, label, pick = false, fit = false, className = "", panelId = null, idOf = null }) {
   const track = useRef(null);
@@ -27,6 +35,24 @@ export function SegRow({ items, value, onPick, label, pick = false, fit = false,
   const [drag, setDrag] = useState(null);
   const press = useRef(null);
   const dragged = useRef(false);
+  const fitting = items.some(i => !!i.icon);
+  const [tight, setTight] = useState(false);
+  const tightAt = useRef(0);
+  useLayoutEffect(() => { tightAt.current = 0; setTight(false); }, [items.length]);
+  useLayoutEffect(() => {
+    const el = track.current;
+    if (!fitting || !el) return undefined;
+    const test = () => {
+      const w = el.clientWidth;
+      const over = () => el.scrollWidth > w + 1 || [...el.querySelectorAll(".cx-seg-btn .truncate")].some(x => x.scrollWidth > x.clientWidth + 1);
+      if (tight) { if (w > tightAt.current + 8) setTight(false); return; }
+      if (over()) { tightAt.current = w; setTight(true); }
+    };
+    test();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(test);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [fitting, tight, items.length]);
   useLayoutEffect(() => {
     const el = track.current;
     if (!el) return undefined;
@@ -100,15 +126,19 @@ export function SegRow({ items, value, onPick, label, pick = false, fit = false,
       {box && <span aria-hidden="true" className="cx-seg-thumb" style={{ width: box.w, height: box.h, transform: `translate(${drag ? drag.x : box.x}px, ${box.y}px)` }} />}
       {items.map(p => {
         const on = String(p.key) === shownOn;
-        const name = p.short ? <><span className="cx-seg-long">{p.label}</span><span className="cx-seg-short">{p.short}</span></> : p.label;
+        const Icon = p.icon || null;
+        const named = !Icon || !tight || String(p.key) === String(value);
+        const name = Icon
+          ? <span className="cx-seg-icon-head"><Icon size={16} aria-hidden="true" className="flex-none" />{named ? <span className="truncate">{p.label}</span> : <span className="sr-only">{p.label}</span>}</span>
+          : p.short ? <><span className="cx-seg-long">{p.label}</span><span className="cx-seg-short">{p.short}</span></> : p.label;
         return (
           <button key={p.key} data-seg={p.key} type="button" role="tab" aria-selected={p.key === value} tabIndex={p.key === value ? 0 : -1}
             {...(idOf ? { id: idOf(p.key) } : {})} {...(panelId ? { "aria-controls": panelId } : {})}
             onClick={() => onPick(p.key)} onKeyDown={onKeyDown}
-            className={`cx-seg-btn text-sm${on ? " cx-seg-on" : ""}`} style={p.short ? { containerType: "inline-size" } : undefined}>
+            className={`cx-seg-btn text-sm${on ? " cx-seg-on" : ""}${Icon ? " cx-seg-icon" : ""}${Icon && named ? " cx-seg-named" : ""}`} style={p.short ? { containerType: "inline-size" } : undefined}>
             <span className="block truncate">
               {name}
-              {p.figure != null && <span className="ml-1 text-xs tabular-nums" style={{ fontWeight: 400 }}>({p.figure})</span>}
+              {p.figure != null && <span className="ml-1 text-xs tabular-nums" style={{ fontWeight: 400 }}>{p.figure}</span>}
             </span>
           </button>
         );

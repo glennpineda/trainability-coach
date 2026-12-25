@@ -40,7 +40,7 @@ const appointments = [
   appt("cl2", -5, 9, "completed"), appt("cl2", 0, 9, "scheduled", "std2"), appt("cl2", 5, 9),
   appt("cl3", -3, 17, "completed"), appt("cl3", 0, 17, "scheduled", "std3"), appt("cl3", 2, 17, "cancelled"),
   appt("cl4", -10, 12, "completed"), appt("cl4", 1, 12),
-  appt("cl5", 4, 18),
+  appt("cl5", 4, 18), appt("cl6", -100, 10, "completed"),
 ];
 const clients = people.map(([id, firstName, lastName, gender], i) => {
   const theirs = appointments.filter(a => a.clientId === id && ["scheduled", "completed"].includes(a.status)).map(a => a.date).sort();
@@ -49,6 +49,8 @@ const clients = people.map(([id, firstName, lastName, gender], i) => {
     trainerIds: [USER.id], archivedBy: [], linkedAt: { [USER.id]: day(-90 - i * 20) }, createdAt: day(-200), homePlaceId: i % 2 ? "plc200tst200" : "plc100tst100", placeIds: [],
     lastSessionOn: past[past.length - 1] || null, latestSessionOn: theirs[theirs.length - 1] || null, photoUrl: null };
 });
+const OTHER = { id: "cl99", firstName: "Riley", lastName: "Stone", gender: "", email: "riley@example.test", phone: "5550009999", pronouns: "", dateOfBirth: "",
+  trainerIds: ["usrOTHER"], archivedBy: [], linkedAt: {}, createdAt: day(-300), homePlaceId: null, placeIds: [], lastSessionOn: null, latestSessionOn: null, photoUrl: null };
 /* Numbers written down on Avery's two completed sessions (Studio's
    session-numbers.js, one row a set, metric): a squat going up, a plank, and
    a name typed instead of picked. */
@@ -127,6 +129,36 @@ http.createServer((req, res) => {
     if (!signedIn(req)) return send(401, { error: "Not signed in", code: "unauthenticated" });
     if (url === "/api/auth/me") return send(200, { user: USER });
     if (url.startsWith("/api/auth/")) return send(200, { user: { ...USER, ...b } });
+    /* Studio's add, match, link and edit, as Coach's key uses them (its
+       server/index.js): enough for Add client's email first and an edit. One
+       client of another trainer's, Riley, for a match that isn't on the list. */
+    if (url === "/api/clients/match" && req.method === "POST") {
+      const e = String(b.email || "").toLowerCase();
+      const hit = [...clients, OTHER].find(c => e && c.email.toLowerCase() === e);
+      return send(200, { match: hit ? { id: hit.id, firstName: hit.firstName, lastName: hit.lastName, email: hit.email, trainerIds: hit.trainerIds, archivedBy: hit.archivedBy } : null });
+    }
+    const link = /^\/api\/clients\/([^/]+)\/link$/.exec(url);
+    if (link && req.method === "POST") {
+      if (link[1] === OTHER.id && !clients.includes(OTHER)) clients.push(OTHER);
+      const c = clients.find(x => x.id === link[1]);
+      if (!c) return send(404, { error: "No such client" });
+      c.trainerIds = [...new Set([...c.trainerIds, b.trainerId])]; c.archivedBy = c.archivedBy.filter(t => t !== b.trainerId);
+      return send(200, { ok: true });
+    }
+    if (url === "/api/clients" && req.method === "POST") {
+      const c = { id: `cl${clients.length + 10}`, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, gender: b.gender || "", pronouns: b.pronouns || "",
+        dateOfBirth: b.dateOfBirth || "", emergencyContact: b.emergencyContact || "", trainerIds: [USER.id], archivedBy: [], linkedAt: { [USER.id]: TODAY }, createdAt: TODAY,
+        homePlaceId: null, placeIds: [], lastSessionOn: null, latestSessionOn: null, photoUrl: null };
+      clients.push(c);
+      return send(200, { client: c });
+    }
+    const one = /^\/api\/clients\/([^/]+)$/.exec(url);
+    if (one && req.method === "PATCH") {
+      const c = clients.find(x => x.id === one[1]);
+      if (!c) return send(404, { error: "No such client" });
+      for (const k of ["firstName", "lastName", "email", "phone", "gender", "pronouns", "dateOfBirth", "emergencyContact"]) if (b[k] !== undefined) c[k] = b[k] ?? "";
+      return send(200, { client: c });
+    }
     if (url === "/api/clients") return send(200, { clients });
     /* Archiving or putting back, as Studio's POST /clients/:id/archive:
        the trainer's id in archivedBy, and the list back. */

@@ -20,7 +20,7 @@ const digits = (s) => String(s || "").replace(/\D/g, "");
 /* As the Clients page and Billy are given them (myClients' shape). */
 const shape = (r) => ({
   id: r.id, firstName: r.first_name, lastName: r.last_name, email: r.email, phone: r.phone,
-  pronouns: r.pronouns || "", gender: r.gender || "", dateOfBirth: r.date_of_birth || "",
+  pronouns: r.pronouns || "", gender: r.gender || "", dateOfBirth: r.date_of_birth || "", emergencyContact: r.emergency_contact || "",
   since: String(r.created_at || "").slice(0, 10), lastSessionOn: null, latestSessionOn: null,
   archived: Number(r.archived) === 1, studioPlaceId: null, sharedWith: 0,
 });
@@ -79,9 +79,9 @@ export async function addClient(trainerId, f) {
   }
   const stamp = now();
   const id = await insertWithNewId("client", (newId) => run(
-    `INSERT INTO coach_clients (id, trainer_id, first_name, last_name, email, phone, date_of_birth, gender, pronouns, archived, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-    [newId, trainerId, f.firstName.trim(), f.lastName.trim(), f.email.trim(), f.phone.trim(), f.dateOfBirth || "", f.gender || "", f.pronouns || "", stamp, stamp]));
+    `INSERT INTO coach_clients (id, trainer_id, first_name, last_name, email, phone, date_of_birth, gender, pronouns, emergency_contact, archived, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    [newId, trainerId, f.firstName.trim(), f.lastName.trim(), f.email.trim(), f.phone.trim(), f.dateOfBirth || "", f.gender || "", f.pronouns || "", f.emergencyContact || "", stamp, stamp]));
   return { done: "added", clientId: id };
 }
 
@@ -89,7 +89,7 @@ export async function addClient(trainerId, f) {
 export async function editClient(trainerId, id, f) {
   const wrong = checkClient(f, { partial: true });
   if (wrong) return wrong;
-  const cols = { firstName: "first_name", lastName: "last_name", email: "email", phone: "phone", dateOfBirth: "date_of_birth", gender: "gender", pronouns: "pronouns" };
+  const cols = { firstName: "first_name", lastName: "last_name", email: "email", phone: "phone", dateOfBirth: "date_of_birth", gender: "gender", pronouns: "pronouns", emergencyContact: "emergency_contact" };
   const keys = Object.keys(cols).filter(k => f[k] !== undefined);
   if (f.email !== undefined) {
     const other = await get(`SELECT id FROM coach_clients WHERE trainer_id = ? AND id != ? AND LOWER(email) = ?`, [trainerId, id, f.email.trim().toLowerCase()]);

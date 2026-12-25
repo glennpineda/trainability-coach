@@ -288,6 +288,8 @@ function studioShape(clients, user) {
       pronouns: c.pronouns || "",
       gender: c.gender || "",
       dateOfBirth: c.dateOfBirth || "",
+      /* Studio's own field (its people.js clientRow), changed through its PATCH. */
+      emergencyContact: c.emergencyContact || "",
       /* The day they joined this trainer's list, not the day the record
          was made: somebody handed on from a colleague is new here. */
       since: c.linkedAt?.[user.id] || c.createdAt || "",
@@ -309,10 +311,22 @@ app.get("/api/clients", async (req, res) => {
   try {
     const user = await signedIn(req);
     const clients = await myClients(req, user);
+    /* Each one's next session, for the row's second line and the Needs doing
+       first order (today.js nextOf): read with the list, and left out, not
+       failed, when the schedule can't be read. Only with a schedule. */
+    let next = null;
+    if (!user.coachAccount) {
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || "")) ? String(req.query.date) : new Date().toISOString().slice(0, 10);
+      try {
+        const r = await studio(req, "/appointments");
+        if (r.ok) next = today.nextOf({ today: date, trainerId: user.id, appointments: (await r.json()).appointments || [] });
+      } catch (err) { console.warn("The schedule couldn't be read for the Clients list:", err.message); }
+    }
     res.set("Cache-Control", "private, no-store");
     /* toMove: how many are a linked Coach account's, still kept here, for
        the Clients page to offer moving them into Studio. */
-    res.json({ clients, ...(user.coachAccount ? {} : { toMove: (await coachClients.rowsOf(user.id)).length }) });
+    res.json({ clients: next ? clients.map(c => ({ ...c, next: next[c.id] || null })) : clients, schedule: !!next,
+      ...(user.coachAccount ? {} : { toMove: (await coachClients.rowsOf(user.id)).length }) });
   } catch (err) {
     if (err instanceof StudioRefused) return res.status(err.status).type("application/json").send(err.body);
     unreachable(res, "GET /clients", err);
@@ -328,6 +342,18 @@ async function studioAdd(req, user, f) {
     if (!r.ok) throw new StudioRefused(r.status, await r.text());
     return r.json();
   };
+  /* Linking somebody already there by the email alone: Add client's "Link to
+     your client list", once the lookup above found them. */
+  if (f.linkOnly) {
+    const { match } = await ask("/clients/match", { email: f.email });
+    if (!match?.id || String(match.email || "").toLowerCase() !== f.email.toLowerCase()) {
+      return { status: 404, refused: { error: "Nobody with that email was found. Add them instead.", code: "not_found" } };
+    }
+    const mine = (match.trainerIds || []).includes(user.id);
+    if (mine && !(match.archivedBy || []).includes(user.id)) return { done: "already", clientId: match.id };
+    await ask(`/clients/${encodeURIComponent(match.id)}/link`, { trainerId: user.id, email: f.email });
+    return { done: mine ? "back" : "linked", clientId: match.id };
+  }
   /* Studio's four, asked first in its words, so a half-filled form isn't
      matched on what little it has. */
   const missing = [["firstName", "First name"], ["lastName", "Last name"], ["email", "Email"], ["phone", "Phone"]].filter(([k]) => !f[k]).map(([, l]) => l);
@@ -396,6 +422,8 @@ app.post("/api/clients", async (req, res) => {
       ...(b.dateOfBirth ? { dateOfBirth: String(b.dateOfBirth).slice(0, 10) } : {}),
       ...(b.gender ? { gender: String(b.gender).trim().slice(0, 40) } : {}),
       ...(b.pronouns ? { pronouns: String(b.pronouns).trim().toLowerCase().slice(0, 30) } : {}),
+      ...(b.emergencyContact ? { emergencyContact: String(b.emergencyContact).trim().slice(0, 190) } : {}),
+      ...(b.linkOnly ? { linkOnly: true } : {}),
     };
     const out = await studioAdd(req, user, f);
     if (out.refused) return res.status(out.status).json(out.refused);
@@ -416,7 +444,7 @@ app.post("/api/clients", async (req, res) => {
    again. */
 const clientFields = (b = {}) => {
   const f = {};
-  for (const [k, max] of [["firstName", 90], ["lastName", 90], ["email", 190], ["phone", 40], ["gender", 40], ["pronouns", 30]]) {
+  for (const [k, max] of [["firstName", 90], ["lastName", 90], ["email", 190], ["phone", 40], ["gender", 40], ["pronouns", 30], ["emergencyContact", 190]]) {
     if (b[k] !== undefined) f[k] = String(b[k] ?? "").trim().slice(0, max);
   }
   if (f.pronouns) f.pronouns = f.pronouns.toLowerCase();
@@ -471,7 +499,8 @@ app.post("/api/clients/move", async (req, res) => {
     for (const r of await coachClients.rowsOf(user.id)) {
       const name = `${r.first_name} ${r.last_name}`.trim();
       const f = { firstName: r.first_name, lastName: r.last_name, email: r.email, phone: r.phone,
-        ...(r.date_of_birth ? { dateOfBirth: r.date_of_birth } : {}), ...(r.gender ? { gender: r.gender } : {}), ...(r.pronouns ? { pronouns: r.pronouns } : {}) };
+        ...(r.date_of_birth ? { dateOfBirth: r.date_of_birth } : {}), ...(r.gender ? { gender: r.gender } : {}), ...(r.pronouns ? { pronouns: r.pronouns } : {}),
+        ...(r.emergency_contact ? { emergencyContact: r.emergency_contact } : {}) };
       try {
         const out = await studioAdd(req, user, f);
         if (out.refused) { kept.push({ name, why: out.refused.error }); continue; }
@@ -510,6 +539,29 @@ const asSignedIn = (what, fn) => async (req, res) => {
     res.status(500).json({ error: "That didn't save. Try again in a minute.", code: "failed" });
   }
 };
+
+/*
+ * Is this email somebody already here? Asked before Add client's form opens,
+ * as Studio's (its EmailFirst and /api/people/lookup; Glenn, 28 Sep 2026:
+ * "ask the user to enter the email first to check if the person already
+ * exists"). `client`: who has it, as this trainer may know them: on their own
+ * list (`mine`, archived or not), or, for a linked account, one of
+ * Trainability's clients (Studio's /clients/match, by the email alone, which
+ * tells only the name). Null: nobody, and the form opens with it filled in.
+ */
+app.post("/api/clients/lookup", asSignedIn("POST /clients/lookup", async (req, res, user) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "That email address is not complete.", code: "invalid" });
+  res.set("Cache-Control", "private, no-store");
+  const own = (await myClients(req, user)).find(c => String(c.email || "").toLowerCase() === email);
+  if (own) return res.json({ client: { id: own.id, firstName: own.firstName, lastName: own.lastName, mine: true, archived: !!own.archived } });
+  if (user.coachAccount) return res.json({ client: null });
+  const r = await studio(req, "/clients/match", { method: "POST", body: { email } });
+  if (!r.ok) throw new StudioRefused(r.status, await r.text());
+  const { match } = await r.json();
+  const same = match?.id && String(match.email || "").toLowerCase() === email;
+  res.json({ client: same ? { id: match.id, firstName: match.firstName || "", lastName: match.lastName || "", mine: false, archived: false } : null });
+}));
 
 /* ------------------------------------------------------------- payouts
 
@@ -1084,6 +1136,55 @@ const ownClient = async (req, res, user, clientId) => {
   if (!mine) res.status(404).json({ error: "Not found", code: "not_found" });
   return mine;
 };
+
+/*
+ * A client's Timeline: everything that happened with them, newest first, one
+ * list (Studio's Timeline tab; Glenn, 29 Oct 2026 there, and 25 Dec 2026 for
+ * Coach: "Timeline tab"). Their sessions with this trainer that have been
+ * (from Studio's schedule, as Today reads it, for a linked account), and from
+ * Coach: programs started, sessions logged, measurements, progress photos,
+ * fitness tests and limitations written, and the day they joined the list.
+ * `{ when, kind, ... }`; the page words them. Programs are this trainer's own.
+ */
+app.get("/api/clients/:client/timeline", asSignedIn("GET /clients/timeline", async (req, res, user) => {
+  const id = req.params.client;
+  if (!await ownClient(req, res, user, id)) return;
+  const client = (await myClients(req, user)).find(c => c.id === id);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || "")) ? String(req.query.date) : new Date().toISOString().slice(0, 10);
+  const items = [];
+  let schedule = false;
+  if (!user.coachAccount && !String(id).startsWith("cli")) {
+    try {
+      const r = await studio(req, "/appointments");
+      if (r.ok) {
+        schedule = true;
+        for (const a of (await r.json()).appointments || []) {
+          if (a.clientId !== id || a.trainerId !== user.id || !a.date || a.date > date) continue;
+          items.push({ when: a.date, start: a.start ?? null, kind: "session", status: a.status === "cancelled" ? "cancelled" : a.status === "completed" ? "trained" : a.date < date ? "booked" : "today", assessment: !!a.isAssessment });
+        }
+      }
+    } catch (err) { console.warn("The schedule couldn't be read for a Timeline:", err.message); }
+  }
+  const [progs, logs, meas, photos, tests, lims] = await Promise.all([
+    db.all(`SELECT id, name, created_at, archived FROM coach_programs WHERE client_id = ? AND trainer_id = ?`, [id, user.id]),
+    db.all(`SELECT id, program_name, day_name, done_on, trainer_name, logged_by FROM coach_workout_logs WHERE client_id = ?`, [id]),
+    db.all(`SELECT id, taken_on, weight, trainer_name FROM coach_measurements WHERE client_id = ?`, [id]),
+    db.all(`SELECT id, taken_on, angles, trainer_name FROM coach_progress_photos WHERE client_id = ?`, [id]),
+    db.all(`SELECT id, taken_on, kind, trainer_name FROM coach_fitness_tests WHERE client_id = ?`, [id]),
+    db.all(`SELECT id, text, created_at, written_by_name FROM coach_limitations WHERE client_id = ?`, [id]),
+  ]);
+  for (const p of progs) items.push({ when: String(p.created_at).slice(0, 10), kind: "program", id: p.id, name: p.name, putAway: Number(p.archived) === 1 });
+  for (const l of logs) items.push({ when: l.done_on, kind: "log", programName: l.program_name, dayName: l.day_name, by: l.logged_by === "client" ? "client" : l.trainer_name });
+  for (const m of meas) items.push({ when: m.taken_on, kind: "measurements", weightKg: m.weight ?? null, by: m.trainer_name });
+  for (const p of photos) items.push({ when: p.taken_on, kind: "photos", count: String(p.angles || "").split(",").filter(Boolean).length, by: p.trainer_name });
+  for (const t of tests) items.push({ when: t.taken_on, kind: "test", test: t.kind, by: t.trainer_name });
+  for (const l of lims) items.push({ when: String(l.created_at).slice(0, 10), kind: "limitation", text: l.text, by: l.written_by_name });
+  if (client?.since) items.push({ when: String(client.since).slice(0, 10), kind: "joined" });
+  const order = { joined: 0, limitation: 1, program: 2, session: 3, log: 4, measurements: 5, photos: 6, test: 7 };
+  items.sort((a, b) => b.when.localeCompare(a.when) || (order[b.kind] - order[a.kind]) || ((b.start ?? 0) - (a.start ?? 0)));
+  res.set("Cache-Control", "private, no-store");
+  res.json({ items: items.filter(i => i.when), schedule, units: await trainerSettings.unitsOf(user.id) });
+}));
 
 app.get("/api/coach-iq/conditions", asSignedIn("GET /coach-iq/conditions", async (_req, res) => {
   res.json({ conditions: limitations.conditionsList(), facts: FLAGS, joints: JOINTS });

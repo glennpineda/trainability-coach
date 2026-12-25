@@ -23,6 +23,23 @@ export function addDays(iso, n) {
 const byTime = (a, b) => a.date.localeCompare(b.date) || a.start - b.start;
 const going = (a) => a.status !== "cancelled";
 
+/**
+ * What is next for each client on a trainer's Clients list, from the schedule
+ * Today reads: Studio's client-next.js (AI-2, 24 Dec 2026: "Go with A"),
+ * without its sessions left and time off, which Coach doesn't read. For each
+ * client booked with this trainer: `next`, the next session still on, today
+ * or later (`{ date, start }`), or null. `today` is the browser's day.
+ */
+export function nextOf({ today, trainerId, appointments = [] }) {
+  const out = {};
+  for (const a of appointments) {
+    if (a.trainerId !== trainerId || !a.clientId || !a.date || !going(a) || a.status === "completed" || a.date < today) continue;
+    const was = out[a.clientId];
+    if (!was || byTime(a, was) < 0) out[a.clientId] = { date: a.date, start: a.start };
+  }
+  return out;
+}
+
 /* "Place · Room", as Studio's whereLabel writes it. */
 function whereOf(locations = {}) {
   const rooms = new Map((locations.studios || []).map(s => [s.id, s]));
