@@ -35,8 +35,7 @@ _Things actually ready to do._
   1. ~~**Getting in**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.196).
   2. ~~**Getting around**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.201).
   3. ~~**Clients**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.203).
-  4. **Programs**: the six questions, the designer, Coach IQ, days and
-     supersets, printing, logging a session.
+  4. ~~**Programs**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.204).
   5. **Billy and Messages.**
   6. **The client's side**: their own page (/me).
   7. **Behind the scenes**: My equipment, My exercises, and the Primary

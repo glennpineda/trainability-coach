@@ -7,6 +7,9 @@ import { convertText } from "../lib/units";
 import { TECHNIQUES, MAX_DROPS, isPyramid } from "../lib/techniques";
 import { aOrAn } from "../lib/words";
 import { LoadingLine } from "../chrome/LoadingLine";
+import { DiscardDialog } from "../chrome/ConfirmDialog";
+import { SearchBox } from "../chrome/ListParts";
+import { Fold } from "../chrome/Fold";
 
 /**
  * Adding an exercise to a day, or changing one, in a dialog of its own (Glenn,
@@ -46,12 +49,18 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
     ? { sets: editing.sets || "", reps: editing.reps || "", load: convertText(editing.load || "", units), effort: editing.effort || "", tempo: editing.tempo || "", rest: editing.restText || "", note: editing.note || "", superset: !!editing.superset, technique: editing.technique || "", drops: editing.drops ? String(editing.drops) : "" }
     : suggested ? { ...blank, sets: suggested.dose.sets || "", reps: suggested.dose.reps || "", rest: suggested.dose.restText || "" } : blank));
   const [touched, setTouched] = useState(!!editing || !!suggested);
-
+  /* Changed by the trainer: closing then asks first (Studio's DiscardDialog),
+     Escape, the × and Cancel alike (review phase 4). */
+  const [dirty, setDirty] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const tryClose = () => { if (dirty) setAsking(true); else onClose(); };
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    const onKey = (e) => { if (e.key === "Escape" && !asking) { if (dirty) setAsking(true); else onClose(); } };
+    /* On the window, as the question's own: a question opened by this
+       Escape then doesn't hear the same key and close at once. */
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, dirty, asking]);
 
   /* What the chosen exercise is, and what Coach IQ says about it here. A new
      pick starts from Coach IQ's starting point unless the trainer has
@@ -70,8 +79,8 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
     return () => { alive = false; };
   }, [pick, dayId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (k) => (e) => { setTouched(true); setF(d => ({ ...d, [k]: e.target.value })); };
-  const choose = (x) => { setPick({ id: x.id }); setStep("details"); };
+  const set = (k) => (e) => { setTouched(true); setDirty(true); setF(d => ({ ...d, [k]: e.target.value })); };
+  const choose = (x) => { if (editing && x.id !== editing.exerciseId) setDirty(true); setPick({ id: x.id }); setStep("details"); };
   /* The load is shown in the trainer's own units, as the day shows it ("45 lb"
      reads "20 kg" to a metric trainer; Run 1, B-7), and goes back as it was
      written unless they changed it, so saving rounds nothing. */
@@ -80,7 +89,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
     const load = editing && f.load === convertText(editing.load || "", units) ? editing.load || "" : f.load;
     onSave({ exerciseId: pick.id, ...f, load, drops: f.technique === "drop" && f.drops ? Number(f.drops) : null });
   };
-  const startingPoint = () => { if (info?.dose) setF(d => ({ ...d, sets: info.dose.sets || "", reps: info.dose.reps || "", rest: info.dose.restText || "" })); };
+  const startingPoint = () => { if (info?.dose) setDirty(true); if (info?.dose) setF(d => ({ ...d, sets: info.dose.sets || "", reps: info.dose.reps || "", rest: info.dose.restText || "" })); };
 
   const field = (k, label, placeholder, hint, max = 60) => (
     <label className="grid gap-1 text-sm">
@@ -96,7 +105,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
      tests), so the load can be a percentage of it (Glenn, 19 Oct 2026). */
   const orm = pick && oneRms?.[pick.id];
   const pct = percentOf(f.load);
-  const whenTaken = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const whenTaken = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
   /* What the Load box says under it. A percentage that can't come to a
      weight is said in orange as it is typed, not only later in Coach IQ's
      check (Run 1, U-12): no 1RM for it, one of the trainer's own exercises
@@ -120,7 +129,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
           <h2 className="cx-display text-xl min-w-0">{editing ? "Change the exercise" : `Add an exercise to ${dayName}`}</h2>
-          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
+          <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
         </div>
 
         {step === "pick" ? (
@@ -179,34 +188,38 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                   {field("sets", "Sets", "3", "Or a range, such as 1–3.", 20)}
                   {field("reps", "Reps", isPyramid(f.technique) ? "12, 10, 8, 6" : "8–12, or 30 s", isPyramid(f.technique) ? "Each set's, in order." : "Or a time, or each side.", 40)}
                   {field("load", "Load", orm ? "45 lb, or 75%" : "45 lb", loadHint)}
-                  {field("effort", "Effort", "2 in reserve", "Or RPE 7.")}
-                  {field("tempo", "Tempo", "3-1-1-0", "Down, pause, up, pause.", 20)}
-                  {field("rest", "Rest", "90 s, or 2 min", "Between sets.", 20)}
                 </div>
-                {/* How the sets are done (src/lib/techniques.js; Glenn, 19 Oct 2026):
-                    straight, a drop set (with its drops) or a pyramid. */}
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="grid gap-1 text-sm">
-                    <span className="font-medium">How the sets go</span>
-                    <select className="cx-input" value={f.technique} onChange={e => { setTouched(true); setF(d => ({ ...d, technique: e.target.value })); }}>
-                      {TECHNIQUES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
-                    </select>
-                  </label>
-                  {f.technique === "drop" && (
+                {/* Used now and then, folded (Studio's FoldGroup; review phase
+                    4): its line says what is set, or that nothing is. */}
+                <Fold title="More" defaultOpen={false}
+                  said={[f.effort, f.tempo && `tempo ${f.tempo}`, f.technique && TECHNIQUES.find(t => t.key === f.technique)?.label].filter(Boolean).join(" · ") || "Effort, tempo, how the sets go: not given"}>
+                  <div className="grid grid-cols-2 gap-3">
+                    {field("effort", "Effort", "2 in reserve", "Or RPE 7.")}
+                    {field("tempo", "Tempo", "3-1-1-0", "Down, pause, up, pause.", 20)}
+                    {/* How the sets are done (src/lib/techniques.js; Glenn, 19 Oct 2026):
+                        straight, a drop set (with its drops) or a pyramid. */}
                     <label className="grid gap-1 text-sm">
-                      <span className="font-medium">Drops</span>
-                      <select className="cx-input" value={f.drops} onChange={e => { setTouched(true); setF(d => ({ ...d, drops: e.target.value })); }}>
-                        <option value="">Not said</option>
-                        {Array.from({ length: MAX_DROPS }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
+                      <span className="font-medium">How the sets go</span>
+                      <select className="cx-input" value={f.technique} onChange={e => { setTouched(true); setDirty(true); setF(d => ({ ...d, technique: e.target.value })); }}>
+                        {TECHNIQUES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
                       </select>
                     </label>
-                  )}
-                  <span className="col-span-2 text-xs -mt-2" style={muted}>{TECHNIQUES.find(t => t.key === f.technique)?.how}</span>
-                </div>
+                    {f.technique === "drop" && (
+                      <label className="grid gap-1 text-sm">
+                        <span className="font-medium">Drops</span>
+                        <select className="cx-input" value={f.drops} onChange={e => { setTouched(true); setDirty(true); setF(d => ({ ...d, drops: e.target.value })); }}>
+                          <option value="">Not said</option>
+                          {Array.from({ length: MAX_DROPS }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                    )}
+                    <span className="col-span-2 text-xs -mt-2" style={muted}>{TECHNIQUES.find(t => t.key === f.technique)?.how}</span>
+                  </div>
+                </Fold>
                 {field("note", "Note", "Anything to remember, such as a cue", null, 300)}
                 {!first && (
                   <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={f.superset} onChange={e => { setTouched(true); setF(d => ({ ...d, superset: e.target.checked })); }} />
+                    <input type="checkbox" checked={f.superset} onChange={e => { setTouched(true); setDirty(true); setF(d => ({ ...d, superset: e.target.checked })); }} />
                     Done together with the exercise above (a superset; three or more together are a giant set)
                   </label>
                 )}
@@ -218,11 +231,12 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
               <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy || !pick || !info || info.failed}>
                 {editing ? "Save" : `Add to ${dayName}`}
               </button>
-              <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onClose}>Cancel</button>
+              <button type="button" className="cx-quiet py-2.5 text-sm" onClick={tryClose}>Cancel</button>
             </div>
           </form>
         )}
       </div>
+      {asking && <DiscardDialog onDiscard={() => { setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
     </div>,
     document.body,
   );
@@ -325,13 +339,10 @@ function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, re
         </section>
       )}
       {onBack && <button type="button" className="text-sm cx-quiet justify-self-start inline-flex items-center gap-1" onClick={onBack}><ChevronLeft size={15} aria-hidden="true" /> Back</button>}
-      <label className="grid gap-1 text-sm">
-        <span className="font-medium">Which exercise?</span>
-        <span className="flex items-center gap-2">
-          <Search size={16} style={muted} aria-hidden="true" />
-          <input className="cx-input" autoFocus value={q} maxLength={120} placeholder="Any name you use for it" onChange={e => setQ(e.target.value)} />
-        </span>
-      </label>
+      <div className="grid gap-1 text-sm">
+        <span className="font-medium" aria-hidden="true">Which exercise?</span>
+        <SearchBox id="exercise-search" label="Which exercise?" className="" autoFocus value={q} maxLength={120} placeholder="Any name you use for it" onChange={setQ} />
+      </div>
       {found ? (found.length === 0 ? <p className="text-sm" style={muted}>Nothing by that name. Try another word, or add it on My exercises.</p> : (
         <ul className="rounded-lg overflow-hidden border" style={line}>
           {found.map(x => row(x, x.theirOwnExercise ? "Your own exercise" : `${x.master}${x.level ? ` · ${x.level}` : ""}`))}

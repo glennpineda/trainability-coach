@@ -1,12 +1,14 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardList, Plus, Archive, ArchiveRestore, Trash2, ChevronRight } from "lucide-react";
 import { apiRequest } from "../lib/api";
-import { TabHeading } from "./TabHeading";
 import { Designer, DetailsForm, KindForm } from "../programs/Designer";
 import { ProgramSteps } from "../programs/ProgramSteps";
 import { Toast } from "../chrome/Toast";
 import { SegRow } from "../chrome/SegRow";
+import { NoticeDialog } from "../chrome/NoticeDialog";
+import { SearchBox, PickBar, BulkConfirm, useStuck } from "../chrome/ListParts";
 import { fmtDay } from "../lib/date";
+import { plural } from "../clients/format";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 
@@ -15,9 +17,52 @@ import { ConfirmDialog } from "../chrome/ConfirmDialog";
  * designer so we can start testing Coach IQ in real time"): the signed-in
  * trainer's own programs, each for one client of theirs, and the designer
  * (programs/Designer.jsx). Nobody else sees them.
+ *
+ * The list is Clients' (review phase 4, 25 Dec 2026; Glenn chose each of
+ * Studio's ways): Archive, not Put away (Studio's word, and Clients'); the
+ * search with its ×; the cards two across in one frosted card under Active ·
+ * Archived; the heading that stays put; and Pick several (chrome/ListParts).
  */
 
 const muted = { color: "var(--iron)" };
+
+/* One program's line in the list: what it is, and its archive icon (Studio's
+   "Taking something out of a list": 14px, iron, at the row's top right), or,
+   picking several, a tick box. */
+function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive }) {
+  const line = (
+    <>
+      <span className="block font-semibold truncate">{p.name}</span>
+      <span className="block text-xs" style={muted}>
+        For {p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}
+      </span>
+      <span className="block text-xs" style={muted}>{p.frozen ? `${p.clientName} is no longer on your list · read only` : `Changed ${fmtDay(p.updatedAt)}`}</span>
+    </>
+  );
+  if (picking) {
+    return (
+      <li className="cx-client-row">
+        <label className="w-full flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--ghost-fill)]">
+          <input type="checkbox" className="cx-tick flex-none" checked={picked} onChange={onPick} />
+          <ClipboardList size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+          <span className="min-w-0 flex-1">{line}</span>
+        </label>
+      </li>
+    );
+  }
+  return (
+    <li className="cx-client-row flex items-start">
+      <button type="button" className="min-w-0 flex-1 flex items-center gap-3 pl-4 pr-1 py-3 text-left hover:bg-[var(--ghost-fill)] transition-colors self-stretch" onClick={onOpen}>
+        <ClipboardList size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+        <span className="min-w-0 flex-1">{line}</span>
+        <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+      </button>
+      <button type="button" className="cx-icon-btn cx-icon-bare flex-none mt-2 mr-2" onClick={onArchive} aria-label={`Archive ${p.name}`} title="Archive">
+        <Archive size={14} style={muted} aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
 
 export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   const [data, setData] = useState(null);
@@ -34,11 +79,17 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   const [places, setPlaces] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  /* Put away, not deleted (Studio's "Archive, don't delete"; Run 1, U-5):
-     listed under Put away, as Clients has Archived, and put back from there. */
+  /* Archived, not deleted (Studio's "Archive, don't delete"; Run 1, U-5),
+     and put back from there, as on Clients. */
   const [showPutAway, setShowPutAway] = useState(false);
-  const [asking, setAsking] = useState(null);   // the program whose putting away is being confirmed
-  /* A put-away program being deleted for good, asked first (Studio's Delete for good). */
+  const [asking, setAsking] = useState(null);   // the program whose archiving is being confirmed
+  const [query, setQuery] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState([]);
+  const [confirming, setConfirming] = useState(null);   // { kind: "archive" | "restore", ids }
+  const [notice, setNotice] = useState(null);
+  const headRef = useRef(null);
+  /* An archived program being deleted for good, asked first (Studio's Delete for good). */
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
   const toastGone = useCallback(() => setToast(null), []);
@@ -57,7 +108,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   };
   const archive = async (p) => {
     setBusy(true); setError("");
-    try { const o = await apiRequest("DELETE", `/programs/${p.id}`); setData(d => ({ ...d, ...o })); setAsking(null); setToast({ message: `${p.name} put away.`, id: Date.now() }); }
+    try { const o = await apiRequest("DELETE", `/programs/${p.id}`); setData(d => ({ ...d, ...o })); setAsking(null); setToast({ message: `${p.name} archived.`, id: Date.now() }); }
     catch (err) { fail(err); } finally { setBusy(false); }
   };
   const deleteForGood = async (p) => {
@@ -72,6 +123,31 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   };
 
   const active = (clients || []).filter(c => !c.archived);
+  const stuck = useStuck(headRef, openId);
+  const list = data ? (showPutAway ? data.putAway || [] : data.programs) : [];
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? list.filter(p => `${p.name} ${p.clientName}`.toLowerCase().includes(q)) : list;
+  }, [list, query]);
+  const pickTab = (away) => { setShowPutAway(away); setAsking(null); setPicking(false); setPicked([]); };
+  /* Several at once, one after another; any that couldn't be are named. */
+  const runBulk = async ({ kind, ids }) => {
+    setBusy(true); setError("");
+    const failed = [];
+    let last = null;
+    for (const id of ids) {
+      try { last = await apiRequest(kind === "archive" ? "DELETE" : "POST", kind === "archive" ? `/programs/${id}` : `/programs/${id}/back`); }
+      catch (err) { if (err.status === 401) { onSignedOut?.(); return; } failed.push(id); }
+    }
+    if (last) setData(d => ({ ...d, ...last }));
+    setBusy(false); setConfirming(null); setPicking(false); setPicked([]);
+    const done = ids.length - failed.length;
+    if (failed.length) {
+      const names = failed.map(id => list.find(p => p.id === id)?.name || "");
+      setNotice({ title: kind === "archive" ? "Not all were archived" : "Not all were put back", text: `${plural(done, "program")} done. These couldn't be, just now: ${names.join(", ")}. Try them again in a minute.` });
+    } else setToast({ message: kind === "archive" ? `${plural(done, "program")} archived.` : `${plural(done, "program")} put back.`, id: Date.now() });
+    if (kind === "restore") setShowPutAway(false);
+  };
 
   return (
     <div className="max-w-5xl mx-auto px-4">
@@ -80,31 +156,50 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           the weighty button lives here (Studio's "Quiet on the row, weighty in
           the dialog"), in place of a red strip inside the card. */}
       {asking && (
-        <ConfirmDialog title={`Put “${asking.name}” away?`} yes={busy ? "Putting away…" : "Put away"} no="Keep it" busy={busy}
+        <ConfirmDialog title={`Archive “${asking.name}”?`} yes={busy ? "Archiving…" : "Archive"} no="Keep it" busy={busy}
           onNo={() => setAsking(null)} onYes={() => archive(asking)}>
-          It goes under Put away, where you can put it back.
+          It goes under Archived, where you can put it back.
         </ConfirmDialog>
       )}
+      {confirming && (
+        <BulkConfirm title={confirming.kind === "archive" ? "Archive these programs?" : "Put these back?"} busy={busy}
+          yes={confirming.kind === "archive" ? `Archive ${confirming.ids.length}` : `Put ${confirming.ids.length} back`}
+          onYes={() => runBulk(confirming)} onNo={() => setConfirming(null)}
+          text={confirming.kind === "archive"
+            ? "They come off your list of programs, with every day, exercise and logged session kept. A copy already sent to a client stays with them."
+            : "They go back on your list of programs exactly as they were."}
+          names={confirming.ids.map(id => { const p = list.find(x => x.id === id); return p ? `${p.name}, for ${p.clientName}` : ""; })} />
+      )}
+      {notice && <NoticeDialog title={notice.title} onClose={() => setNotice(null)}><p>{notice.text}</p></NoticeDialog>}
       {deleting && (
         <ConfirmDialog title={`Delete “${deleting.name}” for good?`} yes="Delete for good" no="Keep it" busy={busy}
           onNo={() => setDeleting(null)} onYes={() => deleteForGood(deleting)}>
           Its days and exercises go with it, and it can't be put back. A copy already sent to {deleting.clientName.split(" ")[0] || "the client"} in Messages stays with them.
         </ConfirmDialog>
       )}
-      {/* The main button on the heading's line, as on Clients and Messages (Run 1, D-13). */}
-      <div className="flex items-center justify-between gap-3">
-        <TabHeading>Programs</TabHeading>
-        {!openId && !making && data && (
-          <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" onClick={() => setMaking(true)}>
-            <Plus size={16} aria-hidden="true" /> New program
-          </button>
-        )}
-      </div>
+      {/* The heading and New program stay put as the list scrolls (Studio's
+          StickyTabHead, as on Clients); the main button on its line (Run 1, D-13). */}
+      {openId && data ? <h1 className="sr-only">Programs</h1> : (
+        /* Not while a new program's questions are open: it would cover their steps. */
+        <div ref={headRef} className={making ? "pt-5 pb-3" : `cx-sticky-head${stuck ? " cx-glance-stuck" : ""}`} data-programs-head="">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="cx-display text-2xl">Programs</h1>
+            {!making && data && (
+              <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" onClick={() => setMaking(true)}>
+                <Plus size={16} aria-hidden="true" /> New program
+              </button>
+            )}
+          </div>
+          <p className="text-sm mt-1" style={muted}>
+            {!data ? "Loading…" : `${plural(data.programs.length, "program")}${(data.putAway || []).length ? ` · ${data.putAway.length} archived` : ""}`}
+          </p>
+        </div>
+      )}
       {openId && data ? (
         <Designer id={openId} goals={data.goals} vocab={data} billy={billy} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); load(); }} />
       ) : (
         <>
-          <p className="text-sm -mt-2 mb-4" style={muted}>
+          <p className="text-sm mb-4" style={muted}>
             Programs you design for your clients, day by day. Coach IQ checks each one as you build it and suggests what
             could come next. Only you see your programs.
           </p>
@@ -113,7 +208,12 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
             /* The frosted frame of the lists (calm look). */
             <section className="cx-card cx-panel cx-frost-behind p-4 mb-4">
               <h2 className="cx-display text-xl mb-3">A new program</h2>
-              {active.length === 0 ? <p className="text-sm" style={muted}>You have no clients yet. Add them on the Clients page first.</p>
+              {active.length === 0 ? (
+                <div className="grid gap-3">
+                  <p className="text-sm" style={muted}>You have no clients yet. Add them on the Clients page first.</p>
+                  <button type="button" className="cx-quiet py-2 text-sm justify-self-start px-4" onClick={stopMaking}>Cancel</button>
+                </div>
+              )
                 : !data ? <LoadingLine />
                 : !skipped ? (
                   <ProgramSteps vocab={data} clients={active} places={places} forClient={forClient} onSignedOut={onSignedOut}
@@ -129,57 +229,57 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
             </section>
           ) : null}
           {/* While a new program is being made, only its questions. */}
-          {/* Put away only once something is (Studio: a list with nobody in it gets no tab). */}
-          {data && !making && ((data.putAway || []).length > 0 || showPutAway) && (
-            <SegRow className="mb-3 sm:w-64" label="Which programs" value={showPutAway ? "away" : "active"}
-              onPick={(k) => { setShowPutAway(k === "away"); setAsking(null); }}
-              items={[{ key: "active", label: "Active", figure: data.programs.length }, { key: "away", label: "Put away", figure: (data.putAway || []).length }]} />
+          {!making && data && (
+            <>
+              <SearchBox id="program-search" label="Search programs" value={query} onChange={setQuery} placeholder="Search by program or client" />
+              <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
+                {/* Archived only once something is (Studio: a list with nobody in it gets no tab). */}
+                {((data.putAway || []).length > 0 || showPutAway) && (
+                  <div className="p-3 border-b" style={{ borderColor: "var(--iron-line)" }}>
+                    <SegRow className="cx-seg-small" label="Which programs" value={showPutAway ? "away" : "active"} onPick={(k) => pickTab(k === "away")}
+                      items={[{ key: "active", label: "Active", figure: data.programs.length }, { key: "away", label: "Archived", figure: (data.putAway || []).length }]} />
+                  </div>
+                )}
+                {shown.length === 0 ? (
+                  <EmptyState>
+                    {query.trim() ? `No program matches “${query.trim()}”.`
+                      : showPutAway ? "You have no archived programs."
+                      : "No programs yet. Make the first one above."}
+                  </EmptyState>
+                ) : (
+                  <>
+                    <PickBar total={shown.length} count={(n) => plural(n, "program")} picking={picking} picked={picked.length} archived={showPutAway}
+                      onStart={() => { setPicking(true); setPicked([]); }} onAll={() => setPicked(picked.length === shown.length ? [] : shown.map(p => p.id))}
+                      onStop={() => { setPicking(false); setPicked([]); }} onAct={() => setConfirming({ kind: showPutAway ? "restore" : "archive", ids: picked })} />
+                    {/* Two across from a tablet up, as Clients (Studio's ClientBox). */}
+                    <ul className="cx-client-box cx-client-box-two">
+                      {shown.map(p => showPutAway && !picking ? (
+                        <li key={p.id} className="cx-client-row flex items-start gap-3 px-4 py-3">
+                          <ClipboardList size={20} className="flex-none mt-0.5" style={muted} aria-hidden="true" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-semibold truncate">{p.name}</span>
+                            <span className="block text-xs" style={muted}>For {p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}</span>
+                            {p.logged > 0 && <span className="block text-xs" style={muted}>Kept: {p.logged === 1 ? "a logged session uses" : `${p.logged} logged sessions use`} it.</span>}
+                            <button type="button" className="cx-link text-sm mt-1 inline-flex items-center gap-1" disabled={busy} onClick={() => putBack(p)}><ArchiveRestore size={14} aria-hidden="true" /> Put back</button>
+                          </span>
+                          {/* Deleted for good only with nothing to lose (Studio's rule):
+                              a logged session is changed against its program. */}
+                          {p.logged ? null : (
+                            <button type="button" className="cx-icon-btn cx-icon-bare flex-none" disabled={busy} onClick={() => setDeleting(p)} aria-label={`Delete ${p.name} for good`} title="Delete for good"><Trash2 size={14} style={muted} aria-hidden="true" /></button>
+                          )}
+                        </li>
+                      ) : (
+                        <ProgramRow key={p.id} p={p} picking={picking} picked={picked.includes(p.id)}
+                          onPick={() => setPicked(x => (x.includes(p.id) ? x.filter(i => i !== p.id) : [...x, p.id]))}
+                          onOpen={() => setOpenId(p.id)} onArchive={() => setAsking(p)} />
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            </>
           )}
-          {making ? null : !data ? (!error && <LoadingLine />) : showPutAway ? (
-            (data.putAway || []).length === 0 ? <EmptyState>You have no programs put away.</EmptyState> : (
-              <ul className="grid gap-3">
-                {data.putAway.map(p => (
-                  <li key={p.id} className="cx-soft cx-frost p-4 flex items-start gap-3">
-                    <ClipboardList size={20} className="flex-none mt-0.5" style={muted} aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{p.name}</span>
-                      <span className="block text-sm" style={muted}>For {p.clientName} · {p.kindLabel || p.goalLabel} · {p.days} {p.days === 1 ? "day" : "days"}, {p.exercises} {p.exercises === 1 ? "exercise" : "exercises"}</span>
-                      {p.logged > 0 && <span className="block text-xs" style={muted}>Kept: {p.logged === 1 ? "a logged session uses" : `${p.logged} logged sessions use`} it.</span>}
-                    </span>
-                    <button type="button" className="cx-link text-sm flex-none" disabled={busy} onClick={() => putBack(p)}><ArchiveRestore size={15} aria-hidden="true" /> Put back</button>
-                    {/* Deleted for good only with nothing to lose (Studio's rule):
-                        a logged session is changed against its program. */}
-                    {p.logged ? null : (
-                      <button type="button" className="cx-icon-btn flex-none" disabled={busy} onClick={() => setDeleting(p)} aria-label={`Delete ${p.name} for good`} title="Delete for good"><Trash2 size={16} aria-hidden="true" /></button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : data.programs.length === 0 ? (
-            !making && <EmptyState>No programs yet. Tap New program to design the first.</EmptyState>
-          ) : (
-            <ul className="grid gap-3">
-              {data.programs.map(p => (
-                /* Home's card button (Studio's soft, frosted card with a
-                   chevron); the put-away icon beside it only asks. */
-                <li key={p.id} className="cx-soft cx-frost flex items-stretch">
-                  <button type="button" className="min-w-0 flex-1 text-left flex items-start gap-3 p-4" onClick={() => setOpenId(p.id)}>
-                    <ClipboardList size={20} className="flex-none mt-0.5" style={{ color: "var(--accent)" }} aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{p.name}</span>
-                      <span className="block text-sm" style={{ color: "var(--ink-soft)" }}>
-                        For {p.clientName} · {p.kindLabel || p.goalLabel} · {p.days} {p.days === 1 ? "day" : "days"}, {p.exercises} {p.exercises === 1 ? "exercise" : "exercises"}
-                      </span>
-                      <span className="block text-xs" style={{ color: "var(--ink-soft)" }}>{p.frozen ? `${p.clientName} is no longer on your list · read only` : `Changed ${fmtDay(p.updatedAt)}`}</span>
-                    </span>
-                    <ChevronRight size={18} className="flex-none self-center" style={muted} aria-hidden="true" />
-                  </button>
-                  <button type="button" className="cx-icon-btn cx-icon-bare self-center mr-3" onClick={() => setAsking(p)} aria-label={`Put ${p.name} away`} title="Put away"><Archive size={16} aria-hidden="true" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {!data && !error && !making && <LoadingLine />}
         </>
       )}
     </div>

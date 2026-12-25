@@ -4,6 +4,8 @@ import { apiRequest } from "../lib/api";
 import { PersonPicker } from "../chrome/PersonPicker";
 import { clientInitials } from "../clients/format";
 import { andList, plural } from "../lib/words";
+import { DiscardDialog } from "../chrome/ConfirmDialog";
+import { BusyWords } from "../chrome/BusyWords";
 
 /**
  * A new program, one question at a time (Glenn, 20 Oct 2026: "When creating a
@@ -129,6 +131,9 @@ export function ProgramSteps({ vocab, clients, places, forClient, onSkip, onCanc
     days: [], warmup: true, cooldown: true, stretching: true, level: "", name: "",
   }));
   const set = (k, v) => setA(d => ({ ...d, [k]: v }));
+  /* Leaving with answers given asks first (Studio's DiscardDialog): Cancel,
+     or Skip, once past the first question or with another client chosen. */
+  const [leaving, setLeaving] = useState(null);   // the way out waiting on the question
   const [at, setAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -207,6 +212,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onSkip, onCanc
     days: d.count ? splitFor(d.count, k).map((kind, i) => (d.days[i]?.chosen ? d.days[i] : { ...d.days[i], kind })) : d.days,
   }));
   const back = () => { setError(""); setAt(i => Math.max(i - 1, 0)); };
+  const leave = (go) => { if (busy) return; if (at > 0 || a.clientId !== first) setLeaving(() => go); else go(); };
 
   const make = async () => {
     setBusy(true); setError("");
@@ -350,19 +356,22 @@ export function ProgramSteps({ vocab, clients, places, forClient, onSkip, onCanc
       <StepBar at={step.part} />
       {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {body}
-      {/* Studio's footer: the action first, then its way out, sharing one row
-          (cx-btn-share). Backing out is quiet: plain grey words, never the
-          weight of Next (Studio, Run 17, A8). */}
+      {/* Studio's step footer (its SessionsSetup; CONTRIBUTING, Glenn 15 Nov
+          2026): Back is a step, not a way out, and stays first, Back · Next.
+          Backing out is quiet: plain grey words, never the weight of Next. */}
       <div className="cx-btn-share mt-5 pt-4 border-t" style={{ borderColor: "var(--iron-line)" }}>
+        {at > 0 && <button type="button" className="cx-quiet py-2 text-base" onClick={back}>Back</button>}
         <button type="button" className="cx-btn-primary py-2 text-base" disabled={!ready}
           aria-busy={busy} onClick={last ? make : next}>
-          {last ? (busy ? "Making it…" : "Make the program") : "Next"}
+          {last ? (busy ? <BusyWords>Making it…</BusyWords> : "Make the program") : "Next"}
         </button>
-        <button type="button" className="cx-quiet py-2 text-base" onClick={at === 0 ? onCancel : back}>{at === 0 ? "Cancel" : "Back"}</button>
       </div>
-      <p className="text-sm mt-3 text-center">
-        <button type="button" className="cx-link" onClick={onSkip}>Skip the questions and start with an empty program</button>
+      {/* A way out from every question, not only the first (review phase 4). */}
+      <p className="text-sm mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center">
+        <button type="button" className="cx-quiet" onClick={() => leave(onCancel)}>Cancel</button>
+        <button type="button" className="cx-link" onClick={() => leave(onSkip)}>Skip the questions and start with an empty program</button>
       </p>
+      {leaving && <DiscardDialog onDiscard={() => { const go = leaving; setLeaving(null); go(); }} onKeep={() => setLeaving(null)} />}
     </section>
   );
 }

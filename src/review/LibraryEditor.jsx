@@ -306,7 +306,7 @@ export function ChangeList({ changes, onUndo, busy, error }) {
             <span className="min-w-0 text-sm">
               <span className="block" style={c.undoneBy ? { textDecoration: "line-through", color: "var(--iron)" } : undefined}>{c.summary}</span>
               <span className="block text-xs" style={muted}>
-                {c.by} · {new Date(c.at).toLocaleString()}{c.undoneBy ? " · undone" : ""}
+                {c.by} · {new Date(c.at).toLocaleString("en-US")}{c.undoneBy ? " · undone" : ""}
               </span>
             </span>
             {!c.undoneBy && c.touches.length > 0 && (

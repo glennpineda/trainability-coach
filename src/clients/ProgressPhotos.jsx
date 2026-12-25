@@ -45,7 +45,7 @@ function MeasuredBetween({ clientId, from, to }) {
  * PhotoCompare. If the client stops agreeing, every set goes.
  */
 
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 const muted = { color: "var(--iron)" };
 
 /* A set's four, small, each opening full size. */

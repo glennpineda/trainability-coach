@@ -8,7 +8,7 @@ import { rowsOf } from "../lib/measures";
  * the units they were sent in, and how it changed since the set before.
  * Black on white, whatever the screen's settings.
  */
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
 
 export function PrintMeasurements({ data }) {
   const units = data.units || "imperial";

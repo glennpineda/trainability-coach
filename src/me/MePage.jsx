@@ -29,7 +29,7 @@ import { entryText, painText, changeText } from "../lib/workout-log";
  */
 const clientLoad = (e, units) => (e.loadKg ? weightText(e.loadKg, units) : convertText(e.load, units));
 const muted = { color: "var(--iron)" };
-const dayText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const dayText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
 /* The address a link carries as #email=…, as Studio's welcome link does: in the fragment, so it never reaches a server. */
 function linkedEmail() {

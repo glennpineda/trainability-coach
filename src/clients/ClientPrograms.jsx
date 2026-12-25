@@ -53,7 +53,7 @@ function LiftProgress({ sessions, units }) {
   );
 }
 
-const dayText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const dayText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
 /* How they came in, how hard it was, how it went and how long it took (the fuller log, phase 1). */
 function SessionDetails({ details }) {

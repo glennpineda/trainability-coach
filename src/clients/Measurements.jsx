@@ -15,7 +15,7 @@ import { LoadingLine } from "../chrome/LoadingLine";
  * (Units, in the account menu); kept in metric (src/lib/measures.js).
  */
 
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 
 /* One set's values, as many to a row as fit at about 13rem each (two on a
    tablet, four on a desktop; two wide columns had the label and its value

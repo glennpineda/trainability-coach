@@ -34,3 +34,13 @@ export function ConfirmDialog({ title, children, yes, no = "Cancel", busy, onYes
     document.body,
   );
 }
+
+/* Studio's DiscardDialog (components/primitives.jsx), its words exactly: before
+   closing something changed and not saved. Escape keeps editing. */
+export function DiscardDialog({ onDiscard, onKeep }) {
+  return (
+    <ConfirmDialog title="Discard what you've changed?" yes="Discard" no="Keep editing" onYes={onDiscard} onNo={onKeep}>
+      None of it has been saved, so closing now loses it.
+    </ConfirmDialog>
+  );
+}

@@ -530,6 +530,8 @@ select.cx-input { border-radius: 12px; }
   .cx-tick { width: 18px; height: 18px; accent-color: var(--accent); }
   /* The browser's own clear X gives way to Studio's (SearchBox). */
   .cx-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  /* A program's day tabs, kept at the top as a long day scrolls (review phase 4). */
+  .cx-day-tabs { position: sticky; top: calc(61px + env(safe-area-inset-top, 0px)); z-index: 15; padding: 0.4rem 0; margin: -0.4rem 0 -0.6rem; }
   .cx-glance-head { position: sticky; top: calc(61px + env(safe-area-inset-top, 0px)); z-index: 20; padding: 1.1rem 0 0.4rem; }
   .cx-glance-stuck { background: color-mix(in srgb, var(--paper) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--iron-line); padding-bottom: 0.5rem; }
@@ -604,6 +606,12 @@ select.cx-input { border-radius: 12px; }
    device's theme. */
 @media print {
   .cx-noprint { display: none !important; }
+  /* A printable dialog (DialogShell printable): only its body is the page. */
+  body.cx-printing > *:not(.cx-print-host) { display: none !important; }
+  body.cx-printing { overflow: visible !important; }
+  .cx-print-host { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+  .cx-print-host [role="dialog"] { max-height: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; max-width: none !important; }
+  .cx-print-body { overflow: visible !important; padding: 0 !important; }
   html, body { background: #fff !important; }
   .cx-print { padding: 0 !important; min-height: 0 !important; }
 }

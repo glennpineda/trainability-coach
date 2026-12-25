@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { convertText } from "../lib/units";
 import { weightText } from "../lib/one-rm";
-import { Printer } from "lucide-react";
+import { Printer, Send } from "lucide-react";
+import { DialogShell } from "../chrome/DialogShell";
 import { apiRequest } from "../lib/api";
 import { useUnits } from "../hooks/useUnits";
 import { labelsFor } from "./Designer";
@@ -56,6 +57,57 @@ export function PrintProgram({ id, sent }) {
   if (p.test) return <PrintTest data={p.test} />;
   if (p.photos) return <PrintPhotos data={p.photos} />;
   if (p.report) return <PrintReport data={p.report} />;
+  return (
+    <div className="cx-print mx-auto max-w-3xl p-6 sm:p-10" style={{ background: "#fff", color: "#172A3A", minHeight: "100dvh" }}>
+      <div className="cx-noprint flex items-center justify-between gap-3 mb-6">
+        <span className="text-sm" style={{ color: "#5b6b78" }}>This page is for {p.clientName}. Print it, or save it as a PDF.</span>
+        <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" onClick={() => window.print()}>
+          <Printer size={16} aria-hidden="true" /> Print
+        </button>
+      </div>
+      <ProgramSheet p={p} trainer={trainer} units={units} />
+    </div>
+  );
+}
+
+/**
+ * Printing from the designer, in the app (review phase 4; Studio's way, its
+ * HsaStatement: a dialog that is the page, printed, with **Save as PDF or
+ * print** and, beside it, sending it, instead of a new browser tab).
+ */
+export function PrintDialog({ id, trainer, onClose, onSend }) {
+  const [p, setP] = useState(null);
+  const [error, setError] = useState("");
+  const [units] = useUnits();
+  useEffect(() => { apiRequest("GET", `/programs/${id}`).then(setP).catch(err => setError(err.message)); }, [id]);
+  const [me, setMe] = useState(trainer || "");
+  useEffect(() => { if (!trainer) apiRequest("GET", "/auth/me").then(d => setMe(d?.user?.name || "")).catch(() => {}); }, [trainer]);
+  return (
+    <DialogShell title="Print for the client" wide printable onClose={onClose}
+      footer={(
+        <div className="cx-btn-share">
+          <button type="button" className="cx-btn-primary py-2.5 text-sm inline-flex items-center justify-center gap-2" disabled={!p} onClick={() => window.print()}>
+            <Printer size={16} aria-hidden="true" /> Save as PDF or print
+          </button>
+          {onSend && p ? (
+            <button type="button" className="cx-btn-quiet py-2.5 text-sm inline-flex items-center justify-center gap-2" onClick={() => onSend(p)}>
+              <Send size={15} aria-hidden="true" /> Send to {(p.clientName || "").split(" ")[0] || "them"}
+            </button>
+          ) : <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onClose}>Close</button>}
+        </div>
+      )}>
+      {!p ? <p className="text-sm" style={{ color: error ? "var(--ember)" : "var(--iron)" }}>{error || "Loading…"}</p> : (
+        <div className="cx-print rounded-xl p-4 sm:p-6" style={{ background: "#fff", color: "#172A3A", border: "1px solid #D5DEE5" }}>
+          <ProgramSheet p={p} trainer={me} units={units} />
+        </div>
+      )}
+    </DialogShell>
+  );
+}
+
+/* The printed program itself: on its own page (/print/program) or in the
+   designer's print dialog. */
+function ProgramSheet({ p, trainer, units }) {
   /* What each day works (BodyMap), on one scale for the program, in the
      printed page's own light colours whatever the screen's, and kept in
      colour when printed. */
@@ -66,17 +118,11 @@ export function PrintProgram({ id, sent }) {
     ["sets", "Sets"], ["reps", "Reps"], ["load", "Load"], ["effort", "Effort"], ["tempo", "Tempo"], ["restText", "Rest"], ["technique", "How"],
   ];
   return (
-    <div className="cx-print mx-auto max-w-3xl p-6 sm:p-10" style={{ background: "#fff", color: "#172A3A", minHeight: "100dvh" }}>
-      <div className="cx-noprint flex items-center justify-between gap-3 mb-6">
-        <span className="text-sm" style={{ color: "#5b6b78" }}>This page is for {p.clientName}. Print it, or save it as a PDF.</span>
-        <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" onClick={() => window.print()}>
-          <Printer size={16} aria-hidden="true" /> Print
-        </button>
-      </div>
+    <>
       <div className="text-xs cx-wordmark" style={{ color: "#007BA7" }}>TRAINABILITY® COACH</div>
       <h1 className="text-3xl font-medium mt-1">{p.name}</h1>
       <div className="text-sm mt-1" style={{ color: "#5b6b78" }}>
-        For {p.clientName} · {p.goalLabel} · {new Date(p.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
+        For {p.clientName} · {p.goalLabel} · {new Date(p.updatedAt).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}
       </div>
       {trainer && <div className="text-sm mt-0.5" style={{ color: "#5b6b78" }}>Your trainer: {trainer}</div>}
       {p.notes && <p className="text-sm mt-3 whitespace-pre-wrap cx-wrap">{p.notes}</p>}
@@ -124,7 +170,7 @@ export function PrintProgram({ id, sent }) {
       {p.days.some(d => d.exercises.some(e => e.tempo)) && (
         <p className="text-xs mt-8" style={{ color: "#5b6b78" }}>Tempo is seconds for each part of a rep: lowering, pause, lifting, pause. X means as fast as you can.</p>
       )}
-    </div>
+    </>
   );
 }
 

@@ -22,7 +22,7 @@ import { LoadingLine } from "../chrome/LoadingLine";
  * delete. Every trainer of the client sees them.
  */
 
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 const WEIGHT = MEASURES.find(m => m.key === "weight");
 
 function Switch({ label, options, value, onPick }) {

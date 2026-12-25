@@ -8,7 +8,7 @@ import { TESTS, describe, changeOf, titleOf } from "../lib/fitness-tests";
  * has one, the change since the one before, and how the test is done.
  * Black on white, whatever the screen's settings.
  */
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
 
 export function PrintTest({ data }) {
   const units = data.units || "imperial";

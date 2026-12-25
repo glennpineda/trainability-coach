@@ -11,7 +11,7 @@ import { ANGLES } from "../lib/progress-photos";
  * out like the other printed sheets (PrintMeasurements, PrintTest,
  * PrintPhotos). Black on white, whatever the screen's settings.
  */
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
 
 export function PrintReport({ data }) {
   const units = data.units || "imperial";

@@ -2264,7 +2264,7 @@ app.delete("/api/programs/:id/for-good", asSignedIn("DELETE /programs/for-good",
   const done = await programs.deleteForGood(user.id, req.params.id);
   if (done === "not_found") return notFound(res);
   if (done.logged) {
-    return res.status(409).json({ error: `${done.logged === 1 ? "A logged session uses" : `${done.logged} logged sessions use`} this program, so it stays put away.`, code: "has_logs" });
+    return res.status(409).json({ error: `${done.logged === 1 ? "A logged session uses" : `${done.logged} logged sessions use`} this program, so it stays archived.`, code: "has_logs" });
   }
   res.json({ programs: await programs.list(user.id), putAway: await programs.list(user.id, { putAway: true }) });
 }));
@@ -2283,6 +2283,7 @@ app.patch("/api/program-days/:id", asSignedIn("PATCH /program-days", async (req,
   if (!program) return notFound(res);
   if (!await changeable(req, res, user, program)) return;
   if (req.body?.move) await programs.moveDay(req.params.id, program.id, Number(req.body.move));
+  if (req.body?.to !== undefined) await programs.placeDay(req.params.id, program.id, Number(req.body.to));
   const wrong = await programs.updateDay(req.params.id, program.id, req.body || {});
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
   await sendProgram(res, user, program);
@@ -2345,6 +2346,7 @@ app.patch("/api/program-exercises/:id", asSignedIn("PATCH /program-exercises", a
     return res.status(400).json({ error: "Choose an exercise from the library or your own.", code: "invalid" });
   }
   if (req.body?.move) await programs.moveExercise(req.params.id, program.id, Number(req.body.move));
+  if (req.body?.to !== undefined) await programs.placeExercise(req.params.id, program.id, Number(req.body.to));
   const dose = programs.doseFrom(req.body || {});
   if (dose.error) return res.status(400).json({ error: dose.error, code: "invalid" });
   const was = await programs.exerciseRow(req.params.id);

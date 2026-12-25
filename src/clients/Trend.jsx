@@ -21,8 +21,8 @@ import React, { useEffect, useRef, useState } from "react";
    360 wide and stretched, about 9.5px text on a phone and 16px on a desktop. */
 const H = 180;
 const DAY = 86400000;
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short" });
 
 /* About four gridlines on steps of 1, 2, 2.5 or 5 times a power of ten,
    around the values rather than from zero: a weight drawn from 0 would be a

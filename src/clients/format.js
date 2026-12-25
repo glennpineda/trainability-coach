@@ -18,7 +18,7 @@ export function longDate(iso, withYear = false) {
   const d = asDay(iso);
   if (!d) return "";
   const year = withYear || d.getFullYear() !== new Date().getFullYear();
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
+  return d.toLocaleDateString("en-US", { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
 }
 
 /* "12 March (age 34)". */
@@ -28,7 +28,7 @@ export function birthday(iso) {
   const now = new Date();
   let age = now.getFullYear() - d.getFullYear();
   if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) age -= 1;
-  const day = d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  const day = d.toLocaleDateString("en-US", { day: "numeric", month: "long" });
   return age > 0 && age < 120 ? `${day} (age ${age})` : day;
 }
 

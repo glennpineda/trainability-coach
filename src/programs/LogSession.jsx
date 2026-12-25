@@ -3,6 +3,9 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, Check, ChevronDown, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
+import { DiscardDialog } from "../chrome/ConfirmDialog";
+import { Fold } from "../chrome/Fold";
+import { BusyWords } from "../chrome/BusyWords";
 import {
   plannedOf, setsToFill, kgFrom, shownWeight, entryText, changeText, painText, minutesBetween, MAX_SETS,
   CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT,
@@ -33,6 +36,13 @@ export function LogSession(props) {
   const { program, onClose } = props;
   const days = program.days.filter(d => d.exercises.length > 0);
   const [day, setDay] = useState(props.day || (days.length === 1 ? days[0] : null));
+  /* Escape closes the day picker, as the × does (review phase 4). */
+  useEffect(() => {
+    if (day) return undefined;
+    const key = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [day, onClose]);
   if (day) return <LogForm {...props} day={day} />;
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
@@ -144,7 +154,7 @@ function PickExercise({ kind, exerciseId, value, onPick, base = "" }) {
 /* Studio's GroupHead: sentence case, 15px semibold, in ink. */
 const Part = ({ children }) => <h3 className="text-[15px] font-semibold mt-1" style={{ color: "var(--ink)" }}>{children}</h3>;
 
-function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, self = false, onClose, onSaved }) {
+function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, self = false, onClose, onSaved, onSignedOut }) {
   const first = (program.clientName || "").split(" ")[0] || "the client";
   /* The client logging their own session on /me (phase 3): the same form, said to them, through /me's routes. */
   const base = self ? "/me" : "";
@@ -182,6 +192,17 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const took = minutesBetween(details.start, details.end);
   const plannedMins = day.minutes || Math.round((sessionSeconds(day.exercises) + partSeconds(day.warmup) + partSeconds(day.cooldown)) / 60);
 
+  /* Closing with something changed asks first (Studio's DiscardDialog), the
+     ×, Cancel and Escape alike (review phase 4). */
+  const now = JSON.stringify({ doneOn, note, details, rows: rows.map(({ e, ...r }) => r) });
+  const [opened] = useState(now);
+  const [asking, setAsking] = useState(false);
+  const tryClose = () => { if (busy || asking) return; if (now !== opened) setAsking(true); else onClose(); };
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape") tryClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   const n = (v) => (v === "" ? null : Number(v));
   async function save(e) {
     e.preventDefault();
@@ -202,7 +223,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         : existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
       onSaved?.(out);
     } catch (err) {
-      setError(err.message || "That didn't save. Try again.");
+      if (err.status === 401 && onSignedOut) onSignedOut();
+      else setError(err.message || "That didn't save. Try again.");
     } finally {
       setBusy(false);
     }
@@ -232,7 +254,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
           <h2 className="cx-display text-xl min-w-0">{existing ? "Change the session" : `Log ${day.name}`}</h2>
-          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
+          <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
         </div>
         <div className="overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0">
           <p className="text-sm" style={muted}>
@@ -255,19 +277,23 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             </p>
           )}
 
-          <Part>{self ? "How you came in" : `How ${first} came in`}</Part>
-          <div className="grid gap-2">
-            {READINESS.map(([k, label, lo, hi]) => (
-              <div key={k} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
-                <span className="text-xs" style={muted}>
-                  <span className="block font-medium" style={{ color: "var(--ink)" }}>{label}</span>
-                  {details.readiness[k] ? (details.readiness[k] <= 2 ? lo : details.readiness[k] >= 4 ? hi : "In between") : `1 ${lo.toLowerCase()} · 5 ${hi.toLowerCase()}`}
-                </span>
-                <Scale n={5} label={`${label}, 1 ${lo.toLowerCase()} to 5 ${hi.toLowerCase()}`} value={details.readiness[k] || null}
-                  onChange={(v) => setReadiness(k, v)} />
-              </div>
-            ))}
-          </div>
+          {/* Folded, so the exercises come first (Studio's FoldGroup; review
+              phase 4); its line says what was given. */}
+          <Fold title={self ? "How you came in" : `How ${first} came in`}
+            said={READINESS.filter(([k]) => details.readiness[k]).map(([k, label]) => `${label} ${details.readiness[k]}`).join(" · ") || "Sleep, energy, soreness, stress: not given"}>
+            <div className="grid gap-2">
+              {READINESS.map(([k, label, lo, hi]) => (
+                <div key={k} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
+                  <span className="text-xs" style={muted}>
+                    <span className="block font-medium" style={{ color: "var(--ink)" }}>{label}</span>
+                    {details.readiness[k] ? (details.readiness[k] <= 2 ? lo : details.readiness[k] >= 4 ? hi : "In between") : `1 ${lo.toLowerCase()} · 5 ${hi.toLowerCase()}`}
+                  </span>
+                  <Scale n={5} label={`${label}, 1 ${lo.toLowerCase()} to 5 ${hi.toLowerCase()}`} value={details.readiness[k] || null}
+                    onChange={(v) => setReadiness(k, v)} />
+                </div>
+              ))}
+            </div>
+          </Fold>
 
           <Part>The exercises</Part>
           <ul className="grid gap-2">
@@ -393,11 +419,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
           {/* The action first, then its way out, sharing one row (Studio's footer). */}
           <div className="cx-btn-share">
-            <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save the session"}</button>
-            <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onClose}>Cancel</button>
+            <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? <BusyWords>Saving…</BusyWords> : "Save the session"}</button>
+            <button type="button" className="cx-quiet py-2.5 text-sm" onClick={tryClose}>Cancel</button>
           </div>
         </div>
       </form>
+      {asking && <DiscardDialog onDiscard={() => { setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
     </div>,
     document.body,
   );

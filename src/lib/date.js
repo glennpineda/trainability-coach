@@ -27,5 +27,5 @@ export function isRealDay(iso) {
 /** A moment as its day, "Oct 19, 2026", the way the rest of Coach writes a
     date (Run 1, B-19): not the browser's "10/19/2026". */
 export function fmtDay(at) {
-  return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }

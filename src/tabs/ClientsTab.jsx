@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { scrollPageTo } from "../lib/scroll";
 import { Search, X, Info, ChevronLeft, ChevronRight, ChevronDown, Mail, Phone, Cake, CalendarCheck, CalendarClock, UserPlus, Users, RefreshCw, Plus, Archive, ArchiveRestore,
-  CheckSquare, UserRound, ClipboardList, Ruler, Camera, Timer, History, Siren } from "lucide-react";
+  UserRound, ClipboardList, Ruler, Camera, Timer, History, Siren } from "lucide-react";
 import { fullName, clientInitials, longDate, birthday, plural } from "../clients/format";
 import { Limitations } from "../clients/Limitations";
 import { Measurements } from "../clients/Measurements";
@@ -14,6 +14,7 @@ import { Face } from "../clients/Face";
 import { useMySettings } from "../hooks/useUnits";
 import { Toast } from "../chrome/Toast";
 import { NoticeDialog } from "../chrome/NoticeDialog";
+import { SearchBox, PickBar, BulkConfirm, useStuck } from "../chrome/ListParts";
 import { DialogShell, GroupHead } from "../chrome/DialogShell";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { SegRow } from "../chrome/SegRow";
@@ -503,15 +504,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   /* The heading stays put as the list scrolls (Studio's StickyTabHead),
      frosted once it has something under it. */
   const headRef = useRef(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    const scroller = headRef.current?.closest(".cx-app-scroll");
-    const check = () => setStuck((scroller?.scrollTop || 0) > 8 || window.scrollY > 8);
-    check();
-    scroller?.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("scroll", check, { passive: true });
-    return () => { scroller?.removeEventListener("scroll", check); window.removeEventListener("scroll", check); };
-  }, [openId]);
+  const stuck = useStuck(headRef, openId);
 
   const afterSave = (out, typed) => {
     const c = (out.clients || []).find(x => x.id === out.clientId);
@@ -603,27 +596,9 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
 
   /* The one strip above a list's rows, picking or not (Studio's PickBar). */
   const pickBar = (beside) => !beside && archive && shown.length > 0 && (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm border-b" style={{ borderColor: "var(--iron-line)" }} data-pick-bar="">
-      {picking !== on ? (
-        <>
-          <span style={{ color: "var(--iron)" }}>{plural(shown.length, "client")}</span>
-          <button type="button" className="cx-link inline-flex items-center gap-1" onClick={() => { setPicking(on); setPicked([]); }}><CheckSquare size={14} aria-hidden="true" /> Pick several</button>
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <span style={{ color: "var(--iron)" }}>{picked.length} of {shown.length} picked</span>
-            <button type="button" className="cx-link" onClick={() => setPicked(picked.length === shown.length ? [] : shown.map(c => c.id))}>{picked.length === shown.length ? "None" : "All"}</button>
-          </div>
-          <div className="flex items-center gap-2">
-            {on === "archived"
-              ? <button type="button" className="cx-btn-row py-1 px-2 text-sm" disabled={!picked.length} onClick={() => setConfirming({ kind: "restore", ids: picked })}><ArchiveRestore size={14} aria-hidden="true" /> Put back</button>
-              : <button type="button" className="cx-btn-row py-1 px-2 text-sm" disabled={!picked.length} onClick={() => setConfirming({ kind: "archive", ids: picked })}><Archive size={14} aria-hidden="true" /> Archive</button>}
-            <button type="button" className="cx-quiet py-1 px-2 text-sm" onClick={() => { setPicking(null); setPicked([]); }}>Cancel</button>
-          </div>
-        </>
-      )}
-    </div>
+    <PickBar total={shown.length} count={(n) => plural(n, "client")} picking={picking === on} picked={picked.length} archived={on === "archived"}
+      onStart={() => { setPicking(on); setPicked([]); }} onAll={() => setPicked(picked.length === shown.length ? [] : shown.map(c => c.id))}
+      onStop={() => { setPicking(null); setPicked([]); }} onAct={() => setConfirming({ kind: on === "archived" ? "restore" : "archive", ids: picked })} />
   );
 
   /* The Inactive nudge on Active (Studio's InactiveClientsNudge): Review them
@@ -649,20 +624,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
      an open client, its left column (Run 1, I-11). */
   const finder = (beside) => (
     <>
-      {/* Studio's SearchBox: an X inside its right end while something is
-          typed (Glenn, 18 Nov 2026 there). */}
-      <div className="relative mb-3">
-        <label className="sr-only" htmlFor={beside ? "client-search-side" : "client-search"}>Search clients</label>
-        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--iron)" }} aria-hidden="true" />
-        <input id={beside ? "client-search-side" : "client-search"} type="search" value={query} onChange={e => setQuery(e.target.value)}
-          placeholder="Search by name, email or phone" className="cx-input cx-search" style={{ paddingLeft: "2.4rem", paddingRight: query ? "2.6rem" : undefined }} />
-        {query && (
-          <button type="button" aria-label="Clear" className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--ghost-fill)]"
-            onClick={(e) => { setQuery(""); e.currentTarget.parentElement.querySelector("input")?.focus(); }} data-search-clear="">
-            <X size={16} style={{ color: "var(--iron)" }} aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      <SearchBox id={beside ? "client-search-side" : "client-search"} label="Search clients" value={query} onChange={setQuery} placeholder="Search by name, email or phone" />
       {!beside && nudge}
       {/* One card with the tabs at its top, Studio's TabbedCard with its
           pills, and the (i) at the row's end (infoAtEnd). A tab with nobody
@@ -725,24 +687,13 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
         )}
       </div>
       {confirming && (
-        <DialogShell title={confirming.kind === "archive" ? "Archive these clients?" : "Put these back?"} onClose={() => !busy && setConfirming(null)}
-          footer={(
-            <div className="cx-btn-share">
-              <button type="button" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy} onClick={() => runBulk(confirming)}>
-                {busy ? "Working…" : confirming.kind === "archive" ? `Archive ${confirming.ids.length}` : `Put ${confirming.ids.length} back`}
-              </button>
-              <button type="button" className="cx-quiet py-2.5 text-sm" disabled={busy} onClick={() => setConfirming(null)}>Cancel</button>
-            </div>
-          )}>
-          <div className="grid gap-3">
-            <p className="text-sm" style={{ color: "var(--iron)" }}>
-              {confirming.kind === "archive"
-                ? "They come off your client list and everything of theirs stays: sessions, programs, measurements. Anybody else who trains them keeps them."
-                : "They go back on your client list exactly as they were."}
-            </p>
-            <ul className="text-sm grid gap-1">{confirming.ids.map(id => <li key={id}>{fullName(all.find(c => c.id === id) || {})}</li>)}</ul>
-          </div>
-        </DialogShell>
+        <BulkConfirm title={confirming.kind === "archive" ? "Archive these clients?" : "Put these back?"} busy={busy}
+          yes={confirming.kind === "archive" ? `Archive ${confirming.ids.length}` : `Put ${confirming.ids.length} back`}
+          onYes={() => runBulk(confirming)} onNo={() => setConfirming(null)}
+          text={confirming.kind === "archive"
+            ? "They come off your client list and everything of theirs stays: sessions, programs, measurements. Anybody else who trains them keeps them."
+            : "They go back on your client list exactly as they were."}
+          names={confirming.ids.map(id => fullName(all.find(c => c.id === id) || {}))} />
       )}
     </>
   );

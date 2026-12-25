@@ -1264,7 +1264,7 @@ and who did it when it wasn't you:
 - **Session trained**, **Session today**, **Session booked** or **Session
   cancelled** (crossed through), with the time: their sessions with you, from
   Trainability's schedule. An assessment says **Assessment**.
-- **Program started:** and the program's name (and **Put away** if it is).
+- **Program started:** and the program's name (and **Archived** if it is).
 - **Session logged**, with the program and the day (5.7); **They logged a
   session** when they did it on their own page (5.8).
 - **Measurements taken**, with their weight (4.8).
@@ -1700,9 +1700,12 @@ questions and start with an empty program** under any question (see
 
 Along the top, a row of numbered dots shows how far you are: **Who**,
 **Focus**, **Days**, **Warm-up**, **Level** and **Make it**. The dots you have
-done get a tick. Under each question, **Next** goes on and **Back**, in grey
-beside it, goes to the question before. On the first question, **Cancel** stops without making
-anything.
+done get a tick. Under each question, **Back** goes to the question before
+and **Next**, beside it, goes on (on the first question there is no Back).
+Under them, **Cancel** stops without making anything, on any question. Once
+you have answered something, it asks first: *Discard what you've changed?
+None of it has been saved, so closing now loses it.* Tap **Discard**, or
+**Keep editing** to go on.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
 2. Tap **New program**. It asks *Who is this program for?* Tap **Choose a
@@ -1843,16 +1846,31 @@ program** opens the shorter way, with no exercises filled in:
    circuit.
 
 Your programs are listed on the Programs page, newest change first, with who
-each is for. Tap one to open it; **All programs** takes you back. To change
-the client, name, goal, level, place, focus, session length or notes later,
-tap **Edit the details**.
-**Putting a program away.** Programs you no longer use can be put away. They
+each is for and when it was last changed. On a computer they sit two across.
+Tap one to open it; **All programs** takes you back. The page's heading, with
+**New program**, stays at the top as you scroll. To change the client, name,
+goal, level, place, focus, session length or notes later, tap **Edit the
+details**: they open in a box. Tap **Save changes**, or **Cancel**. Closing it
+with something changed asks *Discard what you've changed?* first.
+
+**Finding a program.** Type in **Search by program or client** above the
+list: part of the program's name or the client's. The **×** in the box clears
+it. With nothing found it says *No program matches “…”.*
+
+**Archiving a program.** Programs you no longer use can be archived. They
 are kept, not deleted.
 
-1. Tap the box beside the program in the list (**Put away**).
-2. A box asks *Put “Next block” away? It goes under Put away, where you can put
-   it back.* Tap **Put away**, or **Keep it** to leave it.
-3. A note says *Next block put away.*
+1. Tap the box with a lid at the top right of the program in the list
+   (**Archive**).
+2. A box asks *Archive “Next block”? It goes under Archived, where you can put
+   it back.* Tap **Archive**, or **Keep it** to leave it.
+3. A note says *Next block archived.*
+
+**Several at once.** Tap **Pick several** above the list, then tick the
+programs (or **All**). Tap **Archive** in the bar. It asks *Archive these
+programs?*, with their names; tap **Archive 2** (with how many), or
+**Cancel**. **Cancel** in the bar stops picking. Under **Archived**, the bar
+puts them back the same way (**Put back**).
 
 **When a client leaves your list.** A program for someone no longer on your
 list (they moved to another trainer, say; an archived client still counts as
@@ -1862,14 +1880,14 @@ program can be read and printed but not changed.*, and nothing new of
 theirs (their latest 1RMs or limitations) is read into it. Billy doesn't
 offer it.
 
-Once you have put one away, **Active** and **Put away** above the list switch
-between your programs and the ones put away, with how many of each. To bring one back, tap **Put away**,
+Once you have archived one, **Active** and **Archived** above the list switch
+between your programs and the archived ones, with how many of each. To bring one back, tap **Archived**,
 then **Put back** beside it; a note says *Next block is back on your list.*
 
-**Deleting a program for good.** Only a program already put away can be
+**Deleting a program for good.** Only a program already archived can be
 deleted, and only when nothing would be lost.
 
-1. Tap **Put away** above the list.
+1. Tap **Archived** above the list.
 2. Tap the bin beside the program (**Delete for good**).
 3. It asks *Delete “Next block” for good?* Its days and exercises go with it,
    and it can't be put back; a copy already sent to the client in Messages
@@ -1878,7 +1896,7 @@ deleted, and only when nothing would be lost.
 
 A program a logged session uses (5.7) has no bin: it says *Kept: a logged
 session uses it.*, because a logged session is changed against its program. It
-stays put away.
+stays archived.
 
 ### 5.2 Adding exercises
 
@@ -1936,7 +1954,8 @@ start, such as *Start with 1–3 × 8–12 · rest 90 s*. A line in orange says
 what to make easier for the client. Tap **Add**: the same box opens at step
 4, with that exercise and its starting point. When the day holds about as
 much as your session length allows, it says so. To change what a day trains,
-tap its pencil and choose under **What this day trains**.
+tap its pencil (**Edit Day A**) and choose under **What this day trains**,
+then **Save changes**.
 
 ### 5.3 Sets, reps and the rest
 
@@ -1948,10 +1967,19 @@ what you want:
 | **Sets** | 3 | Or a range, such as 1–3. |
 | **Reps** | 8–12 | Or a time (30 s), or each side. |
 | **Load** | 45 lb, or 75% | In your units (3.5), or a share of the client's 1RM. |
-| **Effort** | 2 in reserve | Or RPE 7. |
-| **Tempo** | 3-1-1-0 | Down, pause, up, pause. |
 | **Rest** | 90 s, or 2 min | Between sets. |
 | **Note** | A cue to remember | |
+
+The rarer ones are folded under **More**: tap it to open it. Its line says
+what is filled in, or *Effort, tempo, how the sets go: not given*.
+
+| Box | For example | |
+|---|---|---|
+| **Effort** | 2 in reserve | Or RPE 7. |
+| **Tempo** | 3-1-1-0 | Down, pause, up, pause. |
+
+Closing the box with something changed (the **×**, **Cancel**, or Escape on a
+keyboard) asks *Discard what you've changed?* first.
 
 What you filled in shows under the exercise on the day, such as *3 × 10 · 45
 lb · tempo 3-1-1-0 · rest 2 min*; an exercise with nothing filled in says *No
@@ -2055,14 +2083,18 @@ of your own, such as a client's home, is never questioned.
   The day you were on stays picked while you go to other pages.
 - **Add a day**, at the bottom, adds the next day in the program's turn:
   Upper C after Lower B, Day D after Day C, and shows it.
-- Beside a day's name: the arrows move it up or down, the pencil renames it
-  (and gives it a note, what it trains, **How long is this session?** and
-  **More work for (optional)**), and the bin takes it out with its
-  exercises. A day
+- Beside a day's name: the two arrows (**Change the order of the days**) open
+  **Order of the days**, where you drag a day by its grip (the dots on its
+  left) to move it, then tap **Done**; each change is saved as you make it.
+  The pencil (**Edit Day A**) opens a box for its **Name**, what it trains,
+  **How long is this session?**, **More work for (optional)** and **A note
+  for the day (optional)**; tap **Save changes**. The bin takes it out with
+  its exercises. A day
   with exercises asks first: *Take Day A out of the program? Its 5 exercises
   go with it.* Tap **Take it out**, or **Keep it**.
-- Beside each exercise: the arrows move it up or down the day, and the bin
-  takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
+- To move an exercise, drag it by its grip (the dots on its left) up or
+  down the day and let go. On a keyboard, tap the grip and press the up or
+  down arrow. The bin takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
   reps, load and note go with it.*
 - **A superset or a giant set**: in its box (**Details**), tick **Done
   together with the exercise above (a superset; three or more together are a
@@ -2070,7 +2102,7 @@ of your own, such as a client's home, is never questioned.
   tick box.) They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more).
-- **A drop set or a pyramid**: in its box, choose **How the sets go**:
+- **A drop set or a pyramid**: in its box, open **More** and choose **How the sets go**:
   **Straight sets** (the same each set), **Drop set** (to failure, then about
   20–30% lighter at once and on to failure again; choose how many **Drops**,
   1 to 3), **Pyramid, going up** (heavier each set with fewer reps),
@@ -2089,7 +2121,7 @@ of your own, such as a client's home, is never questioned.
 **Warm-up** box above each day's exercises and a **Cool-down** box below
 them, apart from the numbered exercises, such as *Marching in place, 1 × 5
 min*. Tap an exercise in them to change its sets, reps or note; **Swap**, the
-arrows and the bin work as for any exercise. **Add to the warm-up** (or **Add
+grip and the bin work as for any exercise. **Add to the warm-up** (or **Add
 to the cool-down**) opens the **Add an exercise** box, where Coach IQ suggests
 what fits that part of the day, such as *Open book (thoracic rotation): Moves
 the upper back and chest, which the day works.*, with a dose of its own (a
@@ -2136,7 +2168,7 @@ Trainability.
 ### 5.6 Printing it for the client
 
 1. Tap **Print for the client**, at the top of the program. It opens in a
-   new tab.
+   box over the program, as it will print.
 2. The page is written for the client. It shows the program's name, who it
    is for and the date, *Your trainer:* and your name, then each day's
    exercises in your names for them, with whatever you filled in, in your
@@ -2147,7 +2179,9 @@ Trainability.
    and muscle list (5.5), in color, with plainer words under it: *1 where
    it does most of the work, ½ where it helps. The stronger the color, the
    more it works.* Coach IQ's check is not on it.
-3. Tap **Print**, and print it or save it as a PDF to send.
+3. Tap **Save as PDF or print**, and print it or save it as a PDF. Only the
+   program prints, not the box around it. **Send to Avery** beside it sends
+   it in a message instead (7.3).
 
 A program sent in a message (7.3) opens the same way, with the drawing; one
 sent before the drawing came to Coach (version 1.0.81) has none, since its
@@ -2173,9 +2207,10 @@ it.
    session (filled in from Today's session when you came from there). With
    both, it says how long it took beside the plan, such as *Took 64 min ·
    the plan is about 60 min*.
-3. **How Avery came in**: tap 1 to 5 for **Sleep** (1 poor, 5 great),
-   **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very sore) and
-   **Stress** (1 low, 5 high). Tap a number again to take it off.
+3. **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
+   **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
+   none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
+   take it off. Folded, its line shows what you tapped.
 4. Each exercise starts ticked, done as planned, with the plan under its
    name, such as *As planned: 3 × 8 at 135 lb*. For an exercise that wasn't
    done, tap the tick to take it off; it shows *Not done*.
@@ -2204,8 +2239,9 @@ it.
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
    you like.
-8. Tap **Save the session**. It says *Day A logged.* **Cancel** leaves
-   without saving.
+8. Tap **Save the session**. It says *Saving…*, then *Day A logged.*
+   **Cancel** (or the **×**, or Escape) leaves without saving; with
+   something changed it asks *Discard what you've changed?* first.
 
 **What it is used for.**
 

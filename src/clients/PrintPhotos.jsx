@@ -9,7 +9,7 @@ import { PhotoCompare } from "./PhotoCompare";
  * earlier on the left, angle by angle, with the slider above them on screen.
  * Black on white, whatever the screen's settings.
  */
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
 
 export function PrintPhotos({ data }) {
   /* Hidden since the client stopped agreeing to photos (Run 1, A-14). */

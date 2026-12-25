@@ -459,6 +459,22 @@ async function move(table, id, scope, scopeId, dir) {
 }
 export async function moveDay(dayId, programId, dir) { await move("coach_program_days", dayId, "program_id", programId, dir); await touch(programId); }
 
+/* Straight to a place among its siblings, 0 first (dragged; review phase 4). */
+function placed(list, id, to) {
+  const at = list.findIndex(r => r.id === id);
+  if (at === -1 || !Number.isInteger(to)) return null;
+  const next = [...list];
+  const [m] = next.splice(at, 1);
+  next.splice(Math.max(0, Math.min(to, next.length)), 0, m);
+  return next;
+}
+export async function placeDay(dayId, programId, to) {
+  const rows = await all(`SELECT id FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [programId]);
+  const next = placed(rows, dayId, to);
+  if (next) for (let i = 0; i < next.length; i++) await run(`UPDATE coach_program_days SET pos = ? WHERE id = ?`, [i + 1, next[i].id]);
+  await touch(programId);
+}
+
 /* --------------------------------------------------------- the exercises */
 
 /** What a trainer typed for an exercise, tidied; or { error }. Only the exercise is needed. */
@@ -543,6 +559,22 @@ export async function moveExercise(peId, programId, dir) {
     if (at !== -1 && other) {
       const a = rows.findIndex(r => r.id === peId), b = rows.findIndex(r => r.id === other.id);
       [rows[a], rows[b]] = [rows[b], rows[a]];
+      for (let i = 0; i < rows.length; i++) await run(`UPDATE coach_program_exercises SET pos = ? WHERE id = ?`, [i + 1, rows[i].id]);
+    }
+  }
+  await touch(programId);
+}
+
+/* Straight to a place in its own part of the day (the session, the warm-up
+   or the cool-down), the other parts' places kept. */
+export async function placeExercise(peId, programId, to) {
+  const e = await get(`SELECT day_id, part FROM coach_program_exercises WHERE id = ?`, [peId]);
+  if (e) {
+    const rows = await all(`SELECT id, part FROM coach_program_exercises WHERE day_id = ? ORDER BY pos, id`, [e.day_id]);
+    const slots = rows.map((r, i) => ((r.part || "") === (e.part || "") ? i : -1)).filter(i => i !== -1);
+    const next = placed(slots.map(i => rows[i]), peId, to);
+    if (next) {
+      slots.forEach((slot, k) => { rows[slot] = next[k]; });
       for (let i = 0; i < rows.length; i++) await run(`UPDATE coach_program_exercises SET pos = ? WHERE id = ?`, [i + 1, rows[i].id]);
     }
   }

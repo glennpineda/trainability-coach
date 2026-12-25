@@ -22,6 +22,37 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Review phase 4, Programs, aligned with Studio** (25 Dec 2026; Glenn: "Start phase 4", then, asked which of Studio's ways to bring over, every one offered: list "Archive, not Put away, Search with clear X, Two across, sticky head, Pick several"; questions "Back before Next, Ask before discarding, Cancel on every step, Spinner while making"; designer "Edit in a dialog, Drag to reorder, Sticky day tabs, Fold rare fields"; log and print "Discard question in Log, Fold How they came in, Print in the app, Dates the US way"). Build 1.0.204.
+
+**How it was reviewed.** Screenshots of the Programs list, the six questions, the designer (phone and computer), the exercise box, Log and the printed page, sent to Glenn as sheets. A subagent compared Coach's ProgramsTab, ProgramSteps, Designer, ExerciseDialog, LogSession and PrintProgram with Studio's patterns since October and listed what differed; Glenn chose from that list. Four bugs it found were fixed whatever he chose: with no clients, "A new program" had no way out (now **Cancel**); Escape did nothing on Log; Escape in the exercise box lost what was typed; Log didn't sign out on a 401 (it now calls `onSignedOut`, passed by the designer).
+
+**Shared list parts** (chrome/ListParts.jsx, new): `SearchBox` (Studio's search with its own ×, `data-search-clear`), `useStuck` (the frosted sticky heading), `PickBar` (Studio's Pick several bar: "N of M picked · All", the action, Cancel) and `BulkConfirm` (Studio's bulk confirm, with the names and "Archive 2"). Clients (tabs/ClientsTab.jsx) was moved onto them with no change to how it looks, so both lists are one code.
+
+**List** (tabs/ProgramsTab.jsx rewritten; server/index.js; clients/Timeline.jsx):
+- **Archive, not Put away** (Studio: "Archive is the offer"): the lidded box at a row's top right, *Archive “X”? It goes under Archived, where you can put it back.*, Archive / Archiving… / Keep it, note *X archived.*; tabs **Active** and **Archived**; the server's message "so it stays archived."; Timeline's program line says *Archived*. The code keeps `putAway`.
+- **Search** with ×: *Search by program or client*; nothing found says *No program matches “q”.*
+- **Two across** (`cx-client-box-two`, as Clients) with a clipboard icon, the line, *Changed Dec 25, 2026* and a chevron; **sticky heading** (`data-programs-head`) with Programs, New program and *N programs · M archived*. Not sticky while the questions are open, as it covered their step dots (found in the test).
+- **Pick several**: bulk Archive on Active, Put back on Archived, each a loop over DELETE /programs/:id or POST /programs/:id/back, confirmed by *Archive these programs?* / *Put these back?* with "Name, for Client" listed; failures in a NoticeDialog.
+- With no clients, the "add a client first" state now has **Cancel** (quiet, check-ui).
+
+**Questions** (programs/ProgramSteps.jsx): Studio's rule (CONTRIBUTING: "Back in a step-by-step flow is a step, not a way out, and stays first (Back · Next)", Glenn 15 Nov 2026; SessionsSetup.jsx's footer): **Back** (quiet, not on the first) then **Next** / **Make the program**. Under them **Cancel** and *Skip the questions and start with an empty program* on every step, both through `leave()`, which asks Studio's DiscardDialog once anything was answered (past the first step, or the client changed). Making shows BusyWords *Making it…* (Studio's Loader2 spinner; chrome/BusyWords.jsx new).
+
+**Designer** (programs/Designer.jsx; chrome/DragList.jsx new; server/programs.js; index.css):
+- **Edit in a dialog**: Edit the details and a day's pencil (*Edit Day A*) open `EditDialog`, a DialogShell whose footer submits the form (`form=` id): **Save changes** / *Saving…* and **Cancel**; closing with changes asks DiscardDialog (`useDirty`). DayForm's name and note got visible labels (*Name*, *A note for the day (optional)*).
+- **Drag to reorder**: a port of Studio's DragList (primitives.jsx ~847: pointer events, a grip, the moving row tinted), with `onMove(id, to)`. The grip also moves a row with ↑/↓ on a keyboard. Exercises and the warm-up/cool-down lists drag; the up/down arrows are gone. Days move in an **Order of the days** box (the ↕ button, *Change the order of the days*, with more than one day): drag, then **Done**. Server: PATCH /program-days/:id and /program-exercises/:id take `to`; `programs.placeDay` / `placeExercise` (helper `placed`) move within the program or the exercise's own part, the others' slots kept. Tested: a drag survives a reload, and a key moves it back.
+- **Sticky day tabs** (`.cx-day-tabs`, under the 61px header), frosted once stuck, with the program's name above them (IntersectionObserver, rootMargin -62px).
+- When the designer is open the page keeps a hidden *Programs* h1.
+
+**Exercise box** (programs/ExerciseDialog.jsx; chrome/Fold.jsx new): Effort, Tempo, How the sets go and Drops are folded under **More** (Studio's "More about them" fold), its line saying what is set or *Effort, tempo, how the sets go: not given*. Choosing an exercise uses the shared SearchBox (*Which exercise?*). The ×, Cancel and Escape ask DiscardDialog when anything changed. Escape is listened for on the window, not the document: on the document, the question opened by Escape heard the same key and closed at once (found in the test).
+
+**Log** (programs/LogSession.jsx): **How Avery came in** folded, its line the scores or *Sleep, energy, soreness, stress: not given*; ×, Cancel and Escape ask DiscardDialog when changed (a JSON snapshot); Escape also closes *Which day was it?*; Save shows *Saving…*; a 401 signs out when `onSignedOut` is given (the designer gives it; ClientPrograms, TodayCard and /me don't yet).
+
+**Print in the app** (programs/PrintProgram.jsx; chrome/DialogShell.jsx; index.css): Studio's printable DialogShell (primitives.jsx ~2401–2450, `printable`, iw-print-host / iw-printable / iw-noprint) and HsaStatement's footer (lines 59–70). **Print for the client** now opens a box, *Print for the client*, showing the sheet as it prints, with **Save as PDF or print** and **Send to Avery** (or Close). DialogShell's `printable` marks the body `cx-printing`, and `@media print` hides everything but the dialog's body (`cx-print-host`, `cx-print-body`, head and footer `cx-noprint`). The sheet itself is `ProgramSheet`, shared with the /print/program and /print/sent pages, which stay for sent copies. Checked with print media emulated: only the program.
+
+**Dates the US way** (Studio NEURALBRAIN, 23 Oct 2026): every `toLocaleDateString(undefined` / `toLocaleTimeString(undefined` in src became "en-US" (lib/date.js fmtDay, Designer, NextTime, ExerciseDialog, PrintProgram, MePage, HomeTab, MessagesTab, TodayCard, PayoutsDialog and the rest; LibraryEditor's toLocaleString too), so the whole app, not only Programs, reads *Dec 25, 2026* whatever the device's language.
+
+**Tested** in Chromium against the stand-in Studio (puppeteer, phone 375 and computer 1440): search and its ×, Pick several and the bulk confirm, archive and put back, the questions' Back · Next and Cancel's discard question, drag (and after a reload) and the keyboard move, Order of the days, Edit the details (Escape asks; Save changes renames), Edit Day A, the exercise box's More and Escape discard, Log's fold and Escape (closes clean, asks changed), print in the box and as printed. check-ui (Cancel on the no-clients state was made quiet), check-docs, the build. Manual chapter 5 (5.1 list, archive, several at once, the questions, 5.2 day pencil, 5.3 More and discard, 5.5 drag and Order of the days, 5.6 print, 5.7 the fold and Saving…) and 4.x's Timeline line; CHANGELOG.
+
 **Review phase 3, Clients, aligned with Studio** (25 Dec 2026; Glenn: "Start with phase 3", then, asked which of Studio's changes since October to bring over, every one offered: list "Next session on each row, Needs doing first order, Message button on rows, Two across, sticky heading"; search "Clear X in search, Inactive tab, Studio's pill tabs, Pick several"; adding "Email first, Emergency contact, Ask before discarding, Studio's words, folded extras"; record "Icons on the tabs, Tap card to edit, big face, Archive at the foot, Timeline tab"). Build 1.0.203. From Next up, phase 3 of the review.
 
 **How it was reviewed.** Screenshots of the list, Due, Add a client, a client's five tabs, Edit, a limitation, Archive? and the computer list, sent to Glenn. A subagent compared Coach's ClientsTab and src/clients with Studio's main (8c353b0, 3.2.2439) and its NEURALBRAIN from mid-October; its differences became four multi-select questions. Left out as Studio's alone: labels, sessions left and money on the row, Delete this person, the key tag and home gym, Money, Docs, Notes and Incidents tabs, the "Usually Mon 6 PM" line.
@@ -2373,7 +2404,7 @@ and who did it when it wasn't you:
 - **Session trained**, **Session today**, **Session booked** or **Session
   cancelled** (crossed through), with the time: their sessions with you, from
   Trainability's schedule. An assessment says **Assessment**.
-- **Program started:** and the program's name (and **Put away** if it is).
+- **Program started:** and the program's name (and **Archived** if it is).
 - **Session logged**, with the program and the day (5.7); **They logged a
   session** when they did it on their own page (5.8).
 - **Measurements taken**, with their weight (4.8).
@@ -2809,9 +2840,12 @@ questions and start with an empty program** under any question (see
 
 Along the top, a row of numbered dots shows how far you are: **Who**,
 **Focus**, **Days**, **Warm-up**, **Level** and **Make it**. The dots you have
-done get a tick. Under each question, **Next** goes on and **Back**, in grey
-beside it, goes to the question before. On the first question, **Cancel** stops without making
-anything.
+done get a tick. Under each question, **Back** goes to the question before
+and **Next**, beside it, goes on (on the first question there is no Back).
+Under them, **Cancel** stops without making anything, on any question. Once
+you have answered something, it asks first: *Discard what you've changed?
+None of it has been saved, so closing now loses it.* Tap **Discard**, or
+**Keep editing** to go on.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
 2. Tap **New program**. It asks *Who is this program for?* Tap **Choose a
@@ -2952,16 +2986,31 @@ program** opens the shorter way, with no exercises filled in:
    circuit.
 
 Your programs are listed on the Programs page, newest change first, with who
-each is for. Tap one to open it; **All programs** takes you back. To change
-the client, name, goal, level, place, focus, session length or notes later,
-tap **Edit the details**.
-**Putting a program away.** Programs you no longer use can be put away. They
+each is for and when it was last changed. On a computer they sit two across.
+Tap one to open it; **All programs** takes you back. The page's heading, with
+**New program**, stays at the top as you scroll. To change the client, name,
+goal, level, place, focus, session length or notes later, tap **Edit the
+details**: they open in a box. Tap **Save changes**, or **Cancel**. Closing it
+with something changed asks *Discard what you've changed?* first.
+
+**Finding a program.** Type in **Search by program or client** above the
+list: part of the program's name or the client's. The **×** in the box clears
+it. With nothing found it says *No program matches “…”.*
+
+**Archiving a program.** Programs you no longer use can be archived. They
 are kept, not deleted.
 
-1. Tap the box beside the program in the list (**Put away**).
-2. A box asks *Put “Next block” away? It goes under Put away, where you can put
-   it back.* Tap **Put away**, or **Keep it** to leave it.
-3. A note says *Next block put away.*
+1. Tap the box with a lid at the top right of the program in the list
+   (**Archive**).
+2. A box asks *Archive “Next block”? It goes under Archived, where you can put
+   it back.* Tap **Archive**, or **Keep it** to leave it.
+3. A note says *Next block archived.*
+
+**Several at once.** Tap **Pick several** above the list, then tick the
+programs (or **All**). Tap **Archive** in the bar. It asks *Archive these
+programs?*, with their names; tap **Archive 2** (with how many), or
+**Cancel**. **Cancel** in the bar stops picking. Under **Archived**, the bar
+puts them back the same way (**Put back**).
 
 **When a client leaves your list.** A program for someone no longer on your
 list (they moved to another trainer, say; an archived client still counts as
@@ -2971,14 +3020,14 @@ program can be read and printed but not changed.*, and nothing new of
 theirs (their latest 1RMs or limitations) is read into it. Billy doesn't
 offer it.
 
-Once you have put one away, **Active** and **Put away** above the list switch
-between your programs and the ones put away, with how many of each. To bring one back, tap **Put away**,
+Once you have archived one, **Active** and **Archived** above the list switch
+between your programs and the archived ones, with how many of each. To bring one back, tap **Archived**,
 then **Put back** beside it; a note says *Next block is back on your list.*
 
-**Deleting a program for good.** Only a program already put away can be
+**Deleting a program for good.** Only a program already archived can be
 deleted, and only when nothing would be lost.
 
-1. Tap **Put away** above the list.
+1. Tap **Archived** above the list.
 2. Tap the bin beside the program (**Delete for good**).
 3. It asks *Delete “Next block” for good?* Its days and exercises go with it,
    and it can't be put back; a copy already sent to the client in Messages
@@ -2987,7 +3036,7 @@ deleted, and only when nothing would be lost.
 
 A program a logged session uses (5.7) has no bin: it says *Kept: a logged
 session uses it.*, because a logged session is changed against its program. It
-stays put away.
+stays archived.
 
 #### 5.2 Adding exercises
 
@@ -3045,7 +3094,8 @@ start, such as *Start with 1–3 × 8–12 · rest 90 s*. A line in orange says
 what to make easier for the client. Tap **Add**: the same box opens at step
 4, with that exercise and its starting point. When the day holds about as
 much as your session length allows, it says so. To change what a day trains,
-tap its pencil and choose under **What this day trains**.
+tap its pencil (**Edit Day A**) and choose under **What this day trains**,
+then **Save changes**.
 
 #### 5.3 Sets, reps and the rest
 
@@ -3057,10 +3107,19 @@ what you want:
 | **Sets** | 3 | Or a range, such as 1–3. |
 | **Reps** | 8–12 | Or a time (30 s), or each side. |
 | **Load** | 45 lb, or 75% | In your units (3.5), or a share of the client's 1RM. |
-| **Effort** | 2 in reserve | Or RPE 7. |
-| **Tempo** | 3-1-1-0 | Down, pause, up, pause. |
 | **Rest** | 90 s, or 2 min | Between sets. |
 | **Note** | A cue to remember | |
+
+The rarer ones are folded under **More**: tap it to open it. Its line says
+what is filled in, or *Effort, tempo, how the sets go: not given*.
+
+| Box | For example | |
+|---|---|---|
+| **Effort** | 2 in reserve | Or RPE 7. |
+| **Tempo** | 3-1-1-0 | Down, pause, up, pause. |
+
+Closing the box with something changed (the **×**, **Cancel**, or Escape on a
+keyboard) asks *Discard what you've changed?* first.
 
 What you filled in shows under the exercise on the day, such as *3 × 10 · 45
 lb · tempo 3-1-1-0 · rest 2 min*; an exercise with nothing filled in says *No
@@ -3164,14 +3223,18 @@ of your own, such as a client's home, is never questioned.
   The day you were on stays picked while you go to other pages.
 - **Add a day**, at the bottom, adds the next day in the program's turn:
   Upper C after Lower B, Day D after Day C, and shows it.
-- Beside a day's name: the arrows move it up or down, the pencil renames it
-  (and gives it a note, what it trains, **How long is this session?** and
-  **More work for (optional)**), and the bin takes it out with its
-  exercises. A day
+- Beside a day's name: the two arrows (**Change the order of the days**) open
+  **Order of the days**, where you drag a day by its grip (the dots on its
+  left) to move it, then tap **Done**; each change is saved as you make it.
+  The pencil (**Edit Day A**) opens a box for its **Name**, what it trains,
+  **How long is this session?**, **More work for (optional)** and **A note
+  for the day (optional)**; tap **Save changes**. The bin takes it out with
+  its exercises. A day
   with exercises asks first: *Take Day A out of the program? Its 5 exercises
   go with it.* Tap **Take it out**, or **Keep it**.
-- Beside each exercise: the arrows move it up or down the day, and the bin
-  takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
+- To move an exercise, drag it by its grip (the dots on its left) up or
+  down the day and let go. On a keyboard, tap the grip and press the up or
+  down arrow. The bin takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
   reps, load and note go with it.*
 - **A superset or a giant set**: in its box (**Details**), tick **Done
   together with the exercise above (a superset; three or more together are a
@@ -3179,7 +3242,7 @@ of your own, such as a client's home, is never questioned.
   tick box.) They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more).
-- **A drop set or a pyramid**: in its box, choose **How the sets go**:
+- **A drop set or a pyramid**: in its box, open **More** and choose **How the sets go**:
   **Straight sets** (the same each set), **Drop set** (to failure, then about
   20–30% lighter at once and on to failure again; choose how many **Drops**,
   1 to 3), **Pyramid, going up** (heavier each set with fewer reps),
@@ -3198,7 +3261,7 @@ of your own, such as a client's home, is never questioned.
 **Warm-up** box above each day's exercises and a **Cool-down** box below
 them, apart from the numbered exercises, such as *Marching in place, 1 × 5
 min*. Tap an exercise in them to change its sets, reps or note; **Swap**, the
-arrows and the bin work as for any exercise. **Add to the warm-up** (or **Add
+grip and the bin work as for any exercise. **Add to the warm-up** (or **Add
 to the cool-down**) opens the **Add an exercise** box, where Coach IQ suggests
 what fits that part of the day, such as *Open book (thoracic rotation): Moves
 the upper back and chest, which the day works.*, with a dose of its own (a
@@ -3245,7 +3308,7 @@ Trainability.
 #### 5.6 Printing it for the client
 
 1. Tap **Print for the client**, at the top of the program. It opens in a
-   new tab.
+   box over the program, as it will print.
 2. The page is written for the client. It shows the program's name, who it
    is for and the date, *Your trainer:* and your name, then each day's
    exercises in your names for them, with whatever you filled in, in your
@@ -3256,7 +3319,9 @@ Trainability.
    and muscle list (5.5), in color, with plainer words under it: *1 where
    it does most of the work, ½ where it helps. The stronger the color, the
    more it works.* Coach IQ's check is not on it.
-3. Tap **Print**, and print it or save it as a PDF to send.
+3. Tap **Save as PDF or print**, and print it or save it as a PDF. Only the
+   program prints, not the box around it. **Send to Avery** beside it sends
+   it in a message instead (7.3).
 
 A program sent in a message (7.3) opens the same way, with the drawing; one
 sent before the drawing came to Coach (version 1.0.81) has none, since its
@@ -3282,9 +3347,10 @@ it.
    session (filled in from Today's session when you came from there). With
    both, it says how long it took beside the plan, such as *Took 64 min ·
    the plan is about 60 min*.
-3. **How Avery came in**: tap 1 to 5 for **Sleep** (1 poor, 5 great),
-   **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very sore) and
-   **Stress** (1 low, 5 high). Tap a number again to take it off.
+3. **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
+   **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
+   none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
+   take it off. Folded, its line shows what you tapped.
 4. Each exercise starts ticked, done as planned, with the plan under its
    name, such as *As planned: 3 × 8 at 135 lb*. For an exercise that wasn't
    done, tap the tick to take it off; it shows *Not done*.
@@ -3313,8 +3379,9 @@ it.
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
    you like.
-8. Tap **Save the session**. It says *Day A logged.* **Cancel** leaves
-   without saving.
+8. Tap **Save the session**. It says *Saving…*, then *Day A logged.*
+   **Cancel** (or the **×**, or Escape) leaves without saving; with
+   something changed it asks *Discard what you've changed?* first.
 
 **What it is used for.**
 

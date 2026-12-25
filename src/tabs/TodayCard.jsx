@@ -29,9 +29,9 @@ const isoDay = (d = new Date()) => isoDate(d);
 /* Studio's lib/date.js, as it writes them. */
 const at = (iso) => new Date(`${iso}T00:00:00`);
 const minutesToLabel = (m) => { const h = Math.floor(m / 60), min = m % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(min).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
-const fmtWeekday = (iso) => at(iso).toLocaleDateString(undefined, { weekday: "long" });
-const fmtMonthDay = (iso) => at(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-const fmtDateShort = (iso) => at(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const fmtWeekday = (iso) => at(iso).toLocaleDateString("en-US", { weekday: "long" });
+const fmtMonthDay = (iso) => at(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const fmtDateShort = (iso) => at(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /* Over, by the clock: a session that has ended no longer needs booking after. */
@@ -224,7 +224,7 @@ export function TodayCard({ onOpenProgram, onOpenClient, onSignedOut, onData }) 
         {data.days.slice(0, 7).map(d => (
           <div key={d.date} className="min-w-0 space-y-1.5">
             <div className="text-xs font-medium pb-1 border-b" style={{ color: d.date === today ? "var(--accent)" : "var(--iron)", borderColor: "var(--iron-line)" }}>
-              {d.date === today ? "Today" : at(d.date).toLocaleDateString(undefined, { weekday: "short" })} {fmtMonthDay(d.date)}
+              {d.date === today ? "Today" : at(d.date).toLocaleDateString("en-US", { weekday: "short" })} {fmtMonthDay(d.date)}
             </div>
             {d.appointments.length ? d.appointments.map(a => <Cell key={a.id} a={a} onOpen={open} />)
               : <div className="text-xs py-1" style={{ color: "var(--iron)" }}>{d.date === today ? "Nothing booked today." : "Nothing booked"}</div>}

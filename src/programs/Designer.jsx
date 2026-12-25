@@ -1,17 +1,20 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BodyMap, scaleOf } from "./BodyMap";
 import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
-  ArrowDown, ArrowUp, ChevronLeft, ClipboardCheck, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
+  ArrowUpDown, ChevronLeft, ClipboardCheck, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { useUnits } from "../hooks/useUnits";
 import { ExerciseDialog } from "./ExerciseDialog";
-import { ConfirmDialog } from "../chrome/ConfirmDialog";
+import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
+import { DialogShell } from "../chrome/DialogShell";
+import { DragList } from "../chrome/DragList";
 import { aOrAn, kindsWords, plural } from "../lib/words";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { LogSession } from "./LogSession";
+import { PrintDialog } from "./PrintProgram";
 import { entryText, changeText, painText } from "../lib/workout-log";
 import { NextTime } from "./NextTime";
 import { Toast } from "../chrome/Toast";
@@ -44,7 +47,7 @@ const FROM = {
 };
 
 /* "3 × 8–12 · 45 lb · RPE 7 · 3-1-1-0 · rest 75 s": what is filled in, in the reader's units. */
-const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 export function doseLine(e, units) {
   const parts = [];
@@ -189,11 +192,12 @@ function PartList({ part, day, list, points, busy, frozen, units, onOpen, onCall
         )}
       </div>
       {list.length === 0 ? <p className="text-xs mt-1" style={muted}>None. Add one, or leave it out.</p> : (
-        <ul className="mt-1">
-          {list.map((e, i) => {
+        <DragList as="ul" className="mt-1" items={list} disabled={frozen || busy} label={(e) => e.name}
+          onMove={(id, to) => onCall("PATCH", `/program-exercises/${id}`, { to }, true)}
+          renderItem={(e, i) => {
             const mine = points(c => c.exercise === e.id);
             return (
-              <li key={e.id} id={`ex-${e.id}`} className="py-1.5 border-t first:border-t-0" style={line}>
+              <div id={`ex-${e.id}`} className={`py-1.5${i > 0 ? " border-t" : ""}`} style={line}>
                 <div className="flex items-start gap-2">
                   <button type="button" className="text-left min-w-0 flex-1" onClick={() => onOpen({ day, part, editing: e })}>
                     <span className="block text-sm font-medium">{e.name}{e.own && <span className="text-xs font-normal" style={muted}> · your own</span>}</span>
@@ -203,18 +207,15 @@ function PartList({ part, day, list, points, busy, frozen, units, onOpen, onCall
                   {!frozen && (
                     <span className="flex items-center flex-none">
                       <button type="button" className="text-xs cx-link mr-1" onClick={() => onSwap(e.id)}><Repeat size={13} aria-hidden="true" /> Swap</button>
-                      <button type="button" className="cx-icon-btn" disabled={busy || i === 0} onClick={() => onCall("PATCH", `/program-exercises/${e.id}`, { move: -1 })} aria-label={`Move ${e.name} up`} title="Move up"><ArrowUp size={15} aria-hidden="true" /></button>
-                      <button type="button" className="cx-icon-btn" disabled={busy || i === list.length - 1} onClick={() => onCall("PATCH", `/program-exercises/${e.id}`, { move: 1 })} aria-label={`Move ${e.name} down`} title="Move down"><ArrowDown size={15} aria-hidden="true" /></button>
                       <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => onTake({ day, exercise: e })} aria-label={`Take ${e.name} out`} title="Take it out"><Trash2 size={15} aria-hidden="true" /></button>
                     </span>
                   )}
                 </div>
                 {mine.length > 0 && <Points list={mine} />}
                 {swapOpen === e.id && <Swaps peId={e.id} busy={busy} placeName={placeName} onCancel={() => onSwap(null)} onPick={(a) => onCall("PATCH", `/program-exercises/${e.id}`, { exerciseId: a.id })} />}
-              </li>
+              </div>
             );
-          })}
-        </ul>
+          }} />
       )}
     </div>
   );
@@ -236,7 +237,25 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
   const [p, setP] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(null);     // { kind: "swap" | "day" | "details", id }
+  const [open, setOpen] = useState(null);     // { kind: "swap", id }
+  /* The details or a day being changed, in a dialog (review phase 4, as Edit
+     client): { kind: "details" } or { kind: "day", day }. */
+  const [editing, setEditing] = useState(null);
+  /* The order of the days, dragged in a dialog of its own. */
+  const [ordering, setOrdering] = useState(false);
+  /* Printing for the client, in a dialog that is the page (Studio's way). */
+  const [printing, setPrinting] = useState(false);
+  /* The day tabs stay at the top as a long day scrolls (Studio's
+     StickyTabHead), frosted once they have something under them. */
+  const tabsRef = useRef(null);
+  const [tabsStuck, setTabsStuck] = useState(false);
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const o = new IntersectionObserver(([e]) => setTabsStuck(e.intersectionRatio < 1), { threshold: [1], rootMargin: "-62px 0px 0px 0px" });
+    o.observe(el);
+    return () => o.disconnect();
+  }, [p?.days?.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* The add-and-edit dialog: { day, editing?, suggested? } (ExerciseDialog.jsx). */
   const [dialog, setDialog] = useState(null);
   /* A day being logged (Run 1, I-14), and the line said once it is. */
@@ -346,10 +365,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
       )}
 
       <section className="cx-card p-4">
-        {is("details", p.id) ? (
-          <DetailsForm initial={p} goals={goals} vocab={vocab} places={p.places} busy={busy} onCancel={() => setOpen(null)}
-            onSave={(body) => call("PATCH", `/programs/${p.id}`, body)} />
-        ) : (
+        {(
           <>
             <h2 className="cx-display text-2xl">{p.name}</h2>
             <div className="text-sm" style={muted}>
@@ -366,8 +382,8 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
               </div>
             )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
-              {!p.frozen && <button type="button" className="cx-btn-row" onClick={() => setOpen({ kind: "details", id: p.id })}><Pencil size={15} aria-hidden="true" /> Edit the details</button>}
-              <a className="text-sm cx-link" href={`/print/program/${p.id}`} target="_blank" rel="noreferrer"><Printer size={15} aria-hidden="true" /> Print for the client</a>
+              {!p.frozen && <button type="button" className="cx-btn-row" onClick={() => setEditing({ kind: "details" })}><Pencil size={15} aria-hidden="true" /> Edit the details</button>}
+              <button type="button" className="text-sm cx-link" onClick={() => setPrinting(true)}><Printer size={15} aria-hidden="true" /> Print for the client</button>
               {/* Straight to the client's conversation with it attached (Run 1,
                   U-8; Glenn: "Send button + check"). Not for a client still
                   kept in Coach (ids cli…), whom messages can't reach yet. */}
@@ -420,11 +436,14 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
       {/* One day at a time, picked on a band of tabs (Studio's SegRow, as
           Review's sections: sized by their words, sideways on a phone). */}
       {p.days.length > 1 && (
-        <div className="overflow-x-auto -mb-1">
-          <SegRow pick fit className="min-w-max" label="Days" value={shown?.id} onPick={setDayId} panelId="day-panel" idOf={(key) => `day-tab-${key}`}
-            items={p.days.map(d => ({ key: d.id, label: d.name,
-              /* What there is to stop at or take care with on a day, so a day out of sight still says so. */
-              figure: p.check.filter(c => c.day === d.id && c.level !== "note").length || null }))} />
+        <div ref={tabsRef} className={`cx-day-tabs${tabsStuck ? " cx-glance-stuck" : ""}`} data-day-tabs="">
+          {tabsStuck && <div className="text-xs font-semibold truncate mb-1 px-1" style={{ color: "var(--ink)" }}>{p.name}</div>}
+          <div className="overflow-x-auto">
+            <SegRow pick fit className="min-w-max" label="Days" value={shown?.id} onPick={(k) => { setDayId(k); if (tabsStuck) tabsRef.current?.scrollIntoView?.({ block: "start" }); }} panelId="day-panel" idOf={(key) => `day-tab-${key}`}
+              items={p.days.map(d => ({ key: d.id, label: d.name,
+                /* What there is to stop at or take care with on a day, so a day out of sight still says so. */
+                figure: p.check.filter(c => c.day === d.id && c.level !== "note").length || null }))} />
+          </div>
         </div>
       )}
       {p.days.map((d, di, days) => {
@@ -434,29 +453,24 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
         const labels = labelsFor(d.exercises);
         return (
           <section key={d.id} id="day-panel" role={p.days.length > 1 ? "tabpanel" : undefined} aria-labelledby={p.days.length > 1 ? `day-tab-${d.id}` : undefined} className="cx-card p-4">
-            {is("day", d.id) ? (
-              <DayForm day={d} dayKinds={vocab?.dayKinds} minutes={vocab?.minutes} muscleGroups={vocab?.muscleGroups} busy={busy} onCancel={() => setOpen(null)} onSave={(body) => call("PATCH", `/program-days/${d.id}`, body)} />
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold text-lg">{d.name}{!d.name.toLowerCase().startsWith(d.kindLabel.split(" ")[0].toLowerCase()) && <span className="text-xs font-normal ml-2" style={muted}>{d.kindLabel}</span>}</h3>
-                <div className="flex items-center gap-1">
-                  <button type="button" className="cx-icon-btn" disabled={busy || di === 0} onClick={() => call("PATCH", `/program-days/${d.id}`, { move: -1 })} aria-label={`Move ${d.name} up`} title="Move up"><ArrowUp size={16} aria-hidden="true" /></button>
-                  <button type="button" className="cx-icon-btn" disabled={busy || di === p.days.length - 1} onClick={() => call("PATCH", `/program-days/${d.id}`, { move: 1 })} aria-label={`Move ${d.name} down`} title="Move down"><ArrowDown size={16} aria-hidden="true" /></button>
-                  <button type="button" className="cx-icon-btn" onClick={() => setOpen({ kind: "day", id: d.id })} aria-label={`Rename ${d.name}`} title="Rename"><Pencil size={16} aria-hidden="true" /></button>
-                  <button type="button" className="cx-icon-btn" disabled={busy}
-                    onClick={() => (d.exercises.length + (d.warmup?.length || 0) + (d.cooldown?.length || 0) === 0 ? call("DELETE", `/program-days/${d.id}`) : setTaking({ day: d }))}
-                    aria-label={`Take ${d.name} out`} title="Take the day out"><Trash2 size={16} aria-hidden="true" /></button>
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold text-lg">{d.name}{!d.name.toLowerCase().startsWith(d.kindLabel.split(" ")[0].toLowerCase()) && <span className="text-xs font-normal ml-2" style={muted}>{d.kindLabel}</span>}</h3>
+              <div className="flex items-center gap-1">
+                {p.days.length > 1 && <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setOrdering(true)} aria-label="Change the order of the days" title="Order of the days"><ArrowUpDown size={16} aria-hidden="true" /></button>}
+                <button type="button" className="cx-icon-btn" onClick={() => setEditing({ kind: "day", day: d })} aria-label={`Edit ${d.name}`} title="Edit the day"><Pencil size={16} aria-hidden="true" /></button>
+                <button type="button" className="cx-icon-btn" disabled={busy}
+                  onClick={() => (d.exercises.length + (d.warmup?.length || 0) + (d.cooldown?.length || 0) === 0 ? call("DELETE", `/program-days/${d.id}`) : setTaking({ day: d }))}
+                  aria-label={`Take ${d.name} out`} title="Take the day out"><Trash2 size={16} aria-hidden="true" /></button>
               </div>
-            )}
-            {!is("day", d.id) && (d.minutes || p.minutes || d.plannedSeconds > 0 || d.muscleLabels?.length > 0) && (
+            </div>
+            {(d.minutes || p.minutes || d.plannedSeconds > 0 || d.muscleLabels?.length > 0) && (
               <p className="text-xs mt-0.5" style={muted}>
                 {[(d.minutes ?? p.minutes) ? `${d.minutes ?? p.minutes}-minute session` : null,
                   d.plannedSeconds > 0 ? `${minutesWords(d.plannedSeconds)} planned` : null,
                   d.muscleLabels?.length ? `more work for ${d.muscleLabels.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
               </p>
             )}
-            {d.notes && !is("day", d.id) && <p className="text-sm mt-1 cx-wrap" style={muted}>{d.notes}</p>}
+            {d.notes && <p className="text-sm mt-1 cx-wrap" style={muted}>{d.notes}</p>}
             {dayPoints.length > 0 && <ul className="grid gap-1 mt-2">{dayPoints.map((c, i) => <Point key={i} p={c} />)}</ul>}
             {/* What the day works (Glenn, 19 Oct 2026), shaded by its exercises. */}
             {d.exercises.length > 0 && <BodyMap exercises={d.exercises} top={bodyScale}
@@ -468,15 +482,16 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
                 onSwap={(id) => setOpen(id ? { kind: "swap", id } : null)} />
             )}
             {d.exercises.length === 0 && <p className="text-sm mt-2" style={muted}>No exercises yet. Add one, or take one of Coach IQ's suggestions below.</p>}
-            <ol className="mt-2">
-              {d.exercises.map((e, i) => {
+            <DragList as="ol" className="mt-2" items={d.exercises} disabled={!!p.frozen || busy} label={(e) => e.name}
+              onMove={(id, to) => call("PATCH", `/program-exercises/${id}`, { to }, true)}
+              renderItem={(e, i) => {
                 const { label, inPair } = labels[i];
                 /* A superset or a giant set named above its first exercise. */
                 const size = groupSizes(d.exercises)[i];
                 const starts = size > 1 && !e.superset;
                 const mine = points(c => c.exercise === e.id);
                 return (
-                  <li key={e.id} id={`ex-${e.id}`} className="py-2.5 border-t first:border-t-0 rounded-lg transition-colors duration-700" style={{ ...line, ...(flash === e.id ? { background: "var(--accent-soft)" } : {}) }}>
+                  <div id={`ex-${e.id}`} className={`py-2.5 rounded-lg transition-colors duration-700${i > 0 ? " border-t" : ""}`} style={{ ...line, ...(flash === e.id ? { background: "var(--accent-soft)" } : {}) }}>
                     {starts && <div className="text-sm font-semibold mb-1 ml-9" style={{ color: "var(--accent)" }}>{groupName(size)} · {size} together, little rest between</div>}
                     <div className="flex items-start gap-2">
                       <span className="text-xs font-semibold w-7 flex-none pt-0.5" style={{ color: inPair ? "var(--accent)" : "var(--iron)" }}>
@@ -513,16 +528,13 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
                             <button type="button" className="cx-btn-row" onClick={() => openDialog({ day: d, editing: e, first: i === 0 })}><Pencil size={14} aria-hidden="true" /> Details</button>
                             <button type="button" className="text-xs cx-link ml-2" onClick={() => setOpen(is("swap", e.id) ? null : { kind: "swap", id: e.id })}><Repeat size={13} aria-hidden="true" /> Swap</button>
                             <span className="flex-1" />
-                            <button type="button" className="cx-icon-btn" disabled={busy || i === 0} onClick={() => call("PATCH", `/program-exercises/${e.id}`, { move: -1 })} aria-label={`Move ${e.name} up`} title="Move up"><ArrowUp size={15} aria-hidden="true" /></button>
-                            <button type="button" className="cx-icon-btn" disabled={busy || i === d.exercises.length - 1} onClick={() => call("PATCH", `/program-exercises/${e.id}`, { move: 1 })} aria-label={`Move ${e.name} down`} title="Move down"><ArrowDown size={15} aria-hidden="true" /></button>
                             <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setTaking({ day: d, exercise: e })} aria-label={`Take ${e.name} out`} title="Take it out"><Trash2 size={15} aria-hidden="true" /></button>
                         </div>
                       </div>
                     </div>
-                  </li>
+                  </div>
                 );
-              })}
-            </ol>
+              }} />
             {(d.warmup?.length > 0 || d.cooldown?.length > 0) && (
               <PartList part="cooldown" day={d} list={d.cooldown} points={points} busy={busy} frozen={p.frozen} units={units} placeName={p.placeName}
                 onOpen={openDialog} onCall={call} onTake={setTaking} swapOpen={open?.kind === "swap" ? open.id : null}
@@ -578,9 +590,43 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
             : ((n) => `${n === 1 ? "Its one exercise goes" : `Its ${n} exercises go`} with it.`)(taking.day.exercises.length + (taking.day.warmup?.length || 0) + (taking.day.cooldown?.length || 0))}
         </ConfirmDialog>
       )}
+      {editing?.kind === "details" && (
+        <EditDialog title="Edit the details" formId="program-details" busy={busy} onClose={() => setEditing(null)}>
+          {(onDirty) => (
+            <DetailsForm formId="program-details" onDirty={onDirty} initial={p} goals={goals} vocab={vocab} places={p.places} busy={busy}
+              onSave={async (body) => { if (await call("PATCH", `/programs/${p.id}`, body)) setEditing(null); }} />
+          )}
+        </EditDialog>
+      )}
+      {editing?.kind === "day" && (
+        <EditDialog title={`Edit ${editing.day.name}`} formId="program-day" busy={busy} onClose={() => setEditing(null)}>
+          {(onDirty) => (
+            <DayForm formId="program-day" onDirty={onDirty} day={editing.day} dayKinds={vocab?.dayKinds} minutes={vocab?.minutes} muscleGroups={vocab?.muscleGroups} busy={busy}
+              onSave={async (body) => { if (await call("PATCH", `/program-days/${editing.day.id}`, body)) setEditing(null); }} />
+          )}
+        </EditDialog>
+      )}
+      {printing && (
+        <PrintDialog id={p.id} onClose={() => setPrinting(false)}
+          onSend={onSend && !p.frozen && !/^cli/.test(p.clientId) ? () => { setPrinting(false); if (sendIssues(p).length) setSending(true); else onSend(p.clientId, p); } : null} />
+      )}
+      {ordering && (
+        <DialogShell title="Order of the days" onClose={() => setOrdering(false)}
+          footer={<div className="cx-btn-share"><button type="button" className="cx-btn-primary py-2.5 text-sm" onClick={() => setOrdering(false)}>Done</button></div>}>
+          <p className="text-sm mb-3" style={muted}>Drag a day by its grip to move it. Each change is saved as you make it.</p>
+          <DragList items={p.days} disabled={busy} label={(d) => d.name} className="rounded-xl border px-3" 
+            onMove={(id, to) => call("PATCH", `/program-days/${id}`, { to }, true)}
+            renderItem={(d, i) => (
+              <div className={`py-3${i > 0 ? " border-t" : ""}`} style={line}>
+                <span className="block text-sm font-medium">{d.name}</span>
+                <span className="block text-xs" style={muted}>{d.kindLabel} · {plural(d.exercises.length, "exercise")}</span>
+              </div>
+            )} />
+        </DialogShell>
+      )}
       <Toast toast={toast} onGone={toastGone} />
       {logging && (
-        <LogSession program={p} day={logging} units={units} onClose={() => setLogging(null)}
+        <LogSession program={p} day={logging} units={units} onSignedOut={onSignedOut} onClose={() => setLogging(null)}
           onSaved={() => {
             setLogging(null);
             setToast({ message: `${logging.name} logged.`, id: Date.now() });
@@ -597,11 +643,42 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
   );
 }
 
-function DayForm({ day, dayKinds, minutes, muscleGroups, busy, onSave, onCancel }) {
-  const [f, setF] = useState({ name: day.name, notes: day.notes || "", kind: day.kind || "full", minutes: day.minutes ?? null, muscles: day.muscles || [] });
+/* A changed form's dialog: the form's own Save and Cancel in Studio's footer,
+   and closing with something changed asks first (Studio's DiscardDialog). */
+function EditDialog({ title, formId, busy, onClose, children }) {
+  const [dirty, setDirty] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const tryClose = () => { if (asking) return; if (dirty) setAsking(true); else onClose(); };
   return (
-    <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
-      <input className="cx-input" value={f.name} maxLength={80} required aria-label="The day's name" onChange={e => setF(d => ({ ...d, name: e.target.value }))} />
+    <>
+      <DialogShell title={title} onClose={tryClose}
+        footer={(
+          <div className="cx-btn-share">
+            <button type="submit" form={formId} className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save changes"}</button>
+            <button type="button" className="cx-quiet py-2.5 text-sm" onClick={tryClose}>Cancel</button>
+          </div>
+        )}>
+        {children(setDirty)}
+      </DialogShell>
+      {asking && <DiscardDialog onDiscard={() => { setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
+    </>
+  );
+}
+
+/* Whether a form's fields are other than they opened with. */
+function useDirty(f, onDirty) {
+  const [opened] = useState(() => JSON.stringify(f));
+  useEffect(() => { onDirty?.(JSON.stringify(f) !== opened); }, [f, opened, onDirty]);
+}
+
+function DayForm({ day, dayKinds, minutes, muscleGroups, busy, onSave, onCancel, formId, onDirty }) {
+  const [f, setF] = useState({ name: day.name, notes: day.notes || "", kind: day.kind || "full", minutes: day.minutes ?? null, muscles: day.muscles || [] });
+  useDirty(f, onDirty);
+  return (
+    <form id={formId} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
+      <label className="grid gap-1 text-xs" style={muted}>Name
+        <input className="cx-input" value={f.name} maxLength={80} required onChange={e => setF(d => ({ ...d, name: e.target.value }))} style={{ color: "var(--ink)" }} />
+      </label>
       {dayKinds && (
         <label className="grid gap-1 text-xs" style={muted}>What this day trains (Coach IQ suggests from it)
           <select className="cx-input" value={f.kind} onChange={e => setF(d => ({ ...d, kind: e.target.value }))} style={{ color: "var(--ink)" }}>
@@ -619,11 +696,15 @@ function DayForm({ day, dayKinds, minutes, muscleGroups, busy, onSave, onCancel 
           <Choices many label="More work for" options={muscleGroups.map(g => [g.key, g.label])} value={f.muscles} onChange={(v) => setF(d => ({ ...d, muscles: v }))} />
         </div>
       )}
-      <input className="cx-input text-sm" value={f.notes} maxLength={1000} placeholder="A note for the day (optional)" aria-label="A note for the day" onChange={e => setF(d => ({ ...d, notes: e.target.value }))} />
-      <div className="flex items-center gap-2">
-        <button type="submit" className="cx-btn-row" disabled={busy}>Save</button>
-        <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onCancel}>Cancel</button>
-      </div>
+      <label className="grid gap-1 text-xs" style={muted}>A note for the day (optional)
+        <input className="cx-input text-sm" value={f.notes} maxLength={1000} onChange={e => setF(d => ({ ...d, notes: e.target.value }))} style={{ color: "var(--ink)" }} />
+      </label>
+      {!formId && (
+        <div className="flex items-center gap-2">
+          <button type="submit" className="cx-btn-row" disabled={busy}>Save</button>
+          <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onCancel}>Cancel</button>
+        </div>
+      )}
     </form>
   );
 }
@@ -688,13 +769,14 @@ export function KindForm({ vocab, initial, onNext, onCancel }) {
 }
 
 /** A program's details: its name, what it is for, the client's level, where, and notes; editing, its focus and session length too. */
-export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy, onSave, onCancel, onBack, word = "Save" }) {
+export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy, onSave, onCancel, onBack, word = "Save", formId, onDirty }) {
   const [f, setF] = useState({
     name: initial.name || "", goal: initial.goal || "general", level: initial.level || (clients ? "" : "beginner"),
     placeId: initial.placeId ?? places?.[0]?.id ?? "", notes: initial.notes || "", clientId: initial.clientId || "",
     focus: initial.focus || [], minutes: initial.minutes ?? null,
   });
   const set = (k) => (e) => setF(d => ({ ...d, [k]: e.target.value }));
+  useDirty(f, onDirty);
   /* Saved with no client chosen: the picker can't stop it as a select's
      `required` did, so it says so under it. */
   const [needClient, setNeedClient] = useState(false);
@@ -734,7 +816,7 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
   const firstName = clients?.find(c => c.id === f.clientId)?.firstName;
   const lab = (name, el) => <label className="grid gap-1 text-xs" style={muted}>{name}{el}</label>;
   return (
-    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (clients && !f.clientId) { setNeedClient(true); return; } onSave(clients ? { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, clientId: f.clientId }
+    <form id={formId} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (clients && !f.clientId) { setNeedClient(true); return; } onSave(clients ? { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, clientId: f.clientId }
       : { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, ...(vocab ? { focus: f.focus, minutes: f.minutes } : {}) }); }}>
       {onBack && <button type="button" className="text-sm cx-link justify-self-start" onClick={onBack}><ChevronLeft size={15} aria-hidden="true" /> Back to the kind of program</button>}
       {/* Picking a client: Studio's searchable dropdown (PersonPicker; its rule,
@@ -784,10 +866,12 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
         </>
       )}
       {lab("Notes (optional)", <textarea className="cx-input text-sm" rows={2} maxLength={2000} value={f.notes} onChange={set("notes")} style={{ color: "var(--ink)" }} />)}
-      <div className="flex items-center gap-2">
-        <button type="submit" className="cx-btn-primary px-5 py-2 text-sm" disabled={busy}>{word}</button>
-        <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onCancel}>Cancel</button>
-      </div>
+      {!formId && (
+        <div className="flex items-center gap-2">
+          <button type="submit" className="cx-btn-primary px-5 py-2 text-sm" disabled={busy}>{word}</button>
+          <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onCancel}>Cancel</button>
+        </div>
+      )}
     </form>
   );
 }

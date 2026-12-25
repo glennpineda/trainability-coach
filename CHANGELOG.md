@@ -8,6 +8,18 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Programs, as Studio's now.** Put away is now Archive, with Pick several to
+  archive or put back many at once, a search box with its own ×, two across
+  on a computer and the heading staying at the top. The new-program questions
+  have Back before Next and Cancel on every one, asking before anything
+  answered is lost, and a spinner while it is made. In the designer, the
+  details and a day are edited in a box, exercises (and the warm-up and
+  cool-down) move by dragging their grip, days by Order of the days, and the
+  day tabs stay at the top. The exercise box folds Effort, Tempo and How the
+  sets go under More; logging folds How they came in; both ask before
+  discarding, and Escape works. Print for the client opens in the app, with
+  Save as PDF or print. Dates are written the US way everywhere (Dec 25, 2026).
+
 - **Clients, as Studio's now.** Each client's line says what is next (Next
   Tue 7 AM, or Nothing booked in amber), with a button to message, email, text
   or call them, and the list can be put in Needs doing first order. New tabs:

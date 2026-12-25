@@ -36,7 +36,7 @@ function words(i, units) {
       if (i.status === "cancelled") return { title: `${what} cancelled`, line: t, quiet: true, icon: CalendarX };
       return { title: i.status === "trained" ? `${what} trained` : i.status === "today" ? `${what} today` : `${what} booked`, line: t };
     }
-    case "program": return { title: `Program started: ${i.name}`, line: i.putAway ? "Put away" : "" };
+    case "program": return { title: `Program started: ${i.name}`, line: i.putAway ? "Archived" : "" };
     case "log": return { title: i.by === "client" ? "They logged a session" : "Session logged", line: [i.programName, i.dayName].filter(Boolean).join(" · ") };
     case "measurements": return { title: "Measurements taken", line: i.weightKg != null ? `Weight ${shownText(measureOf("weight"), i.weightKg, units)}` : "" };
     case "photos": return { title: "Progress photos taken", line: i.count ? `${i.count} ${i.count === 1 ? "photo" : "photos"}` : "" };
@@ -47,7 +47,7 @@ function words(i, units) {
   }
 }
 
-const monthOf = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+const monthOf = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
 export function Timeline({ client, onSignedOut, me }) {
   const [data, setData] = useState(undefined);

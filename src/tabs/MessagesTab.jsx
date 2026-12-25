@@ -31,12 +31,12 @@ const initials = (c) => `${(c.firstName || c.clientName || "")[0] || ""}${(c.las
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 function when(iso) {
   const d = new Date(iso);
-  if (sameDay(d, Date.now())) return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (sameDay(d, Date.now())) return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 const dayLine = (iso) => (sameDay(iso, Date.now()) ? "Today"
   : sameDay(iso, Date.now() - 864e5) ? "Yesterday"
-  : new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }));
+  : new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /* Their photo from Studio, else their initials: white on Cerulean, as on
@@ -315,8 +315,8 @@ function Attachment({ a }) {
   return null;
 }
 
-const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-const setDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short" });
+const setDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 
 function Bubble({ m, mine, seen }) {
   return (
@@ -324,7 +324,7 @@ function Bubble({ m, mine, seen }) {
       {m.attachments.map(a => <Attachment key={a.id} a={a} />)}
       {m.text && <div className={mine ? "cx-msg-mine" : "cx-msg-theirs"}>{m.text}</div>}
       <span className="text-[11px] px-1" style={{ color: "var(--iron)" }}>
-        {new Date(m.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}{seen ? " · Seen" : ""}
+        {new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{seen ? " · Seen" : ""}
       </span>
     </div>
   );

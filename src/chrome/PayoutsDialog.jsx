@@ -139,7 +139,7 @@ export function PayoutsDialog({ onClose, welcome = false, back = null, onChanged
             )}
 
             {contractor && p.w8ben?.signed && (
-              <p className="text-xs" style={muted}>W-8BEN signed {new Date(p.w8ben.signedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}, good until {new Date(`${p.w8ben.expiresOn}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}.</p>
+              <p className="text-xs" style={muted}>W-8BEN signed {new Date(p.w8ben.signedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}, good until {new Date(`${p.w8ben.expiresOn}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.</p>
             )}
 
             {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
@@ -269,7 +269,7 @@ function W8Form({ onCancel, onSigned }) {
       )}
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={f.certified} onChange={e => set("certified", e.target.checked)} style={{ accentColor: "var(--cerulean)" }} /> I certify all of the above.</label>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={f.capacity} onChange={e => set("capacity", e.target.checked)} style={{ accentColor: "var(--cerulean)" }} /> {text?.capacity || "I certify that I have the capacity to sign for the person identified on line 1 of this form."}</label>
-      {field("Signature: type your name as on line 1", <input className="cx-input" value={f.signature} onChange={e => set("signature", e.target.value)} maxLength={120} style={{ fontStyle: "italic" }} />, `Dated ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}.`)}
+      {field("Signature: type your name as on line 1", <input className="cx-input" value={f.signature} onChange={e => set("signature", e.target.value)} maxLength={120} style={{ fontStyle: "italic" }} />, `Dated ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`)}
       {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       <button type="submit" className="cx-btn-primary w-full py-2.5 text-base flex items-center justify-center gap-2" disabled={busy} aria-busy={busy}>
         {busy ? <><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Signing…</> : <><FileSignature size={18} aria-hidden="true" /> Sign the form</>}

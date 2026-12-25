@@ -67,7 +67,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOp
   const [asking, setAsking] = useState(false);
   const [paying, setPaying] = useState(false);
   const now = new Date();
-  const day = now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  const day = now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
   const [{ measureEvery }] = useMySettings();
 
   /* What the lines are read from: today's sessions (TodayCard), the programs, and Payouts. */

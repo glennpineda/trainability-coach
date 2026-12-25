@@ -9,7 +9,7 @@ import { ANGLES } from "../lib/progress-photos";
  * url } }`; only angles both have are offered.
  */
 
-const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 
 export function PhotoCompare({ a, b, light = false }) {
   const shared = ANGLES.filter(x => a.photos[x.key] && b.photos[x.key]);
