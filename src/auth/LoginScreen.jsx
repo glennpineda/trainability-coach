@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { KeyRound, Loader2, UserPlus, UserRound } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { KeyRound, Loader2, ScanFace, UserPlus, UserRound } from "lucide-react";
+import { canPasskey, offerAfterPassword, passkeyHere, signInWithPasskey } from "../lib/passkeys";
 import { DriftingHexes } from "../chrome/DriftingHexes";
 import { LoginStage } from "./LoginStage";
 import { TypedLine } from "./TypedLine";
@@ -61,6 +62,22 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
   const [moved, setMoved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetResult, setResetResult] = useState(null);
+  /* Face ID or a fingerprint (lib/passkeys.js; Glenn, 25 Dec 2026), Studio's way: beside the email box only on a
+     device it was set up on, since a device with none would only be told so; on the password step for whoever has one. */
+  const [device, setDevice] = useState(false);      // this device can
+  const [theirs, setTheirs] = useState(false);      // the account typed has one
+  const [checking, setChecking] = useState(false);
+  useEffect(() => { let live = true; canPasskey().then(v => { if (live) setDevice(v); }); return () => { live = false; }; }, []);
+  async function usePasskey() {
+    if (checking) return;
+    setChecking(true); setError("");
+    try { onSignedIn(await signInWithPasskey(remember)); }
+    catch (err) {
+      /* Closing the device's own box says nothing went wrong, because nothing did. */
+      if (err.code !== "passkey_closed") setError(err.message);
+      setChecking(false);
+    }
+  }
 
   /* Which way in this email takes. */
   async function handleContinue(e) {
@@ -79,6 +96,7 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
       setMoving(out.door === "move");
       setAlso(out.door === "move" && out.also === true);
       setCoachAccount(out.door === "coach");
+      setTheirs(out.passkey === true);
       setMode(out.door === "move" || out.door === "coach" ? "password" : "client");
     } catch (err) {
       setError(err.status >= 500 || !err.status ? "Couldn't reach Trainability. Check your connection and try again." : err.message || "That didn't work. Try again.");
@@ -92,8 +110,11 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
     if (!password) { setError("Type your password."); return; }
     setBusy(true);
     try {
+      /* Signed in by the password: Face ID is offered once the app is up (chrome/Passkeys.jsx). */
+      offerAfterPassword();
       await onLogin(email, password, remember);
     } catch (err) {
+      try { sessionStorage.removeItem("cx-passkey-offer"); } catch { /* not kept */ }
       /* Not a failure: an account from the old app has just been emailed a
          temporary password by Studio's server. */
       if (err.code === "password_migrated") { setMoved(true); setPassword(""); }
@@ -185,6 +206,12 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
               <div className="flex items-center gap-2.5 my-4 text-xs" style={{ color: "var(--iron)" }} aria-hidden="true">
                 <span className="flex-1 border-t" />or<span className="flex-1 border-t" />
               </div>
+              {/* Face ID or a fingerprint, where it was set up on this device (Studio's: its sign-in, 15 Dec 2026). */}
+              {device && passkeyHere() && (
+                <button type="button" onClick={usePasskey} disabled={checking} aria-busy={checking} data-use-passkey="" className="ls-other mb-2.5">
+                  {checking ? <><Loader2 size={17} className="animate-spin flex-none" aria-hidden="true" /> One moment…</> : <><ScanFace size={17} className="flex-none" aria-hidden="true" /> Use Face ID or fingerprint</>}
+                </button>
+              )}
               {/* Coach's other way in: a member of Trainability goes to their own page in Studio. */}
               <a href={`${STUDIO_URL}me`} className="ls-other">
                 <UserRound size={17} className="flex-none" aria-hidden="true" /> Training with Trainability? Open my member page
@@ -290,6 +317,12 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
               <button type="submit" disabled={busy} aria-busy={busy} className="cx-btn-primary w-full py-2.5 text-base flex items-center justify-center gap-2">
                 {busy ? <><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Signing in…</> : "Log in"}
               </button>
+              {/* The account has Face ID or a fingerprint somewhere (the door's `passkey`), as Studio's password step. */}
+              {device && theirs && (
+                <button type="button" onClick={usePasskey} disabled={checking} aria-busy={checking} data-use-passkey="" className="cx-btn-quiet w-full py-2 text-base flex items-center justify-center gap-2">
+                  {checking ? <><Loader2 size={17} className="animate-spin" aria-hidden="true" /> One moment…</> : <><ScanFace size={17} className="flex-none" aria-hidden="true" /> Use Face ID or fingerprint</>}
+                </button>
+              )}
               <div className="text-center">
                 <button type="button" onClick={() => { setMode("forgot"); setError(""); }} className="cx-link text-sm">
                   <KeyRound size={15} aria-hidden="true" /> Forgot password?

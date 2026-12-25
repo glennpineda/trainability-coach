@@ -279,6 +279,25 @@ Check both and try again. The message is the same whether the email or the
 password is wrong — it will not tell a stranger which addresses have an
 account.
 
+**Face ID or a fingerprint.** On a phone or computer with Face ID, a
+fingerprint reader or its own PIN, you can sign in without typing your
+password. Your phone or computer checks your face or finger; Coach never sees
+either. It is Coach's own: Face ID set up in Trainability Studio doesn't work
+here, and Coach's doesn't work there.
+
+1. The first time you log in with your password on such a device, a box asks
+   **Skip the password next time?** Tap **Set it up**, and do what your phone
+   or computer asks (look at it, or touch the sensor).
+2. The box says **You're set up**. Tap **OK**.
+3. Next time, on the sign-in screen, tap **Use Face ID or fingerprint** under
+   **Continue**. You are signed in as soon as your phone or computer has
+   checked you. On another device where your account has Face ID set up
+   somewhere, the button is on the password step, under **Log in**.
+
+Tap **Not now** in the box, and it says **You can set it up any time**: it's
+in your account menu, under **Face ID or fingerprint**. Your password always
+still works. Closing your phone's own Face ID box changes nothing.
+
 ### 2.2 Staying signed in
 
 **Keep me logged in** decides what happens the next time you open the app.
@@ -561,6 +580,15 @@ appear once your Coach account is linked to your Trainability account
    - **Link your Trainability account** — links Coach to your Trainability
      account (2.1). Once linked, it reads **Trainability account**, with
      *Linked* under it, and is where you unlink.
+   - **Face ID or fingerprint** — *Sign in without your password*. A box
+     lists the phones and computers you sign in with this way, each with when
+     it was added and last used. **Add this device** adds the one you are on
+     (if you typed your password more than ten minutes ago, it asks for it
+     first: **Your password, to add this device**). **Remove** asks *Remove
+     …? It can't sign in to your account with Face ID or a fingerprint any
+     more, nor can a device it shares that with.*; tap **Remove it**, or
+     **Keep it**. Lost a phone? Remove it here, and change your password.
+     On a browser that can't do it, the box says *This browser can't do it.*
    - **Settings** — the line under it says what you have chosen, such as
      *Imperial · measurements every 5 weeks* (or *Imperial · measurements due
      off*). Tap it, and a box opens with:

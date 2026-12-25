@@ -549,6 +549,30 @@ const SCHEMA = [
      needs from studio"): one row a start, for the ten minutes the trainer is
      on Studio's Link Coach page. state_hash is the SHA-256 of the state sent
      there; verifier is PKCE's, never sent anywhere but to Studio's server. */
+  /* Face ID or a fingerprint (passkeys.js; Glenn, 25 Dec 2026: "Just start
+     with the face I'd now"), Studio's passkeys and passkey_challenges (its
+     schema.js) for a Coach account: the credential's id and public key, never
+     a face or a finger. Ids are psk…, Studio's tag. */
+  `CREATE TABLE IF NOT EXISTS coach_passkeys (
+    id VARCHAR(64) PRIMARY KEY,
+    account_id VARCHAR(40) NOT NULL,
+    credential_hash VARCHAR(64) NOT NULL,
+    credential_id TEXT NOT NULL,
+    public_key TEXT NOT NULL,
+    alg INTEGER NOT NULL,
+    sign_count BIGINT NOT NULL DEFAULT 0,
+    copied INTEGER NOT NULL DEFAULT 0,
+    name VARCHAR(60) NOT NULL,
+    created_at VARCHAR(32) NOT NULL,
+    last_used_at VARCHAR(32) NULL,
+    UNIQUE (credential_hash)
+  )`,
+  `CREATE TABLE IF NOT EXISTS coach_passkey_challenges (
+    challenge_hash VARCHAR(64) PRIMARY KEY,
+    purpose VARCHAR(8) NOT NULL,
+    account_id VARCHAR(40) NULL,
+    expires_at VARCHAR(32) NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_link_starts (
     state_hash VARCHAR(64) PRIMARY KEY,
     account_id VARCHAR(40) NOT NULL,
@@ -668,6 +692,9 @@ const COLUMNS = [
   ["coach_accounts", "studio_key", "VARCHAR(400) NOT NULL DEFAULT ''"],
   ["coach_accounts", "studio_role", "VARCHAR(16) NOT NULL DEFAULT ''"],
   ["coach_accounts", "studio_primary", "INTEGER NOT NULL DEFAULT 0"],
+  /* When this session last typed the password or used Face ID (passkeys.js):
+     adding a device needs one in the last ten minutes, as Studio's sessions.proved_at. */
+  ["coach_sessions", "proved_at", "VARCHAR(32) NULL"],
 ];
 
 /*

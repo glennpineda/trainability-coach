@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Accessibility, Bell, Landmark, SlidersHorizontal, BookOpen, ChevronDown, ClipboardCheck, Dumbbell, Link2, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { Accessibility, Bell, ScanFace, Landmark, SlidersHorizontal, BookOpen, ChevronDown, ClipboardCheck, Dumbbell, Link2, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
+import { FaceIdDialog } from "./Passkeys";
 import { AccessibilityDialog } from "./AccessibilityDialog";
 import { NotificationsDialog, currentSubscription } from "./NotificationsDialog";
 import { apiRequest } from "../lib/api";
@@ -23,6 +24,7 @@ const ROLE = { master: "Master", admin: "Admin", staff: "Front desk", trainer: "
 export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
+  const [faceId, setFaceId] = useState(false);
   const [looking, setLooking] = useState(false);
   /* Notifications (server/push.js): what the server offers, and whether this
      device is on. No line at all while the server has no push keys, or the
@@ -91,6 +93,7 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
   return (
     <div className="relative cx-account" ref={ref}>
       {linking && <LinkDialog user={user} onClose={() => setLinking(false)} />}
+      {faceId && <FaceIdDialog userId={user.id} onClose={() => setFaceId(false)} />}
       {notifying && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}
       {setting && <SettingsDialog onClose={() => setSetting(false)} />}
       {paying && <PayoutsDialog welcome={!!paying.welcome} back={paying.back || null} onChanged={setPayout} onClose={() => setPaying(null)} />}
@@ -163,6 +166,15 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook }) {
               <span className="block text-xs" style={{ color: "var(--iron)" }}>
                 {mine.units === "metric" ? "Metric" : "Imperial"} · {mine.measureEvery ? `measurements every ${mine.measureEvery === 1 ? "week" : `${mine.measureEvery} weeks`}` : "measurements due off"}
               </span>
+            </span>
+          </button>
+          {/* Face ID or a fingerprint (chrome/Passkeys.jsx; Glenn, 25 Dec 2026), Coach's place for Studio's Settings › Sign in › Account. */}
+          <button role="menuitem" type="button" onClick={() => { setOpen(false); setFaceId(true); }}
+            className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-sm text-left hover:bg-(--ghost-fill)">
+            <ScanFace size={16} className="mt-0.5 flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block">Face ID or fingerprint</span>
+              <span className="block text-xs" style={{ color: "var(--iron)" }}>Sign in without your password</span>
             </span>
           </button>
           {/* Payouts, with where they stand (Glenn, 9 Nov 2026). */}

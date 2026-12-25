@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Face ID or a fingerprint.** Sign in without your password on a phone or
+  computer that can. Offered once after you log in with your password (Skip
+  the password next time?), then Use Face ID or fingerprint on the sign-in.
+  Devices are listed, added and removed under Face ID or fingerprint in the
+  account menu. Coach's own: Studio's doesn't work here.
+
 - **Coach on its own.** Everybody signs in with a Coach account now, and a
   trainer at Trainability links theirs once: Link your Trainability account,
   then Link Coach on Trainability Studio's page. Your clients and sessions

@@ -46,8 +46,8 @@ _Things actually ready to do._
      Master's Coach IQ review, installation and reading a book in.
   8. **Then build more**, chosen from Ideas (workout logging phases 2 to 4,
      Messages for Coach's own clients, Billy checks a lift from a video,
-     health trackers, the Programs add-on, retest reminders, Face ID or a
-     fingerprint in Coach) and whatever the review adds.
+     health trackers, the Programs add-on, retest reminders) and whatever
+     the review adds. (Face ID was asked for early and is done: build 1.0.198.)
 
 ## Found in testing
 
@@ -62,18 +62,6 @@ Nothing waiting. Run 1's findings are all fixed, decided or moved to Ideas
 ## Ideas
 
 _Not thought through yet._
-
-- **Face ID or a fingerprint in Coach.** (25 Dec 2026; Glenn, reviewing
-  Getting in, chose "Face ID, later": add it to the list for after the
-  review.) Studio has it (its server/passkeys.js and the sign-in's **Use Face
-  ID or fingerprint**, 15 Dec 2026: offered after the first log in on a device
-  that can, **Skip the password next time?**, **Set it up** / **Not now**,
-  and kept under Settings › Sign in › Account). A passkey belongs to one web
-  address, so Studio's can't sign in to trainabilitycoach.com: Coach would
-  keep its own, for its Coach accounts and, through Studio's relay or its own
-  table, for Trainability trainers. Studio's one more step (a code on a new
-  browser) is already in Coach (build 1.0.192); with Coach's own passkeys,
-  **Use Face ID or fingerprint** could stand in for the code there too.
 
 - **Workout logging, phases 2 to 4.** (3 Dec 2026; Glenn: "Let's plan how
   we can log a workout … The log should help with modifying the next

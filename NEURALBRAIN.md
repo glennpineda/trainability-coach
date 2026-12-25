@@ -22,6 +22,58 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Face ID or a fingerprint** (25 Dec 2026; Glenn, reviewing Getting in: "Face ID, later", then "Just start with the face I'd now", and "Yes, build Coach on its own, then Face ID"). Build 1.0.198. From Ideas, asked for directly; built on Coach on its own (build 1.0.197), so it is entirely Coach's and needed no Studio change.
+
+**Copied from Studio** (main, its 15 Dec 2026 build; Glenn's docs/face-id-mock.html), its team half:
+- **Server.** server/passkeys.js is Studio's server/passkeys.js on Coach's tables. Its CBOR reader, COSE key (ES256, RS256, EdDSA), authenticator-data and client-data checks are as they are.
+- **What is checked:** the challenge is ours, used once and under 5 minutes old; the origin is exactly APP_ORIGIN (the request's own only where unset); the person was verified (UV); the signature; the counter not going back; the userHandle matching the account.
+- **Words.** Studio's own, Coach's place for it in place of Studio's Settings › Sign in › Account:
+  - Skip the password next time?, Set it up / Not now, You're set up, You can set it up any time;
+  - Use Face ID or fingerprint;
+  - Add this device, Remove / Remove it / Keep it, "Lost a phone?";
+  - Studio's errors (That took too long., This device is set up already., That's 20 devices already…, This device isn't set up for your account any more…).
+- src/lib/passkeys.js is Studio's lib/passkeys.js without the member half, with `cx-` storage keys: offered once a person per device, `cx-passkey-here` for the email step's button.
+
+**Coach's own parts:**
+- **Tables:** coach_passkeys and coach_passkey_challenges (Studio's columns, `account_id` for `user_id`), and coach_sessions.proved_at. Every new session is proved when it starts, since it comes from the password or Face ID.
+- **Ids:** psk…, Studio's tag (Glenn's on 15 Dec 2026), added to ids.js as Coach did with usr and cli.
+- **Device name:** from the browser (Studio's browserName, its device part): iPhone, Mac, Android phone…
+- **Routes:** /api/auth/passkey/options and /api/auth/passkey (the sign-in's tries per address), and /api/auth/passkeys (GET, POST /options, POST, DELETE /:id).
+- **Adding one:** needs the password typed in the last ten minutes, or typed now ("That is not your password.", on the sign-in's limit of tries).
+- **The door:** says `passkey: true` for a Coach account with one, so the password step offers it, as Studio's door does.
+- **The offer** (chrome/Passkeys.jsx `PasskeyAsk` in Shell): waits for no dialog and no intro (CoachIntro's host is now marked `data-coach-intro`).
+- **The device list:** a box from the account menu's new **Face ID or fingerprint** (*Sign in without your password*), FaceIdDialog.
+- **The sign-in** (LoginScreen):
+  - **Use Face ID or fingerprint** under Continue only where it was set up on this device;
+  - on the password step under Log in for an account that has one;
+  - the offer is flagged before Log in and cleared if it fails.
+
+**Left as Studio's:**
+- the code before the password on a new browser, for admins and masters with Face ID (Coach has no code step of its own);
+- the alerts when one is added or removed;
+- a master removing somebody else's devices.
+
+A passkey belongs to one web address, so Studio's and Coach's are separate (the manual says so).
+
+**Tested** in Chromium with its virtual authenticator (CDP WebAuthn, internal, user-verifying), on a scratch database:
+- Pat (a Coach account) logs in by password; the offer comes after the intro;
+- Set it up; You're set up; the account menu item; the device list ("Linux computer, Added Dec 25 · not used yet");
+- logged out, the email step shows Use Face ID or fingerprint, and signs in by it;
+- with this device's mark cleared, the email step hides it and the password step offers it, which signs in;
+- Remove, then Remove it; the empty list.
+
+Phone screenshots of each. Not tested on a real iPhone or Android: Glenn checks it after deploying (APP_ORIGIN must be https://trainabilitycoach.com there).
+
+**Manual:** 2.1 *Face ID or a fingerprint*; 3.5's account menu item.
+
+**BRAINSTORM:** the idea is out of Ideas and the phase 8 list.
+
+Files:
+- server: passkeys.js (new), index.js, accounts.js (startSession proves, tokenHashOf, isPassword, touchLogin), db.js, ids.js;
+- src: lib/passkeys.js (new), chrome/Passkeys.jsx (new), chrome/AccountMenu.jsx, chrome/CoachIntro.jsx, auth/LoginScreen.jsx, Shell.jsx;
+- docs: MANUAL.md, CHANGELOG.md, BRAINSTORM.md, NEURALBRAIN.md;
+- package.json, package-lock.json.
+
 **Coach on its own, linked to Studio by a key** (25 Dec 2026; Glenn, asked for Face ID: "Just start with the face I'd now"; then, when it turned out that only Studio's half of this morning's split had been built: "Yes, coach needs to be on its own account, but just syncs what it needs from studio. We determined this cause users of coach doesn't necessarily need a studio account. Or be part of the business as trainers.", "I think we just talked about it but didn't do anything", and "Yes, build Coach on its own, then Face ID"). Build 1.0.197.
 
 **How it was found:** Face ID for a Trainability trainer needed a Studio change either way, so I read Studio first. Studio's main had "Coach links to a team account by a key" (d05ea21, PR 4717, build 3.2.2434, merged 25 Dec 2026 09:03 PST). Its NEURALBRAIN says Coach's side "is in its own repo (its NEURALBRAIN, same day)" and was tested with both apps running together. It wasn't on GitHub, though. The Mac session that wrote Studio's half ("Development 16") left only a prompt for Coach's sign-in look (docs/COACH-SIGNIN-PROMPT.md, uncommitted on the Mac), and Glenn confirmed Coach's half was talked about but never built. The five-screen mock-up (docs/coach-own-accounts-mock.html) isn't in Studio's repo either, so Coach's half follows Studio's code and notes. Glenn's mid-build ask there ("Lets have a first name and last name field" on Coach's sign-up) is not done yet: it is on the list to ask about.
@@ -1221,6 +1273,25 @@ Check both and try again. The message is the same whether the email or the
 password is wrong — it will not tell a stranger which addresses have an
 account.
 
+**Face ID or a fingerprint.** On a phone or computer with Face ID, a
+fingerprint reader or its own PIN, you can sign in without typing your
+password. Your phone or computer checks your face or finger; Coach never sees
+either. It is Coach's own: Face ID set up in Trainability Studio doesn't work
+here, and Coach's doesn't work there.
+
+1. The first time you log in with your password on such a device, a box asks
+   **Skip the password next time?** Tap **Set it up**, and do what your phone
+   or computer asks (look at it, or touch the sensor).
+2. The box says **You're set up**. Tap **OK**.
+3. Next time, on the sign-in screen, tap **Use Face ID or fingerprint** under
+   **Continue**. You are signed in as soon as your phone or computer has
+   checked you. On another device where your account has Face ID set up
+   somewhere, the button is on the password step, under **Log in**.
+
+Tap **Not now** in the box, and it says **You can set it up any time**: it's
+in your account menu, under **Face ID or fingerprint**. Your password always
+still works. Closing your phone's own Face ID box changes nothing.
+
 #### 2.2 Staying signed in
 
 **Keep me logged in** decides what happens the next time you open the app.
@@ -1503,6 +1574,15 @@ appear once your Coach account is linked to your Trainability account
    - **Link your Trainability account** — links Coach to your Trainability
      account (2.1). Once linked, it reads **Trainability account**, with
      *Linked* under it, and is where you unlink.
+   - **Face ID or fingerprint** — *Sign in without your password*. A box
+     lists the phones and computers you sign in with this way, each with when
+     it was added and last used. **Add this device** adds the one you are on
+     (if you typed your password more than ten minutes ago, it asks for it
+     first: **Your password, to add this device**). **Remove** asks *Remove
+     …? It can't sign in to your account with Face ID or a fingerprint any
+     more, nor can a device it shares that with.*; tap **Remove it**, or
+     **Keep it**. Lost a phone? Remove it here, and change your password.
+     On a browser that can't do it, the box says *This browser can't do it.*
    - **Settings** — the line under it says what you have chosen, such as
      *Imperial · measurements every 5 weeks* (or *Imperial · measurements due
      off*). Tap it, and a box opens with:

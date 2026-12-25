@@ -91,6 +91,9 @@ export async function createAccount({ name, email, password, country }) {
   });
 }
 
+/** Whether this is the account's password (for adding Face ID; passkeys.js). */
+export const isPassword = (account, password) => verifyPassword(String(password || ""), account.password_hash);
+
 /** The account for this email and password, or null; always as slow either way. */
 export async function checkLogin(email, password) {
   const a = await accountByEmail(email);
@@ -101,13 +104,15 @@ export async function checkLogin(email, password) {
 }
 
 const tokenHash = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
+export const tokenHashOf = tokenHash;
 
 /** A new session for an account: the token for the cookie, and how long it lasts. */
 export async function startSession(accountId, remember) {
   const token = crypto.randomBytes(32).toString("base64url");
   const ms = remember ? LONG : SHORT;
-  await run(`INSERT INTO coach_sessions (token_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)`,
-    [tokenHash(token), accountId, now(), new Date(Date.now() + ms).toISOString()]);
+  /* Every new session comes from the password or Face ID, so it is proved now (passkeys.js). */
+  await run(`INSERT INTO coach_sessions (token_hash, account_id, created_at, expires_at, proved_at) VALUES (?, ?, ?, ?, ?)`,
+    [tokenHash(token), accountId, now(), new Date(Date.now() + ms).toISOString(), now()]);
   return { token, maxAge: remember ? ms : null };
 }
 
@@ -121,6 +126,8 @@ export async function accountOfSession(token) {
   if (s.expires_at < now()) { await run(`DELETE FROM coach_sessions WHERE token_hash = ?`, [s.token_hash]); return null; }
   return get(`SELECT * FROM coach_accounts WHERE id = ?`, [s.account_id]);
 }
+
+export const touchLogin = (id) => run(`UPDATE coach_accounts SET last_login_at = ? WHERE id = ?`, [now(), id]);
 
 export const endSession = (token) => token ? run(`DELETE FROM coach_sessions WHERE token_hash = ?`, [tokenHash(token)]) : null;
 

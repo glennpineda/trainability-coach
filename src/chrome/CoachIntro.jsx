@@ -181,6 +181,8 @@ export function playCoachIntro() {
   if (playing || still()) return false;
   playing = true;
   const host = document.createElement("div");
+  /* Marked, so what waits its turn behind the intro (Face ID's offer, Passkeys.jsx) can see it. */
+  host.setAttribute("data-coach-intro", "");
   document.body.appendChild(host);
   const root = createRoot(host);
   root.render(<CoachIntro onDone={() => { playing = false; root.unmount(); host.remove(); }} />);

@@ -20,6 +20,7 @@ import * as payouts from "./payouts.js";
 import * as w8ben from "./w8ben.js";
 import * as accounts from "./accounts.js";
 import * as studioLink from "./studio-link.js";
+import * as passkeys from "./passkeys.js";
 import * as coachClients from "./coach-clients.js";
 import * as today from "./today.js";
 import * as messages from "./messages.js";
@@ -2620,7 +2621,9 @@ async function moveOver(req, res, { email, password, remember }) {
    (a member's or client's own page is Studio's or Coach's /me). */
 app.post("/api/auth/door", async (req, res) => {
   try {
-    if (await accounts.accountByEmail(req.body?.email)) return res.json({ door: "coach" });
+    const own = await accounts.accountByEmail(req.body?.email);
+    /* `passkey`: Face ID or a fingerprint set up somewhere, so the password step offers it (passkeys.js), as Studio's door says. */
+    if (own) return res.json({ door: "coach", ...((await passkeys.listFor(own.id)).length ? { passkey: true } : {}) });
     const d = await studioDoor(req, accounts.emailKey(req.body?.email));
     if (!d) return res.status(502).json({ error: "Couldn't reach Trainability. Try again in a minute.", code: "studio_unreachable" });
     res.json(d.door === "password" ? { door: "move", ...(d.also === true ? { also: true } : {}) } : d);
@@ -2679,6 +2682,100 @@ app.post("/api/auth/login-code/again", async (req, res) => {
     const r = await studioPlain(req, "/auth/login-code/again", req.body || {});
     res.status(r.status).json(await readJson(r));
   } catch (err) { unreachable(res, "POST /auth/login-code/again", err); }
+});
+
+/* ---------------------------------------------------- Face ID or a fingerprint
+
+   passkeys.js, Studio's routes (its server/index.js, 15 Dec 2026) for a Coach
+   account: the question a device answers and the answer, then their own
+   devices: the list, one added (the password typed in the last ten minutes,
+   or now), one removed. */
+
+app.post("/api/auth/passkey/options", async (req, res) => {
+  try {
+    const wait = accounts.tooMany(`ip:${req.ip}`);
+    if (wait) { res.set("Retry-After", String(wait)); return res.status(429).json({ error: "Too many tries. Wait a few minutes and try again.", code: "rate_limited" }); }
+    res.json(await passkeys.signInOptions(req));
+  } catch (err) {
+    console.error(`Passkey options failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+app.post("/api/auth/passkey", async (req, res) => {
+  try {
+    const out = await passkeys.signIn(req, req.body?.answer);
+    if (out.error) { accounts.counted(`ip:${req.ip}`); return res.status(out.statusCode).json({ error: out.error, code: out.code }); }
+    const account = await accounts.byId(out.accountId);
+    if (!account) return res.status(401).json({ error: "This device isn't set up for your account any more. Sign in with your password, then set it up again.", code: "passkey_unknown" });
+    await accounts.touchLogin(account.id);
+    return signInTo(req, res, account, req.body?.remember === true);
+  } catch (err) {
+    console.error(`Passkey sign-in failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+/* The signed-in account and its session's hash, or answered 401. */
+async function passkeySession(req, res) {
+  const account = await coachAccount(req);
+  if (!account) { res.status(401).json({ error: "Not signed in", code: "unauthenticated" }); return null; }
+  if (mustChoose(res, account)) return null;
+  return { account, session: accounts.tokenHashOf(cookieOf(req, accounts.COOKIE)) };
+}
+app.get("/api/auth/passkeys", async (req, res) => {
+  try {
+    const own = await passkeySession(req, res);
+    if (own) res.set("Cache-Control", "private, no-store").json({ devices: await passkeys.listFor(own.account.id) });
+  } catch (err) {
+    console.error(`Passkeys list failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+app.post("/api/auth/passkeys/options", async (req, res) => {
+  try {
+    const own = await passkeySession(req, res);
+    if (!own) return;
+    if (!await passkeys.proved(own.session)) {
+      const password = String(req.body?.password || "");
+      if (!password) return res.status(403).json({ error: "Type your password first.", code: "prove_password" });
+      if (slowDown(req, res, own.account.email)) return;
+      if (!await accounts.isPassword(own.account, password)) {
+        for (const k of tryKeys(req, own.account.email)) accounts.counted(k);
+        return res.status(403).json({ error: "That is not your password.", code: "prove_wrong" });
+      }
+      accounts.forget(`email:${accounts.emailKey(own.account.email)}`);
+      await passkeys.noteProved(own.session);
+    }
+    const out = await passkeys.addOptions(own.account, req);
+    return out.error ? res.status(out.statusCode).json({ error: out.error, code: out.code }) : res.json(out);
+  } catch (err) {
+    console.error(`Passkey add options failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+app.post("/api/auth/passkeys", async (req, res) => {
+  try {
+    const own = await passkeySession(req, res);
+    if (!own) return;
+    if (!await passkeys.proved(own.session)) return res.status(403).json({ error: "Type your password first.", code: "prove_password" });
+    const out = await passkeys.add(own.account, req, req.body?.answer);
+    if (out.error) return res.status(out.statusCode).json({ error: out.error, code: out.code });
+    res.json({ ...out, devices: await passkeys.listFor(own.account.id) });
+  } catch (err) {
+    console.error(`Passkey add failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+app.delete("/api/auth/passkeys/:id", async (req, res) => {
+  try {
+    const own = await passkeySession(req, res);
+    if (!own) return;
+    const out = await passkeys.remove(own.account.id, req.params.id);
+    if (out.error) return res.status(out.statusCode).json({ error: out.error, code: out.code });
+    res.json({ devices: await passkeys.listFor(own.account.id) });
+  } catch (err) {
+    console.error(`Passkey remove failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
 });
 
 /* ---------------------------------------------------- linking to Studio
