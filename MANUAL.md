@@ -977,7 +977,7 @@ either shows in the other the next time you open it.
 
 1. Tap **Clients** on the bar at the bottom (the two people), or the
    **Clients** card on the home screen.
-2. The **CLIENTS** page opens. Under its name it says how many active clients
+2. The **Clients** page opens. Under its name it says how many active clients
    you have.
 
 To leave it, tap another button on the bottom bar.
@@ -1079,34 +1079,37 @@ the rest. To archive one:
 2. It asks *Archive Jamie? They go under Archived, with everything kept, and
    you can put them back on your list from there.* Tap **Archive**, or **Keep
    them** to leave them as they are.
-3. The list comes back and says *Jamie Ortiz archived. They're under
-   Archived.*
+3. The list comes back, and a note rises above the tab bar for a few
+   seconds: *Jamie archived.*
 
 To see them:
 
-1. Tap **Archived** next to the search box. The number in brackets is how
-   many there are. With none, it says *You have no archived clients.*
+1. Tap **Archived** at the top of the list, beside **Active**. The number in
+   brackets is how many there are. When you have archived nobody, there is no
+   **Archived** tab.
 2. The list now shows only your archived clients, with grey circles. Tapping
    one shows the same details as in 4.3.
 3. To bring one back, open them and tap **Put back on my list**. The list of
-   the people you are training comes back, and says *Jamie Ortiz is back on
+   the people you are training comes back, and a note says *Jamie is back on
    your list.*
 4. Otherwise, tap **Active** to go back to the people you are training.
 
 ### 4.6 Adding or changing a client
 
 1. On the Clients page, tap **Add a client** (top right).
-2. Fill in **First name**, **Last name**, **Email** and **Phone**; all four
-   are needed. **Birthday (optional)**, **Gender (optional)** and **Pronouns
-   (optional)** can be left empty. For gender and pronouns, type what the
+2. A box opens, headed **Add a client**. Under **Who they are**, fill in
+   **First name**, **Last name**, **Email** and **Phone**; all four are
+   needed. Under **About them, if you know**, **Birthday**, **Gender** and
+   **Pronouns** can be left empty. For gender and pronouns, type what the
    client uses, or tap the small arrow in the box and pick from the list
    (such as **Woman**, **Non-binary**, **she/her**, **they/them**). Pronouns
-   are kept in small letters. Under the boxes the form says *If they're
+   are kept in small letters. Under the phone box it says *If they're
    already a client of ours, with this email, they're added to your list
    instead.*
 3. Tap **Add client**. The new client's page opens (4.3), and a note rises
    above the tab bar for a few seconds: *Jamie Ortiz added.* (Tap it to close
-   it sooner.) **Cancel** closes the form without adding anyone.
+   it sooner.) **Cancel**, or the **×** at the top, closes the box without
+   adding anyone.
 
 If someone with that email is already a client of ours, their page opens
 instead:
@@ -1132,19 +1135,20 @@ browser's own words, such as *Please fill out this field.* Fill it in and tap
 **Add client** again.
 
 **To change a client's details**, open them (4.3) and tap **Edit details**
-at the bottom of **Details & limitations**. The list comes back and the same form
-opens, headed *Edit Jamie's details*, with what
-is there now. Change what you need and tap **Save**. Their page opens again, and a note
+at the bottom of **Details & limitations**. The same box opens over their
+page, headed *Edit Jamie's details*, with what is there now. Change what you need and tap **Save**. Their page opens again, and a note
 says *Jamie Ortiz's details saved.*
 
 **Clients from a Coach account.** If you have just connected a Coach account
 to your Trainability account (2.1), the Clients page shows its clients with
 the rest, and above them: *2 clients from your Coach account aren't in
 Trainability yet. Move them there? Trainability (the business) will be able
-to see them, as it sees all its clients. Until then, only you can.*
+to see them, as it sees all its clients. Until then, only you can.* It is in
+a pale blue box.
 
-1. Tap **Move them to Trainability** to move them. It says, for example,
-   *2 clients moved to Trainability.* Their programs and limitations go with
+1. Tap **Move them to Trainability** to move them. A box opens, headed for
+   example **2 clients moved**, and says *2 clients moved to Trainability.*
+   Tap **OK**. Their programs and limitations go with
    them. Anyone Trainability already has, by the same email, is put on your
    list instead of being added twice.
 2. Or tap **Not now**: they stay as they are, private to you, and you're

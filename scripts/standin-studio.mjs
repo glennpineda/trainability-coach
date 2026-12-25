@@ -73,6 +73,15 @@ http.createServer((req, res) => {
     if (url === "/api/auth/me") return send(200, { user: USER });
     if (url.startsWith("/api/auth/")) return send(200, { user: { ...USER, ...b } });
     if (url === "/api/clients") return send(200, { clients });
+    /* Archiving or putting back, as Studio's POST /clients/:id/archive:
+       the trainer's id in archivedBy, and the list back. */
+    const arch = /^\/api\/clients\/([^/]+)\/archive$/.exec(url);
+    if (arch && req.method === "POST") {
+      const c = clients.find(x => x.id === arch[1]);
+      if (!c) return send(404, { error: "No such client", code: "not_found" });
+      c.archivedBy = b.archived === false ? c.archivedBy.filter(t => t !== b.trainerId) : [...new Set([...c.archivedBy, b.trainerId])];
+      return send(200, { ok: true, clients });
+    }
     const nums = /^\/api\/clients\/([^/]+)\/session-numbers$/.exec(url);
     if (nums) {
       if (!clients.some(c => c.id === nums[1])) return send(403, { error: "Only the client's trainers, or somebody who manages them, see their numbers.", code: "forbidden" });

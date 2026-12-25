@@ -187,6 +187,7 @@ html:root:root[data-hc][data-color="reduced"][data-scheme="dark"] {
 :root[data-hc] .cx-btn-ember { box-shadow: inset 0 0 0 2px var(--ink); }
 :root[data-hc] .cx-btn-quiet, :root[data-hc] .cx-btn-row { background: var(--chalk); border-width: 2px; }
 :root[data-hc] .cx-input { border-width: 2px; border-color: var(--ink); }
+:root[data-hc] .cx-note, :root[data-color="reduced"] .cx-note { --note-edge: 100%; }
 :root[data-hc] .cx-frost, :root[data-hc] .cx-frost-behind::before { background: var(--chalk); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-hc] .cx-soft { border: 2px solid var(--ink); box-shadow: none; }
 :root[data-hc] .cx-icon-btn { border: 2px solid var(--iron-line); }

@@ -8,6 +8,14 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Clients, in Studio's calmer look.** Screen titles are no longer in
+  capitals. **Add a client** opens a box over the list, in two parts (*Who
+  they are*, *About them, if you know*). The search sits above one card
+  with the Active · Due · Archived tabs at its top; a tab with nobody in it
+  isn't shown. *Measurements due* is never cut short on a phone. Archiving
+  or putting someone back says so in a short note, and what a move to
+  Trainability did is a box with OK.
+
 - **A new sign-in screen, as Studio's.** One box in the middle of the
   screen (the whole screen on a phone), with the logo in one line, a small
   picture of a client's program drawing itself, and *Your clients. Your

@@ -37,6 +37,7 @@
     --ember-soft: #FBEAE7;
     --moss: #2E7D4F;
     --moss-soft: #E5F3EA;
+    --amber-soft: #FFF4D6;
     --amber: #5E4500;           /* something to see to, Studio's light amber */
     /* The drifting hexagons' four blues (DriftingHexes), where Studio has its
        purples: Cerulean, Sky, a deep cerulean and a bluer blue. */
@@ -83,6 +84,7 @@
       --moss: #8FCB8A;
       --moss-soft: #1E3A2C;
       --amber: #FFD966;
+      --amber-soft: #3A3013;
       --hex-1: #4FA8DC; --hex-2: #7EC3EA; --hex-3: #2E8BC0; --hex-4: #6E9EE0;
       --soft-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
       --wordmark: #4FA8DC;      /* sky, as the dark lockup sets COACH */
@@ -297,6 +299,20 @@
   &:hover { color: var(--ink); }
   &:disabled { opacity: .4; }
 }
+
+/* A tinted note (Studio's iw-note): round, with a faint edge in its own
+   colour, never a fill or an outline added by hand. The pale sky is the app
+   talking about itself (an offer, a new thing); -amber a caveat worth
+   reading; -red something wrong; -green done, and it went well. */
+@utility cx-note {
+  border: 1px solid color-mix(in srgb, var(--note, var(--accent)) var(--note-edge, 40%), transparent);
+  border-radius: 10px;
+  background: var(--note-soft, var(--accent-soft));
+  color: var(--ink);
+}
+@utility cx-note-amber { --note: var(--amber); --note-soft: var(--amber-soft); }
+@utility cx-note-red { --note: var(--ember); --note-soft: var(--ember-soft); }
+@utility cx-note-green { --note: var(--moss); --note-soft: var(--moss-soft); }
 
 /* Busy is not disabled (Studio): a button whose own request is on its way
    stays at full strength, says what it is doing and spins. */

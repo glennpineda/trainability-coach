@@ -22,6 +22,25 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's calm look, group 3: Clients** (25 Dec 2026; Glenn: "For each screen, list what you would change and show Glenn a screenshot before you change it", then, to the list of seven, "All seven"). Build 1.0.186.
+
+**Studio first.** Read on Studio's main (e86b7ec): src/tabs/ClientsTab.jsx (the trainer's page: `h1 iw-display text-2xl` "Clients", sentence case; Add client opening `ClientFormDialog`, a dialog, not a box in the page; the SearchBox on its own line above the list; one `TabbedCard` with `look="pills"` and the count on each tab, "A list with nobody in it gets no tab"; the rows inside), src/components/primitives.jsx (`DialogHeader`: the title and an × at the top, `p-4 border-b`; `GroupHead`: 15px semibold sentence case; `Field`: the label in `--iron`), and CONTRIBUTING.md "A dialog's footer" (the action first, then its way out, side by side in one `iw-btn-share` row; "The way out is grey words (`CONFIRM_QUIET`), never a button's look") and its tinted notes (`iw-note`, the pale one for the app offering something). Copied each, in Coach's colours.
+
+**The seven, as listed and agreed:**
+1. **The title.** src/tabs/TabHeading.jsx loses `uppercase`: "Clients", and so every tab that uses it (Programs, Messages, My exercises, My equipment, Installation, Review Coach IQ, the coming-soon ones). Same size (text-2xl).
+2. **Add a client is a dialog.** New src/chrome/DialogShell.jsx (Studio's DialogShell and DialogHeader: title, an × that is a `cx-icon-btn`, a body that scrolls within 92dvh, a footer that stays put; on a phone it rises from the bottom, from 640px it is in the middle; Escape closes; `as="form"` so Enter in a box adds, and the browser's own "Please fill out this field." still stops an empty one) and `GroupHead`. ClientForm in src/tabs/ClientsTab.jsx is now that dialog: **Who they are** (First name, Last name, Email, Phone, and the line *If they're already a client of ours…*), **About them, if you know** (Birthday, Gender, Pronouns, their "(optional)" dropped since the heading says it), labels at Studio's 13px, the footer **Add client** · Cancel in one `cx-btn-share` row. It is drawn with the toast, over whichever is on screen, so **Edit details** now opens it over the client's own page instead of closing the page to show a form above the list.
+3. **One card for the list.** The search on its own line; under it one `cx-card cx-panel cx-frost-behind` (12px, the plain edge, frosted, no shadow) with SegRow at its top behind a hairline and the rows inside. Active always shows; **Due** only when someone is due and **Archived** only when someone is archived (Studio: a list with nobody in it gets no tab). The list and the picked tab fall back to Active when the one picked empties (putting the last archived client back no longer leaves an empty Archived list). The empty lines go by the tab shown.
+4. **"Measurements due" is never cut.** ClientRow's second line lost `truncate` and may wrap: on a phone "Last session December 25 ·" then "Measurements due" under it.
+5. **Archive and put back say so in a toast**: *Sam archived.* and *Sam is back on your list.* (the first name, Studio's toasts), in place of the blue line over the list; both go back to the Active list. A failure still shows as the line.
+6. **The move offer is a pale note** (new `cx-note` in src/index.css, Studio's iw-note: 10px, `--accent-soft` with a 40% edge of its colour; `cx-note-amber`, `-red` and `-green` for the other meanings; `--amber-soft` #FFF4D6 light and #3A3013 dark added for it; solid edges with reduced colour or high contrast, src/look.css). **Move them to Trainability** · Not now share one row.
+7. **What the move did is a NoticeDialog** with OK, titled *2 clients moved* (or *No clients were moved*), with who stayed and why, in place of a box in the page.
+
+**What turned out differently.** The first footer had Cancel and Not now as outlined buttons; `npm run check-ui` caught it ("backs out, so it is quiet"), which is Studio's rule too, so they are `cx-quiet` grey words. On a computer the Gender and Pronouns boxes ran out of the dialog, a grid track sized to the box's own width: the labels are now `minmax(0, 1fr)`. The stand-in Studio (scripts/standin-studio.mjs) had no archive route, so archiving did nothing in the pictures: it now answers POST /api/clients/:id/archive as Studio does (the trainer's id into or out of `archivedBy`).
+
+**Checked** at 375 × 812 and 1440 × 900, light and dark: the list, the dialog, archiving (toast, Archived (1) appearing), putting back (toast, back to Active, Archived gone), no match. `npm run check-ui` passes. Not seen: the move offer and its result (they need a linked Coach account, which the stand-in can't give), and adding or editing against Studio's fixture. MANUAL 4.1, 4.5, 4.6 and docs/images/05-clients.png updated.
+
+Files: src/chrome/DialogShell.jsx (new), src/tabs/TabHeading.jsx, src/tabs/ClientsTab.jsx, src/index.css, src/look.css, scripts/standin-studio.mjs, MANUAL.md, docs/images/05-clients.png, CHANGELOG.md, package.json, package-lock.json.
+
 **The lockups beside the badge, and Studio's sign-in screen in Coach** (25 Dec 2026; Glenn, in two parts. The lockups: "Horizontal: the badge on the left, with TRAINABILITY® over COACH beside it. Both lines start at the same left edge and are centred on the badge's height. This is Studio's `horizontal-trainability-studio`. One row: the badge, then TRAINABILITY® COACH in one line at the same size, centred on the badge's middle, a space apart. This is Studio's `row-trainability-studio`, which its sign-in uses." … "Keep the layouts as data (a `src/lockups.js` like Studio's: a box and runs of path, x, y and scale) with a `lockupSvg()` helper, so the header, the sign-in, emails and the printed manual all draw from one place." … "Write TRAINABILITY® with ®, never ™." The sign-in: "Studio's sign-in is one card in the middle of the app's own background. Copy it, in Coach's colours." Then, while it was being built: "We'd have to change the animation text and pictures on the login screen though"). Build 1.0.185.
 
 **Studio first.** Read on Studio's main (e86b7ec, build 3.2.2434): src/lockups.js (`LETTERING`, `LAYOUTS` of `box` and `[run, x, y, scale]` in the badge's 240-unit space, `LOCKUP_COLORS`, `lockupSvg()`), src/auth/LoginScreen.jsx (the page: `--paper` with `DriftingHexes bodyShare={0.75}` fixed to the window; a 400px column; the card; the 30px extra-bold headline, `letterSpacing -0.02em`, `margin 16px 0 22px`; the Email label and its 48px box with a 12px corner; the 13px line under it in `--iron`; Continue 50px; the "or" rule; the 48px outlined buttons on `--paper`), src/auth/LoginStage.jsx (the stage's CSS: 244px plus `--ls-top`, the hex field at half strength on a pale ground in light, the lockup 18px from the top and 40px high, the 250px card at 68px lifting in at .25s, the rows dropping at .65, .95 and 1.25s, the bar filling at 1.5s, the tick popping at 2.35s, the note coming up at 2.6s under a 60px fade; 28px card corner and its shadow; on a phone under 640px no padding, corner, border or shadow, `min-height:100dvh`, flex column with two spacers, the one above the stage's own ground, the hexagons masked in from the top; a lower foot under 760px high) and src/auth/TypedLine.jsx with its CSS in theme.jsx (`.iw-typed-caret`, `.iw-typed-wet` and its pour and drain). Copied each, in Coach's colours. Studio's stage plays four views on a loop; Glenn asked for one that draws once and stays still, so only the first is copied.
@@ -1631,7 +1650,7 @@ either shows in the other the next time you open it.
 
 1. Tap **Clients** on the bar at the bottom (the two people), or the
    **Clients** card on the home screen.
-2. The **CLIENTS** page opens. Under its name it says how many active clients
+2. The **Clients** page opens. Under its name it says how many active clients
    you have.
 
 To leave it, tap another button on the bottom bar.
@@ -1733,34 +1752,37 @@ the rest. To archive one:
 2. It asks *Archive Jamie? They go under Archived, with everything kept, and
    you can put them back on your list from there.* Tap **Archive**, or **Keep
    them** to leave them as they are.
-3. The list comes back and says *Jamie Ortiz archived. They're under
-   Archived.*
+3. The list comes back, and a note rises above the tab bar for a few
+   seconds: *Jamie archived.*
 
 To see them:
 
-1. Tap **Archived** next to the search box. The number in brackets is how
-   many there are. With none, it says *You have no archived clients.*
+1. Tap **Archived** at the top of the list, beside **Active**. The number in
+   brackets is how many there are. When you have archived nobody, there is no
+   **Archived** tab.
 2. The list now shows only your archived clients, with grey circles. Tapping
    one shows the same details as in 4.3.
 3. To bring one back, open them and tap **Put back on my list**. The list of
-   the people you are training comes back, and says *Jamie Ortiz is back on
+   the people you are training comes back, and a note says *Jamie is back on
    your list.*
 4. Otherwise, tap **Active** to go back to the people you are training.
 
 #### 4.6 Adding or changing a client
 
 1. On the Clients page, tap **Add a client** (top right).
-2. Fill in **First name**, **Last name**, **Email** and **Phone**; all four
-   are needed. **Birthday (optional)**, **Gender (optional)** and **Pronouns
-   (optional)** can be left empty. For gender and pronouns, type what the
+2. A box opens, headed **Add a client**. Under **Who they are**, fill in
+   **First name**, **Last name**, **Email** and **Phone**; all four are
+   needed. Under **About them, if you know**, **Birthday**, **Gender** and
+   **Pronouns** can be left empty. For gender and pronouns, type what the
    client uses, or tap the small arrow in the box and pick from the list
    (such as **Woman**, **Non-binary**, **she/her**, **they/them**). Pronouns
-   are kept in small letters. Under the boxes the form says *If they're
+   are kept in small letters. Under the phone box it says *If they're
    already a client of ours, with this email, they're added to your list
    instead.*
 3. Tap **Add client**. The new client's page opens (4.3), and a note rises
    above the tab bar for a few seconds: *Jamie Ortiz added.* (Tap it to close
-   it sooner.) **Cancel** closes the form without adding anyone.
+   it sooner.) **Cancel**, or the **×** at the top, closes the box without
+   adding anyone.
 
 If someone with that email is already a client of ours, their page opens
 instead:
@@ -1786,19 +1808,20 @@ browser's own words, such as *Please fill out this field.* Fill it in and tap
 **Add client** again.
 
 **To change a client's details**, open them (4.3) and tap **Edit details**
-at the bottom of **Details & limitations**. The list comes back and the same form
-opens, headed *Edit Jamie's details*, with what
-is there now. Change what you need and tap **Save**. Their page opens again, and a note
+at the bottom of **Details & limitations**. The same box opens over their
+page, headed *Edit Jamie's details*, with what is there now. Change what you need and tap **Save**. Their page opens again, and a note
 says *Jamie Ortiz's details saved.*
 
 **Clients from a Coach account.** If you have just connected a Coach account
 to your Trainability account (2.1), the Clients page shows its clients with
 the rest, and above them: *2 clients from your Coach account aren't in
 Trainability yet. Move them there? Trainability (the business) will be able
-to see them, as it sees all its clients. Until then, only you can.*
+to see them, as it sees all its clients. Until then, only you can.* It is in
+a pale blue box.
 
-1. Tap **Move them to Trainability** to move them. It says, for example,
-   *2 clients moved to Trainability.* Their programs and limitations go with
+1. Tap **Move them to Trainability** to move them. A box opens, headed for
+   example **2 clients moved**, and says *2 clients moved to Trainability.*
+   Tap **OK**. Their programs and limitations go with
    them. Anyone Trainability already has, by the same email, is put on your
    list instead of being added twice.
 2. Or tap **Not now**: they stay as they are, private to you, and you're

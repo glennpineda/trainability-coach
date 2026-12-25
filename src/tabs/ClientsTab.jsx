@@ -12,6 +12,7 @@ import { Face } from "../clients/Face";
 import { useMySettings } from "../hooks/useUnits";
 import { Toast } from "../chrome/Toast";
 import { NoticeDialog } from "../chrome/NoticeDialog";
+import { DialogShell, GroupHead } from "../chrome/DialogShell";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { SegRow } from "../chrome/SegRow";
 import { SuggestInput, GENDER_SUGGESTIONS, GENDER_MAX, PRONOUN_SUGGESTIONS, PRONOUNS_MAX, lowercase } from "../clients/SuggestInput";
@@ -62,7 +63,8 @@ function ClientRow({ client: c, due, onOpen, on = false }) {
             {fullName(c)}
             {c.pronouns && <span className="font-normal text-xs ml-1.5" style={{ color: "var(--iron)" }}>({c.pronouns})</span>}
           </span>
-          <span className="block text-xs truncate" style={{ color: "var(--iron)" }}>
+          {/* May wrap to a second line, so "Measurements due" is never cut. */}
+          <span className="block text-xs" style={{ color: "var(--iron)" }}>
             {lastLine(c)}
             {due && <> · <span className="font-medium" style={{ color: "var(--accent)" }}>Measurements due</span></>}
           </span>
@@ -210,7 +212,8 @@ function ClientForm({ initial, onAdd, onDone, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (k) => (e) => setF(d => ({ ...d, [k]: e.target.value }));
-  const lab = (name, el) => <label className="grid gap-1 text-xs" style={{ color: "var(--iron)" }}>{name}{el}</label>;
+  /* Studio's Field: the label at 13px in --iron over its box. */
+  const lab = (name, el) => <label className="grid gap-1 min-w-0 text-[13px]" style={{ color: "var(--iron)", gridTemplateColumns: "minmax(0, 1fr)" }}>{name}{el}</label>;
   const input = (k, props = {}) => <input className="cx-input" value={f[k]} onChange={set(k)} style={{ color: "var(--ink)" }} {...props} />;
   const save = async (e) => {
     e.preventDefault();
@@ -222,31 +225,44 @@ function ClientForm({ initial, onAdd, onDone, onCancel }) {
     } finally { setBusy(false); }
   };
   return (
-    <form className="cx-card p-4 mb-4 grid gap-3" onSubmit={save}>
-      <h2 className="cx-display text-xl">{editing ? `Edit ${initial.firstName || "client"}'s details` : "Add a client"}</h2>
-      <div className="grid sm:grid-cols-2 gap-3">
-        {lab("First name", input("firstName", { required: true, maxLength: 90, autoComplete: "off" }))}
-        {lab("Last name", input("lastName", { required: true, maxLength: 90, autoComplete: "off" }))}
-        {lab("Email", input("email", { required: true, type: "email", maxLength: 190, autoComplete: "off" }))}
-        {lab("Phone", input("phone", { required: true, type: "tel", maxLength: 40, autoComplete: "off" }))}
-        {lab("Birthday (optional)", input("dateOfBirth", { type: "date" }))}
-        <div className="hidden sm:block" />
-        {/* Gender and pronouns side by side, as Studio's form has them: a box
-            to type in with common choices behind the arrow. */}
-        {lab("Gender (optional)", <SuggestInput value={f.gender} onChange={(v) => setF(d => ({ ...d, gender: v }))} suggestions={GENDER_SUGGESTIONS} maxLength={GENDER_MAX} />)}
-        {lab("Pronouns (optional)", <SuggestInput value={f.pronouns} onChange={(v) => setF(d => ({ ...d, pronouns: v }))} suggestions={PRONOUN_SUGGESTIONS} maxLength={PRONOUNS_MAX} transform={lowercase} />)}
+    /* A dialog, as Studio's Add client (its ClientFormDialog), in place of a
+       box that pushed the list down (calm look, 25 Dec 2026). */
+    <DialogShell as="form" onSubmit={save} onClose={onCancel} title={editing ? `Edit ${initial.firstName || "client"}'s details` : "Add a client"}
+      footer={(
+        <div className="cx-btn-share">
+          <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy}>{busy ? (editing ? "Saving…" : "Adding…") : (editing ? "Save" : "Add client")}</button>
+          <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onCancel}>Cancel</button>
+        </div>
+      )}>
+      <div className="grid gap-4">
+        <section className="grid gap-3">
+          <GroupHead>Who they are</GroupHead>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {lab("First name", input("firstName", { required: true, maxLength: 90, autoComplete: "off", autoFocus: !editing }))}
+            {lab("Last name", input("lastName", { required: true, maxLength: 90, autoComplete: "off" }))}
+            {lab("Email", input("email", { required: true, type: "email", maxLength: 190, autoComplete: "off" }))}
+            {lab("Phone", input("phone", { required: true, type: "tel", maxLength: 40, autoComplete: "off" }))}
+          </div>
+          {!editing && (
+            <p className="text-[13px]" style={{ color: "var(--iron)" }}>
+              If they're already a client of ours, with this email, they're added to your list instead.
+            </p>
+          )}
+        </section>
+        <section className="grid gap-3">
+          <GroupHead>About them, if you know</GroupHead>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {lab("Birthday", input("dateOfBirth", { type: "date" }))}
+            <div className="hidden sm:block" />
+            {/* Gender and pronouns side by side, as Studio's form has them: a box
+                to type in with common choices behind the arrow. */}
+            {lab("Gender", <SuggestInput value={f.gender} onChange={(v) => setF(d => ({ ...d, gender: v }))} suggestions={GENDER_SUGGESTIONS} maxLength={GENDER_MAX} />)}
+            {lab("Pronouns", <SuggestInput value={f.pronouns} onChange={(v) => setF(d => ({ ...d, pronouns: v }))} suggestions={PRONOUN_SUGGESTIONS} maxLength={PRONOUNS_MAX} transform={lowercase} />)}
+          </div>
+        </section>
+        {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       </div>
-      {!editing && (
-        <p className="text-xs" style={{ color: "var(--iron)" }}>
-          If they're already a client of ours, with this email, they're added to your list instead.
-        </p>
-      )}
-      {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
-      <div className="flex items-center gap-2">
-        <button type="submit" className="cx-btn-primary px-5 py-2 text-sm" disabled={busy}>{busy ? (editing ? "Saving…" : "Adding…") : (editing ? "Save" : "Add client")}</button>
-        <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
+    </DialogShell>
   );
 }
 
@@ -272,10 +288,12 @@ function MoveOffer({ count, move }) {
   const [busy, setBusy] = useState(false);
   const [later, setLater] = useState(false);
   const [result, setResult] = useState(null);
+  /* What the move did: a dialog with OK, since it can name who stayed and
+     why (Studio's rule: anything longer than "X added" is a dialog). */
   if (result) {
     return (
-      <div className="cx-card p-4 mb-4 text-sm grid gap-2" role="status">
-        <p>{result.moved ? `${plural(result.moved, "client")} moved to Trainability.` : "No clients were moved."}</p>
+      <NoticeDialog title={result.moved ? `${plural(result.moved, "client")} moved` : "No clients were moved"} onClose={() => setResult(null)}>
+        <p>{result.moved ? `${plural(result.moved, "client")} moved to Trainability.` : "Nobody was moved to Trainability."}</p>
         {result.kept?.length > 0 && (
           <>
             <p style={{ color: "var(--iron)" }}>These stayed as they are, so only you can see them:</p>
@@ -284,8 +302,7 @@ function MoveOffer({ count, move }) {
             </ul>
           </>
         )}
-        <button type="button" className="cx-quiet justify-self-start text-sm" onClick={() => setResult(null)}>OK</button>
-      </div>
+      </NoticeDialog>
     );
   }
   if (!count || later) return null;
@@ -295,15 +312,17 @@ function MoveOffer({ count, move }) {
     catch (err) { setResult({ moved: 0, kept: [{ name: "Your clients", why: err.code === "studio_unreachable" || !err.status ? "Couldn't reach Trainability. Try again in a minute." : err.message }] }); }
     finally { setBusy(false); }
   };
+  /* The app offering something: Studio's pale note (iw-note), the action and
+     its way out sharing one row. */
   return (
-    <div className="cx-card p-4 mb-4 grid gap-3">
+    <div className="cx-note p-4 mb-4 grid gap-3">
       <p className="text-sm">
         <strong>{plural(count, "client")} from your Coach account {count === 1 ? "isn't" : "aren't"} in Trainability yet.</strong>{" "}
         Move them there? Trainability (the business) will be able to see them, as it sees all its clients. Until then, only you can.
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="cx-btn-primary px-4 py-2 text-sm" disabled={busy} onClick={go}>{busy ? "Moving…" : "Move them to Trainability"}</button>
-        <button type="button" className="cx-quiet px-3 py-2 text-sm" disabled={busy} onClick={() => setLater(true)}>Not now</button>
+      <div className="cx-btn-share">
+        <button type="button" className="cx-btn-primary py-2 text-sm" disabled={busy} onClick={go}>{busy ? "Moving…" : "Move them to Trainability"}</button>
+        <button type="button" className="cx-quiet py-2 text-sm" disabled={busy} onClick={() => setLater(true)}>Not now</button>
       </div>
     </div>
   );
@@ -328,6 +347,24 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   const outcome = (
     <>
       <Toast toast={toast} onGone={toastGone} />
+      {/* Adding a client, or changing one's details: a dialog over whichever is
+          on screen, the list or the client's page. */}
+      {adding && (
+        <ClientForm key={adding === true ? "new" : adding.id} initial={adding === true ? null : adding}
+          onAdd={adding === true ? add : (fields) => edit(adding.id, fields)} onCancel={() => setAdding(false)}
+          onDone={(out, typed) => {
+            const c = (out.clients || []).find(x => x.id === out.clientId);
+            const name = c ? fullName(c) : typed;
+            const said = adding === true ? (ADDED[out.done] || ADDED.added)(name) : { toast: `${name}'s details saved.` };
+            if (said.toast) setToast({ message: said.toast, id: Date.now() });
+            else {
+              const other = typed && name.toLowerCase() !== typed.toLowerCase();
+              setNotice({ title: said.title, lines: [said.text, ...(other ? [`The name you typed, ${typed}, wasn't used: that email is ${name}'s.`] : [])] });
+            }
+            setAdding(false); setQuery(""); setShowArchived(!!c?.archived); setDueOnly(false); setOpenId(out.clientId);
+          }} />
+      )}
+
       {notice && <NoticeDialog title={notice.title} onClose={() => setNotice(null)}>{notice.lines.map(l => <p key={l}>{l}</p>)}</NoticeDialog>}
     </>
   );
@@ -335,8 +372,10 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
     setBusy(true); setSaid("");
     try {
       await archive(c.id, on);
-      setSaid(on ? `${fullName(c)} archived. They're under Archived.` : `${fullName(c)} is back on your list.`);
-      setShowArchived(!on); setDueOnly(false); setOpenId(null);
+      setToast({ message: on ? `${c.firstName || fullName(c)} archived.` : `${c.firstName || fullName(c)} is back on your list.`, id: Date.now() });
+      /* Back to the Active list either way: where somebody put back now is,
+         and where the trainer was before archiving. */
+      setShowArchived(false); setDueOnly(false); setOpenId(null);
     } catch (err) {
       setSaid(err.code === "studio_unreachable" || !err.status ? "Couldn't reach Trainability. Check your connection and try again." : err.message);
     } finally { setBusy(false); }
@@ -345,7 +384,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   const active = useMemo(() => (clients || []).filter(c => !c.archived), [clients]);
   const archived = useMemo(() => (clients || []).filter(c => c.archived), [clients]);
   const due = useMemo(() => active.filter(c => measurementsDue(c, measureEvery)), [active, measureEvery]);
-  const list = showArchived ? archived : dueOnly && measureEvery ? due : active;
+  const list = showArchived && archived.length ? archived : dueOnly && measureEvery && due.length ? due : active;
   /* The client whose dialog is open, from the list as it now stands. */
   const open = (clients || []).find(c => c.id === openId) || null;
   const shown = useMemo(() => {
@@ -358,29 +397,33 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
       || (digits.length >= 3 && c.phone.replace(/\D/g, "").includes(digits)));
   }, [list, query]);
 
+  const which = showArchived && archived.length ? "archived" : dueOnly && measureEvery && due.length ? "due" : "active";
+  const tabs = [{ key: "active", label: "Active", figure: active.length },
+    ...(measureEvery && due.length ? [{ key: "due", label: "Due", figure: due.length }] : []),
+    ...(archived.length ? [{ key: "archived", label: "Archived", figure: archived.length }] : [])]
+    ;
   /* A client open: their page, in place of the list. */
   /* The search, the filter and the list: the page, or, in wide screen beside
      an open client, its left column (Run 1, I-11). */
   const finder = (beside) => (
     <>
-      <div className="cx-card p-3 sm:p-4">
-        <div className={`flex flex-col ${beside ? "" : "sm:flex-row"} gap-3`}>
-          <label className="relative flex-1">
-            <span className="sr-only">Search clients</span>
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--iron)" }} aria-hidden="true" />
-            <input type="search" value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search by name, email or phone" className="cx-input" style={{ paddingLeft: "2.4rem" }} />
-          </label>
-          {/* A filter of one list: Studio's grey look (SegRow; Run 1, D-3). */}
-          <SegRow className={`flex-none ${beside ? "" : measureEvery ? "sm:w-80" : "sm:w-64"}`} label="Which clients" value={showArchived ? "archived" : dueOnly && measureEvery ? "due" : "active"}
-            onPick={(k) => { setShowArchived(k === "archived"); setDueOnly(k === "due"); if (!beside) setOpenId(null); }}
-            items={[{ key: "active", label: "Active", figure: clients === undefined ? null : active.length },
-              ...(measureEvery ? [{ key: "due", label: "Due", figure: clients === undefined ? null : due.length }] : []),
-              { key: "archived", label: "Archived", figure: clients === undefined ? null : archived.length }]} />
-        </div>
-      </div>
-
-      <div className="cx-card mt-4 overflow-hidden">
+      {/* The search on its own line, as Studio's SearchBox above its list. */}
+      <label className="relative block mb-3">
+        <span className="sr-only">Search clients</span>
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--iron)" }} aria-hidden="true" />
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)}
+          placeholder="Search by name, email or phone" className="cx-input" style={{ paddingLeft: "2.4rem" }} />
+      </label>
+      {/* One card with the tabs at its top, Studio's TabbedCard: a frame of
+          the card's 12px and plain edge, frosted, no shadow. A tab with nobody
+          in it isn't shown (Active always is, so there is somewhere to stand). */}
+      <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
+        {clients !== undefined && !error && tabs.length > 1 && (
+          <div className="p-3 border-b" style={{ borderColor: "var(--iron-line)" }}>
+            <SegRow label="Which clients" value={which} items={tabs}
+              onPick={(k) => { setShowArchived(k === "archived"); setDueOnly(k === "due"); if (!beside) setOpenId(null); }} />
+          </div>
+        )}
         {error ? (
           <div className="p-6 text-center">
             <p className="text-sm" style={{ color: "var(--ember)" }}>{error}</p>
@@ -393,8 +436,8 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
         ) : shown.length === 0 ? (
           <EmptyState>
             {query.trim() ? `No one matches “${query.trim()}”.`
-              : showArchived ? "You have no archived clients."
-              : dueOnly && measureEvery ? "No one's measurements are due."
+              : which === "archived" ? "You have no archived clients."
+              : which === "due" ? "No one's measurements are due."
               : "You have no clients yet. Tap Add a client to add your first."}
           </EmptyState>
         ) : (
@@ -416,7 +459,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
       <nav className="cx-split-list" aria-label="Your clients">{finder(true)}</nav>
       <div className="min-w-0">
       <ClientView key={open.id} client={open} onBack={() => setOpenId(null)} onSignedOut={onSignedOut} busy={busy} onMeasured={refresh} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} onMessage={onMessage}
-        onEdit={edit ? (x) => { setOpenId(null); setAdding(x); setSaid(""); scrollPageTo({ top: 0, behavior: "smooth" }); } : null}
+        onEdit={edit ? (x) => { setAdding(x); setSaid(""); } : null}
         onArchive={archive ? archiveOne : null} />
       </div>
       </div>
@@ -430,7 +473,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
           right, the same size (Run 1, D-13). */}
       <div className="flex items-center justify-between gap-3">
         <TabHeading>Clients</TabHeading>
-        {add && !adding && (
+        {add && (
           <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" onClick={() => { setAdding(true); setSaid(""); }}>
             <Plus size={16} aria-hidden="true" /> Add a client
           </button>
@@ -441,21 +484,6 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
       </p>
       {said && <p className="text-sm mb-3" role="status" style={{ color: "var(--accent)" }}>{said}</p>}
       {move && <MoveOffer count={toMove} move={move} />}
-      {adding && (
-        <ClientForm key={adding === true ? "new" : adding.id} initial={adding === true ? null : adding}
-          onAdd={adding === true ? add : (fields) => edit(adding.id, fields)} onCancel={() => setAdding(false)}
-          onDone={(out, typed) => {
-            const c = (out.clients || []).find(x => x.id === out.clientId);
-            const name = c ? fullName(c) : typed;
-            const said = adding === true ? (ADDED[out.done] || ADDED.added)(name) : { toast: `${name}'s details saved.` };
-            if (said.toast) setToast({ message: said.toast, id: Date.now() });
-            else {
-              const other = typed && name.toLowerCase() !== typed.toLowerCase();
-              setNotice({ title: said.title, lines: [said.text, ...(other ? [`The name you typed, ${typed}, wasn't used: that email is ${name}'s.`] : [])] });
-            }
-            setAdding(false); setQuery(""); setShowArchived(!!c?.archived); setDueOnly(false); setOpenId(out.clientId);
-          }} />
-      )}
 
       {finder(false)}
 
