@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { playCoachIntro } from "./chrome/CoachIntro";
 import { applyLook, lookOf, rememberLook } from "./lib/look";
 import { useAuth } from "./hooks/useAuth";
 import { LoginScreen } from "./auth/LoginScreen";
@@ -26,7 +27,11 @@ export default function App() {
   if (user === undefined) {
     return <div className="min-h-dvh" style={{ background: "var(--ground)" }} />;
   }
-  if (!user) return <LoginScreen onLogin={login} onSignedIn={signedIn} onSignup={signup} offline={offline} />;
+  /* Signed in on the sign-in screen, by the password or its code: the growth
+     rings over the wait for their account (CoachIntro.jsx), as Studio's
+     signIn plays its intro. Not on a reload, nor on Sign in again. */
+  if (!user) return <LoginScreen onLogin={async (...a) => { const u = await login(...a); playCoachIntro(); return u; }}
+    onSignedIn={(answer) => { playCoachIntro(); return signedIn(answer); }} onSignup={signup} offline={offline} />;
   /* Signed in with a temporary password: their own first, as Studio does. */
   if (user.mustChangePassword) return <ForcedPasswordScreen user={user} onDone={passwordChosen} onLogout={logout} />;
   /* A program printed for the client, in its own tab (programs/PrintProgram.jsx). */

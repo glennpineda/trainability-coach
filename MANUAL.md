@@ -152,7 +152,11 @@ out what each kind of account can do.
 7. Tap the blue **Log in** button. It says **Signing in…** for a moment while
    the app checks.
 
-You are now signed in, and you land on the home screen (3.4).
+You are now signed in. A short animation plays: the Coach badge, then blue
+hexagons that open out and drift apart. It lasts three seconds; tap anywhere,
+or **Skip**, to end it sooner. With **Motion** set to **Reduced** in
+**Accessibility** (or on your phone or computer), it doesn't play. Then you
+land on the home screen (3.4).
 
 **A code on a new browser.** If you are an admin or master in Studio and have
 set up Face ID or a fingerprint there, signing in on a phone or computer you

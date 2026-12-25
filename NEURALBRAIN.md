@@ -22,6 +22,34 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The growth rings intro, in Coach** (25 Dec 2026; Glenn: "Also, the intro animation is not here, the new studio growing rings"). Build 1.0.194.
+
+**Copied from Studio** (main 8c353b0): src/components/StudioIntro.jsx and introRings.js (Glenn's, 20–23 Dec 2026). Coach never had an intro at all.
+
+New **src/chrome/CoachIntro.jsx** (`playCoachIntro`) keeps Studio's timeline and behaviour:
+- One SVG animated by SMIL, 3 s; the coloured shapes fill and crop (a 1000-square that slices), the mark keeps its shape (one that meets).
+- 0–0.7 s: the mark grows in and the lettering fades in under it.
+- 0.5–1.6 s: five hexagons open out until the screen is the darkest colour; the lettering turns to its dark colours.
+- 2–2.8 s: the ground lifts onto the person's --paper, and the rings and seven small ones break apart, landing at 0.09 in the theme's drift colours.
+- Themed twice (`retheme`): at the start and at 1.5 s.
+- A tap, a click, Esc or Skip ends it.
+- Drawn in its own React root, so the app swapping screens underneath doesn't restart it.
+
+**Coach's own:**
+- **The ramp:** pale sky #A9D6EF, Sky #4FA8DC, Cerulean #007BA7, deep #0B5C8A, Navy #172A3A (for Studio's peach, pink, magenta, grape, plum), on Coach's light #F3F7FA.
+- **The mark:** Coach's badge (assets/coach-badge-light.svg) with TRAINABILITY® COACH under it, from the stacked lockup's lettering (lockups.js), placed the way Studio's display-screen copy puts TRAINABILITY® STUDIO under its badge.
+- **The lettering:** in the lockup's light colours, animating to its dark ones.
+- **The landing tones:** Coach's --hex-1…4, the ones DriftingHexes reads.
+- **Skip:** on navy at 55%.
+
+**When it plays:** at every sign-in on the sign-in screen, by the password or by Studio's code (App.jsx wraps LoginScreen's onLogin and onSignedIn), as Studio's `signIn` plays at every sign-in (its 21 Dec rule for the rings). It doesn't play on a reload, on Sign in again, or after making a Coach account. Studio plays the rings only where a master has switched them on (Settings › Business, `intro_rings`); Coach has no such setting, so it always plays them. It never plays with motion reduced: look.css's `data-still`, which lib/look.js sets from Accessibility's Motion, or from the device where Motion is Same as device.
+
+**Checked** against the stand-in, frames at 0.25 to 3.6 s, at 375 × 812 (light, dark) and 1440 × 900: the badge growing, the lockup, the navy, the break onto each theme's ground, then Home.
+
+**Manual:** 2.1, after signing in.
+
+Files: src/chrome/CoachIntro.jsx (new), src/App.jsx, MANUAL.md, CHANGELOG.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **Billy checks a lift from a video: looked into, and put in Ideas** (10 Dec 2026; Glenn, sharing an Instagram post: "Research this as this can be a great feature Billy can do for Coach", then "It's about using Claude in particular to analyze an exercise movement that the person uploaded", and "This should be trainer only at first yes, I like the order you suggested"). Build 1.0.193 (rewritten 25 Dec 2026, Glenn: "Rewrite the Billy lift-video note": first committed as build 1.0.183 on 10 Dec, never pushed, and lost when the cloud machine was replaced; restored word for word from the session's transcript, only the build changed). Nothing built. The post (the "technology" account, 9 Dec 2026) was a video of people using Claude as a coding agent, mostly 3D work in Blender; its caption named "personalized fitness analysis" once and the clip itself couldn't be seen, so Glenn said what it was about. **Studio first**: Studio's main has no form check, pose or movement analysis (searched server, src and BRAINSTORM). **Read**: Anthropic's vision docs (platform.claude.com/docs/en/build-with-claude/vision): no video input; JPEG, PNG, GIF (first frame only) and WebP; 600 images a request on 1M-context models, 10 MB each, 8000 × 8000 px, or 3000 px once a request has more than 20; high-resolution tier (Claude 4.7 and later) 2,576 px long edge and 4,784 visual tokens, an image costing ⌈w/28⌉ × ⌈h/28⌉; positions approximate; no naming people; not for diagnosis. Billy's model is `ASSISTANT_MODEL`, Sonnet 5.5 unless set (server/billy.js), and he already takes JPEG, PNG, GIF, WebP and PDF. **The plan**, in BRAINSTORM.md, Ideas, *Billy checks a lift from a video*: the browser tracks the body in the clip (MediaPipe Pose, from memory, to check when built) and measures reps, time, depth, angles, lean, sides and paths; 6 to 12 stills with the skeleton and the numbers, the exercise's Coach IQ notes and the client's limitations go to Claude; Billy names the reps, what was good, one to three fixes with the rep and a cue, an easier version, and offers to mark the set's form in the log. Cost about 13,000 tokens for ten 1,000 px frames. Glenn's order: trainers first, then clients on /me with the trainer checking, then the same lift over time. Still his to decide: keeping the video or only the stills and numbers.
 
 **A place to type Studio's sign-in code** (25 Dec 2026; Glenn, with a phone screenshot of the sign-in saying "One more step: type the code we've just sent you." under Keep me logged in: "I get this now when i log in", then "I have no place to put that code in"). Build 1.0.192.
@@ -954,7 +982,11 @@ out what each kind of account can do.
 7. Tap the blue **Log in** button. It says **Signing in…** for a moment while
    the app checks.
 
-You are now signed in, and you land on the home screen (3.4).
+You are now signed in. A short animation plays: the Coach badge, then blue
+hexagons that open out and drift apart. It lasts three seconds; tap anywhere,
+or **Skip**, to end it sooner. With **Motion** set to **Reduced** in
+**Accessibility** (or on your phone or computer), it doesn't play. Then you
+land on the home screen (3.4).
 
 **A code on a new browser.** If you are an admin or master in Studio and have
 set up Face ID or a fingerprint there, signing in on a phone or computer you

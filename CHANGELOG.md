@@ -8,6 +8,11 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **The growth rings after signing in.** Studio's new intro, in Coach's
+  colours: the Coach badge, hexagons opening out from pale sky to navy, then
+  drifting apart onto your own theme. Three seconds, Skip to end it, not
+  played with motion reduced.
+
 - **A place to type the sign-in code.** Studio now sends a code to an admin
   or master with Face ID set up who signs in on a new browser. Coach showed
   only "One more step: type the code we've just sent you." with nowhere to
