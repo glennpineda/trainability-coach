@@ -122,11 +122,12 @@ function Sessions({ client, onSignedOut }) {
             const done = log.entries.filter(e => e.done).length;
             const isOpen = open === log.id;
             return (
-              <li key={log.id} className="rounded-lg p-2.5 text-sm" style={{ background: "var(--ghost-fill)" }}>
+              /* Studio's FoldGroup: 10px, the faint edge, the card's own white. */
+              <li key={log.id} className="rounded-[10px] border px-3 py-2.5 text-sm" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
                 <button type="button" className="w-full text-left flex items-start gap-2.5" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : log.id)}>
                   <ClipboardCheck size={18} className="flex-none mt-0.5" style={{ color: "var(--accent)" }} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{dayText(log.doneOn)}</span>
+                    <span className="block font-semibold text-[15px]">{dayText(log.doneOn)}</span>
                     <span className="block text-xs" style={muted}>
                       {log.fromSessions ? <>{log.entries.length === 1 ? "1 exercise" : `${log.entries.length} exercises`} · from sessions</> : <>
                         {log.programName}, {log.dayName} · {done} of {log.entries.length} done{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
@@ -226,7 +227,8 @@ export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOu
           <Plus size={14} className="inline" aria-hidden="true" /> New program for {client.firstName || "them"}
         </button>
       )}
-      <h3 className="text-xs uppercase tracking-wide mt-6 mb-2" style={{ color: "var(--iron)" }}>Logged sessions</h3>
+      {/* Studio's GroupHead: sentence case, 15px semibold, in ink. */}
+      <h3 className="text-[15px] font-semibold mt-6 mb-2" style={{ color: "var(--ink)" }}>Logged sessions</h3>
       <Sessions client={client} onSignedOut={onSignedOut} />
     </div>
   );

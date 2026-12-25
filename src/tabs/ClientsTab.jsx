@@ -115,7 +115,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
   return (
     <div className="max-w-5xl mx-auto px-4">
       <div className="flex items-center gap-2 pt-4 pb-3">
-        <button type="button" className="cx-icon-btn flex-none" aria-label="All clients" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
+        <button type="button" className="cx-icon-btn cx-icon-bare flex-none" aria-label="All clients" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
         <Face photoUrl={c.photoUrl} size={40}>
           <span className="rounded-full flex-none flex items-center justify-center font-semibold text-white w-10 h-10 text-sm"
             style={{ background: c.archived ? "#5B6B78" : "var(--fill-cerulean)" }} aria-hidden="true">{clientInitials(c)}</span>
@@ -133,12 +133,12 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
             to reach them (its ReachOut; Run 1, I-9). Not for a client kept
             only in Coach (cli…), whom messages can't reach yet. */}
         {onMessage && !c.archived && !String(c.id).startsWith("cli") && (
-          <button type="button" className="cx-icon-btn flex-none" aria-label={`Message ${c.firstName || fullName(c)}`} title="Message" onClick={() => onMessage(c)}>
+          <button type="button" className="cx-icon-btn cx-icon-bare flex-none" aria-label={`Message ${c.firstName || fullName(c)}`} title="Message" onClick={() => onMessage(c)}>
             <MessageCircle size={16} style={{ color: "var(--accent)" }} aria-hidden="true" />
           </button>
         )}
         {onArchive && !c.archived && (
-          <button type="button" className="cx-icon-btn flex-none" aria-label={`Archive ${fullName(c)}`} title="Archive" onClick={() => setAsking(true)} disabled={busy}>
+          <button type="button" className="cx-icon-btn cx-icon-bare flex-none" aria-label={`Archive ${fullName(c)}`} title="Archive" onClick={() => setAsking(true)} disabled={busy}>
             <Archive size={16} style={{ color: "var(--iron)" }} aria-hidden="true" />
           </button>
         )}
@@ -151,9 +151,17 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
       )}
       {/* The record's parts: tabs that switch between things, Studio's
           picking look (SegRow; Run 1, D-3). The phone's names below 640px. */}
+      {/* One card with the tabs at its top, as Studio's client page (its
+          TabbedCard with the bar inside, `barClassName="px-4 pt-4"`): the
+          frosted frame of the Clients list, no shadow. */}
+      <div className="cx-card cx-panel cx-frost-behind">
+      {/* On a phone the bar takes the card's whole width, so the five names
+          fit as they did above it. */}
+      <div className="cx-record-bar sm:px-4 sm:pt-4">
       <SegRow pick fit className="cx-seg-small" label={`${c.firstName || "Client"}'s record`} value={tab} onPick={pick} panelId="client-panel" idOf={(key) => `client-tab-${key}`}
         items={CLIENT_TABS.map(([key, long, short]) => ({ key, label: <><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{long}</span></> }))} />
-      <div id="client-panel" role="tabpanel" aria-labelledby={`client-tab-${tab}`} className="cx-card mt-3 p-4 sm:p-5">
+      </div>
+      <div id="client-panel" role="tabpanel" aria-labelledby={`client-tab-${tab}`} className="p-4 sm:p-5">
         {part("details", (
           <div className="grid sm:grid-cols-2 gap-x-6">
             <Detail icon={Mail} label="Email">
@@ -194,6 +202,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
         {part("photos", <ProgressPhotos client={c} onSignedOut={onSignedOut} start={photosNow} inTab />)}
         {part("tests", <FitnessTests key={measured} client={c} onSignedOut={onSignedOut} inTab />)}
         {part("programs", <ClientPrograms client={c} onSignedOut={onSignedOut} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} />)}
+      </div>
       </div>
     </div>
   );

@@ -22,6 +22,21 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's calm look, group 4: a client's record** (25 Dec 2026; Glenn, to the list of five: "All five"). Build 1.0.187.
+
+**Studio first.** Read on Studio's main (e86b7ec): src/tabs/ClientsTab.jsx `ClientDetailDialog` (the record as a `TabbedCard` with its bar inside the card, `barClassName="px-4 pt-4"`), src/components/primitives.jsx `FoldGroup` (`rounded-[10px] border iw-line`, `px-3 py-2.5`, the title `font-semibold` at 15px, the rest in `--iron`, a ChevronDown that turns) and `GroupHead` (15px semibold, sentence case, ink), and its `iw-hit` icons on a dialog's header (no box). Copied, in Coach's colours.
+
+**The five:**
+1. **The tabs inside the card.** ClientView in src/tabs/ClientsTab.jsx: one `cx-card cx-panel cx-frost-behind` (the Clients list's frame) holding the SegRow and the panel. From 640px the bar is inset 16px, as Studio's; on a phone it runs along the card's top edge, taking the card's corners (`.cx-record-bar`, src/index.css), because inset it left 319px and every name was cut ("Deta…", "Measureme…"); at the card's full width the five fit as they did above it.
+2. **Sentence-case headings.** "Logged sessions" (src/clients/ClientPrograms.jsx) and the test groups in Fitness tests, both on the Which test? list and over the results (src/clients/FitnessTests.jsx: "Heart and lungs", "Strength"), were `text-xs uppercase` in `--iron`; now Studio's GroupHead.
+3. **Logged sessions as folds.** Each was a grey `--ghost-fill` box; now `rounded-[10px]`, the `--iron-line` edge on `--chalk`, the day in 15px semibold, "2 exercises · from sessions" under it in `--iron`, the chevron as before.
+4. **The photo agreement as a note.** src/clients/ProgressPhotos.jsx: the grey box is `cx-note` (the pale sky, group 3's note), the app asking. Its words and **Save their agreement** unchanged.
+5. **Plain icons on the top line.** The back arrow, the speech bubble and the archive box lose their outline (`cx-icon-bare`: a transparent edge, a faint fill on hover), Studio's iw-hit.
+
+**Checked** at 375 × 812 (light and dark) and 1440 × 900: Details, Programs with a session open, Photos, Tests with Which test? open. `npm run check-ui` passes. Measurements and test results have nothing in the stand-in Studio, so only their empty state was seen (neither was changed beyond its headings). MANUAL 4.3 and 4.5 ("a card with five tabs along its top"; Archive "the box at the top right") and docs/images/06-client-details.png updated.
+
+Files: src/tabs/ClientsTab.jsx, src/clients/ClientPrograms.jsx, src/clients/FitnessTests.jsx, src/clients/ProgressPhotos.jsx, src/index.css, MANUAL.md, docs/images/06-client-details.png, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio's calm look, group 3: Clients** (25 Dec 2026; Glenn: "For each screen, list what you would change and show Glenn a screenshot before you change it", then, to the list of seven, "All seven"). Build 1.0.186.
 
 **Studio first.** Read on Studio's main (e86b7ec): src/tabs/ClientsTab.jsx (the trainer's page: `h1 iw-display text-2xl` "Clients", sentence case; Add client opening `ClientFormDialog`, a dialog, not a box in the page; the SearchBox on its own line above the list; one `TabbedCard` with `look="pills"` and the count on each tab, "A list with nobody in it gets no tab"; the rows inside), src/components/primitives.jsx (`DialogHeader`: the title and an × at the top, `p-4 border-b`; `GroupHead`: 15px semibold sentence case; `Field`: the label in `--iron`), and CONTRIBUTING.md "A dialog's footer" (the action first, then its way out, side by side in one `iw-btn-share` row; "The way out is grey words (`CONFIRM_QUIET`), never a button's look") and its tinted notes (`iw-note`, the pale one for the app offering something). Copied each, in Coach's colours.
@@ -1701,10 +1716,10 @@ your clients…* beside a small turning circle.
 
 1. Tap the client's line. Their own page opens in place of the list: their
    name at the top, with their photo and their last session, and under it
-   five tabs:
+   a card with five tabs along its top:
    - **Details & limitations**: who they are (below), their limitations
-     (4.7), and **Edit details**. **Archive** is the box button at the top
-     right (4.5). Beside it, the speech bubble opens your conversation with
+     (4.7), and **Edit details**. **Archive** is the box at the top right
+     (4.5). Beside it, the speech bubble opens your conversation with
      them in Messages (chapter 7). It isn't there for a client kept only in
      Coach, or with a Coach account.
    - **Programs**: your programs for them, each opening in the designer (5),
@@ -1747,8 +1762,8 @@ If nobody matches, the list says *No one matches* and what you typed.
 Clients you have archived — people you no longer train — are kept apart from
 the rest. To archive one:
 
-1. Open them (4.3) and tap the box button at the top right, beside their
-   name (**Archive**).
+1. Open them (4.3) and tap the box at the top right, beside their name
+   (**Archive**).
 2. It asks *Archive Jamie? They go under Archived, with everything kept, and
    you can put them back on your list from there.* Tap **Archive**, or **Keep
    them** to leave them as they are.

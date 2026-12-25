@@ -300,6 +300,18 @@
   &:disabled { opacity: .4; }
 }
 
+/* A client's record: its tab bar along the card's top edge on a phone,
+   taking the card's corners; inset from 640px (ClientsTab, ClientView). */
+.cx-record-bar > * { border-radius: 11px 11px 0 0; }
+@media (min-width: 640px) { .cx-record-bar > * { border-radius: revert-layer; } }
+
+/* An icon on a header line, as Studio's iw-hit: no box, only the icon;
+   a faint fill under the finger. */
+@utility cx-icon-bare {
+  border-color: transparent !important;
+  &:hover { background: var(--ghost-fill); }
+}
+
 /* A tinted note (Studio's iw-note): round, with a faint edge in its own
    colour, never a fill or an outline added by hand. The pale sky is the app
    talking about itself (an offer, a new thing); -amber a caveat worth

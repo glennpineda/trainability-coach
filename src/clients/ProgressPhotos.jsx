@@ -165,7 +165,8 @@ export function ProgressPhotos({ client, onSignedOut, inTab = false, start = 0 }
       {error && <p className="text-sm my-1" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {!data ? (!error && <LoadingLine />) : !data.consent ? (
         /* Their agreement first. */
-        <div className="rounded-lg p-3 mt-1 text-sm" style={{ background: "var(--ghost-fill)" }}>
+        /* The app asking: Studio's pale note (cx-note). */
+        <div className="cx-note p-3 mt-1 text-sm">
           <p>Before taking any, ask {first} if they agree. The photos are kept in Coach, and every trainer of {first} can see them.</p>
           <label className="flex items-start gap-2 mt-2">
             <input type="checkbox" className="mt-1" checked={agreed} onChange={e => { setAgreed(e.target.checked); setAskTick(false); }} />

@@ -92,8 +92,8 @@ function Form({ client, units, initial, latestWeight, busy, error, onSave, onCan
         <div className="text-sm font-medium">Which test?</div>
         {TEST_GROUPS.map(g => (
           <div key={g.label} className="grid gap-2">
-            {/* Studio's group heading: small capitals in iron (Run 1, D-14). */}
-            <div className="text-xs uppercase tracking-wide mt-1" style={{ color: "var(--iron)" }}>{g.label}</div>
+            {/* Studio's GroupHead since its calm look: sentence case, 15px semibold, in ink. */}
+            <div className="text-[15px] font-semibold mt-1" style={{ color: "var(--ink)" }}>{g.label}</div>
             {g.kinds.map(k => (
               <button key={k} type="button" onClick={() => setKind(k)} className="text-left rounded-lg border px-3 py-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
                 <span className="block text-sm font-medium" style={{ color: "var(--ink)" }}>{TESTS[k].label}</span>
@@ -413,7 +413,7 @@ export function FitnessTests({ client, onSignedOut, inTab = false }) {
             const heading = (i === 0 || groupOf(series[i - 1]) !== groupOf(k)) && groupOf(k);
             return (
               <div key={k}>
-                {heading && <div className="text-xs uppercase tracking-wide mt-3" style={{ color: "var(--iron)" }}>{heading}</div>}
+                {heading && <div className="text-[15px] font-semibold mt-3" style={{ color: "var(--ink)" }}>{heading}</div>}
                 {row(ofKind[0], true)}
                 {isOpen && <TestTrend results={ofKind} units={units} />}
                 {isOpen && ofKind.slice(1).map(t => row(t))}

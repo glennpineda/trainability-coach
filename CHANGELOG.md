@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A client's page, in Studio's calmer look.** The five tabs sit along
+  the top of one card. *Logged sessions* and the fitness tests' headings
+  are no longer in capitals, each logged session is a white box with a
+  faint edge, the photo agreement is a pale blue note, and the buttons
+  beside the name are plain icons.
+
 - **Clients, in Studio's calmer look.** Screen titles are no longer in
   capitals. **Add a client** opens a box over the list, in two parts (*Who
   they are*, *About them, if you know*). The search sits above one card
