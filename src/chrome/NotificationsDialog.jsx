@@ -123,9 +123,10 @@ export function NotificationsDialog({ info, state, setState, onClose }) {
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-label="Notifications" className="cx-card w-full sm:max-w-md p-5 grid gap-4">
-        <div className="flex items-start gap-3">
+        {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
+        <div className="flex items-center gap-3 -mx-5 -mt-5 px-5 py-4 border-b" style={{ borderColor: "var(--iron-line)" }}>
           <h2 className="cx-display text-xl flex-1">Notifications on this device</h2>
-          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={16} aria-hidden="true" /></button>
         </div>
         <p className="text-sm -mt-2" style={{ color: "var(--iron)" }}>
           News from Coach on this phone or computer, even when Coach isn&apos;t open. Only this device: turn it on on each one you want told.

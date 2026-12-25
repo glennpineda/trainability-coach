@@ -8,6 +8,11 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **The account menu's boxes, and every dropdown.** Settings, Payouts,
+  Accessibility, Notifications and Link your Trainability account have a
+  thin line under their title, as the other boxes do, and every dropdown
+  has rounder corners than the boxes you type in, as in Studio.
+
 - **Messages, in Studio's calmer look.** The conversations and each
   conversation sit on the frosted card, faces look as they do on Clients,
   and **New message** opens a box to pick who to write to.

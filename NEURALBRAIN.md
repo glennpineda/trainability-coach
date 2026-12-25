@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's calm look, group 7: the account menu's dialogs, and rounded pickers** (25 Dec 2026; Glenn, to the list of two: "Yes"). Build 1.0.190.
+
+The menu itself and Accessibility were already Studio's (sentence case, its grey SegRows, the small status tag), so two changes:
+1. **The dialogs' head.** src/chrome/SettingsDialog.jsx, PayoutsDialog.jsx, AccessibilityDialog.jsx, NotificationsDialog.jsx and src/auth/LinkDialog.jsx: the title and × now sit over a hairline (`-mx-5 -mt-5 px-5 py-4 border-b`, inside their own `p-5` frames), with a 16px ×, as DialogShell and the Programs dialogs. Notifications and Link don't show in the stand-in account's menu (no push set up, not a Coach account), so those two were checked in the code only.
+2. **Pickers are rounded** (Studio's CONTRIBUTING, Glenn 1 Oct: "the Picker and PersonPicker buttons wear iw-picker (12px corners) … a native <select> styled like a picker gets iw-picker too. Fields you type in stay square."). Every dropdown in Coach is a native `<select className="cx-input">`, so one rule in src/index.css, `select.cx-input { border-radius: 12px; }`, rounds them all: Settings' Measurements every; How the sets go and the drops (ExerciseDialog); the program's kind, client, goal, level and place (Designer); the sign-up's country (LoginScreen); the library editor's choices (review/LibraryEditor). Typing boxes keep 8px.
+
+Not done, offered to Glenn separately: Studio's "picking a person is a searchable dropdown" for the program's Client box (Designer, Edit the details), which is still a native select.
+
+**Checked** at 375 × 812 (light, dark) and 1440 × 900: Settings, Payouts, Accessibility. `npm run check-ui` passes. No words on screen changed, so the manual is as it was.
+
+Files: src/chrome/SettingsDialog.jsx, src/chrome/PayoutsDialog.jsx, src/chrome/AccessibilityDialog.jsx, src/chrome/NotificationsDialog.jsx, src/auth/LinkDialog.jsx, src/index.css, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio's calm look, group 6: Messages** (25 Dec 2026; Glenn, to the list of four: "All four"). Build 1.0.189.
 
 Messages was already near Studio's look (sentence case, square fields, plain buttons), so the list was four. Studio's sources as before (main e86b7ec): the frosted frame of its lists, its searchable PersonPicker (src/components/primitives.jsx) opening over the page, and its chat (src/components/ChatPanel.jsx), whose box to write in stays solid.

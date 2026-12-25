@@ -71,9 +71,10 @@ export function PayoutsDialog({ onClose, welcome = false, back = null, onChanged
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-label="Payouts" className="cx-card w-full sm:max-w-lg p-5 grid gap-4 overflow-y-auto" style={{ maxHeight: "90dvh" }}>
-        <div className="flex items-start gap-3">
+        {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
+        <div className="flex items-center gap-3 -mx-5 -mt-5 px-5 py-4 border-b" style={{ borderColor: "var(--iron-line)" }}>
           <h2 className="cx-display text-xl flex-1">{signing ? "Form W-8BEN" : welcome ? "Set up payouts" : "Payouts"}</h2>
-          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={16} aria-hidden="true" /></button>
         </div>
 
         {signing ? (

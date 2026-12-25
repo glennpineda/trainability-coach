@@ -305,6 +305,11 @@
 .cx-record-bar > * { border-radius: 11px 11px 0 0; }
 @media (min-width: 640px) { .cx-record-bar > * { border-radius: revert-layer; } }
 
+/* Pickers are rounded, fields you type in stay square (Studio's CONTRIBUTING,
+   "Pickers are rounded"; its iw-picker, 12px): every dropdown in Coach is a
+   native select wearing cx-input, so the select alone takes the 12px. */
+select.cx-input { border-radius: 12px; }
+
 /* An icon on a header line, as Studio's iw-hit: no box, only the icon;
    a faint fill under the finger. */
 @utility cx-icon-bare {
