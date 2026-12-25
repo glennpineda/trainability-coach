@@ -22,7 +22,33 @@ finished stays here.
 
 _Things actually ready to do._
 
-Nothing waiting.
+- **Review Coach as it is, phase by phase, then build more.** (25 Dec 2026;
+  Glenn: "I was designing Coach during my travels back in October, i want to
+  get back into it and design it properly, but we have to go through it one
+  by one again since i don't remember exactly everything that we did. Can we
+  make phases and start reviewing the app as it is currently then slowly
+  continue building more", then "Yes" to the phases below.) For each screen:
+  screenshots as it is now (phone, and computer where it matters); what it
+  does and how it came to be, from NEURALBRAIN, with Glenn's own words; then
+  Glenn's call on each part (keep, change, remove). Changes are built and
+  shown before moving on, one phase at a time.
+  1. **Getting in**: signing in, making a Coach account, a forgotten
+     password, the code step, the intro.
+  2. **Getting around**: the top bar, switching to Studio, the bottom bar,
+     Home, the account menu (Settings, Payouts, Accessibility,
+     Notifications, Link your Trainability account).
+  3. **Clients**: the list, archived, adding and editing, a client's record
+     (details, limitations, measurements, progress photos, fitness tests).
+  4. **Programs**: the six questions, the designer, Coach IQ, days and
+     supersets, printing, logging a session.
+  5. **Billy and Messages.**
+  6. **The client's side**: their own page (/me).
+  7. **Behind the scenes**: My equipment, My exercises, and the Primary
+     Master's Coach IQ review, installation and reading a book in.
+  8. **Then build more**, chosen from Ideas (workout logging phases 2 to 4,
+     Messages for Coach's own clients, Billy checks a lift from a video,
+     health trackers, the Programs add-on, retest reminders) and whatever the
+     review adds.
 
 ## Found in testing
 
