@@ -33,7 +33,12 @@ export function useAuth() {
   }, []);
 
   const login = useCallback(async (email, password, remember) => {
-    const { user, linked, samePlaces = [] } = await apiRequest("POST", "/auth/login", { email, password, remember });
+    return signedIn(await apiRequest("POST", "/auth/login", { email, password, remember }));
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Signed in, by the password or by the code that came after it (CodeStep.jsx):
+     Studio's (or Coach's) answer, `{ user, linked?, samePlaces? }`. */
+  const signedIn = useCallback(({ user, linked, samePlaces = [] }) => {
     /* A Coach account just joined to its Trainability account: Home says so
        once, and asks about places both had (SamePlaces.jsx; Run 1, B-6). */
     if (linked) {
@@ -106,5 +111,5 @@ export function useAuth() {
     }
   }, []);
 
-  return { user, offline, expired, login, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide };
+  return { signedIn, user, offline, expired, login, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide };
 }

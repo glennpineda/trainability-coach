@@ -22,6 +22,47 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A place to type Studio's sign-in code** (25 Dec 2026; Glenn, with a phone screenshot of the sign-in saying "One more step: type the code we've just sent you." under Keep me logged in: "I get this now when i log in", then "I have no place to put that code in"). Build 1.0.192.
+
+**Why:** Studio added a step on 15 Dec 2026 (its server/passkeys.js, `needsCode` and `startStep`; src/auth/NewBrowserCode.jsx). An admin or master who has set up Face ID or a fingerprint, typing the right password on a browser not in their `known_browsers`, gets 401 `{ code: "sign_in_code", step: { ticket, to, by } }` and a 6-digit code by email or text. They finish with POST /api/auth/login-code `{ ticket, code, remember }`, and can ask for another with /api/auth/login-code/again. Coach relayed /auth/login but treated that 401 as a failed password, showing its message in red. It relayed neither code route.
+
+There was a second, hidden problem. Coach passed on only Studio's `ts_session` cookie, so Studio never saw its `ts_browser` cookie (browsers.js `noteBrowser`). Every sign-in through Coach would have looked like a new browser and asked for a code every time.
+
+**Server** (server/index.js):
+- `studioCookie` now passes on `ts_browser` as well as `ts_session`.
+- A new `passStudioCookies` hands back both cookies' Set-Cookie (host-only, Domain stripped, as before), from the general relay and from `studioLogin`.
+- `/auth/login-code/again` is in RELAYED.
+- POST /api/auth/login-code is Coach's own route. It relays the code, then links a Coach account as the password would have: with `link: true` (the account menu's Link your Trainability account) the signed-in Coach account (`coachAccount`), otherwise a Coach account with the signed-in user's email (the sign-in's stage three).
+- Without that link, a code that matched would have signed in to Studio and left the Coach account unlinked.
+
+**Screen:** src/auth/CodeStep.jsx is Studio's NewBrowserCode in Coach's look, with the same words and behaviour:
+- "One more step"; "You haven't signed in on this browser before. We've emailed (texted) a 6-digit code to …"; a Code box (numbers only, six at most, `one-time-code`).
+- Signed in as the sixth digit is typed. Log in; Send another code ("Another one is on its way. Only the newest works."); Back.
+- Studio's messages pass through ("That code doesn't match. Check it and try again."). Once `sign_in_code_over` comes back, only "Type your password again" is offered.
+- Studio's "Use Face ID or fingerprint" is left out: a passkey made for Studio's address can't be used on Coach's.
+
+It is shown in three places:
+1. **LoginScreen**: a `code` mode, after the password.
+2. **SignInAgain**: its own box, `compact`.
+3. **LinkDialog**: `compact`, `link`. Enter no longer re-sends the password form while the code is showing.
+
+src/hooks/useAuth.js splits `signedIn(answer)` out of `login`, so the code's answer is handled like the password's (linked, same places), and App passes it down as `onSignedIn`.
+
+**Stand-in:** scripts/standin-studio.mjs takes `STANDIN_CODE=on`: the right password asks for a code (123456), and the code sets `ts_browser=known`, which skips the step next time.
+
+**Checked** at 375 × 812 (light, dark) and 1440 × 900:
+- the step after the password;
+- a wrong code (111111) and its message;
+- Send another code;
+- 123456 signing in (Home shown, both cookies in the browser);
+- signing out and in again on the same browser, which went straight in with no code.
+
+Not checked: against Studio's own fixture (a cloud session can't run it), a code that has run out, Sign in again and Link your Trainability account on screen.
+
+**Manual:** 2.1, "A code on a new browser".
+
+Files: server/index.js, src/auth/CodeStep.jsx (new), src/auth/LoginScreen.jsx, src/auth/SignInAgain.jsx, src/auth/LinkDialog.jsx, src/hooks/useAuth.js, src/App.jsx, scripts/standin-studio.mjs, MANUAL.md, CHANGELOG.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **Picking a client for a program is a searchable dropdown** (25 Dec 2026; Glenn, offered after the calm-look pass: "Make it searchable"). Build 1.0.191.
 
 **Copied from Studio:** its PersonPicker and PersonList (src/components/primitives.jsx, main e86b7ec), under its rule in CONTRIBUTING.md (Glenn, 16 Dec 2026: "a searchable drop down for people searching should be standard to our app… use PersonPicker… not a native select, a Picker, or a row of name chips"). Coach's copy is the new **src/chrome/PersonPicker.jsx**, keeping Studio's behaviour:
@@ -910,6 +951,25 @@ out what each kind of account can do.
    the app checks.
 
 You are now signed in, and you land on the home screen (3.4).
+
+**A code on a new browser.** If you are an admin or master in Studio and have
+set up Face ID or a fingerprint there, signing in on a phone or computer you
+haven't used before takes one more step:
+
+1. After **Log in**, the box says **One more step**: *You haven't signed in on
+   this browser before. We've emailed a 6-digit code to …* (or *texted*).
+2. Type the code from the email or text in the **Code** box. You are signed in
+   as soon as you type the sixth number. (Or tap **Log in**.)
+3. A wrong code says *That code doesn't match. Check it and try again.*
+4. No code came? Tap **Send another code**. It says *Another one is on its
+   way. Only the newest works.*
+5. A code lasts ten minutes. When it has run out, the box says *That code has
+   run out. Type your password again for a new one.* Tap **Type your password
+   again**.
+
+**Back** returns to the password. Next time on that browser, no code is asked
+for. The same step appears in **Sign in again** and in **Link your
+Trainability account**.
 
 **Training at Trainability, not coaching?** Under **Continue** and the word
 *or*, tap **Training with Trainability? Open my member page**. It opens your

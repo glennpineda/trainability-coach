@@ -4,6 +4,7 @@ import { DriftingHexes } from "../chrome/DriftingHexes";
 import { LoginStage } from "./LoginStage";
 import { TypedLine } from "./TypedLine";
 import { apiRequest, STUDIO_URL } from "../lib/api";
+import { CodeStep } from "./CodeStep";
 import { InstallBanner } from "./InstallBanner";
 import { countryList, guessCountry } from "../lib/countries";
 
@@ -40,7 +41,7 @@ function Field({ label, children }) {
  * a Coach trainer keeps (phase 3), Studio's for everybody else. This screen never sees a hash, and a wrong email and
  * a wrong password get the same answer by design.
  */
-export function LoginScreen({ onLogin, onSignup, offline }) {
+export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
   const [mode, setMode] = useState("email"); // email | password | client | signup | forgot
   /* A Coach account's temporary password works in Coach only (Run 1, M-8). */
   const [coachAccount, setCoachAccount] = useState(false);
@@ -51,6 +52,8 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
   /* Where they live: how they are paid follows from it (server/payouts.js). */
   const [country, setCountry] = useState(guessCountry);
   const [remember, setRemember] = useState(false);
+  /* Studio's one more step: the code it has just sent (CodeStep.jsx). */
+  const [step, setStep] = useState(null);
   const [error, setError] = useState("");
   const [moved, setMoved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -89,6 +92,8 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
       /* Not a failure: an account from the old app has just been emailed a
          temporary password by Studio's server. */
       if (err.code === "password_migrated") { setMoved(true); setPassword(""); }
+      /* Not a failure either: the password was right, and Studio has sent a code (CodeStep.jsx). */
+      else if (err.code === "sign_in_code" && err.data?.step) { setStep(err.data.step); setMode("code"); }
       else if (err.status >= 500 || err.status === undefined) setError("Couldn't reach Trainability. Check your connection and try again.");
       else setError(err.message || "That email and password don't match.");
       setBusy(false);
@@ -239,6 +244,9 @@ export function LoginScreen({ onLogin, onSignup, offline }) {
               </button>
               <button type="button" onClick={backToEmail} className="cx-quiet w-full text-sm">Use a different email</button>
             </form>
+          ) : mode === "code" && step ? (
+            <CodeStep step={step} remember={remember} onIn={onSignedIn}
+              onBack={() => { setStep(null); setPassword(""); setMode("password"); }} />
           ) : mode === "password" ? (
             <form onSubmit={handleLogin} className="space-y-4 pt-4" noValidate>
               {linking && (

@@ -82,7 +82,10 @@ const RELAYED = new Set(["/auth/door", "/auth/login", "/auth/logout", "/auth/me"
      so both apps look the same. A Coach account's are answered here first. */
   "/auth/theme", "/auth/tone", "/auth/contrast", "/auth/motion", "/auth/color", "/auth/text-size",
   /* Studio's wide screen, kept with the person and shared by both apps (Glenn, 19 Oct 2026). */
-  "/auth/wide-screen"]);
+  "/auth/wide-screen",
+  /* Studio's one more step (passkeys.js, 15 Dec 2026): another code sent. The
+     code itself, /auth/login-code, is answered below, to link a Coach account. */
+  "/auth/login-code/again"]);
 
 const app = express();
 app.disable("x-powered-by");
@@ -124,11 +127,25 @@ app.use("/api", jsonGzip());
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, app: "coach", version: PKG.version || "unknown", ...(PKG.codename ? { codename: PKG.codename } : {}), node: process.versions.node, studio: STUDIO_ORIGIN, database: db.dialect() }));
 
-/* Only Studio's session cookie is passed on, never anything else the browser
+/* Studio's browser cookie: which browser this is, so Studio asks an admin or
+   master with Face ID for a sign-in code only on a browser new to them
+   (Studio's browsers.js and passkeys.js, 15 Dec 2026). Without it every
+   sign-in through Coach would look like a new browser. */
+const BROWSER_COOKIE = "ts_browser";
+const STUDIO_COOKIES = [SESSION_COOKIE, BROWSER_COOKIE];
+
+/* Only Studio's two cookies are passed on, never anything else the browser
    holds for Coach's domain. */
 function studioCookie(header = "") {
-  const hit = header.split(";").map(s => s.trim()).find(s => s.startsWith(`${SESSION_COOKIE}=`));
-  return hit || "";
+  return header.split(";").map(s => s.trim()).filter(s => STUDIO_COOKIES.some(n => s.startsWith(`${n}=`))).join("; ");
+}
+
+/* Studio's Set-Cookie for those two, kept host-only: no Domain attribute is
+   ever passed through, so the cookie belongs to Coach's domain alone. */
+function passStudioCookies(upstream, res) {
+  for (const c of upstream.headers.getSetCookie?.() || []) {
+    if (STUDIO_COOKIES.some(n => c.startsWith(`${n}=`))) res.append("Set-Cookie", c.replace(/;\s*Domain=[^;]*/i, ""));
+  }
 }
 
 /* One request to Studio's API, carrying only Studio's session cookie and the
@@ -2554,9 +2571,7 @@ async function studioDoor(req, email) {
    cookie passed on as the relay does (host-only), and Studio's answer. */
 async function studioLogin(req, res, body) {
   const r = await studio(req, "/auth/login", { method: "POST", body });
-  for (const c of r.headers.getSetCookie?.() || []) {
-    if (c.startsWith(`${SESSION_COOKIE}=`)) res.append("Set-Cookie", c.replace(/;\s*Domain=[^;]*/i, ""));
-  }
+  passStudioCookies(r, res);
   const retry = r.headers.get("retry-after");
   if (retry) res.set("Retry-After", retry);
   let json = {};
@@ -2633,6 +2648,37 @@ app.post("/api/auth/link", async (req, res) => {
     res.json({ ...out.json, linked: true, samePlaces: await placesToAsk(samePlaces) });
   } catch (err) {
     unreachable(res, "POST /auth/link", err);
+  }
+});
+
+/* Studio's one more step (its passkeys.js; Glenn, 25 Dec 2026: "I have no
+   place to put that code in"): an admin or master with Face ID set up, on a
+   browser new to them, types the code Studio has just sent. Studio checks it
+   and signs them in; where the password was signing in a Coach account to
+   link it (the sign-in's stage three, or the account menu's Link your
+   Trainability account, `link: true`), the link is made now, as the
+   password would have made it. */
+app.post("/api/auth/login-code", async (req, res) => {
+  try {
+    const { ticket, code, remember, link } = req.body || {};
+    const r = await studio(req, "/auth/login-code", { method: "POST", body: { ticket, code, remember: remember === true } });
+    passStudioCookies(r, res);
+    const retry = r.headers.get("retry-after");
+    if (retry) res.set("Retry-After", retry);
+    let out = {};
+    try { out = await r.json(); } catch { /* not JSON */ }
+    if (!r.ok || !out.user) return res.status(r.status).json(out);
+    let account = null;
+    try { account = link ? await coachAccount(req) : await accounts.accountByEmail(out.user.email); } catch (err) { console.error(`Coach link after a code failed: ${err.message}`); }
+    if (!account) {
+      res.append("Set-Cookie", clearCookie(accounts.COOKIE));
+      return res.json(out);
+    }
+    const { samePlaces } = await accounts.link(account, out.user);
+    res.append("Set-Cookie", clearCookie(accounts.COOKIE));
+    return res.json({ ...out, linked: true, samePlaces: await placesToAsk(samePlaces) });
+  } catch (err) {
+    return unreachable(res, "POST /auth/login-code", err);
   }
 });
 
@@ -2789,11 +2835,7 @@ app.all(/^\/api\/.*/, async (req, res) => {
   if (!RELAYED.has(route)) return res.status(404).json({ error: "Not found", code: "not_found" });
   try {
     const upstream = await studio(req, route, { method: req.method, body: req.body });
-    /* Studio's Set-Cookie, kept host-only: no Domain attribute is ever passed
-       through, so the cookie belongs to Coach's domain alone. */
-    for (const c of upstream.headers.getSetCookie?.() || []) {
-      if (c.startsWith(`${SESSION_COOKIE}=`)) res.append("Set-Cookie", c.replace(/;\s*Domain=[^;]*/i, ""));
-    }
+    passStudioCookies(upstream, res);
     const retry = upstream.headers.get("retry-after");
     if (retry) res.set("Retry-After", retry);
     res.status(upstream.status).type("application/json").send(await upstream.text());

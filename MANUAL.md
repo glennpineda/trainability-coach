@@ -154,6 +154,25 @@ out what each kind of account can do.
 
 You are now signed in, and you land on the home screen (3.4).
 
+**A code on a new browser.** If you are an admin or master in Studio and have
+set up Face ID or a fingerprint there, signing in on a phone or computer you
+haven't used before takes one more step:
+
+1. After **Log in**, the box says **One more step**: *You haven't signed in on
+   this browser before. We've emailed a 6-digit code to …* (or *texted*).
+2. Type the code from the email or text in the **Code** box. You are signed in
+   as soon as you type the sixth number. (Or tap **Log in**.)
+3. A wrong code says *That code doesn't match. Check it and try again.*
+4. No code came? Tap **Send another code**. It says *Another one is on its
+   way. Only the newest works.*
+5. A code lasts ten minutes. When it has run out, the box says *That code has
+   run out. Type your password again for a new one.* Tap **Type your password
+   again**.
+
+**Back** returns to the password. Next time on that browser, no code is asked
+for. The same step appears in **Sign in again** and in **Link your
+Trainability account**.
+
 **Training at Trainability, not coaching?** Under **Continue** and the word
 *or*, tap **Training with Trainability? Open my member page**. It opens your
 own page in Trainability Studio, where you sign in with a code.

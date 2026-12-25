@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
+import { CodeStep } from "./CodeStep";
 
 /*
  * The session ended while the app was open (Run 1, U-3): a request answered
@@ -12,13 +13,15 @@ import { Loader2 } from "lucide-react";
  * as they left it, and they tap Save again; Log out goes to the sign-in
  * screen as before. Over everything, the photo session included.
  */
-export function SignInAgain({ user, onLogin, onLogout }) {
+export function SignInAgain({ user, onLogin, onSignedIn, onLogout }) {
   const known = user?.email || "";
   const [email, setEmail] = useState(known);
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /* Studio's one more step: the code it has just sent (CodeStep.jsx). */
+  const [step, setStep] = useState(null);
 
   const signIn = async (e) => {
     e.preventDefault();
@@ -30,10 +33,21 @@ export function SignInAgain({ user, onLogin, onLogout }) {
     try {
       await onLogin(email, password, remember);
     } catch (err) {
+      if (err.code === "sign_in_code" && err.data?.step) { setStep(err.data.step); setBusy(false); return; }
       setError(err.status >= 500 || err.status === undefined ? "Couldn't reach Trainability. Check your connection and try again." : err.message || "That email and password don't match.");
       setBusy(false);
     }
   };
+
+  /* The password was right and Studio has sent a code: typed here, in the same box. */
+  if (step) return createPortal(
+    <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 80, background: "rgba(0,0,0,0.5)" }}>
+      <div role="dialog" aria-modal="true" aria-label="Sign in again" className="cx-card w-full sm:max-w-md p-5" style={{ color: "var(--ink)" }}>
+        <CodeStep compact step={step} remember={remember} onIn={onSignedIn} onBack={() => { setStep(null); setPassword(""); }} />
+      </div>
+    </div>,
+    document.body,
+  );
 
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 80, background: "rgba(0,0,0,0.5)" }}>

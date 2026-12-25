@@ -8,7 +8,7 @@ import { ForcedPasswordScreen } from "./auth/ForcedPasswordScreen";
 import { SignInAgain } from "./auth/SignInAgain";
 
 export default function App() {
-  const { user, offline, expired, login, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide } = useAuth();
+  const { user, offline, expired, login, signedIn, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide } = useAuth();
   /* Their Accessibility on the page, and kept for the next time this browser
      opens it (index.html puts it on first). Nobody signed in: the device's
      own. Untouched while the first answer is on its way, since index.html
@@ -26,7 +26,7 @@ export default function App() {
   if (user === undefined) {
     return <div className="min-h-dvh" style={{ background: "var(--ground)" }} />;
   }
-  if (!user) return <LoginScreen onLogin={login} onSignup={signup} offline={offline} />;
+  if (!user) return <LoginScreen onLogin={login} onSignedIn={signedIn} onSignup={signup} offline={offline} />;
   /* Signed in with a temporary password: their own first, as Studio does. */
   if (user.mustChangePassword) return <ForcedPasswordScreen user={user} onDone={passwordChosen} onLogout={logout} />;
   /* A program printed for the client, in its own tab (programs/PrintProgram.jsx). */
@@ -40,7 +40,7 @@ export default function App() {
   return (
     <>
       <Shell key={user.id} user={user} onLogout={logout} onSignedOut={signedOut} chooseLook={chooseLook} chooseWide={chooseWide} />
-      {expired && <SignInAgain user={user} onLogin={login} onLogout={logout} />}
+      {expired && <SignInAgain user={user} onLogin={login} onSignedIn={signedIn} onLogout={logout} />}
     </>
   );
 }

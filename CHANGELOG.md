@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A place to type the sign-in code.** Studio now sends a code to an admin
+  or master with Face ID set up who signs in on a new browser. Coach showed
+  only "One more step: type the code we've just sent you." with nowhere to
+  type it; now it asks for the code, as Studio does, and remembers the
+  browser afterwards.
+
 - **Choosing a client for a program is a searchable list.** A new program's
   Who is this program for?, and the Client of an empty program, open a list
   of your clients with their faces; from 8 clients up it has a box to type
