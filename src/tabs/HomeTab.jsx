@@ -16,7 +16,7 @@ const firstName = (name = "") => name.trim().split(/\s+/)[0] || "there";
 /* On the Clients card: how many, once the list has come, and how many are
    due for measurements (Run 1, I-1). */
 function clientCount(clients, weeks) {
-  if (clients === undefined) return "Loading…";
+  if (clients === undefined) return undefined;
   const n = clients.filter(c => !c.archived).length;
   const due = clients.filter(c => measurementsDue(c, weeks)).length;
   return `${n} active client${n === 1 ? "" : "s"}${due ? ` · ${due} due for measurements` : ""}`;
@@ -32,25 +32,15 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOp
   return (
     <>
       <SamePlaces />
-      {/* A cerulean band, so the greeting has the sign-in screen's color and
-          the page does not open on a blank grey. A gradient you can see
-          (Glenn, 18 Oct 2026: "make the top colored header on the home tab
-          gradient"): deep cerulean under the words, cerulean, then sky at
-          the far corner where nothing is written (the theme's three, look.css).
-          And no edge at its foot (Glenn: "That is not a gradient.. that's a
-          sharp border"): it runs on down behind the first card, fading out
-          into the page (.cx-band, index.css). */}
-      <section className="cx-band" style={{ background: "linear-gradient(115deg, var(--band-from) 0%, var(--band-via) 45%, var(--band-to) 100%)" }}>
-        <div className="max-w-5xl mx-auto px-4 pt-7 pb-32">
-          <p className="text-sm font-medium" style={{ color: "rgba(255,255,255,0.8)" }}>{today}</p>
-          <h1 className="cx-display text-3xl sm:text-4xl text-white mt-1">{greeting()}, {firstName(user.name)}</h1>
-        </div>
-      </section>
-
-      {/* Over the band: its fade (a mask) makes it a layer of its own, which
-          would otherwise be drawn on top of the cards (Glenn: "put the today
-          contents on top of that gradient band"). */}
-      <div className="relative max-w-5xl mx-auto px-4 -mt-[6.5rem]">
+      {/* The date and a greeting by name, on the page itself. It stood on a
+          cerulean band until Studio's calm look (Glenn, 25 Dec 2026: "All of
+          them"), as Studio's At a glance heading has no band. A tab's title,
+          24px, in sentence case. */}
+      <div className="max-w-5xl mx-auto px-4">
+        <header className="pt-6 pb-4">
+          <p className="text-sm" style={{ color: "var(--iron)" }}>{today}</p>
+          <h1 className="cx-display text-3xl mt-0.5">{greeting()}, {firstName(user.name)}</h1>
+        </header>
         {linked && (
           /* Once, just after a Coach account was joined to its Trainability
              account (stage three). */
@@ -67,7 +57,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOp
             come through Trainability), so neither card shows for it until it
             is linked (Run 1, U-10; Glenn, 19 Oct 2026: "Hide them"). */}
         {!user.coachAccount && <TodayCard onOpenProgram={onOpenProgram} onOpenClient={onOpenClient} onSignedOut={onSignedOut} />}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {Object.entries(SECTIONS).filter(([id]) => id !== "today" && !(user.coachAccount && id === "messages")).map(([id, section]) => (
             <ComingSoonCard key={id} section={section} onOpen={() => onOpen(id)}
               badge={id === "clients" ? clientCount(clients, measureEvery) : id === "messages" && unread ? `${unread} new` : undefined} />

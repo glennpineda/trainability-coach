@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardList, RefreshCw, ShieldAlert } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardList, RefreshCw, ShieldAlert } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { isoDate } from "../lib/date";
 import { SegRow } from "../chrome/SegRow";
@@ -122,6 +122,10 @@ function Row({ a, onOpen, weeks, onLog }) {
   );
 }
 
+/* How many sessions are on, over some days: each tab's figure (Studio's
+   "every tab shows its figure"). */
+const going = (days = []) => days.reduce((n, d) => n + d.appointments.filter(a => a.status !== "cancelled").length, 0);
+
 export function TodayCard({ onOpenProgram, onOpenClient, onSignedOut }) {
   const [{ measureEvery, units }] = useMySettings();
   /* A session being logged: { a, program }. */
@@ -197,7 +201,7 @@ export function TodayCard({ onOpenProgram, onOpenClient, onSignedOut }) {
     const shown = data.days.filter(has);
     body = shown.length ? shown.map(d => {
       const isOpen = (d.date === firstOpen) !== flipped.includes(d.date);
-      const going = d.appointments.filter(a => a.status !== "cancelled").length;
+      const on = d.appointments.filter(a => a.status !== "cancelled").length;
       return (
         <div key={d.date} className="border-t" style={{ borderColor: "var(--iron-line)" }}>
           <button type="button" aria-expanded={isOpen}
@@ -207,7 +211,7 @@ export function TodayCard({ onOpenProgram, onOpenClient, onSignedOut }) {
               <span style={d.date === today ? { color: "var(--accent)", fontWeight: 600 } : undefined}>
                 {d.date === today ? "Today" : fmtWeekday(d.date)}, {fmtMonthDay(d.date)}
               </span>
-              {" · "}{plural(going, "appointment")}
+              {" · "}{plural(on, "appointment")}
             </span>
             <ChevronDown size={16} className="flex-none" style={{ transform: isOpen ? "rotate(180deg)" : undefined }} aria-hidden="true" />
           </button>
@@ -218,7 +222,7 @@ export function TodayCard({ onOpenProgram, onOpenClient, onSignedOut }) {
   }
 
   return (
-    <section className="cx-card overflow-hidden mb-4" aria-labelledby="cx-today-title">
+    <section className="cx-card cx-panel cx-frost-behind overflow-hidden mb-4" aria-labelledby="cx-today-title">
       {/* No heading over the tabs, as Studio's has none: "Today" over
           "Today" said it twice. Its name is kept for a screen reader. */}
       <h2 id="cx-today-title" className="sr-only">Today</h2>
@@ -227,7 +231,8 @@ export function TodayCard({ onOpenProgram, onOpenClient, onSignedOut }) {
         <div className="p-3">
           {/* Two views, not a filter: Studio's picking look, as its Today · This week (SegRow; Run 1, D-3). */}
           <SegRow pick label="Your sessions" value={panel} onPick={setPanel}
-            items={[{ key: "today", label: "Today" }, { key: "week", label: <><ArrowRight size="1em" strokeWidth={2.25} aria-hidden="true" style={{ display: "inline", verticalAlign: "-0.12em" }} /><span className="sr-only">Next</span> 7 days</> }]} />
+            items={[{ key: "today", label: "Today", figure: going(data.days.slice(0, 1)) },
+              { key: "week", label: <><span className="sr-only">Next </span>7 days</>, figure: going(data.days) }]} />
         </div>
       ) : (
         <div className="px-4 pt-4 flex items-center gap-3">

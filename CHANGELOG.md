@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A calmer look, as Studio's.** Buttons are flat with small rounded
+  corners. Home has no blue band: the date and greeting stand on the page,
+  **Today** and **7 days** say how many sessions each holds, and the
+  Clients, Programs and Messages cards have an arrow, with their count on
+  the line under the name.
+
 - **Numbers from Studio sessions.** For a client you train in Studio, the
   sets you write down on their Studio sessions now show in Coach, marked
   *from sessions*: in their logged sessions and lift charts, as *Last time*

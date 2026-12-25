@@ -402,15 +402,13 @@ number on the corner of **Messages** says how many messages are waiting.
 
 Coach opens on Home. From the top:
 
-- **The blue band**, shading from deep blue on the left to sky blue on the
-  right (in your theme's colors if you chose one, 3.6) and fading into the
-  page behind the first card. On it, today's date,
-  and a greeting with your first name:
+- **Today's date**, and under it a greeting with your first name:
   **Good morning** until noon, **Good afternoon** until 5 PM, and
   **Good evening** after that.
 - **Today**: your sessions, read from Trainability's schedule (see *Today*,
   below).
-- **Three cards**, one for each of the other parts of Coach:
+- **Three cards**, one for each of the other parts of Coach, each with an
+  arrow **›** on its right:
 
 | Card | What it is for |
 |---|---|
@@ -418,8 +416,8 @@ Coach opens on Home. From the top:
 | **Programs** | Programs you design for your clients, with Coach IQ beside you. |
 | **Messages** | Messages with your clients: words, pictures, videos and programs. |
 
-Next to **Clients** it says how many clients you have, such as **5 active
-clients**; next to **Messages**, how many messages from clients are waiting,
+Under **Clients** it says how many clients you have, such as **5 active
+clients**; under **Messages**, how many messages from clients are waiting,
 such as **2 new**. Tapping a card opens its page, the same as its button on
 the bottom bar.
 
@@ -427,10 +425,11 @@ the bottom bar.
 
 Today shows your own sessions, the ones booked for you in Trainability. Coach
 only shows them: it does not book, move or cancel anything. It has two tabs
-at its top:
+at its top, each with how many sessions are on in brackets, such as
+**Today (3)** and **7 days (7)**:
 
 - **Today**: today's sessions, in time order.
-- **→ 7 days**: today and the next six days, one line per day with something
+- **7 days**: today and the next six days, one line per day with something
   booked, such as **Tuesday, Oct 20 · 1 appointment**. Today's line starts
   with **Today**, such as **Today, Oct 19 · 4 appointments**. Cancelled
   sessions are listed but not counted. The first day with something booked

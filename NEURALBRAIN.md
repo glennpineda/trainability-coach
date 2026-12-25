@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's calm look in Coach, group 2: Home** (25 Dec 2026; Glenn, choosing from the five changes listed for Home: "All of them"). Build 1.0.184.
+
+**Studio first.** From Studio's CONTRIBUTING.md: "The calm look" ("At a glance's heading has no band"), "Compact with tabs" ("Every tab carries its figure"), "Card buttons and accordions are rounded and shaded" (`iw-soft`, `iw-frost`, `iw-frost-behind`: a box with a title, an icon, a line under it and a chevron; 12px, a soft shadow, the faintest edge, frosted so the hexagons show; the big panels 12px with a plain edge, no shadow, `iw-frost-behind`; reduced colour and high contrast bring the edge back and drop the shadow and the frost). Copied from Studio's src/theme.jsx: `.iw-frost` (`color-mix(in srgb, var(--chalk) 38%, transparent)`, `blur(8px) saturate(150%)`), `.iw-frost-behind` (the same on a `::before` layer, its children `position:relative` except `.fixed`) and `.iw-soft` (`1px solid color-mix(in srgb, var(--iron-line) 70%, transparent)`, 12px, `--soft-shadow`).
+
+**The five changes:**
+1. **The band is gone** (src/tabs/HomeTab.jsx). The date (`--iron`, text-sm) and the greeting (a tab's title, `cx-display text-3xl`, 24px, ink) stand on the page. The band had been Glenn's (18 Oct 2026, "make the top colored header on the home tab gradient"); Studio's calm look dropped its own, and Glenn chose to follow. The band's colours (`--band-from`, `--band-via`, `--band-to`) and its fade (`.cx-band`) were taken out of src/index.css and every theme in src/look.css, since nothing else used them.
+2. **Card buttons** (src/tabs/ComingSoonCard.jsx): Clients, Programs and Messages are `cx-soft cx-frost`, an icon in a 10px pale square, the title, one line under it and a chevron (›). The two-line pill with the count is gone: the count is the line under the name ("6 active clients · 6 due for measurements", Messages' "2 new"); a card with no count keeps its description. While the client list is still coming the Clients card shows its description rather than "Loading…". 12px between the cards.
+3. **Today's tabs carry their figures** (src/tabs/TodayCard.jsx): `figure` on both SegRow items, the sessions that are on (cancelled ones left out, as the day lines count them): **Today (3)**, **7 days (7)**. The arrow before "7 days" is gone; "Next" stays for a screen reader.
+4. **The Today panel** is a big panel: `cx-card cx-panel cx-frost-behind`, the card's 12px and plain edge, no shadow, frosted.
+5. New classes in src/index.css for this and the groups to come: `cx-frost`, `cx-frost-behind`, `cx-soft`, and `cx-card.cx-panel` (no shadow, see-through so the frost shows). In src/look.css, reduced colour makes the frost solid `--chalk` and gives `cx-soft` its `--control-line` edge without the shadow; high contrast does the same with a 2px ink edge.
+
+**What turned out differently.** Measured from the screenshots, `--iron` words on the frosted cards fell to about 3.3:1 where a pale hexagon sits behind them (light), so the line under each card's title is `--ink-soft` instead: 5.1:1 at worst in light, 6.9:1 in dark.
+
+**Judged from screenshots** at 375 and 1440, light and dark, before and after. MANUAL 3.4 updated (no band; the cards' arrow and the count under the name; Today (3) and 7 days (7)), and its picture docs/images/02-home.png retaken (440 × 940 at 1.5, light, motion still, as `npm run screenshots` takes it; here with the session's Chromium and the stand-in Studio). CHANGELOG has a line for the calmer look.
+
+Files: src/tabs/HomeTab.jsx, src/tabs/ComingSoonCard.jsx, src/tabs/TodayCard.jsx, src/index.css, src/look.css, MANUAL.md, docs/images/02-home.png, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio's calm look in Coach, group 1: the buttons and the corners** (25 Dec 2026; Glenn: "Trainability Studio has moved on in its look since Coach copied it in October (Studio's "calm look", 14 Nov 2026, and the rulings after it). Bring Coach into line with it: the same layout and design choices, in Coach's own colours." … "Begin with the buttons (src/index.css, "buttons"), because they show on every screen: Make the primary flat Cerulean at 8px. Make the secondary and row buttons white with a hairline edge. Set the corners."). Build 1.0.183.
 
 **Studio first.** Read Studio's CONTRIBUTING.md on main (e86b7ec, build 3.2.2434): "The calm look (14 Nov 2026)", "Buttons and links", "Toasts are for short confirmations", "Color that carries meaning", "Compact with tabs", "Card buttons and accordions are rounded and shaded"; and src/theme.jsx's `.iw-btn-primary` (`background:var(--fill-magenta)`, 8px, `filter:brightness(1.07)` on hover, `.95` pressed), `.iw-btn-ember` (8px), `.iw-btn-quiet` and `.iw-btn-row` (`var(--chalk)`, `1px solid var(--iron-line)`, 8px, `0 1px 2px rgba(0,0,0,.04)`, `var(--paper)` on hover; the row's padding `.4375rem .875rem`), `.iw-icon-btn` (transparent with an `--iron-line` hairline), `.iw-btn-share` and `.iw-card` (12px). Copied each in Coach's colours: magenta is `--fill-cerulean`.
@@ -1016,15 +1033,13 @@ number on the corner of **Messages** says how many messages are waiting.
 
 Coach opens on Home. From the top:
 
-- **The blue band**, shading from deep blue on the left to sky blue on the
-  right (in your theme's colors if you chose one, 3.6) and fading into the
-  page behind the first card. On it, today's date,
-  and a greeting with your first name:
+- **Today's date**, and under it a greeting with your first name:
   **Good morning** until noon, **Good afternoon** until 5 PM, and
   **Good evening** after that.
 - **Today**: your sessions, read from Trainability's schedule (see *Today*,
   below).
-- **Three cards**, one for each of the other parts of Coach:
+- **Three cards**, one for each of the other parts of Coach, each with an
+  arrow **›** on its right:
 
 | Card | What it is for |
 |---|---|
@@ -1032,8 +1047,8 @@ Coach opens on Home. From the top:
 | **Programs** | Programs you design for your clients, with Coach IQ beside you. |
 | **Messages** | Messages with your clients: words, pictures, videos and programs. |
 
-Next to **Clients** it says how many clients you have, such as **5 active
-clients**; next to **Messages**, how many messages from clients are waiting,
+Under **Clients** it says how many clients you have, such as **5 active
+clients**; under **Messages**, how many messages from clients are waiting,
 such as **2 new**. Tapping a card opens its page, the same as its button on
 the bottom bar.
 
@@ -1041,10 +1056,11 @@ the bottom bar.
 
 Today shows your own sessions, the ones booked for you in Trainability. Coach
 only shows them: it does not book, move or cancel anything. It has two tabs
-at its top:
+at its top, each with how many sessions are on in brackets, such as
+**Today (3)** and **7 days (7)**:
 
 - **Today**: today's sessions, in time order.
-- **→ 7 days**: today and the next six days, one line per day with something
+- **7 days**: today and the next six days, one line per day with something
   booked, such as **Tuesday, Oct 20 · 1 appointment**. Today's line starts
   with **Today**, such as **Today, Oct 19 · 4 appointments**. Cancelled
   sessions are listed but not counted. The first day with something booked
