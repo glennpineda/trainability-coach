@@ -1,0 +1,38 @@
+/* The iPhone Duo (lib/duo.js; Studio's lib/desk-fits.js and constants.js): known by its outer screen's 466 x 678,
+   which screen by the window; and the media queries index.css writes out kept the same as the ones the tab bar reads. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { SIDE_RAIL, DUO_OUTER, DUO_INNER_SIDE, DUO_INNER_UPRIGHT, isDuo, duoOpen, duoOuter } from "../src/lib/duo.js";
+
+function screenAs({ screen, win, coarse = true }) {
+  globalThis.window = {
+    screen: { width: screen[0], height: screen[1] },
+    innerWidth: win[0], innerHeight: win[1],
+    matchMedia: (q) => ({ matches: q === "(pointer: coarse)" ? coarse : false }),
+  };
+}
+
+test("the Duo is its outer screen's size, open or shut, and the window says which screen", () => {
+  screenAs({ screen: [466, 678], win: [382, 640] });
+  assert.equal(isDuo(), true); assert.equal(duoOuter(), true); assert.equal(duoOpen(), false);
+  screenAs({ screen: [466, 678], win: [669, 951] });
+  assert.equal(duoOpen(), true); assert.equal(duoOuter(), false);
+  screenAs({ screen: [678, 466], win: [951, 543] });
+  assert.equal(duoOpen(), true);
+  screenAs({ screen: [390, 844], win: [390, 844] });
+  assert.equal(isDuo(), false);
+  screenAs({ screen: [466, 678], win: [466, 678], coarse: false });
+  assert.equal(isDuo(), false, "a computer's window that size is not a Duo");
+  delete globalThis.window;
+});
+
+test("index.css carries the same queries as lib/duo.js", () => {
+  const css = fs.readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
+  for (const [name, q] of Object.entries({ SIDE_RAIL, DUO_OUTER, DUO_INNER_SIDE, DUO_INNER_UPRIGHT })) {
+    assert.ok(css.includes(q), `${name} is in index.css as written in lib/duo.js`);
+  }
+  assert.ok(!css.includes("@media (orientation: landscape) and (max-height: 500px) {"), "the old phone-only rail query is gone");
+  const nav = fs.readFileSync(new URL("../src/chrome/BottomNav.jsx", import.meta.url), "utf8");
+  assert.match(nav, /import \{ SIDE_RAIL \} from "\.\.\/lib\/duo"/);
+});

@@ -1,11 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { SIDE_RAIL } from "../lib/duo";
 
 /* How far the lit circle reaches past its tab: into the bar's padding above
    and below, as in Studio. */
 const LIT_Y = 1;
-/* A phone on its side (Studio's PHONE_LANDSCAPE, constants.js): the bar is a rail at the bottom right. Read here as
-   in index.css, so the circle slides up and down on it. */
-export const SIDE_RAIL = "(orientation: landscape) and (max-height: 500px)";
+/* Where the bar is a rail at the bottom right (Studio's SIDE_RAIL, lib/duo.js): a phone on its side, and the iPhone
+   Duo's three screens. Read here as in index.css, so the circle slides up and down on it. */
 function useSideRail() {
   const [on, setOn] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(SIDE_RAIL).matches);
   useEffect(() => {

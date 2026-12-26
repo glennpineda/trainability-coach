@@ -23,7 +23,7 @@ export function Toast({ toast, onGone }) {
   }, [toast, onGone]);
   if (!toast) return null;
   return createPortal(
-    <div className="fixed inset-x-0 flex justify-center px-4 pointer-events-none"
+    <div className="cx-toast-slot fixed inset-x-0 flex justify-center px-4 pointer-events-none"
       style={{ zIndex: 40, bottom: "calc(max(10px, env(safe-area-inset-bottom, 0px) - 14px) + 76px)" }}>
       <div role="status" className="cx-card w-full max-w-sm p-3 flex items-center gap-3 text-sm" onClick={onGone}
         title="Tap to close" style={{ pointerEvents: "auto", cursor: "pointer", color: "var(--ink)", boxShadow: "0 10px 30px -12px rgba(23, 42, 58, 0.45)" }}>

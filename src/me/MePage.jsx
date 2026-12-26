@@ -359,7 +359,7 @@ export function MePage() {
   const welcoming = !me.welcomed && !welcomeGone;
   const trainerFirst = me.trainerName ? me.trainerName.split(" ")[0] : "your trainer";
   return (
-    <div className="min-h-dvh" style={{ background: "var(--ground)", color: "var(--ink)" }}>
+    <div className="cx-me min-h-dvh" style={{ background: "var(--ground)", color: "var(--ink)" }}>
       {/* The app's header bar (chrome/Header.jsx): the mark, then Messages and their account menu (Studio's /me). */}
       <header className="cx-headbar">
         <div className="flex items-center gap-2 max-w-3xl mx-auto" style={{ minHeight: 36 }}>

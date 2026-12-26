@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 /* Before anything renders: the browser's install offer fires once, early, and
    is gone for anybody who starts listening later. See lib/install.js. */
 import "./lib/install";
+/* The iPhone Duo (Studio's): its status bar, and ?screen to see what a screen says. */
+import "./lib/duo-status";
+import "./lib/screen-readout";
 import App from "./App";
 import { MePage } from "./me/MePage";
 import { LinkDone } from "./auth/LinkDone";

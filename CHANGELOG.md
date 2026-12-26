@@ -8,6 +8,13 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **The iPhone Duo, as in Studio.** Shut, the tab bar stands at the bottom
+  right under the camera, and dialogs and a client's own page keep clear of
+  it; open, the app is the whole screen, edge to edge, with the bar at the
+  side either way up. Added to the Home Screen, it draws under the status bar,
+  with the clock on a black patch and no empty band or strip (remove the app
+  from the Home Screen and add it again to get this). Add `?screen` to any
+  address to see what a screen tells the app.
 - **Progress towards the goal.** A Progress card on the client's Programs
   tab, and on their own page, by their goal: estimated 1RMs for strength,
   hard sets a week for each muscle for size, session load with weight and

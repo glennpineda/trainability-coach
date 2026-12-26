@@ -460,12 +460,17 @@ select.cx-input { border-radius: 12px; }
   .cx-nav-dragging .cx-navbtn:hover { transform: none; }
   /* A phone on its side (BottomNav `SIDE_RAIL`, Studio's rail; Glenn, 25 Dec 2026: "Sideways phone rail"): the bar
      stands up at the bottom right, frosted and round-ended, and the page keeps clear of it on the right. */
-  @media (orientation: landscape) and (max-height: 500px) {
-    .cx-navslot { left: auto; top: auto; right: 0; bottom: 0; padding: 10px max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) 0; }
+  /* Since 26 Dec 2026 also the iPhone Duo, Studio's (lib/duo.js SIDE_RAIL, written out here; test/duo.test.mjs keeps
+     them the same): the outer screen upright, and the inner one either way up. --rail-right is the gap on its right:
+     the phone's own inset, at least 12px; on the Duo shut, and open on its side, 18px, so the 60px rail sits centred
+     under the camera bump, whose middle is 48 points in (measured on Glenn's Duo for Studio, 18 Dec 2026). */
+  @media (((orientation: landscape) and (max-height: 500px)) or ((pointer: coarse) and (orientation: portrait) and (min-width: 560px) and (max-width: 700px)) or ((pointer: coarse) and (orientation: portrait) and (max-width: 470px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) or ((pointer: coarse) and (orientation: landscape) and (max-width: 1000px) and (max-height: 700px))) {
+    :root { --rail-right: max(12px, env(safe-area-inset-right, 0px)); }
+    .cx-navslot { left: auto; top: auto; right: 0; bottom: 0; padding: 10px var(--rail-right) max(12px, env(safe-area-inset-bottom, 0px)) 0; }
     .cx-navslot::before { display: none; }
     .cx-navwrap { flex-direction: column; width: 60px; max-width: none; padding: 10px 4px; border-radius: 30px; touch-action: pan-x; }
     .cx-navbtn { flex: none; width: 52px; height: 48px; min-width: 0; }
-    .cx-app-scroll { padding-right: calc(72px + env(safe-area-inset-right, 0px)); }
+    .cx-app-scroll { padding-right: calc(72px + var(--rail-right)); }
   }
 
   /* Frost, Studio's (its theme.jsx, .iw-frost, .iw-frost-behind, .iw-soft;
@@ -666,6 +671,54 @@ select.cx-input { border-radius: 12px; }
 @media (min-width: 768px) and (min-height: 501px) { .cx-messages-panel { height: calc(100dvh - 3rem - 226px); } }
 @media (min-width: 1024px) and (min-height: 501px) { .cx-app-shell { max-width: 56rem; } }
 @media (min-width: 1280px) and (min-height: 501px) { .cx-app-shell { max-width: 64rem; } }
+
+/* The iPhone Duo, Studio's (its theme.jsx side-rail and .iw-duo-sb blocks; lib/duo.js; Glenn, 26 Dec 2026: "all the
+   updates we did for the iPhone duo screen like we did for Studio"). The queries are lib/duo.js's, written out;
+   test/duo.test.mjs keeps them the same.
+
+   Wherever the tab bar is a rail and the app would be a card (the open Duo either way up: 669 x 951, 951 x 543), the
+   card goes: the app takes the whole screen, edge to edge, no margin, border, corners or shadow (Studio's, 3 Nov 2026:
+   "when we are on a duo, let's default to wide-view"; "Edge to edge"). */
+@media (min-width: 640px) and (min-height: 501px) and (((orientation: landscape) and (max-height: 500px)) or ((pointer: coarse) and (orientation: portrait) and (min-width: 560px) and (max-width: 700px)) or ((pointer: coarse) and (orientation: portrait) and (max-width: 470px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) or ((pointer: coarse) and (orientation: landscape) and (max-width: 1000px) and (max-height: 700px))) {
+  .cx-root { padding: 0 !important; }
+  .cx-app-shell { max-width: none !important; height: 100dvh !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .cx-app-backdrop { display: none !important; }
+}
+/* The toast along the bottom, left of the rail, not under it (Studio's .iw-toast-slot on the rail). */
+@media (((orientation: landscape) and (max-height: 500px)) or ((pointer: coarse) and (orientation: portrait) and (min-width: 560px) and (max-width: 700px)) or ((pointer: coarse) and (orientation: portrait) and (max-width: 470px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) or ((pointer: coarse) and (orientation: landscape) and (max-width: 1000px) and (max-height: 700px))) {
+  body:has(.cx-navslot) .cx-toast-slot { padding-right: calc(72px + var(--rail-right)) !important; bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important; }
+}
+/* The Duo shut, and open on its side: the camera and the clock sit at the top of the rail's column, so the rail is
+   centred under them, and a dialog keeps to the page's width, left of the column, where its X can be touched (Studio,
+   21 Dec 2026, the outer screen); the dim still covers the screen. A client's /me has no rail, so its page keeps out of
+   the column itself: its account menu sat under the camera. */
+@media ((pointer: coarse) and (orientation: portrait) and (max-width: 470px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)), ((pointer: coarse) and (orientation: landscape) and (min-height: 520px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) {
+  :root { --rail-right: 18px; }
+  .fixed.inset-0:has(> .cx-card, > [role="dialog"], > [role="alertdialog"]) { padding-right: calc(72px + var(--rail-right)) !important; }
+  .cx-me > .cx-headbar { padding-right: 84px; }
+  .cx-me > :not(.cx-headbar):not(.fixed) { margin-right: 84px; }
+}
+/* The Duo draws under its status bar (lib/duo-status.js): the header already starts below the top inset, so the band
+   above it is the page's own colour, and the white clock and wifi sit on a black patch (Studio's, Glenn, 20 Dec 2026:
+   "black instead of plum? that way it fits much better when we change themes"), traced from iOS's own pill round them
+   on Glenn's Duo: upright open, the two side by side at the top right; on its side and shut, one over the other in the
+   rail's column, run long enough to meet the island when music plays. Only in the Home Screen app, where the status
+   bar is drawn over the page. */
+/* Studio's 1rem over the header there, so the account menu sits below the clock's patch when open upright. */
+html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1rem); }
+.cx-duo-clock { display: none; }
+@media (display-mode: standalone) {
+  html.cx-duo-sb .cx-duo-clock { display: block; position: fixed; z-index: 90; pointer-events: none; border-radius: 16px;
+    background: #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+  @media ((pointer: coarse) and (orientation: portrait) and (min-width: 560px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) { html.cx-duo-sb .cx-duo-clock { top: 21px; right: 20px; width: 109px; height: 53px; border-radius: 27px; } }
+  @media ((pointer: coarse) and (orientation: landscape) and (min-height: 520px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) { html.cx-duo-sb .cx-duo-clock { top: 21px; right: 20px; width: 56px; height: 170px; border-radius: 28px; } }
+  @media ((pointer: coarse) and (orientation: portrait) and (max-width: 470px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) { html.cx-duo-sb .cx-duo-clock { top: 64px; right: 20px; width: 56px; height: 166px; border-radius: 28px; } }
+  /* Drawing under the status bar, iOS starts the app one status bar short and leaves an empty strip at the foot
+     (Studio, Glenn's Duo upright, 18 Dec 2026): at the large viewport's height (100vh, not 100dvh) iOS grows it to the
+     whole screen. */
+  html.cx-duo-sb, html.cx-duo-sb body, html.cx-duo-sb .cx-root, html.cx-duo-sb .cx-me { min-height: 100vh; }
+  html.cx-duo-sb .cx-app-shell { height: 100vh !important; max-height: 100vh !important; }
+}
 
 /* Wide screen, Studio's (its theme.jsx, .iw-wide; Glenn, 19 Oct 2026): the
    fourth view after phone, tablet and desktop. Only on a window wider than
