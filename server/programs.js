@@ -10,8 +10,10 @@ import { percentOf, kgAt, maxRepsAt, weightText, oneRmText, unreadPercent, topRe
 import { TECHNIQUE_KEYS, MAX_DROPS, isPyramid, groupSizes, techniqueText } from "../src/lib/techniques.js";
 import { aOrAn, kindsWords, plural } from "../src/lib/words.js";
 import { sessionSeconds, partSeconds, REST_DEFAULT } from "../src/lib/session-time.js";
-import { nextTime, lighterWeek, steadySwap } from "../src/lib/next-time.js";
-import { plannedOf } from "../src/lib/workout-log.js";
+import { nextTime, lighterWeek, steadySwap, toStep, percentForReps } from "../src/lib/next-time.js";
+import { plannedOf, setsDone, minutesBetween } from "../src/lib/workout-log.js";
+import { nextScheme, nextBlockName, namesText, liftTrends } from "../src/lib/progress.js";
+import { progressFor } from "./progress.js";
 import { bestsFrom } from "./studio-numbers.js";
 import * as trainerSettings from "./trainer-settings.js";
 
@@ -865,10 +867,114 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     }
     const lighter = lighterWeek(ctx.logged.logs, today);
     if (lighter) out.lighterWeek = lighter;
+    /* Progress towards the goal, one line under the name (Glenn, 26 Dec 2026: "Line in the designer"). */
+    const progress = await progressFor({ clientId: program.client_id, trainerId, logs: ctx.logged.logs, goal: program.goal, units });
+    if (progress?.line) out.progressLine = progress.line;
+    const block = stalledBlock(out, ctx, program);
+    if (block) out.nextBlock = block;
+    for (const d of out.days) {
+      const real = realTime(d, ctx.logged.logs, ctx.clientFirst);
+      if (real) d.realTime = real;
+    }
   }
   if (frozen) out.frozen = true;
   if (withCheck) out.check = check(out, rows, ctx, own);
   return out;
+}
+
+/* ------------------------------------------- the next block and timings */
+
+/* The program's main lifts: its session exercises the client has lifted a weight on. */
+function mainLifts(out, ctx) {
+  const seen = new Map();
+  for (const d of out.days) {
+    for (const e of d.exercises) {
+      if (seen.has(e.exerciseId)) continue;
+      const weighted = (ctx.logged.byExercise.get(e.exerciseId) || []).some(h => setsDone(h.entry).some(x => x.weightKg));
+      if (weighted) seen.set(e.exerciseId, e);
+    }
+  }
+  return [...seen.values()];
+}
+
+/*
+ * Most main lifts stalled (Next time's "stall": the same weight for three
+ * sessions, no more reps): Coach IQ offers the next block (Glenn, 26 Dec 2026:
+ * "Note + Next block"). Two or more, and more than half of them.
+ */
+function stalledBlock(out, ctx, program) {
+  const lifts = mainLifts(out, ctx);
+  const stalled = lifts.filter(e => out.days.some(d => d.exercises.some(x => x.exerciseId === e.exerciseId && x.nextTime?.action === "stall")));
+  if (stalled.length < 2 || stalled.length * 2 <= lifts.length) return null;
+  const day = out.days.find(d => d.exercises.some(x => x.exerciseId === stalled[0].exerciseId));
+  const scheme = nextScheme(goalOfDay(day?.kind, program.goal), stalled[0].reps);
+  return {
+    stalled: stalled.map(e => e.name), lifts: lifts.map(e => e.name), name: nextBlockName(program.name), reps: scheme.reps, heavier: scheme.heavier,
+    why: `${namesText(stalled.map(e => e.name))} have stalled: the same for three sessions. Time for the next block.`,
+    plan: `A new program, ${nextBlockName(program.name)}, made from this one: the main lifts (${namesText(lifts.map(e => e.name))}) at ${scheme.reps} reps, ${scheme.heavier ? "heavier" : "lighter, with more reps"}, their weights worked out from ${ctx.clientFirst}'s estimated 1RMs. Everything else stays as it is. This program stays on the list until you archive it.`,
+  };
+}
+
+/*
+ * A day that keeps running 10 minutes or more off its plan, the last three
+ * times it was logged with a start and an end (Glenn, 26 Dec 2026: "Note + use
+ * real time"): how long it takes them, and the nearest session length to use.
+ */
+export const OFF_BY = 10;
+function realTime(d, logs, first) {
+  const timed = logs.filter(l => l.dayId === d.id && !l.fromSessions).map(l => ({ on: l.doneOn, m: minutesBetween(l.details?.start, l.details?.end) })).filter(x => x.m).slice(0, 3);
+  const planned = d.minutes || Math.round((d.plannedSeconds || 0) / 60);
+  if (timed.length < 3 || !planned) return null;
+  const longer = timed.every(x => x.m - planned >= OFF_BY), shorter = timed.every(x => planned - x.m >= OFF_BY);
+  if (!longer && !shorter) return null;
+  const minutes = Math.round(timed.reduce((n, x) => n + x.m, 0) / timed.length);
+  const use = Number(Object.keys(MINUTES).reduce((a, b) => (Math.abs(b - minutes) < Math.abs(a - minutes) ? b : a)));
+  return {
+    minutes, planned, longer, since: timed[0].on, ...(use !== d.minutes && Math.abs(use - planned) >= 5 ? { use } : {}),
+    why: `${d.name} has taken ${first} about ${minutes} minutes the last 3 times, not the ${planned} planned.${longer ? " Or make it fit: take an exercise out, or shorten the rests." : " Or add an exercise to fill the time."}`,
+  };
+}
+
+/* A row copied with some of it changed, as an INSERT. */
+const insertRow = (table, row) => {
+  const keys = Object.keys(row);
+  return run(`INSERT INTO ${table} (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`, keys.map(k => row[k]));
+};
+
+/**
+ * The next block, made from a program whose main lifts have stalled: a copy
+ * of every day and exercise, the main lifts at the next rep scheme
+ * (nextScheme) with their weights from the client's estimated 1RMs (a
+ * percentage stays a percentage). The program itself is left as it is.
+ * Null when there is no stall to answer; else the new program's id.
+ */
+export async function nextBlock(trainerId, program, { studio = [] } = {}) {
+  const ctx = await context(trainerId, program, { studio });
+  const out = await full(trainerId, program, { withCheck: false, ctx });
+  if (!out.nextBlock) return null;
+  const units = await trainerSettings.unitsOf(trainerId);
+  const best = new Map(liftTrends(ctx.logged.logs).map(l => [l.id, l.points[l.points.length - 1].value]));
+  const lifts = new Map(mainLifts(out, ctx).map(e => [e.exerciseId, e]));
+  const stamp = now();
+  const id = await insertWithNewId("program", (newId) => insertRow("coach_programs", { ...program, id: newId, name: out.nextBlock.name, archived: 0, created_at: stamp, updated_at: stamp }));
+  const days = await all(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [program.id]);
+  const rows = await all(`SELECT * FROM coach_program_exercises WHERE program_id = ? ORDER BY pos, id`, [program.id]);
+  for (const d of days) {
+    const dayId = await insertWithNewId("programDay", (newId) => insertRow("coach_program_days", { ...d, id: newId, program_id: id }));
+    for (const r of rows.filter(x => x.day_id === d.id)) {
+      const change = {};
+      if (!partOf(r.part) && lifts.has(r.exercise_id)) {
+        const scheme = nextScheme(goalOfDay(d.kind, program.goal), r.reps);
+        change.reps = scheme.reps;
+        const pct = percentForReps(topReps(scheme.reps));
+        const oneRm = Math.max(ctx.oneRms.get(r.exercise_id)?.kg || 0, best.get(r.exercise_id) || 0);
+        if (pct && percentOf(r.load_text)) change.load_text = `${pct}%`;
+        else if (pct && oneRm) change.load_text = weightText(toStep(kgAt(oneRm, pct), units), units);
+      }
+      await insertWithNewId("programExercise", (newId) => insertRow("coach_program_exercises", { ...r, ...change, id: newId, program_id: id, day_id: dayId }));
+    }
+  }
+  return id;
 }
 
 /* ------------------------------------------------------------ the check */

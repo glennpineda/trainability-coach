@@ -22,6 +22,31 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Workout logging's progress: progress towards the goal, the next block and real session times** (26 Dec 2026; Glenn: "Start phase 8", then, offered the Ideas to build first, "Logging: progress"; where it shows, all three: "Progress card on client", "Line in the designer", "On the client's /me"; what it measures "As recommended" (strength and power the estimated 1RM per main lift; muscle size hard sets per muscle a week against 10–20; fat loss and conditioning the weekly session load, effort × minutes, with weight and waist; general fitness and endurance sessions a week and the lifts' 1RMs); a stall "Note + Next block (Recommended)"; session times "Note + use real time (Recommended)"; and the out-of-date Ideas "Yes, take them off (Recommended)"). Build 1.0.208. This finishes workout logging's phase 2 (BRAINSTORM, Ideas: "real session times tuning that client's timings; progress towards the goal …; a stall suggesting the next block (periodization.md)").
+
+**Studio first.** Studio's main (8c353b0) has charts (Momentum's, figure cards) but no workout log, no progress towards a goal and nothing like a next block, so the rules are Coach's own; the look copies Coach's own parts, which copied Studio's: Trend (Studio's Events chart) for every chart, the lift chips of the heaviest-set chart, Studio's GroupHead heading, the amber Coach IQ note and NextTime's **Use it** / **Not now** pair, ConfirmDialog, and the toast kept short (Studio's rule: toasts only for a short "X added").
+
+**The rules** (new `src/lib/progress.js`, shared by the server and the pages; `test/progress.test.mjs`, 9 tests):
+- `liftTrends`: each lift's estimated 1RM by day, Brzycki's from its best set of 10 reps or fewer (as Fitness tests and Next time), under the exercise the sets were done on (a swap counts for the one done), lifts with two days or more, the most logged first, then the heaviest.
+- Strength and power: **Estimated 1RM**, up to six lifts, each *219 lb → 253 lb: up 15% in 5 weeks*; the line *Smith machine squat 219 lb → 253 lb in 5 weeks · …* (two lifts).
+- Muscle size: **Hard sets a week** (`setsPerMuscle`): every set done (a ticked exercise with no sets to count counts its planned sets) for the muscles the exercise mainly works (the library's `primary`, or the trainer's own exercise's), over the last 4 weeks, or since the first session in them if sooner; *6 sets a week, under 10*. 10 to 20 is Glenn's pick from the question: **no Coach IQ principle says it yet** (sets.md speaks of sets per exercise and per session), so it is in the code and the card's words, not a principle. Then the lifts (three). Line: *Hard sets a week: Glutes 18, Quads 12, Chest 6, Triceps 6 (6 muscles under 10)*.
+- Fat loss and conditioning: **Session load** (`weeklyLoad`, Foster's session RPE: effort 1–10 × minutes, from the log's start and end, else the minutes the plan said when it was logged), by week for 8 weeks; *About 570 a week over the last 4 weeks, up 129% on the 4 weeks before.*; then **Weight** and **Waist** from Measurements over the last 12 weeks, *198 lb → 189.5 lb: down 8.5 lb over 8 weeks.* ("over", as "down 2 in in 8 weeks" read badly).
+- General fitness, strength endurance and mobility: **Sessions**, *1 session a week over the last 4 weeks (4 logged).*, then the lifts.
+- Nothing to show: no card.
+- The goal is the program's in the designer; on the client's page and /me, that of their newest program still on the list (this trainer's; the client's trainer's on /me). `server/progress.js` gathers the muscles and Measurements and adds the goal's name.
+
+**Where it shows.** The client's **Programs** tab: a **Progress** card at the top (`src/clients/Progress.jsx`), *Towards strength, from their logged sessions.*; the sessions are now read once by `ClientPrograms` for the card and Logged sessions (it was read inside Sessions). The old **Show progress** (each lift's heaviest set, Glenn 19 Oct 2026: "A chart for each lift") stays, renamed **Show each lift's heaviest set** / **Hide the heaviest sets**, so the two aren't both "progress". The designer: one line with a chart icon under the program's details (`progressLine`). /me: **Your progress**, *from your logged sessions*, after the greeting (`meAnswer.progress`). `GET /clients/:client/sessions` (and every answer built by `sessionsAnswer`, so a change or delete refreshes it) carries `progress`.
+
+**The next block** (Glenn: "Note + Next block"; Planning over time, periodization.md: waves "avoid the stall that comes from doing one thing too long", and "volume falls and intensity rises"). In `programs.full`, `stalledBlock`: the program's main lifts are its session exercises the client has lifted a weight on; when two or more, and more than half, have Next time's **stall** (the same weight three sessions, no more reps), `nextBlock` carries *Smith machine squat, Dumbbell bench press and Chest-supported dumbbell row have stalled: the same for three sessions. Time for the next block.* The designer shows it as an amber note with **Start the next block** and **Not now** (kept for the session under the stalled lifts' names). The button asks (ConfirmDialog *Start the next block?*, **Make it** / **Cancel**): *A new program, Avery's strength, block 2, made from this one: the main lifts (…) at 3–5 reps, heavier, their weights worked out from Avery's estimated 1RMs. Everything else stays as it is. This program stays on the list until you archive it.* `POST /api/programs/:id/next-block` (`programs.nextBlock`) copies the program, every day and every exercise row as they are (named by `nextBlockName`: ", block 2", then 3 …), and for the main lifts only changes the reps (`nextScheme`: strength 3–5 after more than 5, else 6–8; muscle and general 6–8 after more than 8, else 10–12; conditioning 8–10 after more than 10, else 12–15) and the load: a percentage stays a percentage (`percentForReps`, the top of the reps with two to spare), a weight is that share of the better of their 1RM in Fitness tests (or Studio's numbers) and the newest estimate from the logs, rounded to the gym's step in the trainer's units. 409 *Its lifts haven't stalled, so there is no next block to make yet.* when there is no stall. The new program opens (`Designer`'s new `onOpen`, `ProgramsTab` keys the Designer by id) and the toast *Avery's strength, block 2 made.* The old one is left on the list. **Turned out differently:** the first version also raised the sets (4–5 for a heavier strength block), and on the seeded program block 2 tripped Coach IQ's sets check (*about 35 sets. Well beyond 30*); read against periodization.md again, a heavier block is less volume, so the sets now stay as they are and only reps and weights change.
+
+**Real session times** (Glenn: "Note + use real time"). In `programs.full`, `realTime` for each day: the last 3 logs of that day (Coach's own, not Studio's) with a start and an end; when every one ran 10 minutes or more over (or under) the plan (the day's minutes, else Coach IQ's estimate): *Coach IQ: Day A has taken Avery about 80 minutes the last 3 times, not the 60 planned. Or make it fit: take an exercise out, or shorten the rests.* (shorter: *Or add an exercise to fill the time.*), with **Use 75 min** (the nearest session length Coach offers, 30–90, `PATCH /program-days/:id { minutes }`, toast *Day A: 75-minute session.*) when it differs, and **Not now** (until a newer log).
+
+**Also:** the Ideas *What goes on the home screen* (16 Oct 2026; the home screen was built in review phases 2–3), *One sign-in across both apps* (16 Oct 2026; overtaken by Coach's own accounts and Link Coach, 25 Dec 2026), *Studio's wordmark font* (16 Oct 2026; Quicksand stands in for Katahdin Round, as CLAUDE.md says) and *Bring more of Studio's look across* (16 Oct 2026; done through the review) taken off BRAINSTORM, Glenn: "Yes, take them off". Two old tests brought up to date: `test/me-flow.test.mjs` expected a Coach account's device to carry only pain alerts (it carries `client_message` too since review phase 6) and `others: true` on /me (it is the list of the others since phase 6). Found and left in BRAINSTORM, Found in testing: `test/studio-numbers.test.mjs`'s two server tests sign in without linking the account to Studio (since Coach on its own), so they 404.
+
+**Tested.** `test/progress.test.mjs` (9) and the new `test/progress-flow.test.mjs` (5) through the real server: a Coach account, a client kept in Coach, a strength program with two lifts at 100 kg for 5–8, three sessions at 100 kg × 5, each 80 minutes: the client's progress is Strength with both lifts at *112.5 kg → 112.5 kg: about the same*; the designer's line, the next block naming both lifts at 3–5 and the day's *about 80 minutes … not the 60 planned* with **Use 75 min**, gone once 75 is used; the next block made: *Avery's strength, block 2*, every exercise, the day at 75, the lifts at 3 × 3–5 and *90 kg* (80% of 112.5), the old program unchanged and still listed, and a second next block on it refused 409. `npm test`: 73 pass, the 2 Studio-numbers ones fail as above. check-ui, the build. Screenshots at 375 and 1440 on a scratch server with three clients seeded through the API (strength rising then stuck and running long; muscle size over three weeks; fat loss with ten sessions and five measurements): the three Progress cards, the designer's line, the next-block note, the day's timing line, the question, block 2 made, and Avery's /me signed in by code. **Not tested:** a Studio trainer's client (Studio's numbers in progress), a trainer's own exercise in the muscle counts, metric on screen (the tests use metric).
+
+Files: src/lib/progress.js, server/progress.js, server/programs.js, server/index.js, src/clients/Progress.jsx, src/clients/ClientPrograms.jsx, src/programs/Designer.jsx, src/tabs/ProgramsTab.jsx, src/me/MePage.jsx, test/progress.test.mjs, test/progress-flow.test.mjs, test/me-flow.test.mjs; MANUAL 5.7 and 5.8; CHANGELOG; BRAINSTORM.
+
 **Review phase 7, behind the scenes: My equipment, My exercises, Review Coach IQ, Installation and Books** (26 Dec 2026; Glenn: "Start phase 7", then, asked about each screen, every option offered: My equipment and My exercises "Ask before removing, Labels above boxes, Each place once, Search box with ×"; Review Coach IQ on a phone "Tabs that fit, Counts in one line, No model name, Archive, not Put away"; Installation "Keep its own page (Recommended)"; and on the bugs found, "Yes, all of them (Recommended)"). Build 1.0.207.
 
 **How it was reviewed.** Screenshots of the four pages and their insides (a family under review, Conditions, Principles, Books, Changes, Add a place, an exercise of my own), phone and computer, as the Primary Master: the stand-in Studio answers only "trainer", so a scratch copy of it saying master and isPrimary ran for the shots (the Coach account's studio_role is refreshed from Studio on each sign-in, so setting it in the test database alone didn't hold). A subagent compared them with Studio (main; Studio has no other branch) and read the code for bugs; I checked each one it called sure before asking Glenn. Seen on the screens: Review's six sections ran off a phone's edge (Changes and Books out of sight), its three bars took half a phone screen on every section; a place in Studio showed twice for the Primary Master (theirs, then "Places in Studio, set for every trainer"); the new-place box had no label; Books said "Read with claude-opus-5-5"; Installation has one setting the host normally fixes.
@@ -3553,6 +3578,27 @@ it.
   the one before, the client came in tired or sore, and no lift went up, a
   note above the days says so: *A lighter week could help: about 40% fewer
   sets at the same weights.* Change the sets yourself if you agree.
+- **The next block.** When two or more of the program's main lifts (the
+  ones the client has lifted a weight on), and more than half of them, have
+  stalled (the same weight for three sessions), a yellow note above the days
+  says so, such as *Coach IQ: Back squat, Bench press and Row have stalled:
+  the same for three sessions. Time for the next block.*
+  1. Tap **Start the next block**.
+  2. Read what it will make, such as *A new program, Avery's strength,
+     block 2, made from this one: the main lifts (…) at 3–5 reps, heavier,
+     their weights worked out from Avery's estimated 1RMs.* It changes only
+     the reps and the weights. A block of 6–8 is followed by a heavier one
+     of 3–5, and the other way round.
+  3. Tap **Make it**. The new program opens, and *Avery's strength, block 2
+     made.* shows at the foot of the screen. Check it before sending it.
+  4. The old program stays on your list until you archive it.
+  Tap **Not now** to leave the note until something new is logged.
+- **How long a day takes.** When a day ran 10 minutes or more longer (or
+  shorter) than planned the last 3 times it was logged with a start and an
+  end, a line under the day's name says so, such as *Coach IQ: Day A has
+  taken Avery about 80 minutes the last 3 times, not the 60 planned. Or make
+  it fit: take an exercise out, or shorten the rests.* Tap **Use 75 min** to
+  make it a 75-minute session, or **Not now**.
 - An exercise swapped for another counts for the one that was done: its
   last time, its chart and any new 1RM are under that exercise.
 - A set of 10 reps or fewer (never a warm-up set) that beats the client's best 1RM for a lift
@@ -3597,13 +3643,33 @@ Studio's: Coach shows them but never changes them or keeps a copy.
 - If Studio can't be reached, the list says *The numbers from their Studio
   sessions couldn't be read just now.*
 
-**Seeing a lift's progress.** With two sessions or more, tap **Show
-progress** above the list. Tap a lift (such as **Barbell back squat**) to
+**Progress.** At the top of the client's **Programs** tab, the
+**Progress** card shows how they are getting on towards the goal of their
+newest program. What it shows depends on the goal:
+
+- **Strength and power**: **Estimated 1RM**. Tap a lift to see its chart
+  and how far it has come, such as *219 lb → 253 lb: up 15% in 5 weeks.*
+- **Muscle size**: **Hard sets a week** for each muscle over the last 4
+  weeks, with a bar. 10 to 20 a week is in blue; fewer or more is in
+  yellow, such as *6 sets a week, under 10*. The lifts' estimated 1RMs
+  follow.
+- **Fat loss and conditioning**: **Session load** (each session's effort
+  times its minutes, added up for the week), then **Weight** and **Waist**
+  from **Measurements**, such as *198 lb → 189.5 lb: down 8.5 lb over 8
+  weeks.*
+- **General fitness, strength endurance and mobility**: **Sessions**, such
+  as *2 sessions a week over the last 4 weeks (8 logged).*, then the lifts.
+
+The same in one line is under the program's name in the designer. The
+client sees the same card, **Your progress**, on their own page (5.8).
+
+**Seeing a lift's heaviest sets.** With two sessions or more, tap **Show
+each lift's heaviest set** above the list. Tap a lift (such as **Barbell back squat**) to
 chart its heaviest set in each session it was logged in, in your units,
 with the whole change under it, such as *Since Oct 17: +10 lb over 2
 weeks*. Only lifts logged with a weight on two days or more are there; with
 none it says *A chart needs a lift logged with a weight on two days or
-more.* Tap **Hide progress** to put it away.
+more.* Tap **Hide the heaviest sets** to put it away.
 
 #### 5.8 Your client's own page
 
@@ -3614,8 +3680,9 @@ same box you use (5.7). A client a Trainability trainer keeps in Studio
 uses Studio's own page instead.
 
 **What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
-session when you train on your own, and Casey sees how it went.* Then each
-program, a day at a time (a button for each day), with its exercises as
+session when you train on your own, and Casey sees how it went.* Then
+**Your progress**, the same card you see on their **Programs** tab (5.7),
+once there is something to show. Then each program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay

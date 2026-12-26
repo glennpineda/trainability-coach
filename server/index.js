@@ -29,6 +29,7 @@ import * as push from "./push.js";
 import * as measurements from "./measurements.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
+import * as progressOf from "./progress.js";
 import * as portal from "./client-portal.js";
 import { entryText, changeText, painText, detailsWords, doneExerciseId, doneExerciseName } from "../src/lib/workout-log.js";
 import * as numbers from "../src/lib/numbers.js";
@@ -1314,8 +1315,12 @@ app.delete("/api/measurements/:id", asSignedIn("DELETE /measurements", async (re
    the trainer's own programs for the client, whose day it must be. */
 const sessionsAnswer = async (clientId, user, req) => {
   const fromStudio = await studioSessions(req, user, clientId);
+  const sessions = studioNumbers.together(await workoutLogs.logsOf(clientId, user.id), fromStudio || []);
+  const units = await trainerSettings.unitsOf(user.id);
+  /* Progress towards their goal (workout logging, phase 2's rest; server/progress.js). */
+  const progress = await progressOf.progressFor({ clientId, trainerId: user.id, logs: sessions, goal: await progressOf.goalOf(clientId, user.id), units });
   return {
-    sessions: studioNumbers.together(await workoutLogs.logsOf(clientId, user.id), fromStudio || []), units: await trainerSettings.unitsOf(user.id),
+    sessions, units, ...(progress ? { progress } : {}),
     ...(fromStudio === null ? { numbersMissing: true } : {}),
   };
 };
@@ -1439,8 +1444,12 @@ const meAnswer = async (me) => {
     [conversation.id, conversation.client_read_at || ""]))?.n || 0) : 0;
   /* Only programs with something to do in them: a trainer's empty draft isn't promised in the greeting (review phase 6). */
   const shown = (await myPrograms(c)).filter(p => p.days.some(d => d.exercises.length));
-  return { client: { ...meClient(c), email: me.email }, trainerName: await trainerNameOf(c.trainer_id), units: await trainerSettings.unitsOf(c.trainer_id),
-    programs: shown, sessions: (await workoutLogs.logsOf(c.id, null)).map(sessionForClient),
+  const logs = await workoutLogs.logsOf(c.id, null);
+  const units = await trainerSettings.unitsOf(c.trainer_id);
+  /* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */
+  const progress = await progressOf.progressFor({ clientId: c.id, trainerId: c.trainer_id, logs, goal: await progressOf.goalOf(c.id, c.trainer_id), units });
+  return { client: { ...meClient(c), email: me.email }, trainerName: await trainerNameOf(c.trainer_id), units,
+    programs: shown, sessions: logs.map(sessionForClient), ...(progress ? { progress } : {}),
     welcomed: !!c.welcomed_at, unread,
     ...(me.choices.length > 1 ? { others: await meChoices(me) } : {}) };
 };
@@ -2458,6 +2467,17 @@ app.delete("/api/programs/:id", asSignedIn("DELETE /programs", async (req, res, 
   if (!program) return notFound(res);
   await programs.archive(program);
   res.json({ programs: await programs.list(user.id), putAway: await programs.list(user.id, { putAway: true }) });
+}));
+
+/* The next block, when most of a program's main lifts have stalled (programs.nextBlock;
+   Glenn, 26 Dec 2026: "Note + Next block"): a new program, opened for the trainer to check. */
+app.post("/api/programs/:id/next-block", asSignedIn("POST /programs/next-block", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  if (!await changeable(req, res, user, program)) return;
+  const id = await programs.nextBlock(user.id, program, { studio: (await studioSessions(req, user, program.client_id)) || [] });
+  if (!id) return res.status(409).json({ error: "Its lifts haven't stalled, so there is no next block to make yet.", code: "no_stall" });
+  res.json({ id, programs: await programs.list(user.id) });
 }));
 
 /* A put-away program back on the list (Run 1, U-5), as a client comes back from Archived. */

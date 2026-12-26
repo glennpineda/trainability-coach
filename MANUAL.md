@@ -2326,6 +2326,27 @@ it.
   the one before, the client came in tired or sore, and no lift went up, a
   note above the days says so: *A lighter week could help: about 40% fewer
   sets at the same weights.* Change the sets yourself if you agree.
+- **The next block.** When two or more of the program's main lifts (the
+  ones the client has lifted a weight on), and more than half of them, have
+  stalled (the same weight for three sessions), a yellow note above the days
+  says so, such as *Coach IQ: Back squat, Bench press and Row have stalled:
+  the same for three sessions. Time for the next block.*
+  1. Tap **Start the next block**.
+  2. Read what it will make, such as *A new program, Avery's strength,
+     block 2, made from this one: the main lifts (…) at 3–5 reps, heavier,
+     their weights worked out from Avery's estimated 1RMs.* It changes only
+     the reps and the weights. A block of 6–8 is followed by a heavier one
+     of 3–5, and the other way round.
+  3. Tap **Make it**. The new program opens, and *Avery's strength, block 2
+     made.* shows at the foot of the screen. Check it before sending it.
+  4. The old program stays on your list until you archive it.
+  Tap **Not now** to leave the note until something new is logged.
+- **How long a day takes.** When a day ran 10 minutes or more longer (or
+  shorter) than planned the last 3 times it was logged with a start and an
+  end, a line under the day's name says so, such as *Coach IQ: Day A has
+  taken Avery about 80 minutes the last 3 times, not the 60 planned. Or make
+  it fit: take an exercise out, or shorten the rests.* Tap **Use 75 min** to
+  make it a 75-minute session, or **Not now**.
 - An exercise swapped for another counts for the one that was done: its
   last time, its chart and any new 1RM are under that exercise.
 - A set of 10 reps or fewer (never a warm-up set) that beats the client's best 1RM for a lift
@@ -2370,13 +2391,33 @@ Studio's: Coach shows them but never changes them or keeps a copy.
 - If Studio can't be reached, the list says *The numbers from their Studio
   sessions couldn't be read just now.*
 
-**Seeing a lift's progress.** With two sessions or more, tap **Show
-progress** above the list. Tap a lift (such as **Barbell back squat**) to
+**Progress.** At the top of the client's **Programs** tab, the
+**Progress** card shows how they are getting on towards the goal of their
+newest program. What it shows depends on the goal:
+
+- **Strength and power**: **Estimated 1RM**. Tap a lift to see its chart
+  and how far it has come, such as *219 lb → 253 lb: up 15% in 5 weeks.*
+- **Muscle size**: **Hard sets a week** for each muscle over the last 4
+  weeks, with a bar. 10 to 20 a week is in blue; fewer or more is in
+  yellow, such as *6 sets a week, under 10*. The lifts' estimated 1RMs
+  follow.
+- **Fat loss and conditioning**: **Session load** (each session's effort
+  times its minutes, added up for the week), then **Weight** and **Waist**
+  from **Measurements**, such as *198 lb → 189.5 lb: down 8.5 lb over 8
+  weeks.*
+- **General fitness, strength endurance and mobility**: **Sessions**, such
+  as *2 sessions a week over the last 4 weeks (8 logged).*, then the lifts.
+
+The same in one line is under the program's name in the designer. The
+client sees the same card, **Your progress**, on their own page (5.8).
+
+**Seeing a lift's heaviest sets.** With two sessions or more, tap **Show
+each lift's heaviest set** above the list. Tap a lift (such as **Barbell back squat**) to
 chart its heaviest set in each session it was logged in, in your units,
 with the whole change under it, such as *Since Oct 17: +10 lb over 2
 weeks*. Only lifts logged with a weight on two days or more are there; with
 none it says *A chart needs a lift logged with a weight on two days or
-more.* Tap **Hide progress** to put it away.
+more.* Tap **Hide the heaviest sets** to put it away.
 
 ### 5.8 Your client's own page
 
@@ -2387,8 +2428,9 @@ same box you use (5.7). A client a Trainability trainer keeps in Studio
 uses Studio's own page instead.
 
 **What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
-session when you train on your own, and Casey sees how it went.* Then each
-program, a day at a time (a button for each day), with its exercises as
+session when you train on your own, and Casey sees how it went.* Then
+**Your progress**, the same card you see on their **Programs** tab (5.7),
+once there is something to show. Then each program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay

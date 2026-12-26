@@ -13,6 +13,7 @@ import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
 import { labelsFor } from "../programs/Designer";
 import { convertText } from "../lib/units";
+import { Progress } from "../clients/Progress";
 import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText } from "../lib/workout-log";
@@ -382,6 +383,8 @@ export function MePage() {
                   : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
               </p>
             </div>
+            {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}
+            {me.progress && <Progress self progress={me.progress} units={me.units} />}
             {me.programs.map(p => <Program key={p.id} p={p} units={me.units} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             <Sessions sessions={me.sessions} trainerName={me.trainerName}
               onDelete={async (log) => {

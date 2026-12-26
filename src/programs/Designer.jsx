@@ -3,7 +3,7 @@ import { BodyMap, scaleOf } from "./BodyMap";
 import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
-  ArrowUpDown, ChevronLeft, ClipboardCheck, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
+  ArrowUpDown, ChartLine, ChevronLeft, ClipboardCheck, Clock, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { useUnits } from "../hooks/useUnits";
@@ -233,7 +233,11 @@ function sendIssues(p) {
   ].filter(Boolean);
 }
 
-export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend }) {
+/* A note put by for this session (NextTime's way): the same note comes back only once something new is logged. */
+const putBy = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
+const putAside = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* not kept: shown again */ } };
+
+export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice }) {
   const [p, setP] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -261,6 +265,10 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
   /* A day being logged (Run 1, I-14), and the line said once it is. */
   const [logging, setLogging] = useState(null);
   const [toast, setToast] = useState(null);
+  const [blockAsk, setBlockAsk] = useState(false);
+  /* Said once, when this program was just made from another (the next block). */
+  useEffect(() => { if (notice) setToast({ message: notice, id: Date.now() }); }, [notice]);
+  const [, setAside] = useState(0);
   const toastGone = useCallback(() => setToast(null), []);
   const [dialogError, setDialogError] = useState("");
   const openDialog = (d) => { setDialogError(""); setDialog(d); };
@@ -374,6 +382,12 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
             <div className="text-sm" style={muted}>
               {[p.kindLabel, p.minutes ? `${p.minutes}-minute sessions` : null, p.focusLabels.length ? `focus: ${p.focusLabels.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
             </div>
+            {/* Progress towards the goal (workout logging, phase 2's rest; Glenn, 26 Dec 2026: "Line in the designer"). */}
+            {p.progressLine && (
+              <p className="text-sm mt-1" data-progress-line="">
+                <ChartLine size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "var(--accent)" }} aria-hidden="true" />{p.progressLine}
+              </p>
+            )}
             {p.notes && <p className="text-sm mt-2 whitespace-pre-wrap cx-wrap">{p.notes}</p>}
             {gym && !p.frozen && p.placeId !== gym.placeId && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-sm">
@@ -431,6 +445,30 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
           <strong>Coach IQ: </strong>{p.lighterWeek.why}
         </p>
       )}
+      {/* Most main lifts stalled: the next block (Glenn, 26 Dec 2026: "Note + Next block"). */}
+      {p.nextBlock && !p.frozen && !putBy(`cx-block:${p.id}:${p.nextBlock.stalled.join("|")}`) && (
+        <div className="cx-note cx-note-amber text-sm px-3 py-2.5" data-next-block="">
+          <Lightbulb size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
+          <strong>Coach IQ: </strong>{p.nextBlock.why}
+          <span className="flex flex-wrap items-center gap-3 mt-2">
+            <button type="button" className="cx-btn-row" disabled={busy} onClick={() => setBlockAsk(true)}>Start the next block</button>
+            <button type="button" className="cx-quiet text-xs" onClick={() => { putAside(`cx-block:${p.id}:${p.nextBlock.stalled.join("|")}`); setAside(n => n + 1); }}>Not now</button>
+          </span>
+        </div>
+      )}
+      {blockAsk && p.nextBlock && (
+        <ConfirmDialog title="Start the next block?" yes="Make it" no="Cancel" danger={false} busy={busy} onNo={() => setBlockAsk(false)}
+          onYes={async () => {
+            setBusy(true); setError("");
+            try {
+              const out = await apiRequest("POST", `/programs/${p.id}/next-block`);
+              setBlockAsk(false);
+              onOpen?.(out.id, `${p.nextBlock.name} made.`);
+            } catch (err) { setBlockAsk(false); fail(err); } finally { setBusy(false); }
+          }}>
+          {p.nextBlock.plan}
+        </ConfirmDialog>
+      )}
 
       <fieldset disabled={!!p.frozen} className="contents">
       {/* One day at a time, picked on a band of tabs (Studio's SegRow, as
@@ -471,6 +509,22 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
               </p>
             )}
             {d.notes && <p className="text-sm mt-1 cx-wrap" style={muted}>{d.notes}</p>}
+            {/* The day keeps running long or short (Glenn, 26 Dec 2026: "Note + use real time"). */}
+            {d.realTime && !p.frozen && !putBy(`cx-time:${d.id}:${d.realTime.since}`) && (
+              <div className="text-xs mt-1.5" style={{ color: "var(--accent)" }} data-real-time="">
+                <Clock size={12} className="inline mr-1 align-[-1px]" aria-hidden="true" />
+                <strong>Coach IQ: </strong>{d.realTime.why}
+                <span className="inline-flex gap-3 ml-2 align-middle">
+                  {d.realTime.use && (
+                    <button type="button" className="cx-btn-row" disabled={busy}
+                      onClick={async () => { if (await call("PATCH", `/program-days/${d.id}`, { minutes: d.realTime.use })) setToast({ message: `${d.name}: ${d.realTime.use}-minute session.`, id: Date.now() }); }}>
+                      Use {d.realTime.use} min
+                    </button>
+                  )}
+                  <button type="button" className="cx-quiet text-xs" onClick={() => { putAside(`cx-time:${d.id}:${d.realTime.since}`); setAside(n => n + 1); }}>Not now</button>
+                </span>
+              </div>
+            )}
             {dayPoints.length > 0 && <ul className="grid gap-1 mt-2">{dayPoints.map((c, i) => <Point key={i} p={c} />)}</ul>}
             {/* What the day works (Glenn, 19 Oct 2026), shaded by its exercises. */}
             {d.exercises.length > 0 && <BodyMap exercises={d.exercises} top={bodyScale}

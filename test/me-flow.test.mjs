@@ -81,7 +81,7 @@ test("a trainer with a phone to tell, a client and a program", async () => {
   const sub = { endpoint: `${pushSvc.url}/device-1`, keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url") } };
   const on = await call("trainer", "PUT", "/push", { subscription: sub });
   assert.equal(on.status, 200, JSON.stringify(on.body));
-  assert.deepEqual(on.body.kinds, ["client_pain"], "a Coach account's device carries pain alerts");
+  assert.deepEqual(on.body.kinds, ["client_message", "client_pain"], "a Coach account's device carries messages from clients and pain alerts");
   const c = await call("trainer", "POST", "/clients", { firstName: "Avery", lastName: "Stone", email: "Avery@Example.test", phone: "415-555-0144" });
   clientId = c.body.clientId;
   program = (await call("trainer", "POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "full", minutes: 45 }], level: "beginner", name: "Home block" })).body;
@@ -195,7 +195,8 @@ test("two people at one address choose; an archived client is signed out", async
   assert.equal(twin.status, 200, JSON.stringify(twin.body));
   const me = await call("client", "GET", "/me");
   assert.equal(me.body.client.firstName, "Avery", "already chosen");
-  assert.equal(me.body.others, true, JSON.stringify(me.body).slice(0, 300));
+  /* The others at the address, for the account menu's switch (review phase 6). */
+  assert.deepEqual(me.body.others.map(c => c.firstName).sort(), ["Avery", "Robin"], JSON.stringify(me.body).slice(0, 300));
   jar.client = "";
   const seen = codesFor("avery@example.test").length;
   const asked = await call("client", "POST", "/me/code", { email: "avery@example.test" });

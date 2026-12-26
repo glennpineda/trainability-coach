@@ -8,6 +8,13 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Progress towards the goal.** A Progress card on the client's Programs
+  tab, and on their own page, by their goal: estimated 1RMs for strength,
+  hard sets a week for each muscle for size, session load with weight and
+  waist for fat loss. One line of it sits under the program's name. When
+  most main lifts stall, Coach IQ offers **Start the next block**, a new
+  program at the next rep scheme with weights from the client's 1RMs; when
+  a day keeps running long or short, it offers the real length.
 - **My equipment, My exercises, Review Coach IQ and Installation, reviewed.**
   Archiving a place or your own exercise asks first, naming the programs that
   use it, and those programs keep it; an exercise of yours added to the

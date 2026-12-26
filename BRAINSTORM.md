@@ -39,8 +39,8 @@ _Things actually ready to do._
   5. ~~**Billy and Messages**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.205).
   6. ~~**The client's side**~~: done 26 Dec 2026 (NEURALBRAIN, build 1.0.206).
   7. ~~**Behind the scenes**~~: done 26 Dec 2026 (NEURALBRAIN, build 1.0.207).
-  8. **Then build more**, chosen from Ideas (workout logging phases 2 to 4,
-     Billy checks a lift from a video,
+  8. **Then build more**, chosen from Ideas (workout logging's progress is
+     done: NEURALBRAIN, build 1.0.208; still: Billy checks a lift from a video,
      health trackers, the Programs add-on, retest reminders) and whatever
      the review adds. (Face ID was asked for early and is done: build 1.0.198.)
 
@@ -51,8 +51,14 @@ up to have it done. Each says which run found it. Once fixed, it goes straight
 to [NEURALBRAIN.md](NEURALBRAIN.md#test-run-fixes) under **Test Run Fixes**,
 in that run's write-up._
 
-Nothing waiting. Run 1's findings are all fixed, decided or moved to Ideas
-(NEURALBRAIN.md, Test Run Fixes, Run 1).
+- **Two Studio-numbers tests sign in the old way.** (Found 26 Dec 2026,
+  building workout logging's progress.) `test/studio-numbers.test.mjs`'s
+  "a Studio trainer sees a client's Studio sessions" and "Last time, Next
+  time and the 1RM read them" sign in to the stand-in Studio as Alex but
+  never link Alex's Coach account to Studio (Coach on its own, 25 Dec
+  2026), so Studio's clients aren't theirs: 404 and 400. They need the
+  link made in the test (the stand-in Studio's Link Coach step) before
+  they read anything. The code they cover isn't known to be broken.
 
 ## Ideas
 
@@ -72,11 +78,8 @@ _Not thought through yet._
   in a row, tells the trainer** and offers to add it to Limitations (the
   trainer confirms); Studio's numbers are **entered by the client's
   trainer**.
-  - **Phase 2, the rest.** Next time is built (NEURALBRAIN, build
-    1.0.180). Still to come: real session times tuning that client's
-    timings; progress towards the goal (the 1RM trend for strength, hard
-    sets per muscle a week for size, effort × minutes and measurements for
-    fat loss); a stall suggesting the next block (periodization.md).
+  - **Phase 2**: built (Next time, NEURALBRAIN, build 1.0.180; progress,
+    the next block and session times, build 1.0.208).
   - **Phase 3, clients log too**: built (NEURALBRAIN, build 1.0.181);
     Studio's half waits on prompt 8 in docs/STUDIO-PROMPTS.md.
   - **Phase 4, numbers shared with Studio**: Studio's session numbers
@@ -271,30 +274,6 @@ _Not thought through yet._
   "Keep it in Ideas") A **Retest every** setting, off by default, like
   Measurements every: "Tests due" on the client as measurements due works,
   and a Coach IQ note on a load worked out from a 1RM older than that.
-
-- **What goes on the home screen.** (16 Oct 2026) The four cards are
-  placeholders, each marked Coming soon, so the shape could be judged before
-  any of it is built: **Today** (the day's sessions), **Clients** (who you
-  coach, goals and progress), **Programs** (workouts and plans you build and
-  assign), **Messages** (check-ins and notes with clients). Which come first,
-  and whether these are even the right four, is open.
-
-- **One sign-in across both apps.** (16 Oct 2026) Today the email and password
-  are shared but the sessions are not: signing in to Studio does not sign you
-  in to Coach. Real single sign-on would need Studio to issue a session Coach
-  can use on its own domain (trainabilitycoach.com is a different site from
-  trainabilitystudio.com, so a shared cookie is out). A "Continue as Glenn"
-  hand-off from Studio is the likely shape. Needs Studio changes.
-
-- **Studio's wordmark font.** (16 Oct 2026; from the logo kit's README) The
-  Coach wordmark is set in Poppins Bold as a stand-in. Swap in Studio's
-  wordmark font before release so the two apps match, then regenerate the
-  lockup SVGs and PNGs in `brand/lockup/`.
-
-- **Bring more of Studio's look across.** (16 Oct 2026) Coach copied Studio's
-  token names (`--ink`, `--paper`, `--chalk`, `--iron` …) so components can
-  move between the apps. Studio's bottom nav, toasts and dialogs are the
-  obvious next pieces once Coach has more than one screen.
 
 ## Questions
 

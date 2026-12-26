@@ -6,6 +6,7 @@ import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { LogSession } from "../programs/LogSession";
 import { entryText, setsDone, doneExerciseId, doneExerciseName, changeText, painText, detailsWords, EFFORT, READINESS } from "../lib/workout-log";
 import { Trend } from "./Trend";
+import { Progress } from "./Progress";
 
 /*
  * Each lift's heaviest set over its logged sessions (Glenn, 19 Oct 2026: "A
@@ -78,20 +79,15 @@ function SessionDetails({ details }) {
  * done; opened, each exercise as it went and the notes. The trainer who
  * logged one may change or delete it.
  */
-function Sessions({ client, onSignedOut }) {
-  const [data, setData] = useState(null);
+function Sessions({ client, data, setData, loadError, onSignedOut }) {
   const [open, setOpen] = useState(null);
   const [changing, setChanging] = useState(null);   // { log, program, day }
   const [deleting, setDeleting] = useState(null);
   const [chart, setChart] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [own, setError] = useState("");
+  const error = own || loadError;
   const fail = (err) => { if (err.status === 401) onSignedOut?.(); else setError(err.message || "That didn't work. Try again."); };
-  useEffect(() => {
-    let alive = true;
-    apiRequest("GET", `/clients/${client.id}/sessions`).then(d => { if (alive) setData(d); }).catch(err => { if (alive) fail(err); });
-    return () => { alive = false; };
-  }, [client.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = async (log) => {
     setError("");
     try {
@@ -110,7 +106,7 @@ function Sessions({ client, onSignedOut }) {
       {data.numbersMissing && <p className="text-xs mb-2" style={muted}>The numbers from their Studio sessions couldn't be read just now.</p>}
       {data.sessions.length > 1 && (
         <button type="button" className="cx-link text-sm mb-1" aria-expanded={chart} onClick={() => setChart(c => !c)}>
-          <ChartLine size={14} aria-hidden="true" /> {chart ? "Hide progress" : "Show progress"}
+          <ChartLine size={14} aria-hidden="true" /> {chart ? "Hide the heaviest sets" : "Show each lift's heaviest set"}
         </button>
       )}
       {chart && <LiftProgress sessions={data.sessions} units={units} />}
@@ -194,6 +190,15 @@ function Sessions({ client, onSignedOut }) {
 export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOut }) {
   const [list, setList] = useState(null);
   const [error, setError] = useState("");
+  /* Their logged sessions and progress, read once for both (the Progress card and Logged sessions). */
+  const [sessions, setSessions] = useState(null);
+  const [sessionsError, setSessionsError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    apiRequest("GET", `/clients/${client.id}/sessions`).then(d => { if (alive) setSessions(d); })
+      .catch(err => { if (!alive) return; if (err.status === 401) onSignedOut?.(); else setSessionsError(err.message || "Their sessions couldn't be loaded. Try again in a minute."); });
+    return () => { alive = false; };
+  }, [client.id, onSignedOut]);
   useEffect(() => {
     let alive = true;
     apiRequest("GET", "/programs")
@@ -205,6 +210,8 @@ export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOu
   return (
     <div>
       {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+      {/* Progress towards their goal, at the top (Glenn, 26 Dec 2026: "Progress card on client"). */}
+      {sessions?.progress && <div className="mb-4"><Progress progress={sessions.progress} units={sessions.units} /></div>}
       {!list ? (!error && <LoadingLine />) : list.length === 0 ? (
         <EmptyState>No programs for {client.firstName || "them"} yet.</EmptyState>
       ) : (
@@ -229,7 +236,7 @@ export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOu
       )}
       {/* Studio's GroupHead: sentence case, 15px semibold, in ink. */}
       <h3 className="text-[15px] font-semibold mt-6 mb-2" style={{ color: "var(--ink)" }}>Logged sessions</h3>
-      <Sessions client={client} onSignedOut={onSignedOut} />
+      <Sessions client={client} data={sessions} setData={setSessions} loadError={sessionsError} onSignedOut={onSignedOut} />
     </div>
   );
 }

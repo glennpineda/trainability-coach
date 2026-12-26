@@ -67,6 +67,7 @@ function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive }) {
 export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   const [data, setData] = useState(null);
   const [openId, setOpenId] = useState(() => { try { return sessionStorage.getItem("coach-program") || null; } catch { return null; } });
+  const [made, setMade] = useState("");
   /* Started from a client's page (Run 1, U-9): the steps open with them chosen. */
   const [forClient] = useState(() => { try { const id = sessionStorage.getItem("coach-new-program"); sessionStorage.removeItem("coach-new-program"); return id || null; } catch { return null; } });
   const [making, setMaking] = useState(!!forClient);
@@ -196,7 +197,8 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
         </div>
       )}
       {openId && data ? (
-        <Designer id={openId} goals={data.goals} vocab={data} billy={billy} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); load(); }} />
+        <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); load(); }}
+          notice={made} onOpen={(next, words) => { setMade(words); setOpenId(next); load(); }} />
       ) : (
         <>
           <p className="text-sm mb-4" style={muted}>
