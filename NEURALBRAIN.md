@@ -22,6 +22,31 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Review phase 6, the client's own page (/me), aligned with Studio's** (26 Dec 2026; Glenn: "Start phase 6", then, asked which of Studio's /me ways to bring over, every one offered: small "Account menu, Labels above boxes, Welcome note once, Offline bar"; big "Messages with trainer, Notifications, Face ID after a code, Install as an app"; on the trainer's notes sent to the client's browser, "Keep it private (Recommended)"; and on the six fixes, "Yes, all of them"). Build 1.0.206.
+
+**How it was reviewed.** Screenshots of /me as it was (sign-in, the code, the page, Log this session; phone and computer), with a test client of Pat's (Kim Lee, kim@example.test) given a program, sent to Glenn. A subagent compared Coach's src/me/MePage.jsx, server/client-portal.js and the /api/me routes with Studio's src/public/ClientPage.jsx, src/auth/CodeSignIn.jsx and its /api/me routes (Studio main, 25 Dec 2026; no other branch). What it found and I checked in the code: a 401 while logging or deleting showed "Not signed in" with no way back (MePage gave LogSession no onSignedOut); the delete's error went to the top of the page; the greeting counted programs the page then didn't show (no exercises); two records with one name looked the same in Which one are you; `others` was sent and never used; Your sessions cut at 30 while the manual said every; the trainer's own session note and details went to the client's browser (workout-logs.js `shape`, via meAnswer), unseen but there; any failure of GET /me looked like being signed out; Choose had no busy guard; the email box had only a placeholder; Send another code said nothing. And a client kept in Coach could not be written to at all: POST /api/messages/:client answered 409 "Move this client into Trainability first", and Messages was hidden for a Coach account.
+
+**Fixes** (server/index.js, src/me/MePage.jsx):
+- `sessionForClient`: a session the trainer logged comes without its note, the entries' notes and its details but the effort; Last time on a program comes without the entry's note (it may be the trainer's). Glenn: "Keep it private".
+- `meAnswer` shows only programs with exercises; `meChoices` names each record's trainer (Which one are you: *With Pat Plain*; Studio's words "More than one of our clients uses this email."); `others` lists them for **Switch to …** in the menu.
+- 401 or 409 anywhere (log, delete, messages, switch) goes back to signing in; GET /me failing otherwise shows *Can't reach Coach* with **Try again** (`down`), not the sign-in.
+- The delete's error under Your sessions; Your sessions the newest 30, then **Show all N**; Choose busy (*Opening…*); **Your email** and **Code** labels above the boxes (Studio's Field); *Another code is on its way. Only the newest one works.* after Send another code; the two code buttons one above the other under 360px.
+
+**Messages with their trainer** (server/index.js, server/messages.js, src/me/MeParts.jsx, src/tabs/MessagesTab.jsx; Studio's /me chat):
+- Trainer side: `messageClientsOf` = Trainability's clients plus those kept in Coach (not archived), marked `kept`; GET/POST /api/messages use it, a Coach account included (`available` always true now). The notice email for a kept client says "on Trainability Coach" and links `${APP_ORIGIN}/me#messages` (`inboxOf`); a push `trainer_message` to the client's devices, url `/me?open=messages`. The attachment upload is no longer refused for a Coach account. Front end: Messages on the bar for everybody (Shell `tabsFor`), the client card's Message and the program's Send to for kept clients (Reach.jsx, Designer.jsx).
+- Client side: GET /api/me/messages (`?after=`, merged, as the trainer's), POST /api/me/messages (words only, as Studio's /me; `conversationStarted` lets the client write first), pushing `client_message` to the trainer. `clientThread` now takes `after`, marks read only when the trainer has written since, and returns `seen` for the client's own messages (`seenOf(c, "client")`). Files by /api/me/files/:id, /still and /photo/:n/:angle, which ask the client's session (`attachmentFor(id, { clientId })`), not signed links.
+- On the page: **Messages** at the top with the unread number (`unread` in meAnswer); the conversation in a card the height of the page, grouped as the trainer's (Bubble and Attachment exported from MessagesTab, `forClient`: files by their /me addresses, cards with no link to the trainer's printed pages), *Read 2:14 PM* under the newest of theirs read, Studio's box with **Send**, polled every 4 seconds, scrolled only at the foot; the ‹ back to their program. `#messages` or `?open=messages` opens it.
+
+**Notifications** (server/push.js, server/index.js): kinds `trainer_message` (*Messages from your trainer*) and `new_program` (*A new program*, pushed by `tellNewProgram` when a trainer makes or builds a program for a kept client), for `{ id: client id, isClient: true }`; /api/me/push, /lookup, /off, /test as the trainer's. `kindsFor` for a trainer is now both kinds always (a Coach account's clients can write). NotificationsDialog takes `base` and `app`.
+
+**Face ID after a code** (server/passkeys.js, server/client-portal.js, src/lib/passkeys.js; Studio's member passkeys): `coach_passkeys.whose` (`team` or `member`, account_id the client's cli… id), the challenge purpose `in-me`, so a trainer's never opens /me nor a client's the app. `coach_client_sessions.proved_at` set by a code sign-in (`startSession(..., { proved: true })`); /api/me/passkeys (list, `proved`), /code (a code to their own address), /options (the code checked with `verifyCode(..., { session: false })`), POST and DELETE; /api/me/passkey/options and /api/me/passkey to sign in, checking the client can still sign in. Front end: `offerAfterCode` at verify; *Skip the code next time?* once per client per device after the welcome (MePasskeyAsk); **Use Face ID or fingerprint** above the email once set up here; **Face ID or fingerprint** in the menu (devices, remove, Set up this device, or *This device is set up.*).
+
+**Install as an app**: public/me.webmanifest (start_url and scope /me, "My Coach"), swapped in by MePage; **Add to Home Screen** in the menu where the browser offers it, or the iPhone steps (HomeScreenSteps, exported, `app`).
+
+**Small ones** (src/me/MeParts.jsx): the account menu (initials, name and email, the rows above, **Log out**, as Studio's client AccountMenu); *Welcome to your page* once, **Got it** (`coach_clients.welcomed_at`, POST /api/me/welcomed; Studio's Welcome, without Billy, who is the trainer's); the yellow offline bar (Studio's OfflineBar words for Coach: *No connection. A session logged or a message sent won't go through until it's back.*), looking at /api/health.
+
+**Tested** in Chromium with test push keys and a virtual authenticator (CDP WebAuthn): Which one are you with two trainers; the welcome once; Face ID offered, set up, then signing in with it after Log out; the trainer's private session note not in GET /me; Pat's message read on /me, Kim's answer on Pat's Messages, *Read* both ways; the menu (Notifications, Face ID, Switch to Kim Lee (Alex Morgan), Log out), the notifications box with /me/push; Switch; the offline bar; Send another code's line; the buttons stacked at 320px; a deleted session sending Save the session back to sign-in. API: list, send, verify, thread with ?after, reply, seen, push kinds, passkeys, welcomed, 401 with no session, 404 for another's file. check-ui, check-docs, the build. Not tested: a real push arriving on a phone, a real Face ID, the email itself (no mail server), Add to Home Screen on a real phone. Manual 2.1 (Coach account), 3.5, 4.3 Reaching a client, 5.5, 5.8 and 7.4; CHANGELOG.
+
 **Review phase 5, Billy and Messages, aligned with Studio** (25 Dec 2026; Glenn: "Start phase 5", then, asked which of Studio's Chat ways to bring over, every one offered: list "Side by side on a computer, Newest 50, Show older, Unread as 9+, name bold, Notifications under the list"; conversation "Read with its time, Group by sender, Studio's message box, Say who won't be told"; Billy "Studio's intro bar, His box like Studio's, Serious face when idle, Didn't help button"; behind the scenes "Check faster, read less, Skip bad email addresses, Studio's wording and limits"; and the new record's tag "qst, as Studio"). Build 1.0.205.
 
 **How it was reviewed.** Screenshots of the list, New message, a conversation, the paperclip menu, attaching a program and Billy (phone and computer), sent to Glenn. A subagent compared Coach's MessagesTab, Billy.jsx and server/messages.js with Studio's nearest, its Chat panel (src/components/ChatPanel.jsx, server/chat.js) and Billy (src/components/Assistant.jsx, server/assistant/answers.js), Studio main at build 3.2.2439 (it has no other branch). Studio's MessagesView is its contact-form inbox, not this. Bugs it found, fixed whatever Glenn chose: a failed email to a client still held the next one back 15 minutes (`notified_at` was written before sending); the attach menu had no Escape or outside tap; a new message pulled a trainer reading older ones back down (`scrollIntoView` every time); Billy's thread scrolled the whole page; an upload's pieces and finish were taken from anybody, the finisher becoming its owner; a stored "billy" conversation stayed after Billy went away; the list asked two queries per conversation every load.
@@ -1394,7 +1419,7 @@ account, *That email already has a Trainability account. Log in with it
 instead.*)
 
 With a Coach account, everything works the same: clients (chapter 4),
-programs, equipment, exercises and Billy. A Coach account's clients are its
+programs, equipment, exercises, Messages and Billy. A Coach account's clients are its
 own; no one else sees them.
 
 **Linking Coach to Trainability.** If you train clients at Trainability, link
@@ -1862,7 +1887,6 @@ each one you want told.
    - **Pain in a client's own log**: *When a client logs pain of 4 or more
      out of 10 themselves, or pain on the same exercise twice running.*
 
-   A Coach account has only the second, so it says it in a line instead.
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
@@ -2357,8 +2381,8 @@ small turning circle.
 Tap the paper plane on a client's line, or on their card (4.3). A short menu
 opens:
 
-- **Message**: your conversation with them in Messages (chapter 7). It isn't
-  there for a client kept only in Coach, or with a Coach account.
+- **Message**: your conversation with them in Messages (chapter 7). A
+  client kept only in Coach reads it on their own page in Coach (5.8).
 - **Email**: writes to them in your own email app.
 - **Text message**: writes to them in your phone's messages app.
 - **Phone call**: rings them from your phone.
@@ -3333,9 +3357,8 @@ program. Their conversation in Messages opens with the program already
 attached (7.3); write a few words if you like and tap send. If a day has no
 exercises, or Coach IQ has a point to stop at, it asks first, such as *Send
 “Next block” as it is? Day B has no exercises.*: tap **Send it** to go on, or
-**Not yet** to stay on the program. It isn't offered for a client kept only in
-Coach (4.6), or with a Coach account, since messages reach clients through
-Trainability.
+**Not yet** to stay on the program. A client kept only in Coach reads it on
+their own page in Coach (5.8), where they also see the program itself.
 
 #### 5.6 Printing it for the client
 
@@ -3530,30 +3553,69 @@ session when you train on your own, and Casey sees how it went.* Then each
 program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
-it. With no program yet it says *Casey Lane hasn't given you a program here
-yet.* Under the programs, **Your sessions** lists every session logged,
-yours and theirs, with who logged it.
+it, nor the notes you write on a session you log for them: those stay
+yours. A program with no exercises in it yet isn't shown. With no program
+yet it says *Casey Lane hasn't given you a program here yet.* Under the
+programs, **Your sessions** lists every session logged, yours and theirs,
+with who logged it: the newest 30, then **Show all** for the rest.
+
+**The first time.** The first time they open it, a box says *Welcome to
+your page*: what each part is for (**Your program**, **Log this session**,
+**Messages**, **Your sessions**). **Got it** closes it, and it isn't shown
+again.
+
+**At the top of their page** are **Messages** (7.4), with a number when you
+have written something they haven't read, and their initials. Tapping
+their initials opens their menu: their name and email, then
+**Notifications** (where this server sends them), **Face ID or
+fingerprint** (where their device can), **Add to Home Screen** (where their
+phone offers it), **Switch to …** for anybody else using the same email, and
+**Log out**.
+
+If their phone loses its connection, a yellow bar says *No connection. A
+session logged or a message sent won't go through until it's back.* It goes
+by itself when the connection is back. If Coach can't be reached when they
+open the page, it says *Can't reach Coach* with **Try again**, rather than
+asking them to sign in again.
 
 **How a client signs in.** No password: a six-digit code.
 
 1. They open **trainabilitycoach.com/me** (or tap **My page in Coach** on
    the sign-in screen, 2.1). It says *Your programs and sessions with your
    trainer.* and *Clients sign in with a six-digit code, not a password.*
-2. They type the email address you have for them (4.6) and tap **Email me
-   a code** or **Text me a code**. A text goes to the phone you have for
+2. They type the email address you have for them (4.6) in **Your email**
+   and tap **Email me a code** or **Text me a code**. A text goes to the phone you have for
    them, or by email if there isn't one.
 3. It says *Enter your code* and *If avery@example.com belongs to a client
    here, a six-digit code is on its way … It lasts ten minutes.* The words
    are the same for an address nobody has, so a stranger can't find out who
    is a client.
 4. They type the code and tap **Sign in**. **Send another code** sends a
-   fresh one (only the newest works); **Use a different email** goes back.
-   Already have a code? **I have a code** on the first screen.
+   fresh one, and says *Another code is on its way. Only the newest one
+   works.* **Use a different email** goes back. Already have a code? **I
+   have a code** on the first screen.
 
 They stay signed in on that device for 90 days from their last visit.
-**Sign out** is at the top of their page. If two of your clients (or a
-client of yours and of another trainer) share an email address, it asks
-*Which one are you?* with each name.
+**Log out** is in their menu. If two of your clients (or a client of yours
+and of another trainer) share an email address, it says *Which one are
+you?* and *More than one of our clients uses this email.*, with each name
+and its trainer (*With Casey Lane*). Once in, **Switch to …** in their menu
+changes to the other.
+
+**Face ID or a fingerprint.** After signing in with a code, a phone or
+computer that can check a face or finger asks once: *Skip the code next
+time?* **Set it up** asks the device to check them; then it says *You're
+set up*. **Not now** leaves it for their menu. Next time, the sign-in page
+has **Use Face ID or fingerprint** above the email. To add or remove a
+device later, they tap **Face ID or fingerprint** in their menu: it lists
+their devices, with a bin to remove each, and **Set up this device**. More
+than ten minutes after their code, it sends a new code first (**Send me a
+code**).
+
+**Notifications.** In their menu, **Notifications** turns them on or off
+for that phone or computer: **Messages from your trainer** and **A new
+program**. On an iPhone, their page must be on the Home Screen first;
+**Add to Home Screen** in their menu shows how.
 
 If a code is wrong, it says so: *That code doesn't match. Check it and try
 again.* After five wrong tries, *Too many wrong codes. Ask for another.*
@@ -3562,6 +3624,10 @@ for too many codes says *Too many codes asked for. Wait a few minutes and
 try again.*
 
 Archiving a client (4.5) signs them out of their page.
+
+If their session ends while they are on the page (they signed out on
+another device, or you archived them), the next thing they tap takes them
+back to signing in.
 
 **When they log a session.**
 
@@ -3835,16 +3901,21 @@ send. Send an MP4 or a video from your phone's camera.*
 
 #### 7.4 How your client reads it
 
-Your client reads your messages, and answers them, on their own page in
-Trainability: the same page where they see their sessions. When you send a
-message, they are emailed **… sent you a message**, with a button to open
-their messages. The email doesn't contain the message itself. However many
-messages you send in a few minutes, they get one email.
+Your client reads your messages, and answers them, on their own page: a
+client kept in Trainability on their page in Trainability Studio, a client
+kept in Coach on their page in Coach (5.8). When you send a message, they
+are emailed **… sent you a message**, with a button to open their messages.
+The email doesn't contain the message itself. However many messages you
+send in a few minutes, they get one email. A client kept in Coach who has
+turned on notifications on their phone gets one there too.
 
-Messages can only be sent to clients kept in Trainability. With a Coach
-account (2.1), your clients are kept in Coach, so there is no Messages tab;
-it appears once your Coach account is linked to your Trainability account
-and you can write to clients moved there.
+**On their page in Coach**, they tap **Messages** at the top. Your
+messages are on the left with your name and the time; theirs are on the
+right. They write in the box at the bottom (*Message Casey*) and tap
+**Send**, or press Enter. Under the newest of theirs you have read, it says
+when, such as *Read 2:20 PM*. Pictures and videos you send open there;
+programs, measurements and reports show as a card. They answer in words
+only. The arrow **‹** goes back to their program.
 
 <div style="page-break-after: always;"></div>
 

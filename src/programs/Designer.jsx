@@ -385,9 +385,9 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend 
               {!p.frozen && <button type="button" className="cx-btn-row" onClick={() => setEditing({ kind: "details" })}><Pencil size={15} aria-hidden="true" /> Edit the details</button>}
               <button type="button" className="text-sm cx-link" onClick={() => setPrinting(true)}><Printer size={15} aria-hidden="true" /> Print for the client</button>
               {/* Straight to the client's conversation with it attached (Run 1,
-                  U-8; Glenn: "Send button + check"). Not for a client still
-                  kept in Coach (ids cli…), whom messages can't reach yet. */}
-              {onSend && !p.frozen && !/^cli/.test(p.clientId) && (
+                  U-8; Glenn: "Send button + check"); a client kept in Coach
+                  reads it on /me (review phase 6). */}
+              {onSend && !p.frozen && (
                 <button type="button" className="text-sm cx-link" onClick={() => (sendIssues(p).length ? setSending(true) : onSend(p.clientId, p))}>
                   <Send size={15} aria-hidden="true" /> Send to {firstOf(p.clientName)}
                 </button>

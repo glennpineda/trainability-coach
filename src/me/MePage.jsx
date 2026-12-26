@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { History, KeyRound, LogOut, NotebookPen, Trash2 } from "lucide-react";
+import { History, KeyRound, NotebookPen, ScanFace, Trash2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { HexBackdrop } from "../auth/HexBackdrop";
 import { DriftingHexes } from "../chrome/DriftingHexes";
@@ -16,6 +16,8 @@ import { convertText } from "../lib/units";
 import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText } from "../lib/workout-log";
+import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
+import { MeFaceIdDialog, MeMenu, MeMessages, MeNotifications, MePasskeyAsk, MessagesButton, MeWelcome, OfflineBar, useMePush } from "./MeParts";
 
 /**
  * A client's own page in Coach, /me (workout logging, phase 3; Glenn, 3 Dec
@@ -65,9 +67,10 @@ function CodeSignIn({ onIn }) {
   const [problem, setProblem] = useState("");
   const ready = /^\S+@\S+\.\S+$/.test(email.trim());
 
+  const [again, setAgain] = useState(false);
   async function send(channel) {
-    setBusy(true); setProblem("");
-    try { await apiRequest("POST", "/me/code", { email: email.trim(), channel }); setSentBy(channel); setCode(""); }
+    setBusy(true); setProblem(""); setAgain(false);
+    try { await apiRequest("POST", "/me/code", { email: email.trim(), channel }); setAgain(!!sentBy && sentBy !== "have"); setSentBy(channel); setCode(""); }
     catch (err) { setProblem(err.message); }
     finally { setBusy(false); }
   }
@@ -77,12 +80,30 @@ function CodeSignIn({ onIn }) {
     try {
       const out = await apiRequest("POST", "/me/verify", { email: email.trim(), code });
       try { if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname); } catch { /* left as it was */ }
+      offerAfterCode();
       onIn(out);
     } catch (err) {
       setProblem(err.message);
       if (err.code === "code_attempts" || err.code === "code_expired") setCode("");
     } finally { setBusy(false); }
   }
+  /* Face ID set up on this device: offered before any address is typed (Studio's sign-in; review phase 6). */
+  const [face, setFace] = useState(false);
+  useEffect(() => { let live = true; if (mePasskeyHere()) canPasskey().then(v => { if (live) setFace(v); }); return () => { live = false; }; }, []);
+  async function withFace() {
+    setBusy(true); setProblem("");
+    try { onIn(await signInMeWithPasskey()); }
+    catch (err) { if (err.code !== "passkey_closed") setProblem(err.message); if (err.code === "passkey_unknown") setFace(false); }
+    finally { setBusy(false); }
+  }
+  /* Studio's Field: the label above the box (review phase 6, Glenn: "Labels above boxes"). */
+  const emailBox = (extra = {}) => (
+    <label className="block">
+      <span className="block text-sm font-medium mb-1" style={{ color: "var(--ink-soft)" }}>Your email</span>
+      <input type="email" className="cx-input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email"
+        placeholder="The email your trainer has for you" {...extra} />
+    </label>
+  );
   const codeBox = (
     <label className="block">
       <span className="block text-sm font-medium mb-1" style={{ color: "var(--ink-soft)" }}>Code</span>
@@ -96,7 +117,7 @@ function CodeSignIn({ onIn }) {
       <form onSubmit={verify} className="space-y-3">
         <h1 className="cx-display text-2xl text-center">Enter your code</h1>
         <p className="text-sm text-center" style={muted}>The email address your code came to, and the six-digit code.</p>
-        <input type="email" className="cx-input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" aria-label="Your email" placeholder="The email your trainer has for you" />
+        {emailBox()}
         {codeBox}
         <Problem>{problem}</Problem>
         <button type="submit" className="cx-btn-primary w-full py-2.5 text-base" disabled={busy || !ready || code.length !== 6} aria-busy={busy}>{busy ? "Checking…" : "Sign in"}</button>
@@ -114,6 +135,7 @@ function CodeSignIn({ onIn }) {
           {sentBy === "text" ? " by text to the phone your trainer has for you (or by email if there isn't one)" : " by email"}. It lasts ten minutes.
         </p>
         {codeBox}
+        {again && <p className="text-sm text-center" role="status" style={{ color: "var(--accent)" }}>Another code is on its way. Only the newest one works.</p>}
         <Problem>{problem}</Problem>
         <button type="submit" className="cx-btn-primary w-full py-2.5 text-base" disabled={busy || code.length !== 6} aria-busy={busy}>{busy ? "Checking…" : "Sign in"}</button>
         <div className="flex justify-between gap-2">
@@ -127,11 +149,16 @@ function CodeSignIn({ onIn }) {
     <div className="space-y-3">
       <p className="text-sm font-semibold" style={{ color: "var(--accent)" }}>Your programs and sessions with your trainer.</p>
       <p className="text-sm" style={muted}>Clients sign in with a six-digit code, not a password.</p>
-      <input type="email" className="cx-input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" autoFocus aria-label="Your email"
-        placeholder="The email your trainer has for you" onKeyDown={e => { if (e.key === "Enter" && ready) send("email"); }} />
+      {face && (
+        <button type="button" className="cx-btn-primary w-full py-2.5 text-base inline-flex items-center justify-center gap-2" disabled={busy} onClick={withFace} data-me-face="">
+          <ScanFace size={18} aria-hidden="true" /> Use Face ID or fingerprint
+        </button>
+      )}
+      {emailBox({ autoFocus: !face, onKeyDown: e => { if (e.key === "Enter" && ready) send("email"); } })}
       <Problem>{problem}</Problem>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="cx-btn-primary py-2.5 text-base" disabled={!ready || busy} onClick={() => send("email")}>Email me a code</button>
+      {/* One above the other where two side by side would wrap (a 320px phone; review phase 6). */}
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+        <button type="button" className={`${face ? "cx-btn-quiet" : "cx-btn-primary"} py-2.5 text-base`} disabled={!ready || busy} onClick={() => send("email")}>Email me a code</button>
         <button type="button" className="cx-btn-quiet py-2.5 text-base" disabled={!ready || busy} onClick={() => send("text")}>Text me a code</button>
       </div>
       <div className="flex justify-center">
@@ -145,16 +172,22 @@ function CodeSignIn({ onIn }) {
 
 function Choose({ choices, onIn, onOut }) {
   const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(null);
   const pick = async (id) => {
-    try { onIn(await apiRequest("POST", "/me/choose", { clientId: id })); } catch (err) { setProblem(err.message); }
+    if (busy) return;
+    setBusy(id);
+    try { onIn(await apiRequest("POST", "/me/choose", { clientId: id })); } catch (err) { setProblem(err.message); } finally { setBusy(null); }
   };
   return (
     <div className="space-y-3">
       <h1 className="cx-display text-2xl text-center">Which one are you?</h1>
-      <p className="text-sm text-center" style={muted}>More than one person uses this email address.</p>
+      <p className="text-sm text-center" style={muted}>More than one of our clients uses this email.</p>
+      {/* With their trainer's name: two trainers may keep the same person (review phase 6). */}
       {choices.map(c => (
-        <button key={c.id} type="button" className="w-full text-left rounded-lg p-3 text-base font-medium" style={{ background: "var(--ghost-fill)" }} onClick={() => pick(c.id)}>
-          {c.firstName} {c.lastName}
+        <button key={c.id} type="button" className="w-full text-left rounded-lg p-3 text-base" style={{ background: "var(--ghost-fill)" }} onClick={() => pick(c.id)}
+          disabled={!!busy} aria-busy={busy === c.id} data-choose={c.id}>
+          <span className="block font-medium">{c.firstName} {c.lastName}</span>
+          {c.trainerName && <span className="block text-sm" style={muted}>{busy === c.id ? "Opening…" : `With ${c.trainerName}`}</span>}
         </button>
       ))}
       <Problem>{problem}</Problem>
@@ -226,15 +259,20 @@ function Program({ p, units, onLog }) {
   );
 }
 
+const SESSIONS_FIRST = 30;
 function Sessions({ sessions, trainerName, onDelete }) {
   const [asking, setAsking] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState(false);
+  /* The delete's error here, beside the list, not at the top of the page (review phase 6). */
+  const [problem, setProblem] = useState("");
   if (!sessions.length) return null;
   return (
-    <section className="cx-card p-4 sm:p-5">
+    <section className="cx-card p-4 sm:p-5" data-me-sessions="">
       <h2 className="cx-display text-xl mb-1">Your sessions</h2>
+      <Problem>{problem}</Problem>
       <ul>
-        {sessions.slice(0, 30).map(log => {
+        {(all ? sessions : sessions.slice(0, SESSIONS_FIRST)).map(log => {
           const done = log.entries.filter(e => e.done).length;
           return (
             <li key={log.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: "1px solid var(--iron-line)" }}>
@@ -254,9 +292,13 @@ function Sessions({ sessions, trainerName, onDelete }) {
           );
         })}
       </ul>
+      {/* The newest 30, then the rest (review phase 6), as Studio's Show older. */}
+      {!all && sessions.length > SESSIONS_FIRST && (
+        <button type="button" className="cx-btn-quiet w-full py-2 text-sm mt-2" onClick={() => setAll(true)}>Show all {sessions.length}</button>
+      )}
       {asking && (
         <ConfirmDialog title="Delete this session?" yes="Delete" no="Keep it" busy={busy} onNo={() => setAsking(null)}
-          onYes={async () => { setBusy(true); await onDelete(asking); setBusy(false); setAsking(null); }}>
+          onYes={async () => { setBusy(true); setProblem(await onDelete(asking) || ""); setBusy(false); setAsking(null); }}>
           {dayText(asking.doneOn)}, {asking.dayName}. Your trainer will no longer see it.
         </ConfirmDialog>
       )}
@@ -266,49 +308,97 @@ function Sessions({ sessions, trainerName, onDelete }) {
 
 export function MePage() {
   const [me, setMe] = useState(undefined); // undefined loading, null signed out
+  const [down, setDown] = useState(false);  // the server couldn't be reached: not the same as signed out (review phase 6)
   const [logging, setLogging] = useState(null);
   const [toast, setToast] = useState(null);
-  const [problem, setProblem] = useState("");
+  const [view, setView] = useState(() => (/^#messages$/.test(window.location.hash) || /[?&]open=messages\b/.test(window.location.search) ? "messages" : "page"));
+  const [welcomeGone, setWelcomeGone] = useState(false);
+  const [notifying, setNotifying] = useState(false);
+  const [faceId, setFaceId] = useState(false);
+  const [canFace, setCanFace] = useState(false);
   const scheme = useScheme();
+  const ask = () => apiRequest("GET", "/me").then(d => { setDown(false); setMe(d); })
+    .catch(err => { if (err.status === 401 || err.status === 409) setMe(null); else { setDown(true); setMe(m => (m === undefined ? undefined : m)); } });
   useEffect(() => {
     document.title = "My page · Trainability Coach";
-    apiRequest("GET", "/me").then(setMe).catch(() => setMe(null));
+    /* Their page's own Home Screen app, opening at /me rather than the trainer's sign-in (review phase 6). */
+    const link = document.querySelector('link[rel="manifest"]');
+    if (link) link.setAttribute("href", "/me.webmanifest?v=1");
+    canPasskey().then(setCanFace);
+    ask();
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  /* A notification tapped while the page is open (public/push-sw.js). */
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return undefined;
+    const on = (e) => { if (e.data?.type === "push-open" && /open=messages/.test(e.data.url || "")) setView("messages"); };
+    navigator.serviceWorker.addEventListener("message", on);
+    return () => navigator.serviceWorker.removeEventListener("message", on);
   }, []);
-  const signOut = async () => { try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ } setMe(null); };
+  const { push, state: pushState, setState: setPushState } = useMePush(me?.client?.id || null);
+  const signedOut = () => { setLogging(null); setMe(null); };
+  const signOut = async () => { try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ } signedOut(); };
 
+  if (down && !me) {
+    return (
+      <Frame>
+        <div className="space-y-3 text-center" data-me-down="">
+          <h1 className="cx-display text-2xl">Can&apos;t reach Coach</h1>
+          <p className="text-sm" style={muted}>Check your connection, then try again. You&apos;re still signed in.</p>
+          <button type="button" className="cx-btn-primary w-full py-2.5 text-base" onClick={ask}>Try again</button>
+        </div>
+      </Frame>
+    );
+  }
   if (me === undefined) return <div className="min-h-dvh" style={{ background: "var(--ground)" }} />;
   if (!me) return <Frame><CodeSignIn onIn={setMe} /></Frame>;
   if (me.choose) return <Frame><Choose choices={me.choose} onIn={setMe} onOut={signOut} /></Frame>;
 
   const program = (p) => ({ ...p, clientName: `${me.client.firstName} ${me.client.lastName}` });
+  const switchTo = async (id) => { try { setView("page"); setMe(await apiRequest("POST", "/me/choose", { clientId: id })); } catch (err) { if (err.status === 401) signedOut(); else setToast({ message: err.message, id: Date.now() }); } };
+  const welcoming = !me.welcomed && !welcomeGone;
+  const trainerFirst = me.trainerName ? me.trainerName.split(" ")[0] : "your trainer";
   return (
     <div className="min-h-dvh" style={{ background: "var(--ground)", color: "var(--ink)" }}>
-      {/* The app's header bar (chrome/Header.jsx), with only the mark and Sign out. */}
+      {/* The app's header bar (chrome/Header.jsx): the mark, then Messages and their account menu (Studio's /me). */}
       <header className="cx-headbar">
-        <div className="flex items-center gap-2.5 max-w-3xl mx-auto" style={{ minHeight: 36 }}>
+        <div className="flex items-center gap-2 max-w-3xl mx-auto" style={{ minHeight: 36 }}>
           <img src={scheme === "dark" ? badgeMarkDark : badgeMark} alt="" style={{ width: 36, height: 36, display: "block" }} />
           <span style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
           <span className="flex-1" />
-          <button type="button" className="cx-quiet text-sm flex items-center gap-1.5" onClick={signOut}><LogOut size={15} aria-hidden="true" /> Sign out</button>
+          <MessagesButton unread={view === "messages" ? 0 : me.unread} on={view === "messages"} onClick={() => setView(v => (v === "messages" ? "page" : "messages"))} />
+          <MeMenu me={me} onSwitch={switchTo} onOut={signOut} push={push} onNotifications={() => setNotifying(true)} onFaceId={() => setFaceId(true)} canFace={canFace} />
         </div>
       </header>
+      <OfflineBar />
       <main className="max-w-3xl mx-auto px-4 pt-4 pb-10 grid gap-4">
-        <div className="cx-card p-4 sm:p-5">
-          <h1 className="cx-display text-2xl">Hi {me.client.firstName}</h1>
-          <p className="text-sm" style={muted}>
-            {me.programs.length ? `Your program${me.programs.length > 1 ? "s" : ""}${me.trainerName ? ` from ${me.trainerName}` : ""}. Log a session when you train on your own, and ${me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} sees how it went.`
-              : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
-          </p>
-        </div>
-        <Problem>{problem}</Problem>
-        {me.programs.map(p => <Program key={p.id} p={p} units={me.units} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
-        <Sessions sessions={me.sessions} trainerName={me.trainerName}
-          onDelete={async (log) => { try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); setProblem(""); } catch (err) { setProblem(err.message); } }} />
+        {view === "messages" ? (
+          <MeMessages me={me} onBack={() => setView("page")} onSignedOut={signedOut} onRead={() => setMe(m => (m ? { ...m, unread: 0 } : m))} />
+        ) : (
+          <>
+            <div className="cx-card p-4 sm:p-5">
+              <h1 className="cx-display text-2xl">Hi {me.client.firstName}</h1>
+              <p className="text-sm" style={muted}>
+                {me.programs.length ? `Your program${me.programs.length > 1 ? "s" : ""}${me.trainerName ? ` from ${me.trainerName}` : ""}. Log a session when you train on your own, and ${trainerFirst} sees how it went.`
+                  : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
+              </p>
+            </div>
+            {me.programs.map(p => <Program key={p.id} p={p} units={me.units} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
+            <Sessions sessions={me.sessions} trainerName={me.trainerName}
+              onDelete={async (log) => {
+                try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
+                catch (err) { if (err.status === 401) { signedOut(); return ""; } return err.message; }
+              }} />
+          </>
+        )}
       </main>
       {logging && (
-        <LogSession self program={logging.program} day={logging.day} units={me.units} onClose={() => setLogging(null)}
+        <LogSession self program={logging.program} day={logging.day} units={me.units} onClose={() => setLogging(null)} onSignedOut={signedOut}
           onSaved={(out) => { setMe(out); setLogging(null); setToast({ message: `${logging.day.name} logged.`, id: Date.now() }); }} />
       )}
+      {welcoming && <MeWelcome me={me} onClose={() => { setWelcomeGone(true); apiRequest("POST", "/me/welcomed").catch(() => {}); }} />}
+      <MePasskeyAsk clientId={me.client.id} ready={!welcoming && !logging && !notifying && !faceId} />
+      {notifying && push && <MeNotifications push={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}
+      {faceId && <MeFaceIdDialog me={me} onClose={() => setFaceId(false)} />}
       <Toast toast={toast} onGone={() => setToast(null)} />
     </div>
   );

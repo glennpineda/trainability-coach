@@ -8,6 +8,19 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Your client's own page, as Studio's /me now.** You can write to every
+  client, those kept in Coach included: they read and answer on their own
+  page in Coach, under Messages at the top, with an email to say a message
+  is there and a notification on their phone if they turned it on.
+  Their page has their initials and a menu (Notifications, Face ID or
+  fingerprint, Add to Home Screen, Switch to another person on the same
+  email, Log out), a welcome the first time, labels above the sign-in
+  boxes, a yellow bar when the connection drops, and Face ID offered after
+  a code. Notes you write on a session you log stay yours. A program with
+  nothing in it isn't shown, Your sessions shows 30 and then Show all, a
+  session that has ended goes back to signing in, and Coach being out of
+  reach says so rather than signing them out.
+
 - **Messages and Billy, as Studio's Chat now.** On a computer your
   conversations sit beside the one open. The list holds the newest 50, with
   Show older; an unread name is bold and its count stops at 9+; at its foot,

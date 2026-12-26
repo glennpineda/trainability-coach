@@ -26,7 +26,14 @@ import { newId } from "./ids.js";
  * - Studio's further steps for its admins and masters (a code before the
  *   password on a new browser, alerts when one is added) are Studio's: Coach
  *   has no code step of its own.
+ * - **A client's own** (`MEMBER`; review phase 6, Glenn, 26 Dec 2026: "Face
+ *   ID after a code"), as Studio's `client_passkeys`: opens that one client's
+ *   /me, even where an email is shared; added after a code typed in the last
+ *   10 minutes (`coach_client_sessions.proved_at`). Kept in the same table,
+ *   `whose` saying which, so a trainer's never opens /me nor a client's the app.
  */
+export const TEAM = "team";
+export const MEMBER = "member";
 const CHALLENGE_MS = 5 * 60_000;
 export const PROVED_MS = 10 * 60_000;
 export const MOST = 20;
@@ -148,17 +155,17 @@ export async function proved(tokenHash, t = Date.now()) {
 }
 export const noteProved = (tokenHash) => run(`UPDATE coach_sessions SET proved_at = ? WHERE token_hash = ?`, [now(), tokenHash]);
 
-const rowsOf = (accountId) => all(`SELECT * FROM coach_passkeys WHERE account_id = ? ORDER BY created_at`, [accountId]);
+const rowsOf = (accountId, whose = TEAM) => all(`SELECT * FROM coach_passkeys WHERE account_id = ? AND whose = ? ORDER BY created_at`, [accountId, whose]);
 /** Their devices: `[{ id, name, addedAt, usedAt }]`. */
-export async function listFor(accountId) {
-  return (await rowsOf(accountId)).map(r => ({ id: r.id, name: r.name, addedAt: r.created_at, usedAt: r.last_used_at || null }));
+export async function listFor(accountId, whose = TEAM) {
+  return (await rowsOf(accountId, whose)).map(r => ({ id: r.id, name: r.name, addedAt: r.created_at, usedAt: r.last_used_at || null }));
 }
 
 /* ------------------------------------------------------------------ adding */
 
-/** `account`: a coach_accounts row. */
-export async function addOptions(account, req) {
-  const where = site(req), have = await rowsOf(account.id);
+/** `account`: a coach_accounts row, or a client's `{ id, email, name }` with MEMBER. */
+export async function addOptions(account, req, whose = TEAM) {
+  const where = site(req), have = await rowsOf(account.id, whose);
   if (have.length >= MOST) return { error: `That's ${MOST} devices already. Remove one you don't use first.`, code: "passkey_most", statusCode: 409 };
   return { publicKey: {
     challenge: await challengeFor("add", account.id),
@@ -171,7 +178,7 @@ export async function addOptions(account, req) {
   } };
 }
 
-export async function add(account, req, sent) {
+export async function add(account, req, sent, whose = TEAM) {
   let found;
   const where = site(req);
   try {
@@ -187,14 +194,14 @@ export async function add(account, req, sent) {
   }
   if (await get(`SELECT 1 AS x FROM coach_passkeys WHERE credential_hash = ?`, [hex(found.id)])) return { error: "This device is set up already.", code: "passkey_there", statusCode: 409 };
   const id = newId("passkey"), name = deviceName(req.headers["user-agent"]);
-  await run(`INSERT INTO coach_passkeys (id, account_id, credential_hash, credential_id, public_key, alg, sign_count, copied, name, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-    [id, account.id, hex(found.id), found.id, found.spki, found.alg, found.count, found.copied ? 1 : 0, name, now()]);
+  await run(`INSERT INTO coach_passkeys (id, account_id, credential_hash, credential_id, public_key, alg, sign_count, copied, name, created_at, whose) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    [id, account.id, hex(found.id), found.id, found.spki, found.alg, found.count, found.copied ? 1 : 0, name, now(), whose]);
   return { ok: true, id, name };
 }
 
 /** Take one away (`id`), or every one of theirs (`id` null). */
-export async function remove(accountId, id = null) {
-  const gone = (await rowsOf(accountId)).filter(r => id === null || r.id === id);
+export async function remove(accountId, id = null, whose = TEAM) {
+  const gone = (await rowsOf(accountId, whose)).filter(r => id === null || r.id === id);
   if (!gone.length) return { error: "That device isn't on the list any more.", code: "passkey_gone", statusCode: 404 };
   for (const r of gone) await run(`DELETE FROM coach_passkeys WHERE id = ?`, [r.id]);
   return { ok: true, removed: gone.length };
@@ -203,20 +210,23 @@ export async function remove(accountId, id = null) {
 /* ------------------------------------------------------------------ signing in */
 
 /** No list of whose: the device offers its own, so the page learns nothing about who has an account. */
-export async function signInOptions(req) {
-  return { publicKey: { challenge: await challengeFor("in"), rpId: site(req).id, userVerification: "required", timeout: CHALLENGE_MS, allowCredentials: [] } };
+export async function signInOptions(req, whose = TEAM) {
+  return { publicKey: { challenge: await challengeFor(whose === MEMBER ? "in-me" : "in"), rpId: site(req).id, userVerification: "required", timeout: CHALLENGE_MS, allowCredentials: [] } };
 }
 
 /** The account a device's answer signs in: `{ accountId }`, or a refusal that says nothing about why. */
-export async function signIn(req, sent) {
+export async function signIn(req, sent, whose = TEAM) {
   const where = site(req);
   try {
     const client = bytes(sent?.clientDataJSON), data = bytes(sent?.authenticatorData);
     const challenge = clientData(client, "webauthn.get", where);
-    if (!await takeChallenge(challenge, "in")) return { error: "That took too long. Try again.", code: "passkey_late", statusCode: 401 };
-    const row = await get(`SELECT * FROM coach_passkeys WHERE credential_hash = ?`, [hex(String(sent?.id || ""))]);
+    if (!await takeChallenge(challenge, whose === MEMBER ? "in-me" : "in")) return { error: "That took too long. Try again.", code: "passkey_late", statusCode: 401 };
+    const row = await get(`SELECT * FROM coach_passkeys WHERE credential_hash = ? AND whose = ?`, [hex(String(sent?.id || "")), whose]);
     /* Removed here, and still on the device: said, since the device goes on offering it. */
-    if (!row) return { error: "This device isn't set up for your account any more. Sign in with your password, then set it up again.", code: "passkey_unknown", statusCode: 401 };
+    if (!row) {
+      return { error: whose === MEMBER ? "This device isn't set up for your page any more. Sign in with a code, then set it up again."
+        : "This device isn't set up for your account any more. Sign in with your password, then set it up again.", code: "passkey_unknown", statusCode: 401 };
+    }
     if (sent.userHandle && bytes(sent.userHandle).toString("utf8") !== row.account_id) throw new Error("another account's");
     const { count } = authData(data, where);
     const key = crypto.createPublicKey({ key: Buffer.from(row.public_key, "base64"), format: "der", type: "spki" });

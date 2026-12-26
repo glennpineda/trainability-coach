@@ -15,7 +15,7 @@ import { useInstall, touchFirst, bannerHidden, hideBanner } from "../lib/install
 
 /* The three steps for an iPhone or iPad: a dialog with an OK rather than a
    toast, since it is instructions followed with the screen in front of them. */
-function HomeScreenSteps({ onClose }) {
+export function HomeScreenSteps({ onClose, app = "Coach" }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -24,7 +24,7 @@ function HomeScreenSteps({ onClose }) {
   const steps = [
     { icon: Share, text: <>Tap the <strong>Share</strong> button — at the bottom of Safari on an iPhone, at the top on an iPad.</> },
     { icon: SquarePlus, text: <>Scroll down and tap <strong>Add to Home Screen</strong>.</> },
-    { icon: Smartphone, text: <>Tap <strong>Add</strong>. Coach appears on your Home Screen and opens full screen from there.</> },
+    { icon: Smartphone, text: <>Tap <strong>Add</strong>. {app} appears on your Home Screen and opens full screen from there.</> },
   ];
   return (
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>

@@ -35,7 +35,8 @@ const TABS = [
    page, which it has no part in until linked (Run 1, U-10). */
 /* Messages is for a linked account's clients, and Billy's row is first in it (Glenn, 25 Dec 2026), so an account not
    linked has it too where Billy is here. */
-const tabsFor = (user, billy = false) => (user?.coachAccount && !billy ? TABS.filter(t => t.id !== "messages") : TABS);
+/* Messages for everybody since their clients kept in Coach read them on /me (review phase 6). */
+const tabsFor = () => TABS;
 const PAGES = ["equipment", "exercises", "review", "installation"];
 const PRIMARY_PAGES = ["review", "installation"];
 const KEY = "coach-tab";
@@ -75,9 +76,9 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
      says the count (onUnread): it was asked twice (O-13). */
   const [unread, setUnread] = useState(0);
   const askUnread = useCallback(() => apiRequest("GET", "/messages").then(d => setUnread(d.unread || 0)).catch(() => {}), []);
-  useEffect(() => { if (!user.coachAccount && tab !== "messages" && due("unread")) askUnread(); }, [tab, askUnread, user.coachAccount]);
+  useEffect(() => { if (tab !== "messages" && due("unread")) askUnread(); }, [tab, askUnread]);
   /* Every minute while Coach is in sight (hooks/usePoll.js; Run 1, O-4). */
-  usePoll(askUnread, 60 * 1000, !user.coachAccount);
+  usePoll(askUnread, 60 * 1000);
   const open = (id) => { setTab(id); scrollPageTo({ top: 0 }); };
   /* A notification tapped (public/push-sw.js): its address says where, such
      as /?open=messages&client=… for a client's message. Opened from scratch
@@ -166,8 +167,8 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
       <main className="pb-32 relative z-[1]">
         {tab === "home" && <HomeTab user={user} onOpen={open} clients={clients.clients} unread={unread} onOpenProgram={openProgram} onOpenClient={openClient} onSignedOut={onSignedOut} />}
         {tab === "clients" && <ClientsTab {...clients} onSignedOut={onSignedOut} onOpenProgram={openProgram} onNewProgram={newProgramFor}
-          onMessage={user.coachAccount ? null : messageClient} me={user.name} />}
-        {tab === "programs" && <ProgramsTab clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={user.coachAccount ? null : sendProgram} />}
+          onMessage={messageClient} me={user.name} />}
+        {tab === "programs" && <ProgramsTab clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={sendProgram} />}
         {tab === "messages" && <MessagesTab key={opened} clients={clients.clients} onSignedOut={onSignedOut} onUnread={setUnread} billy={billy} />}
         {tab === "equipment" && <EquipmentTab onSignedOut={onSignedOut} />}
         {tab === "exercises" && <ExercisesTab onSignedOut={onSignedOut} />}

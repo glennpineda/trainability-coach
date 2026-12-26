@@ -54,7 +54,7 @@ export async function signInClients(email) {
   const key = emailKey(email);
   if (!looksLikeEmail(key)) return [];
   return all(
-    `SELECT id, trainer_id, first_name, last_name, phone, email, created_at FROM coach_clients
+    `SELECT id, trainer_id, first_name, last_name, phone, email, created_at, welcomed_at FROM coach_clients
       WHERE LOWER(TRIM(email)) = ? AND archived = 0 ORDER BY created_at, id`, [key]);
 }
 
@@ -139,7 +139,7 @@ async function replaced(key, typed, current) {
  * (more than one client and the page asks which one they are), or
  * `{ error, code }`.
  */
-export async function verifyCode(req, { email, typed: given }) {
+export async function verifyCode(req, { email, typed: given, session = true }) {
   const key = emailKey(email);
   const row = await get(`SELECT * FROM coach_client_codes WHERE email = ? AND used_at IS NULL ORDER BY created_at DESC LIMIT 1`, [key]);
   const at = nowIso();
@@ -165,13 +165,23 @@ export async function verifyCode(req, { email, typed: given }) {
   /* Asked again, not remembered from when the code went out: somebody archived in the ten minutes between is not let in. */
   const clients = await signInClients(key);
   if (!clients.length) return CODE_EXPIRED;
+  /* Only proving it's them, for Face ID (Studio's `session: false`): no new session. */
+  if (!session) return { ok: true };
+  return { token: await startSession(req, key, clients.length === 1 ? clients[0].id : "", { proved: true }), clients };
+}
+
+/* A session: by a code (`proved`, so Face ID can be set up for ten minutes), or by Face ID for one client. */
+export async function startSession(req, email, clientId, { proved = false } = {}) {
   const t = token();
   const now = new Date();
-  await run(`INSERT INTO coach_client_sessions (token_hash, email, client_id, created_at, expires_at, user_agent) VALUES (?,?,?,?,?,?)`,
-    [sha(t), key, clients.length === 1 ? clients[0].id : "", now.toISOString(), new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
-      String(req.headers["user-agent"] || "").slice(0, 250)]);
-  return { token: t, clients };
+  await run(`INSERT INTO coach_client_sessions (token_hash, email, client_id, created_at, expires_at, user_agent, proved_at) VALUES (?,?,?,?,?,?,?)`,
+    [sha(t), emailKey(email), clientId, now.toISOString(), new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
+      String(req.headers["user-agent"] || "").slice(0, 250), proved ? now.toISOString() : null]);
+  return t;
 }
+/** Whether this session typed a code in the last ten minutes. */
+export const proved = (session) => !!session?.provedAt && Date.now() - Date.parse(session.provedAt) < 10 * 60 * 1000;
+export const noteProved = (session) => run(`UPDATE coach_client_sessions SET proved_at = ? WHERE token_hash = ?`, [nowIso(), session.hash]);
 
 /**
  * The session behind a request, or null: `{ hash, email, clientId, client,
@@ -192,7 +202,7 @@ export async function clientSessionFor(cookieToken) {
     renewed = true;
   }
   const client = clients.find(c => c.id === s.client_id) || null;
-  return { hash, email: s.email, clientId: client?.id || null, client, choices: clients, renewed };
+  return { hash, email: s.email, clientId: client?.id || null, client, choices: clients, renewed, provedAt: s.proved_at || null };
 }
 
 /** Say which of the records behind the address is theirs. Only one of those. */

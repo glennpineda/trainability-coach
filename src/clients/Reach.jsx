@@ -21,7 +21,7 @@ export function Reach({ client: c, onMessage, size = 16 }) {
   const first = c.firstName || "them";
   const name = `${c.firstName || ""} ${c.lastName || ""}`.trim() || "this client";
   const number = String(c.phone || "").replace(/[^\d+]/g, "");
-  const chat = onMessage && !c.archived && !String(c.id).startsWith("cli");
+  const chat = onMessage && !c.archived;
   useLayoutEffect(() => {
     if (!open || !button.current) return;
     const r = button.current.getBoundingClientRect();

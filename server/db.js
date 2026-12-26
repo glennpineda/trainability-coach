@@ -636,6 +636,12 @@ const COLUMNS = [
   /* The client's address that bounced, not a flag, so a new one is tried
      (Studio's clients.email_bounced). */
   ["coach_conversations", "email_bounced", "VARCHAR(200) NULL"],
+  /* The client's page (review phase 6; Glenn, 26 Dec 2026): its welcome shown once (Studio's clients.welcomed); a code
+     typed in the last ten minutes, for Face ID (Studio's client_sessions.proved_at); and whose a passkey is, a trainer's
+     (`team`) or a client's own for /me (`member`, account_id their cli… id), as Studio's client_passkeys. */
+  ["coach_clients", "welcomed_at", "VARCHAR(32) NULL"],
+  ["coach_client_sessions", "proved_at", "VARCHAR(32) NULL"],
+  ["coach_passkeys", "whose", "VARCHAR(10) NOT NULL DEFAULT 'team'"],
   /* The library entry a trainer's suggested exercise became (build 1.0.12). */
   ["coach_private_exercises", "accepted_into", "VARCHAR(40) NOT NULL DEFAULT ''"],
   /* What kind of program, asked before it is made (build 1.0.25; Glenn, 17

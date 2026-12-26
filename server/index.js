@@ -741,10 +741,10 @@ app.post("/api/notifications/seen", asSignedIn("POST /notifications/seen", async
 
 /*
  * Messages (server/messages.js; Glenn, 18 Oct 2026). The trainer's side is
- * here, with their own session; the client's is Studio's client page, which
- * asks through the client link below. Only a client kept in Trainability can
- * be written to: the client page is where they read it, and a client kept in
- * Coach has none.
+ * here, with their own session. A client kept in Trainability reads them on
+ * Studio's client page, which asks through the client link below; a client
+ * kept in Coach, on Coach's own /me (review phase 6; Glenn, 26 Dec 2026:
+ * "Messages with trainer"), the /me routes further down.
  */
 const STUDIO_PUBLIC = (process.env.STUDIO_PUBLIC_URL || STUDIO_ORIGIN).replace(/\/+$/, "");
 const studioClientsOf = async (req, user) => {
@@ -752,12 +752,18 @@ const studioClientsOf = async (req, user) => {
   const kept = new Set((await coachClients.rowsOf(user.id)).map(r => r.id));
   return (await myClients(req, user)).filter(c => !kept.has(c.id));
 };
+/* Everybody a trainer can write to: Trainability's clients, then those kept in Coach (`kept`), not archived. */
+const messageClientsOf = async (req, user) => [
+  ...await studioClientsOf(req, user),
+  ...(await coachClients.clientsOf(user.id)).filter(c => !c.archived).map(c => ({ ...c, kept: true })),
+];
+/* Where the client reads it: Coach's /me for one kept here, Studio's for Trainability's. */
+const inboxOf = (req, client) => (client.kept ? `${coachOrigin(req)}/me#messages` : `${STUDIO_PUBLIC}/me#messages`);
 const sendFailure = (res, err) => res.status(err.status).json({ error: err.message, code: err.code });
 
 app.get("/api/messages", asSignedIn("GET /messages", async (req, res, user) => {
   res.set("Cache-Control", "private, no-store");
-  if (user.coachAccount) return res.json({ available: false, conversations: [], unread: 0 });
-  const clients = await studioClientsOf(req, user);
+  const clients = await messageClientsOf(req, user);
   const photos = new Map(clients.map(c => [c.id, c.photoUrl || null]));
   /* The newest 50, or all with ?older=1 (Studio's Show older). */
   const list = await messages.trainerConversations(user.id, new Set(photos.keys()), { older: req.query.older === "1" });
@@ -768,7 +774,7 @@ app.get("/api/messages", asSignedIn("GET /messages", async (req, res, user) => {
 /* One client's conversation, read now; `messages: []` before the first. */
 app.get("/api/messages/:client", asSignedIn("GET /messages/client", async (req, res, user) => {
   res.set("Cache-Control", "private, no-store");
-  const client = (await studioClientsOf(req, user)).find(c => c.id === req.params.client);
+  const client = (await messageClientsOf(req, user)).find(c => c.id === req.params.client);
   if (!client) return res.status(404).json({ error: "Not found", code: "not_found" });
   /* ?after=<message id>: only what came since (Studio's Run 31, O-3). */
   const thread = await messages.trainerThread(user.id, client.id, { after: req.query.after ? String(req.query.after) : null });
@@ -778,14 +784,8 @@ app.get("/api/messages/:client", asSignedIn("GET /messages/client", async (req, 
 }));
 
 app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req, res, user) => {
-  const clients = await studioClientsOf(req, user);
-  const client = clients.find(c => c.id === req.params.client);
-  if (!client) {
-    if (await coachClients.isKept(user.id, req.params.client)) {
-      return res.status(409).json({ error: "Messages reach clients on Trainability's client page. Move this client into Trainability first, on the Clients page.", code: "not_in_trainability" });
-    }
-    return res.status(404).json({ error: "Not found", code: "not_found" });
-  }
+  const client = (await messageClientsOf(req, user)).find(c => c.id === req.params.client);
+  if (!client) return res.status(404).json({ error: "Not found", code: "not_found" });
   const attachmentIds = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
   const bad = messages.checkMessage({ text: req.body?.text, attachments: attachmentIds });
   if (bad) return res.status(400).json({ error: bad, code: "invalid" });
@@ -795,8 +795,14 @@ app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req
       /* Not waited for: the trainer's message is sent whether or not the email goes. */
       messages.notifyClient(sent.conversationId, {
         email: client.email, clientFirst: client.firstName, trainerName: user.name,
-        inboxUrl: `${STUDIO_PUBLIC}/me#messages`, origin: process.env.APP_ORIGIN || `${req.protocol}://${req.get("host")}`,
+        inboxUrl: inboxOf(req, client), kept: !!client.kept, origin: process.env.APP_ORIGIN || `${req.protocol}://${req.get("host")}`,
       }).catch(err => console.error(`Message notice failed: ${err.message}`));
+    }
+    /* A client kept in Coach told on their phone too, if they turned it on on /me (review phase 6). */
+    if (client.kept) {
+      const words = String(req.body.text || "").trim().replace(/\s+/g, " ") || "Sent you something.";
+      push.pushTo(client.id, "trainer_message", { title: user.name || "Your trainer", body: words.length > 140 ? `${words.slice(0, 139)}…` : words,
+        url: "/me?open=messages", tag: `msg-${client.id}` }).catch(() => {});
     }
     const thread = await messages.trainerThread(user.id, client.id);
     res.json({ ...thread, untold: messages.untoldOf(client, await messages.conversationById(thread.id)) });
@@ -809,7 +815,6 @@ app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req
 /* A picture or a video, sent in pieces as Studio's ad videos are, then kept
    waiting in the composer until the message goes. */
 app.post("/api/attachments/begin", asSignedIn("POST /attachments/begin", async (req, res, user) => {
-  if (user.coachAccount) return res.status(403).json({ error: "Not available", code: "forbidden" });
   try { res.json(await messages.beginUpload({ kind: req.body?.kind, bytes: req.body?.bytes, owner: user.id })); } catch (err) { if (err.status) return sendFailure(res, err); throw err; }
 }));
 app.post("/api/attachments/:upload/chunk", express.raw({ type: "application/octet-stream", limit: "8mb" }), asSignedIn("POST /attachments/chunk", async (req, res, user) => {
@@ -1389,12 +1394,18 @@ const asClient = (what, fn, { chosen = true } = {}) => async (req, res) => {
 };
 const trainerNameOf = async (id) => (await db.get(`SELECT name FROM coach_accounts WHERE id = ? OR studio_user_id = ? LIMIT 1`, [id, id]))?.name || "";
 const meClient = (c) => ({ id: c.id, firstName: c.first_name, lastName: c.last_name });
+/* A session as the client is given it: one their trainer logged comes without the trainer's notes on it, the session's
+   or an exercise's, nor how the trainer saw them come in (review phase 6; Glenn, 26 Dec 2026: "Keep it private"). */
+const sessionForClient = (log) => (log.byClient ? log : { ...log, note: "", details: log.details?.effort ? { effort: log.details.effort } : {},
+  entries: log.entries.map(e => ({ ...e, note: "" })) });
 /* Their trainer's programs for them, as the client reads them: the plan and
    their last time, never Coach IQ's suggestions or the trainer's checks. */
 const programForClient = (full) => {
   const ex = (e) => ({ id: e.id, exerciseId: e.exerciseId, name: e.name, superset: !!e.superset, technique: e.technique || "", drops: e.drops ?? null,
     sets: e.sets, reps: e.reps, load: e.load, loadKg: e.loadKg ?? null, effort: e.effort, tempo: e.tempo, restText: e.restText, rest: e.rest ?? null,
-    note: e.note, primary: e.primary || [], secondary: e.secondary || [], ...(e.lastTime ? { lastTime: e.lastTime } : {}) });
+    note: e.note, primary: e.primary || [], secondary: e.secondary || [],
+    /* Last time without the note written on it, which may be the trainer's (Glenn, 26 Dec 2026: "Keep it private"). */
+    ...(e.lastTime ? { lastTime: { ...e.lastTime, entry: { ...e.lastTime.entry, note: "" } } } : {}) });
   const brief = (list) => (list || []).map(e => ({ id: e.id, name: e.name, sets: e.sets, reps: e.reps, note: e.note }));
   return { id: full.id, name: full.name, clientId: full.clientId, clientName: full.clientName, goalLabel: full.goalLabel, kindLabel: full.kindLabel,
     notes: full.notes || "", updatedAt: full.updatedAt,
@@ -1406,11 +1417,21 @@ const myPrograms = async (c) => {
   for (const r of rows) out.push(programForClient(await programs.full(c.trainer_id, r, { withCheck: false })));
   return out;
 };
+/* Who each record behind an address is, for Which one are you and Switch: their name and their trainer's, since two
+   trainers may keep the same person (review phase 6). */
+const meChoices = async (me) => Promise.all(me.choices.map(async c => ({ ...meClient(c), trainerName: await trainerNameOf(c.trainer_id) })));
 const meAnswer = async (me) => {
-  if (!me.client) return { choose: me.choices.map(meClient) };
+  if (!me.client) return { choose: await meChoices(me) };
   const c = me.client;
-  return { client: meClient(c), trainerName: await trainerNameOf(c.trainer_id), units: await trainerSettings.unitsOf(c.trainer_id),
-    programs: await myPrograms(c), sessions: await workoutLogs.logsOf(c.id, null), ...(me.choices.length > 1 ? { others: true } : {}) };
+  const conversation = await messages.conversationFor(c.trainer_id, c.id);
+  const unread = conversation ? Number((await db.get(`SELECT COUNT(*) AS n FROM coach_messages WHERE conversation_id = ? AND author_kind = 'trainer' AND created_at > ?`,
+    [conversation.id, conversation.client_read_at || ""]))?.n || 0) : 0;
+  /* Only programs with something to do in them: a trainer's empty draft isn't promised in the greeting (review phase 6). */
+  const shown = (await myPrograms(c)).filter(p => p.days.some(d => d.exercises.length));
+  return { client: { ...meClient(c), email: me.email }, trainerName: await trainerNameOf(c.trainer_id), units: await trainerSettings.unitsOf(c.trainer_id),
+    programs: shown, sessions: (await workoutLogs.logsOf(c.id, null)).map(sessionForClient),
+    welcomed: !!c.welcomed_at, unread,
+    ...(me.choices.length > 1 ? { others: await meChoices(me) } : {}) };
 };
 
 app.post("/api/me/code", async (req, res) => {
@@ -1443,7 +1464,7 @@ app.post("/api/me/verify", async (req, res) => {
 });
 app.get("/api/me", asClient("GET /me", async (req, res, me) => res.json(await meAnswer(me)), { chosen: false }));
 app.post("/api/me/choose", asClient("POST /me/choose", async (req, res, me) => {
-  if (!await portal.chooseClient(me, String(req.body?.clientId || ""))) return res.status(400).json({ error: "Choose one of the names shown.", code: "invalid" });
+  if (!await portal.chooseClient(me, String(req.body?.clientId || ""))) return res.status(400).json({ error: "Choose one of the people shown.", code: "invalid" });
   res.json(await meAnswer(await meSession(req)));
 }, { chosen: false }));
 app.post("/api/me/logout", async (req, res) => {
@@ -1503,6 +1524,155 @@ app.delete("/api/me/sessions/:id", asClient("DELETE /me/sessions", async (req, r
   if (done === "not_yours") return res.status(403).json({ error: "Your trainer logged this one, so only they can delete it.", code: "not_yours" });
   res.json(await meAnswer(me));
 }));
+
+/* The welcome, once (Studio's POST /api/me/welcomed; Glenn, 26 Dec 2026: "Welcome note once"). */
+app.post("/api/me/welcomed", asClient("POST /me/welcomed", async (req, res, me) => {
+  await db.run(`UPDATE coach_clients SET welcomed_at = ? WHERE id = ? AND welcomed_at IS NULL`, [new Date().toISOString(), me.client.id]);
+  res.json({ ok: true });
+}));
+
+/* Messages with their trainer, on their own page (review phase 6; Glenn, 26 Dec 2026: "Messages with trainer"): the
+   one conversation a client kept in Coach has, read as Studio's /me reads its chat (only what's new with ?after=), and
+   their answers, words only, as on Studio's. Attachments come by /api/me/files, which asks who they are. */
+const meFiles = (thread) => ({
+  ...thread,
+  messages: thread.messages.map(m => ({ ...m, attachments: m.attachments.map(a => (a.kind === "picture" || a.kind === "video")
+    ? { ...a, url: `/api/me/files/${a.id}`, ...(a.still?.startsWith("/api/") ? { still: `/api/me/files/${a.id}/still` } : {}) }
+    : a.kind === "photos" && a.photos ? { ...a, photos: { ...a.photos, sets: a.photos.sets.map((x, n) => ({ ...x,
+      photos: Object.fromEntries((x.angles || []).map(g => [g, `/api/me/files/${a.id}/photo/${n}/${g}`])) })) } }
+    : a.kind === "report" && a.report?.photos ? { ...a, report: { ...a.report, photos: { ...a.report.photos, sets: a.report.photos.sets.map((x, n) => ({ ...x,
+      photos: Object.fromEntries((x.angles || []).map(g => [g, `/api/me/files/${a.id}/photo/${n}/${g}`])) })) } } }
+    : a) })),
+});
+app.get("/api/me/messages", asClient("GET /me/messages", async (req, res, me) => {
+  const c = me.client;
+  const trainerName = await trainerNameOf(c.trainer_id);
+  const conversation = await messages.conversationFor(c.trainer_id, c.id);
+  if (!conversation) return res.json({ trainerName, id: null, messages: [], since: false, seen: null });
+  const thread = await messages.clientThread(conversation, { after: req.query.after ? String(req.query.after) : null });
+  for (const m of thread.messages) {
+    m.attachments = await Promise.all(m.attachments.map(async a => (a.kind === "program"
+      ? messages.attachmentShape(await messages.attachmentFor(a.id, { clientId: c.id })) : a)));
+  }
+  res.json({ ...meFiles(thread), trainerName: trainerName || thread.trainerName });
+}));
+app.post("/api/me/messages", asClient("POST /me/messages", async (req, res, me) => {
+  const c = me.client;
+  const bad = messages.checkMessage({ text: req.body?.text });
+  if (bad) return res.status(400).json({ error: bad === "Write a message or attach something." ? "Write a message." : bad, code: "invalid" });
+  const name = `${c.first_name} ${c.last_name}`.trim();
+  const trainerName = await trainerNameOf(c.trainer_id);
+  const conversation = await messages.conversationStarted(c.trainer_id, trainerName, c.id, name);
+  await messages.sendFromClient(conversation, { clientName: name, text: req.body.text });
+  const words = String(req.body.text).trim().replace(/\s+/g, " ");
+  push.pushTo(c.trainer_id, "client_message", {
+    title: name || "A client", body: words.length > 140 ? `${words.slice(0, 139)}…` : words,
+    url: `/?open=messages&client=${encodeURIComponent(c.id)}`, tag: `msg-${conversation.id}`,
+  }).catch(() => {});
+  const thread = await messages.clientThread(await messages.conversationById(conversation.id));
+  res.json({ ...meFiles(thread), trainerName });
+}));
+const meAttachment = async (req, res, me) => {
+  const a = await messages.attachmentFor(req.params.id, { clientId: me.client.id });
+  if (!a || !a.message_id) { res.status(404).json({ error: "Not found", code: "not_found" }); return null; }
+  return a;
+};
+app.get("/api/me/files/:id", asClient("GET /me/files", async (req, res, me) => {
+  const a = await meAttachment(req, res, me);
+  if (a) sendAttachmentFile(res, a);
+}));
+app.get("/api/me/files/:id/still", asClient("GET /me/files/still", async (req, res, me) => {
+  const a = await meAttachment(req, res, me);
+  if (a) sendStill(res, a);
+}));
+app.get("/api/me/files/:id/photo/:n/:angle", asClient("GET /me/files/photo", async (req, res, me) => {
+  const a = await meAttachment(req, res, me);
+  if (!a) return;
+  if ((a.kind !== "photos" && a.kind !== "report") || !/^[01]$/.test(req.params.n) || !["front", "left", "right", "back"].includes(req.params.angle)
+    || await messages.photosHidden(a.client_id)) return res.status(404).json({ error: "Not found", code: "not_found" });
+  sendPhoto(res, messages.attachmentPhotoPath(a.id, req.params.n, req.params.angle));
+}));
+
+/* Notifications on their phone (Studio's /api/me/push; Glenn, 26 Dec 2026: "Notifications"): the trainer's own five
+   calls (push.js), for the client, whose device carries a new message from their trainer and a new program. */
+const asPushClient = (what, fn) => asClient(what, async (req, res, me) => {
+  const who = { id: me.client.id, isClient: true };
+  try { await fn(req, res, who); } catch (err) {
+    if (err.status && err.code?.startsWith("push_")) return res.status(err.status).json({ error: err.message, code: err.code });
+    throw err;
+  }
+});
+app.get("/api/me/push", asPushClient("GET /me/push", async (_req, res, who) => {
+  const kinds = push.kindChoices(who);
+  res.json({ publicKey: kinds.length ? push.publicKey() : null, kinds });
+}));
+app.post("/api/me/push/lookup", asPushClient("POST /me/push/lookup", async (req, res, who) => res.json(await push.lookup(who, req.body?.endpoint))));
+app.put("/api/me/push", asPushClient("PUT /me/push", async (req, res, who) =>
+  res.json(await push.subscribe(who, { subscription: req.body?.subscription, kinds: req.body?.kinds, userAgent: req.get("user-agent") }))));
+app.post("/api/me/push/off", asPushClient("POST /me/push/off", async (req, res, who) => res.json(await push.unsubscribe(who, req.body?.endpoint))));
+app.post("/api/me/push/test", asPushClient("POST /me/push/test", async (req, res, who) => res.json(await push.pushTest(who, req.body?.endpoint))));
+
+/* Face ID or a fingerprint for their page (Studio's /api/me/passkeys, its `MEMBER`; Glenn, 26 Dec 2026: "Face ID after a
+   code"): offered after a code; set up within ten minutes of one, or after a fresh code sent to their own address. */
+const mePasskeyWho = (me) => ({ id: me.client.id, email: me.email, name: `${me.client.first_name} ${me.client.last_name}`.trim() || me.email });
+app.get("/api/me/passkeys", asClient("GET /me/passkeys", async (req, res, me) =>
+  res.json({ devices: await passkeys.listFor(me.client.id, passkeys.MEMBER), proved: portal.proved(me) })));
+app.post("/api/me/passkeys/code", asClient("POST /me/passkeys/code", async (req, res, me) => {
+  const out = await portal.requestCode(req, { email: me.email, channel: req.body?.channel === "text" ? "text" : "email" });
+  if (out.limited) {
+    res.set("Retry-After", String(out.retryAfter));
+    return res.status(429).json({ error: "Too many codes asked for. Wait a few minutes and try again.", code: "rate_limited" });
+  }
+  res.json({ ok: true, email: me.email });
+}));
+app.post("/api/me/passkeys/options", asClient("POST /me/passkeys/options", async (req, res, me) => {
+  if (!portal.proved(me)) {
+    const typed = String(req.body?.code || "");
+    if (!typed) return res.status(403).json({ error: "Type the code we send you first.", code: "prove_code" });
+    const out = await portal.verifyCode(req, { email: me.email, typed, session: false });
+    if (out.error) return res.status(400).json({ error: out.error, code: "prove_code_wrong" });
+    await portal.noteProved(me);
+  }
+  const out = await passkeys.addOptions(mePasskeyWho(me), req, passkeys.MEMBER);
+  if (out.error) return res.status(out.statusCode).json({ error: out.error, code: out.code });
+  res.json(out);
+}));
+app.post("/api/me/passkeys", asClient("POST /me/passkeys", async (req, res, me) => {
+  const fresh = await meSession(req);
+  if (!portal.proved(fresh)) return res.status(403).json({ error: "Type the code we send you first.", code: "prove_code" });
+  const out = await passkeys.add(mePasskeyWho(me), req, req.body?.answer, passkeys.MEMBER);
+  if (out.error) return res.status(out.statusCode).json({ error: out.error, code: out.code });
+  res.json({ ...out, devices: await passkeys.listFor(me.client.id, passkeys.MEMBER) });
+}));
+app.delete("/api/me/passkeys/:id", asClient("DELETE /me/passkeys", async (req, res, me) => {
+  const out = await passkeys.remove(me.client.id, req.params.id, passkeys.MEMBER);
+  if (out.error) return res.status(out.statusCode).json({ error: out.error, code: out.code });
+  res.json({ devices: await passkeys.listFor(me.client.id, passkeys.MEMBER) });
+}));
+/* Signing in with one: no address asked, the device says whose; the client it was made for, if they can still sign in. */
+app.post("/api/me/passkey/options", async (req, res) => {
+  try { res.set("Cache-Control", "private, no-store").json(await passkeys.signInOptions(req, passkeys.MEMBER)); } catch (err) {
+    console.error(`POST /me/passkey/options failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+app.post("/api/me/passkey", async (req, res) => {
+  try {
+    const out = await passkeys.signIn(req, req.body?.answer, passkeys.MEMBER);
+    if (out.error) return res.status(out.statusCode).json({ error: out.error, code: out.code });
+    const c = await db.get(`SELECT id, email FROM coach_clients WHERE id = ? AND archived = 0`, [out.accountId]);
+    if (!c || !(await portal.signInClients(c.email)).some(x => x.id === c.id)) {
+      return res.status(401).json({ error: "This device isn't set up for your page any more. Sign in with a code, then set it up again.", code: "passkey_unknown" });
+    }
+    const t = await portal.startSession(req, c.email, c.id);
+    res.append("Set-Cookie", portal.cookieFor(req, t));
+    res.set("Cache-Control", "private, no-store");
+    res.json(await meAnswer(await portal.clientSessionFor(t)));
+  } catch (err) {
+    console.error(`POST /me/passkey failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
 
 /* The same for Studio's /me (docs/STUDIO-PROMPTS.md, prompt 8; phase 3):
    a client a Trainability trainer trains is kept in Studio, so Studio asks
@@ -2197,12 +2367,19 @@ async function programWorld(req, user, { clientId, placeId }) {
   return { client, placeId: placeId === undefined ? undefined : place?.id || "" };
 }
 
+/* A client kept in Coach told on their phone of a new program, if they asked (/me's notifications, review phase 6). */
+const tellNewProgram = (user, client, name) => {
+  if (!client?.id || !isId("client", client.id)) return;
+  push.pushTo(client.id, "new_program", { title: `A new program from ${user.name || "your trainer"}`, body: String(name || "").slice(0, 140), url: "/me", tag: `program-${client.id}` }).catch(() => {});
+};
+
 app.post("/api/programs", asSignedIn("POST /programs", async (req, res, user) => {
   const wrong = programs.checkDetails(req.body, { creating: true });
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
   const world = await programWorld(req, user, { clientId: req.body.clientId ?? "", placeId: req.body.placeId ?? "" });
   if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
   const id = await programs.create(user.id, world.client, world.placeId, req.body);
+  tellNewProgram(user, world.client, req.body.name);
   await sendProgram(res, user, { id });
 }));
 
@@ -2214,6 +2391,7 @@ app.post("/api/programs/build", asSignedIn("POST /programs/build", async (req, r
   const world = await programWorld(req, user, { clientId: req.body.clientId ?? "", placeId: req.body.placeId ?? "" });
   if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
   const id = await programs.build(user.id, world.client, world.placeId, req.body);
+  tellNewProgram(user, world.client, req.body.name);
   await sendProgram(res, user, { id });
 }));
 

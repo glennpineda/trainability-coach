@@ -430,12 +430,13 @@ async function markRead(conversationId, author, at) {
 /* The trainer's newest message the client has read, and when they first did,
    for its "Read 2:14 PM". One sent before read times were kept counts as read
    at the conversation's last reading, the best there is for it. */
-async function seenOf(c) {
-  const r = await get(`SELECT id, read_at FROM coach_messages WHERE conversation_id = ? AND author_kind = 'trainer' AND read_at IS NOT NULL
-    ORDER BY created_at DESC, id DESC LIMIT 1`, [c.id]);
-  const old = c.client_read_at ? await get(`SELECT id, created_at FROM coach_messages WHERE conversation_id = ? AND author_kind = 'trainer' AND read_at IS NULL AND created_at <= ?
-    ORDER BY created_at DESC, id DESC LIMIT 1`, [c.id, c.client_read_at]) : null;
-  if (old && (!r || old.created_at > (await get(`SELECT created_at FROM coach_messages WHERE id = ?`, [r.id])).created_at)) return { messageId: old.id, at: c.client_read_at };
+async function seenOf(c, author = "trainer") {
+  const readAt = author === "trainer" ? c.client_read_at : c.trainer_read_at;
+  const r = await get(`SELECT id, read_at FROM coach_messages WHERE conversation_id = ? AND author_kind = ? AND read_at IS NOT NULL
+    ORDER BY created_at DESC, id DESC LIMIT 1`, [c.id, author]);
+  const old = readAt ? await get(`SELECT id, created_at FROM coach_messages WHERE conversation_id = ? AND author_kind = ? AND read_at IS NULL AND created_at <= ?
+    ORDER BY created_at DESC, id DESC LIMIT 1`, [c.id, author, readAt]) : null;
+  if (old && (!r || old.created_at > (await get(`SELECT created_at FROM coach_messages WHERE id = ?`, [r.id])).created_at)) return { messageId: old.id, at: readAt };
   return r ? { messageId: r.id, at: r.read_at } : null;
 }
 
@@ -472,13 +473,34 @@ export async function trainerThread(trainerId, clientId, { after = null } = {}) 
   return { id: c.id, clientReadAt: c.client_read_at, messages, since, seen: await seenOf(c), wasUnread };
 }
 
-/** The client's side of one conversation, read now. */
-export async function clientThread(conversation) {
-  const messages = await messagesOf(conversation.id);
+/** The client's side of one conversation, read now. `after`, as the
+    trainer's: only what came since (Coach's /me, review phase 6); `seen`, the
+    client's newest message their trainer has read, and when. */
+export async function clientThread(conversation, { after = null } = {}) {
+  const since = !!after && !!(await get(`SELECT id FROM coach_messages WHERE id = ? AND conversation_id = ?`, [String(after), conversation.id]));
+  const messages = await messagesOf(conversation.id, { after: since ? after : null });
+  const waiting = await get(`SELECT COUNT(*) AS n FROM coach_messages WHERE conversation_id = ? AND author_kind = 'trainer' AND created_at > ?`, [conversation.id, conversation.client_read_at || ""]);
+  const wasUnread = Number(waiting?.n) > 0;
+  /* Marked only when the trainer has written since, as the trainer's side. */
+  if (wasUnread || !after) {
+    const at = now();
+    await run(`UPDATE coach_conversations SET client_read_at = ? WHERE id = ?`, [at, conversation.id]);
+    await markRead(conversation.id, "trainer", at);
+  }
+  return { id: conversation.id, trainerId: conversation.trainer_id, trainerName: conversation.trainer_name, trainerReadAt: conversation.trainer_read_at,
+    messages, since, wasUnread, seen: await seenOf(await conversationById(conversation.id), "client") };
+}
+/** A client's conversation with their trainer in Coach, or null before the first message. */
+export const conversationFor = (trainerId, clientId) => conversationOf(trainerId, clientId);
+/** Their conversation, started if this is the first message and the client writes it (Coach's /me). */
+export async function conversationStarted(trainerId, trainerName, clientId, clientName) {
+  const c = await conversationOf(trainerId, clientId);
+  if (c) return c;
   const at = now();
-  await run(`UPDATE coach_conversations SET client_read_at = ? WHERE id = ?`, [at, conversation.id]);
-  await markRead(conversation.id, "trainer", at);
-  return { id: conversation.id, trainerId: conversation.trainer_id, trainerName: conversation.trainer_name, trainerReadAt: conversation.trainer_read_at, messages };
+  await insertWithNewId("conversation", (id) => run(
+    `INSERT INTO coach_conversations (id, trainer_id, trainer_name, client_id, client_name, created_at, last_at, client_read_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [id, trainerId, trainerName || "", clientId, clientName || "", at, at, at]));
+  return conversationOf(trainerId, clientId);
 }
 
 /** What makes a message worth sending, or the reason it isn't. */
@@ -550,11 +572,12 @@ export async function unreadFor(trainerId, clientIds) {
  * content"): who it is from and a button to their inbox on Studio's client
  * page, never the message itself.
  */
-export function noticeEmail({ clientFirst, trainerName, inboxUrl, origin }) {
+export function noticeEmail({ clientFirst, trainerName, inboxUrl, origin, kept = false }) {
   const first = String(clientFirst || "").trim() || "there";
   const from = String(trainerName || "").trim() || "Your trainer";
   const title = `${from} sent you a message`;
-  const lead = `${from} sent you a message on Trainability. Open your messages to read it and to answer.`;
+  /* A client kept in Coach reads it on Coach's /me (review phase 6). */
+  const lead = `${from} sent you a message on ${kept ? "Trainability Coach" : "Trainability"}. Open your messages to read it and to answer.`;
   const text = signedBy(SIGNER, [`Hi ${first},`, "", lead, "", inboxUrl].join("\n"));
   const html = emailShell({
     name: "Trainability Coach", title, origin,
@@ -566,13 +589,13 @@ export function noticeEmail({ clientFirst, trainerName, inboxUrl, origin }) {
 }
 
 /** The email, sent if one is due, and the time noted so the next waits. */
-export async function notifyClient(conversationId, { email, clientFirst, trainerName, inboxUrl, origin }) {
+export async function notifyClient(conversationId, { email, clientFirst, trainerName, inboxUrl, origin, kept = false }) {
   /* Not to an address that bounced before (Studio's chat-first-email.js). */
   const c = await get(`SELECT email_bounced FROM coach_conversations WHERE id = ?`, [conversationId]);
   if (c?.email_bounced && String(c.email_bounced).trim().toLowerCase() === String(email || "").trim().toLowerCase()) {
     return { sent: false, reason: "email bounces" };
   }
-  const result = await sendEmail({ to: email, ...noticeEmail({ clientFirst, trainerName, inboxUrl, origin }) });
+  const result = await sendEmail({ to: email, ...noticeEmail({ clientFirst, trainerName, inboxUrl, origin, kept }) });
   /* The time noted only once it went: one that failed held the next back
      for 15 minutes (review phase 5). */
   if (result.sent) await run(`UPDATE coach_conversations SET notified_at = ? WHERE id = ?`, [now(), conversationId]);

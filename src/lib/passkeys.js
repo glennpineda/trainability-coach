@@ -77,4 +77,58 @@ export async function signInWithPasskey(remember = false) {
 }
 
 export const fetchPasskeys = () => apiRequest("GET", "/auth/passkeys");
+
+/* ------------------------------------------------------------------ a client's own, for /me
+   (review phase 6; Glenn, 26 Dec 2026: "Face ID after a code"; Studio's lib/passkeys.js `offerAfterCode` and its member
+   calls): the same steps on /api/me, kept apart on the device, so a trainer's and a client's on one phone don't mix. */
+const ME_HERE = "cx-me-passkey-here";
+const ME_OFFER = "cx-me-passkey-offer";
+const ME_ASKED = "cx-me-passkey-asked:";
+export const mePasskeyHere = () => has(localStorage, ME_HERE);
+export const setMePasskeyHere = (on) => keep(localStorage, ME_HERE, on);
+export const offerAfterCode = () => keep(sessionStorage, ME_OFFER, true);
+export const takeMeOffer = () => { const on = has(sessionStorage, ME_OFFER); keep(sessionStorage, ME_OFFER, false); return on; };
+export const meAskedHere = (clientId) => has(localStorage, ME_ASKED + clientId);
+export const markMeAsked = (clientId) => keep(localStorage, ME_ASKED + clientId, true);
+
+/** Set this device up for their page. `code` where none was typed lately (`prove_code`). Answers the devices. */
+export async function addMePasskey(code = null) {
+  const { publicKey } = await apiRequest("POST", "/me/passkeys/options", code ? { code } : {});
+  let made;
+  try {
+    made = await navigator.credentials.create({ publicKey: {
+      ...publicKey, challenge: toBytes(publicKey.challenge), user: { ...publicKey.user, id: toBytes(publicKey.user.id) },
+      excludeCredentials: publicKey.excludeCredentials.map(c => ({ ...c, id: toBytes(c.id) })),
+    } });
+  } catch (err) {
+    const e = inWords(err);
+    if (e.code === "passkey_there") setMePasskeyHere(true);
+    if (e.code === "passkey_device" || e.code === "passkey_address") e.message = e.message.replace("Use your password", "Use a code");
+    throw e;
+  }
+  const out = await apiRequest("POST", "/me/passkeys", { answer: { clientDataJSON: toText(made.response.clientDataJSON), attestationObject: toText(made.response.attestationObject) } });
+  setMePasskeyHere(true);
+  return out;
+}
+/** Open their page with this device: what GET /me answers. */
+export async function signInMeWithPasskey() {
+  const { publicKey } = await apiRequest("POST", "/me/passkey/options", {});
+  let got;
+  try { got = await navigator.credentials.get({ publicKey: { ...publicKey, challenge: toBytes(publicKey.challenge) } }); }
+  catch (err) { const e = inWords(err); e.message = e.message.replace("Use your password", "Use a code"); throw e; }
+  try {
+    const out = await apiRequest("POST", "/me/passkey", { answer: {
+      id: got.id, clientDataJSON: toText(got.response.clientDataJSON), authenticatorData: toText(got.response.authenticatorData),
+      signature: toText(got.response.signature), userHandle: got.response.userHandle ? toText(got.response.userHandle) : null,
+    } });
+    setMePasskeyHere(true);
+    return out;
+  } catch (err) {
+    if (err.code === "passkey_unknown") setMePasskeyHere(false);
+    throw err;
+  }
+}
+export const fetchMePasskeys = () => apiRequest("GET", "/me/passkeys");
+export const removeMePasskey = (id) => apiRequest("DELETE", `/me/passkeys/${encodeURIComponent(id)}`);
+export const sendMeProveCode = () => apiRequest("POST", "/me/passkeys/code", {});
 export const removePasskey = (id) => apiRequest("DELETE", `/auth/passkeys/${encodeURIComponent(id)}`);

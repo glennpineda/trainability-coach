@@ -222,7 +222,7 @@ account, *That email already has a Trainability account. Log in with it
 instead.*)
 
 With a Coach account, everything works the same: clients (chapter 4),
-programs, equipment, exercises and Billy. A Coach account's clients are its
+programs, equipment, exercises, Messages and Billy. A Coach account's clients are its
 own; no one else sees them.
 
 **Linking Coach to Trainability.** If you train clients at Trainability, link
@@ -690,7 +690,6 @@ each one you want told.
    - **Pain in a client's own log**: *When a client logs pain of 4 or more
      out of 10 themselves, or pain on the same exercise twice running.*
 
-   A Coach account has only the second, so it says it in a line instead.
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
@@ -1185,8 +1184,8 @@ small turning circle.
 Tap the paper plane on a client's line, or on their card (4.3). A short menu
 opens:
 
-- **Message**: your conversation with them in Messages (chapter 7). It isn't
-  there for a client kept only in Coach, or with a Coach account.
+- **Message**: your conversation with them in Messages (chapter 7). A
+  client kept only in Coach reads it on their own page in Coach (5.8).
 - **Email**: writes to them in your own email app.
 - **Text message**: writes to them in your phone's messages app.
 - **Phone call**: rings them from your phone.
@@ -2161,9 +2160,8 @@ program. Their conversation in Messages opens with the program already
 attached (7.3); write a few words if you like and tap send. If a day has no
 exercises, or Coach IQ has a point to stop at, it asks first, such as *Send
 “Next block” as it is? Day B has no exercises.*: tap **Send it** to go on, or
-**Not yet** to stay on the program. It isn't offered for a client kept only in
-Coach (4.6), or with a Coach account, since messages reach clients through
-Trainability.
+**Not yet** to stay on the program. A client kept only in Coach reads it on
+their own page in Coach (5.8), where they also see the program itself.
 
 ### 5.6 Printing it for the client
 
@@ -2358,30 +2356,69 @@ session when you train on your own, and Casey sees how it went.* Then each
 program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
-it. With no program yet it says *Casey Lane hasn't given you a program here
-yet.* Under the programs, **Your sessions** lists every session logged,
-yours and theirs, with who logged it.
+it, nor the notes you write on a session you log for them: those stay
+yours. A program with no exercises in it yet isn't shown. With no program
+yet it says *Casey Lane hasn't given you a program here yet.* Under the
+programs, **Your sessions** lists every session logged, yours and theirs,
+with who logged it: the newest 30, then **Show all** for the rest.
+
+**The first time.** The first time they open it, a box says *Welcome to
+your page*: what each part is for (**Your program**, **Log this session**,
+**Messages**, **Your sessions**). **Got it** closes it, and it isn't shown
+again.
+
+**At the top of their page** are **Messages** (7.4), with a number when you
+have written something they haven't read, and their initials. Tapping
+their initials opens their menu: their name and email, then
+**Notifications** (where this server sends them), **Face ID or
+fingerprint** (where their device can), **Add to Home Screen** (where their
+phone offers it), **Switch to …** for anybody else using the same email, and
+**Log out**.
+
+If their phone loses its connection, a yellow bar says *No connection. A
+session logged or a message sent won't go through until it's back.* It goes
+by itself when the connection is back. If Coach can't be reached when they
+open the page, it says *Can't reach Coach* with **Try again**, rather than
+asking them to sign in again.
 
 **How a client signs in.** No password: a six-digit code.
 
 1. They open **trainabilitycoach.com/me** (or tap **My page in Coach** on
    the sign-in screen, 2.1). It says *Your programs and sessions with your
    trainer.* and *Clients sign in with a six-digit code, not a password.*
-2. They type the email address you have for them (4.6) and tap **Email me
-   a code** or **Text me a code**. A text goes to the phone you have for
+2. They type the email address you have for them (4.6) in **Your email**
+   and tap **Email me a code** or **Text me a code**. A text goes to the phone you have for
    them, or by email if there isn't one.
 3. It says *Enter your code* and *If avery@example.com belongs to a client
    here, a six-digit code is on its way … It lasts ten minutes.* The words
    are the same for an address nobody has, so a stranger can't find out who
    is a client.
 4. They type the code and tap **Sign in**. **Send another code** sends a
-   fresh one (only the newest works); **Use a different email** goes back.
-   Already have a code? **I have a code** on the first screen.
+   fresh one, and says *Another code is on its way. Only the newest one
+   works.* **Use a different email** goes back. Already have a code? **I
+   have a code** on the first screen.
 
 They stay signed in on that device for 90 days from their last visit.
-**Sign out** is at the top of their page. If two of your clients (or a
-client of yours and of another trainer) share an email address, it asks
-*Which one are you?* with each name.
+**Log out** is in their menu. If two of your clients (or a client of yours
+and of another trainer) share an email address, it says *Which one are
+you?* and *More than one of our clients uses this email.*, with each name
+and its trainer (*With Casey Lane*). Once in, **Switch to …** in their menu
+changes to the other.
+
+**Face ID or a fingerprint.** After signing in with a code, a phone or
+computer that can check a face or finger asks once: *Skip the code next
+time?* **Set it up** asks the device to check them; then it says *You're
+set up*. **Not now** leaves it for their menu. Next time, the sign-in page
+has **Use Face ID or fingerprint** above the email. To add or remove a
+device later, they tap **Face ID or fingerprint** in their menu: it lists
+their devices, with a bin to remove each, and **Set up this device**. More
+than ten minutes after their code, it sends a new code first (**Send me a
+code**).
+
+**Notifications.** In their menu, **Notifications** turns them on or off
+for that phone or computer: **Messages from your trainer** and **A new
+program**. On an iPhone, their page must be on the Home Screen first;
+**Add to Home Screen** in their menu shows how.
 
 If a code is wrong, it says so: *That code doesn't match. Check it and try
 again.* After five wrong tries, *Too many wrong codes. Ask for another.*
@@ -2390,6 +2427,10 @@ for too many codes says *Too many codes asked for. Wait a few minutes and
 try again.*
 
 Archiving a client (4.5) signs them out of their page.
+
+If their session ends while they are on the page (they signed out on
+another device, or you archived them), the next thing they tap takes them
+back to signing in.
 
 **When they log a session.**
 
@@ -2663,16 +2704,21 @@ send. Send an MP4 or a video from your phone's camera.*
 
 ### 7.4 How your client reads it
 
-Your client reads your messages, and answers them, on their own page in
-Trainability: the same page where they see their sessions. When you send a
-message, they are emailed **… sent you a message**, with a button to open
-their messages. The email doesn't contain the message itself. However many
-messages you send in a few minutes, they get one email.
+Your client reads your messages, and answers them, on their own page: a
+client kept in Trainability on their page in Trainability Studio, a client
+kept in Coach on their page in Coach (5.8). When you send a message, they
+are emailed **… sent you a message**, with a button to open their messages.
+The email doesn't contain the message itself. However many messages you
+send in a few minutes, they get one email. A client kept in Coach who has
+turned on notifications on their phone gets one there too.
 
-Messages can only be sent to clients kept in Trainability. With a Coach
-account (2.1), your clients are kept in Coach, so there is no Messages tab;
-it appears once your Coach account is linked to your Trainability account
-and you can write to clients moved there.
+**On their page in Coach**, they tap **Messages** at the top. Your
+messages are on the left with your name and the time; theirs are on the
+right. They write in the box at the bottom (*Message Casey*) and tap
+**Send**, or press Enter. Under the newest of theirs you have read, it says
+when, such as *Read 2:20 PM*. Pictures and videos you send open there;
+programs, measurements and reports show as a card. They answer in words
+only. The arrow **‹** goes back to their program.
 
 <div style="page-break-after: always;"></div>
 

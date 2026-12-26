@@ -50,10 +50,13 @@ const PUSH_HOSTS = [
 export const PUSH_KIND_WORDS = {
   client_message: { label: "Messages from clients", detail: "When a client writes to you in Messages: who, and the start of what they wrote." },
   client_pain: { label: "Pain in a client's own log", detail: "When a client logs pain of 4 or more out of 10 themselves, or pain on the same exercise twice running." },
+  /* A client's own, on /me (review phase 6; Glenn, 26 Dec 2026: "Notifications"; Studio's member `chat`). */
+  trainer_message: { label: "Messages from your trainer", detail: "When your trainer writes to you: who, and the start of what they wrote." },
+  new_program: { label: "A new program", detail: "When your trainer gives you a new program." },
 };
 
-/** What a trainer's device may carry: a Coach account's clients can log pain, but not write. */
-export const kindsFor = (user) => (user?.coachAccount ? ["client_pain"] : ["client_message", "client_pain"]);
+/** What a device may carry: a trainer's, whose clients all can write since phase 6, or a client's on /me (`isClient`). */
+export const kindsFor = (user) => (user?.isClient ? ["trainer_message", "new_program"] : ["client_message", "client_pain"]);
 export const kindChoices = (user) => kindsFor(user).map(kind => ({ kind, ...PUSH_KIND_WORDS[kind] }));
 
 export const pushConfigured = () =>

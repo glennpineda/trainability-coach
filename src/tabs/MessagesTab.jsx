@@ -33,13 +33,13 @@ const KEYBOARD = typeof window !== "undefined" && !!window.matchMedia?.("(hover:
 
 const STORE = "coach-thread";
 const initials = (c) => `${(c.firstName || c.clientName || "")[0] || ""}${(c.lastName || (c.clientName || "").split(" ")[1] || "")[0] || ""}`.toUpperCase();
-const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+export const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 function when(iso) {
   const d = new Date(iso);
   if (sameDay(d, Date.now())) return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
-const dayLine = (iso) => (sameDay(iso, Date.now()) ? "Today"
+export const dayLine = (iso) => (sameDay(iso, Date.now()) ? "Today"
   : sameDay(iso, Date.now() - 864e5) ? "Yesterday"
   : new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -295,24 +295,31 @@ function PickClient({ clients, onPick, onClose }) {
 
 /* ------------------------------------------------------------ one conversation */
 
-function Attachment({ a }) {
+/* A sent thing's card: to its printed page for the trainer; for a client on /me (`plain`), the card alone. */
+function Sent({ id, plain, children, ...rest }) {
+  return plain ? <div {...rest}>{children}</div> : <a href={`/print/sent/${id}`} target="_blank" rel="noreferrer" {...rest}>{children}</a>;
+}
+
+/* `forClient`: on the client's own page (review phase 6), its files by their addresses there. */
+export function Attachment({ a, forClient = false }) {
+  const src = forClient ? a.url : fileUrl(a.id);
   if (a.kind === "picture") {
     return (
-      <a href={fileUrl(a.id)} target="_blank" rel="noreferrer" className="block">
-        <img src={fileUrl(a.id)} alt={a.name || "A picture"} loading="lazy" className="rounded-xl block max-w-full"
+      <a href={src} target="_blank" rel="noreferrer" className="block">
+        <img src={src} alt={a.name || "A picture"} loading="lazy" className="rounded-xl block max-w-full"
           style={{ width: 240, aspectRatio: a.width && a.height ? `${a.width} / ${a.height}` : undefined, objectFit: "cover", background: "var(--ghost-fill)" }} />
       </a>
     );
   }
   if (a.kind === "video") {
     return (
-      <video controls playsInline preload="none" poster={a.still || undefined} src={fileUrl(a.id)} className="rounded-xl block max-w-full"
+      <video controls playsInline preload="none" poster={a.still || undefined} src={src} className="rounded-xl block max-w-full"
         style={{ width: 260, aspectRatio: a.width && a.height ? `${a.width} / ${a.height}` : "16 / 9", background: "#000" }} />
     );
   }
   if (a.kind === "program") {
     return (
-      <a href={`/print/sent/${a.id}`} target="_blank" rel="noreferrer"
+      <Sent id={a.id} plain={forClient}
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 border text-left" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)", width: 260, maxWidth: "100%" }}>
         <span className="flex-none w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "var(--accent-soft)" }}>
           <ClipboardList size={18} style={{ color: "var(--accent)" }} aria-hidden="true" />
@@ -323,7 +330,7 @@ function Attachment({ a }) {
             {[a.program?.goalLabel, a.program?.kindLabel, a.program ? plural(a.program.days, "day") : null].filter(Boolean).join(" · ")}
           </span>
         </span>
-      </a>
+      </Sent>
     );
   }
   if (a.kind === "measurements") {
@@ -331,7 +338,7 @@ function Attachment({ a }) {
     /* The first three a client looks for, after the height: weight, BMI, body fat. */
     const shown = rowsOf(d.values, null, d.units, { heightCm: d.heightCm ?? null, sex: d.sex ?? null }).filter(r => r.key !== "height").slice(0, 3).map(r => `${r.label} ${r.text}`);
     return (
-      <a href={`/print/sent/${a.id}`} target="_blank" rel="noreferrer"
+      <Sent id={a.id} plain={forClient}
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 border text-left" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)", width: 260, maxWidth: "100%" }}>
         <span className="flex-none w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "var(--accent-soft)" }}>
           <Ruler size={18} style={{ color: "var(--accent)" }} aria-hidden="true" />
@@ -340,7 +347,7 @@ function Attachment({ a }) {
           <span className="block font-medium truncate" style={{ color: "var(--ink)" }}>Measurements{d.takenOn ? ` · ${shortDate(d.takenOn)}` : ""}</span>
           <span className="block text-xs truncate" style={{ color: "var(--iron)" }}>{shown.join(" · ")}</span>
         </span>
-      </a>
+      </Sent>
     );
   }
   if (a.kind === "photos") {
@@ -359,7 +366,7 @@ function Attachment({ a }) {
       </div>
     );
     return (
-      <a href={`/print/sent/${a.id}`} target="_blank" rel="noreferrer"
+      <Sent id={a.id} plain={forClient}
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 border text-left" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)", width: 260, maxWidth: "100%" }}>
         <span className="flex-none flex gap-1">
           {sets.map((x, n) => { const first = x.photos?.front || Object.values(x.photos || {})[0]; return first
@@ -370,14 +377,14 @@ function Attachment({ a }) {
           <span className="block font-medium truncate" style={{ color: "var(--ink)" }}>Progress photos</span>
           <span className="block text-xs truncate" style={{ color: "var(--iron)" }}>{sets.map(x => shortDate(x.takenOn)).join(" and ")}{sets.length > 1 ? ", compared" : ""}</span>
         </span>
-      </a>
+      </Sent>
     );
   }
   if (a.kind === "report") {
     const d = a.report || {};
     const parts = [d.measurements && "measurements", d.tests?.length && `${d.tests.length} test${d.tests.length === 1 ? "" : "s"}`, d.photos && (d.photos.hidden ? "photos hidden" : "photos")].filter(Boolean);
     return (
-      <a href={`/print/sent/${a.id}`} target="_blank" rel="noreferrer"
+      <Sent id={a.id} plain={forClient}
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 border text-left" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)", width: 260, maxWidth: "100%" }}>
         <span className="flex-none w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "var(--accent-soft)" }}>
           <FileBarChart size={18} style={{ color: "var(--accent)" }} aria-hidden="true" />
@@ -386,14 +393,14 @@ function Attachment({ a }) {
           <span className="block font-medium truncate" style={{ color: "var(--ink)" }}>Progress report{d.madeOn ? ` · ${shortDate(d.madeOn)}` : ""}</span>
           <span className="block text-xs truncate" style={{ color: "var(--iron)" }}>{parts.join(", ")}</span>
         </span>
-      </a>
+      </Sent>
     );
   }
   if (a.kind === "test") {
     const d = a.test || {};
     const shown = d.kind ? describe(d, d.units) : null;
     return (
-      <a href={`/print/sent/${a.id}`} target="_blank" rel="noreferrer"
+      <Sent id={a.id} plain={forClient}
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 border text-left" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)", width: 260, maxWidth: "100%" }}>
         <span className="flex-none w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "var(--accent-soft)" }}>
           <HeartPulse size={18} style={{ color: "var(--accent)" }} aria-hidden="true" />
@@ -402,7 +409,7 @@ function Attachment({ a }) {
           <span className="block font-medium truncate" style={{ color: "var(--ink)" }}>{d.kind ? titleOf(d, { short: true }) : "Fitness test"}{d.takenOn ? ` · ${shortDate(d.takenOn)}` : ""}</span>
           <span className="block text-xs truncate" style={{ color: "var(--iron)" }}>{shown ? [shown.text, shown.rating].filter(Boolean).join(" · ") : ""}</span>
         </span>
-      </a>
+      </Sent>
     );
   }
   return null;
@@ -412,7 +419,7 @@ const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US
 const setDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 
 /* The time of a message or of its reading: the time today, else the day and the time (Studio's `timeOf`). */
-function timeOf(iso) {
+export function timeOf(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -421,11 +428,11 @@ function timeOf(iso) {
 
 /* One message: who and when above the first of a run (Studio's grouping: the same person within 5 minutes shares one
    line), its attachments and words, and "Read 2:14 PM" under the newest of the trainer's the client has read. */
-function Bubble({ m, mine, run, read }) {
+export function Bubble({ m, mine, run, read, forClient = false, theirName = "" }) {
   return (
     <div className={`flex flex-col gap-1.5 ${run ? "mt-1" : "mt-3"} ${mine ? "items-end" : "items-start"}`} data-message={m.id}>
-      {!run && <span className="text-xs px-1" style={{ color: "var(--iron)" }}>{mine ? "You" : m.authorName || "Them"} · {new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>}
-      {m.attachments.map(a => <Attachment key={a.id} a={a} />)}
+      {!run && <span className="text-xs px-1" style={{ color: "var(--iron)" }}>{mine ? "You" : m.authorName || theirName || "Them"} · {new Date(m.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>}
+      {m.attachments.map(a => <Attachment key={a.id} a={a} forClient={forClient} />)}
       {m.text && <div className={mine ? "cx-msg-mine" : "cx-msg-theirs"}>{m.text}</div>}
       {read && <span className="text-xs px-1" data-read="" style={{ color: "var(--iron)" }}>Read {timeOf(read)}</span>}
     </div>

@@ -38,7 +38,8 @@ export async function currentSubscription() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
-export function NotificationsDialog({ info, state, setState, onClose }) {
+/* `base`: the trainer's /push, or a client's /me/push on their own page (review phase 6). */
+export function NotificationsDialog({ info, state, setState, onClose, base = "/push", app = "Coach" }) {
   const [support, setSupport] = useState(supportHere);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null);
@@ -58,7 +59,7 @@ export function NotificationsDialog({ info, state, setState, onClose }) {
         new Promise((_, no) => setTimeout(() => no(new Error("This device couldn't reach its notification service. Check the connection and try again.")), 20000)),
       ]);
     }
-    setState(await apiRequest("PUT", "/push", { subscription: sub.toJSON(), kinds }));
+    setState(await apiRequest("PUT", base, { subscription: sub.toJSON(), kinds }));
   }
 
   async function turn(on) {
@@ -75,7 +76,7 @@ export function NotificationsDialog({ info, state, setState, onClose }) {
         await save(state.kinds.length ? state.kinds : allKinds);
       } else {
         const sub = await currentSubscription();
-        const out = sub ? await apiRequest("POST", "/push/off", { endpoint: sub.endpoint }) : { others: 0 };
+        const out = sub ? await apiRequest("POST", `${base}/off`, { endpoint: sub.endpoint }) : { others: 0 };
         /* Let the browser go only when nobody else on it still wants them. */
         if (sub && !out.others) await sub.unsubscribe().catch(() => {});
         setState({ on: false, kinds: [] });
@@ -102,7 +103,7 @@ export function NotificationsDialog({ info, state, setState, onClose }) {
     setBusy(true); setError(null); setNote(null);
     try {
       const sub = await currentSubscription();
-      const out = await apiRequest("POST", "/push/test", { endpoint: sub?.endpoint });
+      const out = await apiRequest("POST", `${base}/test`, { endpoint: sub?.endpoint });
       if (out.sent) setNote("Sent. It should arrive in a few seconds.");
       else setError(out.off ? "Messages are switched off on this server while it is being tested, so nothing was sent."
         : `It didn't arrive: ${out.reason || "the push service said no"}.`);
@@ -114,7 +115,7 @@ export function NotificationsDialog({ info, state, setState, onClose }) {
   }
 
   const blockedWords = support === "home"
-    ? <>On an iPhone or iPad, notifications work once Coach is on your Home Screen: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>, and open it from there to turn them on.</>
+    ? <>On an iPhone or iPad, notifications work once {app} is on your Home Screen: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>, and open it from there to turn them on.</>
     : support === "blocked"
       ? "Notifications from this app are blocked in this browser's settings. Allow them there, then come back here to turn them on."
       : "This browser can't show notifications from this app.";
@@ -129,7 +130,7 @@ export function NotificationsDialog({ info, state, setState, onClose }) {
           <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close"><X size={16} aria-hidden="true" /></button>
         </div>
         <p className="text-sm -mt-2" style={{ color: "var(--iron)" }}>
-          News from Coach on this phone or computer, even when Coach isn&apos;t open. Only this device: turn it on on each one you want told.
+          News from {app} on this phone or computer, even when {app === "Coach" ? "Coach isn't" : "it isn't"} open. Only this device: turn it on on each one you want told.
         </p>
 
         {support !== "ok" ? (
