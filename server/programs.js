@@ -601,7 +601,8 @@ async function theirNames(trainerId) {
    and what the client has done in this trainer's earlier programs. */
 async function context(trainerId, program, { frozen = false, studio = [] } = {}) {
   const { places } = await equipment.equipmentOf(trainerId);
-  const place = places.find(p => p.id === program.place_id) || null;
+  /* A place taken off the list still counts for the programs made there (review phase 7). */
+  const place = places.find(p => p.id === program.place_id) || await equipment.placeWithAnswers(trainerId, program.place_id);
   /* A client no longer the trainer's: nothing new of theirs is read (Run 1,
      B-2; Glenn, 19 Oct 2026: "Freeze them"). */
   const lims = frozen ? [] : await limitations.limitationsOf(program.client_id, trainerId);
@@ -792,7 +793,7 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
   const ctx = given || await context(trainerId, program, { frozen, studio });
   const own = new Map();
   for (const r of everything) {
-    if (!library.isExercise(r.exercise_id) && !own.has(r.exercise_id)) own.set(r.exercise_id, await library.privateBrief(trainerId, r.exercise_id));
+    if (!library.isExercise(r.exercise_id) && !own.has(r.exercise_id)) own.set(r.exercise_id, await library.privateBrief(trainerId, r.exercise_id, { removed: true }));
   }
   const shape = (r) => {
     const x = library.exerciseById(r.exercise_id);
@@ -1276,7 +1277,7 @@ export async function preview(trainerId, program, exerciseId, part = "") {
   const names = await theirNames(trainerId);
   const x = library.exerciseById(exerciseId);
   if (!x) {
-    const p = await library.privateBrief(trainerId, exerciseId);
+    const p = await library.privateBrief(trainerId, exerciseId, { removed: true });
     if (!p) return null;
     return {
       exercise: { id: p.id, name: names.get(p.id) || p.name, own: true, primary: p.primary, needs: p.needs.map(library.kindLabel), note: p.note },

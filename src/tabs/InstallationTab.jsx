@@ -72,6 +72,7 @@ export function InstallationTab({ onSignedOut }) {
               <div className="mt-1 break-all"><code>{state.filesIn}</code></div>
               <div className="text-xs mt-1" style={muted}>
                 {state.fixed ? "Set in the host's own settings." : state.chosen ? "Inside the folder you named." : "Inside the folder the app chooses by itself."}
+                {" "}{state.kept === 1 ? "1 file is" : `${state.kept || 0} files are`} in it.
               </div>
             </div>
 
@@ -98,7 +99,9 @@ export function InstallationTab({ onSignedOut }) {
                 <p className="text-xs" style={muted}>
                   The full path, starting with a slash. Coach keeps its files in a <code>trainability-coach</code> folder
                   inside it. The app tries the folder first and changes nothing if it cannot write there. Files
-                  already saved stay where they are.
+                  already saved stay where they are: copy the <code>trainability-coach</code> folder across before
+                  changing this, or pictures and videos in Messages and progress photos won&apos;t be found. A book
+                  being read carries on where it is.
                 </p>
                 {error && <p style={{ color: "var(--ember)" }}>{error}</p>}
                 {done && <p style={{ color: "var(--cerulean)" }}>{done}</p>}

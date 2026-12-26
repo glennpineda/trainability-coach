@@ -396,8 +396,9 @@ export const easierOf = (id) => EASIER.get(id) || [];
 export const familyOf = (x) => FAMILIES[x.movement];
 export const masterOf = (x) => master(x);
 /** One of a trainer's private exercises, shaped, or null. */
-export async function privateBrief(trainerId, id) {
-  const p = await privateOf(trainerId, id);
+export async function privateBrief(trainerId, id, { removed = false } = {}) {
+  /* `removed`: one taken off My exercises too, for the programs it is already in, which go on naming it (review phase 7). */
+  const p = removed ? await get(`SELECT * FROM coach_private_exercises WHERE id = ? AND trainer_id = ?`, [id, trainerId]) : await privateOf(trainerId, id);
   return p ? shapePrivate(p) : null;
 }
 export const kindLabel = (key) => labelOfKind(key);
@@ -521,8 +522,16 @@ export const familyById = (id) => FAMILIES[id] || null;
  */
 export async function acceptSuggestion(privateId, exerciseId) {
   await run(`UPDATE coach_own_names SET exercise_id = ? WHERE exercise_id = ?`, [exerciseId, privateId]);
+  /* Their programs move to the library's too, rather than naming one no longer there (review phase 7). */
+  await run(`UPDATE coach_program_exercises SET exercise_id = ? WHERE exercise_id = ?`, [exerciseId, privateId]);
   await run(`UPDATE coach_private_exercises SET archived = 1, accepted_into = ? WHERE id = ?`, [exerciseId, privateId]);
 }
+
+/** The programs still in use that have one of a trainer's own exercises in them, for the question before it is removed (review phase 7). */
+export const programsWith = (trainerId, id) => all(
+  `SELECT DISTINCT p.id, p.name, p.client_name FROM coach_programs p JOIN coach_program_exercises e ON e.program_id = p.id
+   WHERE p.trainer_id = ? AND p.archived = 0 AND e.exercise_id = ? ORDER BY p.name`, [trainerId, id])
+  .then(rows => rows.map(r => ({ id: r.id, name: r.name, clientName: r.client_name })));
 
 /** One suggestion, by its id, if it is still waiting. */
 export async function suggestionById(id) {

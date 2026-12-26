@@ -858,11 +858,19 @@ nobody else sees it.
    Studio's places can't be renamed or removed here; they follow Studio, and
    one Studio closes goes away, its answers kept. Tap a place to see its
    equipment.
+   Studio's places have a small building beside the name; your own have a
+   pin.
    - To add one, such as a client's home or the park, tap **+ Add a place**,
-     type its name and tap the tick.
+     type its name under **Name of the place** (*Such as Maria's home*) and
+     tap the tick.
    - To change a place's name, choose it and tap **Rename**.
-   - To put a place away, choose it and tap **Remove this place**. You always
-     keep at least one.
+   - To stop using a place, choose it and tap **Archive this place**. It asks
+     first: *Archive Maria's home?*, with *It goes from your places, and a
+     new program can't be made there.* and which programs were made there,
+     such as *1 program uses it: Home strength (Jordan Reyes). It keeps the
+     place's equipment.* Tap **Archive it**, or **Keep it**. The programs
+     made there go on checking its equipment. You always keep at least one
+     place.
 3. Under **The basics**, answer each line for the place you chose —
    **Dumbbells**, **Barbells and a rack**, **A flat bench**, **An adjustable
    bench (incline and decline)**, **Room to move** and so on — by tapping
@@ -873,9 +881,9 @@ nobody else sees it.
    asked about, such as a low row machine. Each says what kind it is, and your
    note if you wrote one. Tap **Yes** or **No** to change whether you have it,
    or the bin to remove it.
-5. To add a piece yourself, fill in **Add a piece** at the bottom: its name,
-   **What kind is it?**, a note if you like (*A note, such as up to 50 lb*),
-   and **Do you have it?** Then tap
+5. To add a piece yourself, fill in **Add a piece** at the bottom: its
+   **Name**, **What kind is it?**, a **Note (optional)** such as *up to 50
+   lb*, and **Do you have it?** Then tap
    **Add**. As you type, Coach suggests the pieces it knows, from a leg press
    to a punching bag. It knows them by name, whatever you call them — a
    "gravitron" is the assisted pull-up machine, a "butt blaster" the glute
@@ -887,11 +895,13 @@ the Primary Master for every trainer there. They can't be changed here, by
 you or by Billy; ask the Primary Master. Anything they left unanswered you
 can answer yourself.
 
-**The Primary Master** also sees **Places in Studio, set for every trainer**
-under their own places: every place in Studio. Tap one and answer **The
-basics** and **Particular pieces** as above (*At Trainability Downtown, for
-every trainer, is there…*). Each answer is set at once for every trainer
-whose place in Studio it is.
+**The Primary Master** sees each place in Studio once, among their places,
+and answers it for everybody: it says *A place in Studio. What you answer here
+is set for every trainer whose place this is: they see it, and can't change
+it.* Answer **The basics** and **Particular pieces** as above (*At
+Trainability Downtown, for every trainer, is there…*, and **Is it there?**
+for a piece). Each answer is set at once for every trainer whose place in
+Studio it is.
 
 A piece Billy wrote down from something you told him says **Noted by Billy**.
 Change or remove it here like any other. If Billy is told something different
@@ -907,18 +917,29 @@ names when he talks to you. Like your equipment, it is yours alone.
 1. Tap your photo or initials in the top right corner, then **My exercises**.
 2. **My names** lists what you call an exercise, with the library's full name
    under it. To add one, type what you call it under **Add a name**, such as
-   *Bulgarians*, and tap **Find what it is**. Search the library, such as
-   *rear foot elevated split squat*, and tap the right one.
+   *Bulgarians*, under **What you call it**, and tap **Find what it is**. Type
+   in the search box, such as *rear foot elevated split squat*, and tap the
+   right one. The **×** in the box clears it. If the search can't be done,
+   it says why, such as *Couldn't search the library. Check your connection
+   and try again.*
    - To change what one of your names means, tap the **link** beside it and
      choose again.
-   - To remove a name, tap the **bin**.
+   - To remove a name, tap the **bin**. It asks first: *Remove Bulgarians?*
+     with *Billy stops knowing it by this name. The exercise itself stays,
+     and your programs are not changed.* Tap **Remove it**, or **Keep it**.
 3. **Names to sort out** appears only when Coach has a name of yours it didn't
    recognise. For each, tap **Find it in the library** and choose it, or
    **Keep it as my own** to make it an exercise of your own.
 4. **My own exercises** are exercises the library doesn't have. Tap **+ Add
-   an exercise of my own**, then give it a name, the movement it is closest to
-   if there is one, what it needs, what it mainly works and how it's done.
-   Tap **Save**. To change one, tap its name; to remove it, tap the **bin**.
+   an exercise of my own**, then fill in **Its name**, **The movement it is
+   closest to (optional)**, **What it needs**, **What it mainly works** and
+   **How it's done (optional)**. Tap **Save**. To change one, tap its name.
+   - To stop using one, tap the **archive** box at its top right. It asks
+     first: *Archive Landmine rotation?*, with *It goes from your list and
+     can't be put in a new program.* and which programs have it, such as *1
+     program uses it: Sam's rotation work (Sam Park). It stays in it as it
+     is.* Tap **Archive it**, or **Keep it**. The programs that have it go on
+     showing it, by its name.
    - To let Billy do the rest, write the name and tap **Ask Billy to fill it
      in**. While he looks, the button says **Billy is looking…**. When he is
      done, it says **Billy filled in what he found. Check it, then Save.**
@@ -929,9 +950,11 @@ names when he talks to you. Like your equipment, it is yours alone.
      is there only when Billy is set up, and also when you tap **Keep it as my
      own**.
 5. If one of your own exercises belongs in everybody's library, tap **Suggest
-   for the library**, say why if you like, and tap **Suggest it**. It then says
-   **Suggested for the library on** the day. To change your mind, tap **Take
-   back**.
+   for the library**, say why if you like (**Why it belongs in the library
+   (optional)**), and tap **Suggest it**. It then says **Suggested for the
+   library on** the day. To change your mind, tap **Take back**. If the
+   Primary Master adds it to the library, your names and your programs move
+   to the library's exercise, and yours leaves your list.
 
 A name Billy wrote down from something you told him says **Noted by Billy**.
 If you had tied that name to a different exercise yourself, he asks you
@@ -949,7 +972,11 @@ page.
 1. Tap your photo or initials in the top right corner, then **Review Coach
    IQ**.
 2. At the top are three counts with bars: how many exercises, conditions and
-   principles are approved so far, and how many are flagged.
+   principles are approved so far, and how many are flagged. On a phone they
+   are one line, such as *0/301 exercises · 0/14 conditions · 11/13
+   principles*, with **Export** beside it. Under them are the six parts,
+   **Exercises**, **Conditions**, **Principles**, **Suggestions**,
+   **Changes** and **Books**: in one row, or two rows of three on a phone.
 3. Under **Exercises**, tap **Start with the first not done**, or choose a
    family from the list. Each family's line in the list says how many of its
    exercises are approved, such as *Squat — 3 of 12*.
@@ -1036,7 +1063,11 @@ folder in use.
    every deploy and part of it is public.
 4. **Let the app choose** goes back to the app's own choice.
 
-**Files already saved are not moved.** If a folder you named can no longer be
+**Files already saved are not moved.** The grey box says how many files are
+in the folder now, such as *2 files are in it.* Copy the
+`trainability-coach` folder across before changing it, or pictures and
+videos in Messages and progress photos won't be found. A book being read
+carries on where its PDF was put. If a folder you named can no longer be
 written to, the app goes back to its own choice and says so in red. If the
 host's own settings name the folder, the page says so and it can't be changed
 from here.
@@ -1083,11 +1114,15 @@ saves nothing: copy what you want into the topic under **Principles**, and
 reject the book's version.
 
 If reading stops, the card says **Stopped** and why; tap **Try again** to
-carry on from where it stopped. **Put away** stops using a book: its PDF is
-thrown away and nothing more is read or accepted from it. The PDF is thrown
-away anyway once the book has been read. Reading a book uses Billy's key and
-costs Claude's time, a few dollars for a long book; the card shows how much it
-read and wrote.
+carry on from where it stopped. **Archive** stops using a book, even one
+being read. It asks first: *Archive Strength Training Anatomy?*, with *Its
+PDF is thrown away, and nothing more is read or accepted from it. What you
+accepted from it stays.* (and *Reading stops.* for a book being read). Tap
+**Archive it**, or **Keep it**. The card then says **Archived**. The PDF is
+thrown away anyway once the book has been read. Reading a book uses Billy's
+key and costs his time, a few dollars for a long book (*Up to 100 MB. A long
+book costs a few dollars of Billy's time.*); the card shows how much it read
+and wrote.
 
 <div style="page-break-after: always;"></div>
 

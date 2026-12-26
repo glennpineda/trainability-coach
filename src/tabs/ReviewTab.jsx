@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { scrollPageTo } from "../lib/scroll";
 import { Check, Flag, Undo2, Download, ChevronRight, Pencil, History, Archive, Plus } from "lucide-react";
-import { apiRequest } from "../lib/api";
+import { API, apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
 import { VersionForm, FamilyForm, ConditionForm, PrincipleForm, ChangeList, AddButton } from "../review/LibraryEditor";
 import { Prose, Standing } from "../review/Prose";
@@ -212,21 +212,45 @@ export function ReviewTab({ onSignedOut }) {
 
       {!summary ? (!error && <LoadingLine />) : (
         <>
-          <section className="cx-card p-4 mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_auto] items-center">
+          {/* On a phone the counts in one line (review phase 7, Glenn: "Counts in one line"), the bars from a tablet up. */}
+          <section className="cx-card px-4 py-3 mb-4 sm:hidden flex flex-wrap items-center justify-between gap-x-3 gap-y-1" data-review-counts="">
+            <span className="text-sm">
+              {[[summary.approved, summary.total, "exercises", summary.flagged], [summary.conditions.approved, summary.conditions.total, "conditions", summary.conditions.flagged],
+                [summary.principles.approved, summary.principles.total, "principles", summary.principles.flagged]].map(([d, t, l, f], i) => (
+                <React.Fragment key={l}>{i > 0 && " · "}<b>{d}</b>/{t} {l}{f ? <span style={{ color: "var(--ember)" }}> ({f} flagged)</span> : null}</React.Fragment>
+              ))}
+            </span>
+            <a href={`${API}/api/coach-iq/library/export`} download className="text-sm cx-link">
+              <Download size={15} aria-hidden="true" /> Export
+            </a>
+          </section>
+          <section className="cx-card p-4 mb-4 hidden sm:grid gap-3 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_auto] items-center">
             <Progress label="exercises" done={summary.approved} flagged={summary.flagged} total={summary.total} />
             <Progress label="conditions" done={summary.conditions.approved} flagged={summary.conditions.flagged} total={summary.conditions.total} />
             <Progress label="principles" done={summary.principles.approved} flagged={summary.principles.flagged} total={summary.principles.total} />
-            <a href="/api/coach-iq/library/export" download className="text-sm cx-link justify-self-start">
+            {/* With the API's own address, as Books' upload (review phase 7). */}
+            <a href={`${API}/api/coach-iq/library/export`} download className="text-sm cx-link justify-self-start">
               <Download size={15} aria-hidden="true" /> Export the library
             </a>
           </section>
 
-          {/* The sections: Studio's picking look (SegRow; Run 1, D-3), sized
-              by their words and scrolling sideways on a narrow screen. */}
-          <div className="mb-4 overflow-x-auto">
-            <SegRow pick fit className="min-w-max" label="What to review" value={section} onPick={(id) => { setSection(id); open(null); }}
-              items={SECTIONS.map(([id, label]) => ({ key: id, label, figure: id === "suggestions" && summary.suggestions.length ? summary.suggestions.length : null }))} />
-          </div>
+          {/* The sections: Studio's picking look (SegRow; Run 1, D-3). On a phone two rows of three, so Changes and
+              Books are never off the edge (review phase 7, Glenn: "Tabs that fit"); one row from a tablet up. */}
+          {(() => {
+            const items = SECTIONS.map(([id, label]) => ({ key: id, label, figure: id === "suggestions" && summary.suggestions.length ? summary.suggestions.length : null }));
+            const pickIt = (id) => { setSection(id); open(null); };
+            return (
+              <>
+                <div className="mb-4 grid gap-1.5 sm:hidden" data-review-tabs="">
+                  <SegRow pick label="What to review" value={section} onPick={pickIt} items={items.slice(0, 3)} />
+                  <SegRow pick label="What to review, more" value={section} onPick={pickIt} items={items.slice(3)} />
+                </div>
+                <div className="mb-4 hidden sm:block">
+                  <SegRow pick fit label="What to review" value={section} onPick={pickIt} items={items} />
+                </div>
+              </>
+            );
+          })()}
 
           {section === "exercises" && (
             <>

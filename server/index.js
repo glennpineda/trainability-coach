@@ -666,13 +666,24 @@ const isPrimaryMaster = (user) => !!(user?.isPrimary && user?.role === "master")
 /* A trainer's equipment and, for the Primary Master, every place in Studio
    with what is set there for everybody (`everyone`; null if Studio's places
    couldn't be read). */
+/* Studio's places, read at most once a minute for each Primary Master: every Yes or No they tap answered with the
+   list waited on Studio first, up to its timeout (review phase 7). */
+const studioPlacesSeen = new Map();   // user id → { at, places }
+async function studioPlacesFor(req, user) {
+  const had = studioPlacesSeen.get(user.id);
+  if (had && Date.now() - had.at < 60_000) return had.places;
+  const r = await studio(req, "/locations");
+  if (!r.ok) return null;
+  const { places = [] } = await r.json();
+  studioPlacesSeen.set(user.id, { at: Date.now(), places });
+  return places;
+}
 async function equipmentFor(req, user) {
   const out = await equipment.equipmentOf(user.id);
   if (!isPrimaryMaster(user)) return out;
   try {
-    const r = await studio(req, "/locations");
-    if (!r.ok) return { ...out, everyone: null };
-    const { places = [] } = await r.json();
+    const places = await studioPlacesFor(req, user);
+    if (!places) return { ...out, everyone: null };
     return { ...out, everyone: await equipment.everyonesPlaces(places) };
   } catch (err) {
     console.warn("Studio's places couldn't be read:", err.message);
@@ -1320,7 +1331,7 @@ const changedNames = async (user, body) => {
   for (const e of Array.isArray(body?.entries) ? body.entries : []) {
     const id = typeof e?.change?.exerciseId === "string" ? e.change.exerciseId.slice(0, 64) : "";
     if (!id || out.has(id)) continue;
-    const name = library.exerciseById(id)?.name || (await library.privateBrief(user.id, id))?.name;
+    const name = library.exerciseById(id)?.name || (await library.privateBrief(user.id, id, { removed: true }))?.name;
     if (name) out.set(id, name);
   }
   return out;
@@ -1844,6 +1855,12 @@ app.patch("/api/places/:place", asSignedIn("PATCH /places", async (req, res, use
   res.json(await equipmentFor(req, user));
 }));
 
+/* The programs made at a place, asked before it is removed (review phase 7). */
+app.get("/api/places/:place/programs", asSignedIn("GET /places/programs", async (req, res, user) => {
+  if (!await ownPlace(req, res, user)) return;
+  res.json({ programs: await equipment.programsAt(user.id, req.params.place) });
+}));
+
 app.delete("/api/places/:place", asSignedIn("DELETE /places", async (req, res, user) => {
   if (!await ownPlace(req, res, user)) return;
   const refused = await equipment.archivePlace(user.id, req.params.place);
@@ -1985,6 +2002,12 @@ app.patch("/api/my-exercises/own/:id", asSignedIn("PATCH /my-exercises/own", asy
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
   await library.updatePrivate(user.id, req.params.id, req.body);
   res.json(await library.exercisesOf(user.id));
+}));
+
+/* What would be asked before one is removed: the programs it is in (review phase 7, Studio's ask before taking out). */
+app.get("/api/my-exercises/own/:id/programs", asSignedIn("GET /my-exercises/own/programs", async (req, res, user) => {
+  if (!await ownExercise(res, user, req.params.id)) return;
+  res.json({ programs: await library.programsWith(user.id, req.params.id) });
 }));
 
 app.delete("/api/my-exercises/own/:id", asSignedIn("DELETE /my-exercises/own", async (req, res, user) => {

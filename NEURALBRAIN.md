@@ -22,6 +22,36 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Review phase 7, behind the scenes: My equipment, My exercises, Review Coach IQ, Installation and Books** (26 Dec 2026; Glenn: "Start phase 7", then, asked about each screen, every option offered: My equipment and My exercises "Ask before removing, Labels above boxes, Each place once, Search box with ×"; Review Coach IQ on a phone "Tabs that fit, Counts in one line, No model name, Archive, not Put away"; Installation "Keep its own page (Recommended)"; and on the bugs found, "Yes, all of them (Recommended)"). Build 1.0.207.
+
+**How it was reviewed.** Screenshots of the four pages and their insides (a family under review, Conditions, Principles, Books, Changes, Add a place, an exercise of my own), phone and computer, as the Primary Master: the stand-in Studio answers only "trainer", so a scratch copy of it saying master and isPrimary ran for the shots (the Coach account's studio_role is refreshed from Studio on each sign-in, so setting it in the test database alone didn't hold). A subagent compared them with Studio (main; Studio has no other branch) and read the code for bugs; I checked each one it called sure before asking Glenn. Seen on the screens: Review's six sections ran off a phone's edge (Changes and Books out of sight), its three bars took half a phone screen on every section; a place in Studio showed twice for the Primary Master (theirs, then "Places in Studio, set for every trainer"); the new-place box had no label; Books said "Read with claude-opus-5-5"; Installation has one setting the host normally fixes.
+
+**Fixes** (Studio's CONTRIBUTING.md, "Archive is the offer": "Archived rows never disappear from lookups"):
+- A place archived: programs made there lost its equipment checks, the place looked up among unarchived places only (programs.js `context`). Now `equipment.placeWithAnswers` finds it, archived too, the trainer's only.
+- One of their own exercises archived: every program with it said "An exercise no longer in the library". `library.privateBrief(..., { removed: true })` for the program, its preview and a logged change; a new program still can't take it (`canUse` unchanged).
+- A suggestion accepted into the library: the same, as `acceptSuggestion` re-tied only the names. It now moves `coach_program_exercises` to the library's id too.
+- A suggestion's note typed, then cancelled, turned up on the next exercise: cleared on opening and on Cancel.
+- A failed library search (a sign-out or no connection) said "Nothing in the library by that name": now 401 goes to sign-in and anything else says so (*Couldn't search the library. Check your connection and try again.*); Ask Billy to fill it in's 401 likewise. A null `familyId` in the form (a React warning) is "".
+- Books: a book archived while being read came back "ready" or "failed" when the read finished. `update` now refuses to change a discarded book (an `Archived` error the queue skips), so the read stops at its next step. A book's PDF is remembered where it was put (`coach_iq_books.pdf_path`), so changing the files folder on Installation no longer strands a book waiting to be read. The upload's temporary name has random bytes in it.
+- The Primary Master's every equipment tap waited on Studio's /locations (up to its 15 s timeout): read at most once a minute for each (`studioPlacesFor`).
+- Export the library used a bare /api address: it has the API's origin now, as Books' upload.
+- "Couldn't reach Trainability" on these pages, now Coach's own: "Couldn't reach Coach" unless Studio was the one not answering. durable-home.js's comment ("Nothing is saved there yet") says what is.
+
+**Glenn's picks:**
+- *Ask before removing* (Studio's archive icon and question): My exercises' own exercise has Studio's 14px archive icon at the top right, which asks *Archive Landmine rotation?* with *It goes from your list and can't be put in a new program.* and the programs using it (GET /api/my-exercises/own/:id/programs, `library.programsWith`): *1 program uses it: Sam's rotation work (Sam Park). It stays in it as it is.* A name's bin asks *Remove Bulgarians?* (*Billy stops knowing it by this name. The exercise itself stays, and your programs are not changed.*). A place: **Archive this place** asks *Archive Maria's home?* with *It goes from your places, and a new program can't be made there.* and its programs (GET /api/places/:place/programs, `equipment.programsAt`), *It keeps the place's equipment.* `programsLine` in ExercisesTab.jsx writes the line for both. A piece's bin stays one tap (an answer, as its Yes or No).
+- *Labels above boxes*: `Labelled` (ExercisesTab.jsx), Studio's Field, on Its name, The movement it is closest to (optional), What it needs, What it mainly works, How it's done (optional), What you call it, Why it belongs in the library (optional), and on equipment's Name of the place, Name, What kind is it?, Note (optional).
+- *Each place once*: one row; a place in Studio has a building, the trainer's own a pin. The Primary Master's copy of a Studio place opens the everyone version (their answers set for every trainer), with *A place in Studio. What you answer here is set for every trainer whose place this is: they see it, and can't change it. Its name comes from Studio, so it's changed there.*
+- *Search box with ×*: LibraryPicker uses SearchBox (chrome/ListParts.jsx, Studio's clear ×), starting with the name being sorted out.
+- *Tabs that fit*: two SegRows of three on a phone, one row from a tablet up (ReviewTab.jsx).
+- *Counts in one line*: on a phone *0/301 exercises · 0/14 conditions · 11/13 principles* (flagged in red) with **Export**; the bars from a tablet up.
+- *No model name*: *Up to 100 MB. A long book costs a few dollars of Billy's time.*
+- *Archive, not Put away*: Books' **Archive** asks in ConfirmDialog (not window.confirm): *Archive {title}?*, *Reading stops.* when it is being read (allowed now), *Its PDF is thrown away, and nothing more is read or accepted from it. What you accepted from it stays.* The status says **Archived**.
+- Installation kept as its own page; from Studio's StorageDialog it now counts the files in the folder (*2 files are in it.*, `storageState().kept`) and says to copy the `trainability-coach` folder across before changing it, or pictures and videos in Messages and progress photos won't be found.
+
+**Also:** "Messages for Coach's own clients" taken out of BRAINSTORM's Ideas and Next up's item 8: done in review phase 6 (build 1.0.206).
+
+**Tested** against the stand-in Studio as a Primary Master: a place, a program there and an own exercise in it, both archived: the program still names the place and the exercise; an own exercise in a program, suggested and accepted: the program now has the library's (`Sled Push P7`, its new id); the "used by" lists; a 3-page PDF read through a fake Claude slowed to 5 s, archived while "reading": still **Archived** after the read's call ended; the files count; the library search. On screen at 375 and 1440: the places row, Add a place with its label, the archive question with the program, the Studio place's note, the piece form, an own exercise's form, the search with ×, the own-exercise archive question, Review's two rows and one-line counts, Books, Installation. check-ui, check-docs, the build. Not tested: a real book read by Claude, a real change of the files folder on the host. Files: server/equipment.js, server/library.js, server/programs.js, server/books.js, server/durable-home.js, server/db.js, server/index.js, src/tabs/EquipmentTab.jsx, src/tabs/ExercisesTab.jsx, src/tabs/ReviewTab.jsx, src/tabs/InstallationTab.jsx, src/review/Books.jsx; MANUAL 3.7–3.11; CHANGELOG.
+
 **Review phase 6, the client's own page (/me), aligned with Studio's** (26 Dec 2026; Glenn: "Start phase 6", then, asked which of Studio's /me ways to bring over, every one offered: small "Account menu, Labels above boxes, Welcome note once, Offline bar"; big "Messages with trainer, Notifications, Face ID after a code, Install as an app"; on the trainer's notes sent to the client's browser, "Keep it private (Recommended)"; and on the six fixes, "Yes, all of them"). Build 1.0.206.
 
 **How it was reviewed.** Screenshots of /me as it was (sign-in, the code, the page, Log this session; phone and computer), with a test client of Pat's (Kim Lee, kim@example.test) given a program, sent to Glenn. A subagent compared Coach's src/me/MePage.jsx, server/client-portal.js and the /api/me routes with Studio's src/public/ClientPage.jsx, src/auth/CodeSignIn.jsx and its /api/me routes (Studio main, 25 Dec 2026; no other branch). What it found and I checked in the code: a 401 while logging or deleting showed "Not signed in" with no way back (MePage gave LogSession no onSignedOut); the delete's error went to the top of the page; the greeting counted programs the page then didn't show (no exercises); two records with one name looked the same in Which one are you; `others` was sent and never used; Your sessions cut at 30 while the manual said every; the trainer's own session note and details went to the client's browser (workout-logs.js `shape`, via meAnswer), unseen but there; any failure of GET /me looked like being signed out; Choose had no busy guard; the email box had only a placeholder; Send another code said nothing. And a client kept in Coach could not be written to at all: POST /api/messages/:client answered 409 "Move this client into Trainability first", and Messages was hidden for a Coach account.
@@ -2055,11 +2085,19 @@ nobody else sees it.
    Studio's places can't be renamed or removed here; they follow Studio, and
    one Studio closes goes away, its answers kept. Tap a place to see its
    equipment.
+   Studio's places have a small building beside the name; your own have a
+   pin.
    - To add one, such as a client's home or the park, tap **+ Add a place**,
-     type its name and tap the tick.
+     type its name under **Name of the place** (*Such as Maria's home*) and
+     tap the tick.
    - To change a place's name, choose it and tap **Rename**.
-   - To put a place away, choose it and tap **Remove this place**. You always
-     keep at least one.
+   - To stop using a place, choose it and tap **Archive this place**. It asks
+     first: *Archive Maria's home?*, with *It goes from your places, and a
+     new program can't be made there.* and which programs were made there,
+     such as *1 program uses it: Home strength (Jordan Reyes). It keeps the
+     place's equipment.* Tap **Archive it**, or **Keep it**. The programs
+     made there go on checking its equipment. You always keep at least one
+     place.
 3. Under **The basics**, answer each line for the place you chose —
    **Dumbbells**, **Barbells and a rack**, **A flat bench**, **An adjustable
    bench (incline and decline)**, **Room to move** and so on — by tapping
@@ -2070,9 +2108,9 @@ nobody else sees it.
    asked about, such as a low row machine. Each says what kind it is, and your
    note if you wrote one. Tap **Yes** or **No** to change whether you have it,
    or the bin to remove it.
-5. To add a piece yourself, fill in **Add a piece** at the bottom: its name,
-   **What kind is it?**, a note if you like (*A note, such as up to 50 lb*),
-   and **Do you have it?** Then tap
+5. To add a piece yourself, fill in **Add a piece** at the bottom: its
+   **Name**, **What kind is it?**, a **Note (optional)** such as *up to 50
+   lb*, and **Do you have it?** Then tap
    **Add**. As you type, Coach suggests the pieces it knows, from a leg press
    to a punching bag. It knows them by name, whatever you call them — a
    "gravitron" is the assisted pull-up machine, a "butt blaster" the glute
@@ -2084,11 +2122,13 @@ the Primary Master for every trainer there. They can't be changed here, by
 you or by Billy; ask the Primary Master. Anything they left unanswered you
 can answer yourself.
 
-**The Primary Master** also sees **Places in Studio, set for every trainer**
-under their own places: every place in Studio. Tap one and answer **The
-basics** and **Particular pieces** as above (*At Trainability Downtown, for
-every trainer, is there…*). Each answer is set at once for every trainer
-whose place in Studio it is.
+**The Primary Master** sees each place in Studio once, among their places,
+and answers it for everybody: it says *A place in Studio. What you answer here
+is set for every trainer whose place this is: they see it, and can't change
+it.* Answer **The basics** and **Particular pieces** as above (*At
+Trainability Downtown, for every trainer, is there…*, and **Is it there?**
+for a piece). Each answer is set at once for every trainer whose place in
+Studio it is.
 
 A piece Billy wrote down from something you told him says **Noted by Billy**.
 Change or remove it here like any other. If Billy is told something different
@@ -2104,18 +2144,29 @@ names when he talks to you. Like your equipment, it is yours alone.
 1. Tap your photo or initials in the top right corner, then **My exercises**.
 2. **My names** lists what you call an exercise, with the library's full name
    under it. To add one, type what you call it under **Add a name**, such as
-   *Bulgarians*, and tap **Find what it is**. Search the library, such as
-   *rear foot elevated split squat*, and tap the right one.
+   *Bulgarians*, under **What you call it**, and tap **Find what it is**. Type
+   in the search box, such as *rear foot elevated split squat*, and tap the
+   right one. The **×** in the box clears it. If the search can't be done,
+   it says why, such as *Couldn't search the library. Check your connection
+   and try again.*
    - To change what one of your names means, tap the **link** beside it and
      choose again.
-   - To remove a name, tap the **bin**.
+   - To remove a name, tap the **bin**. It asks first: *Remove Bulgarians?*
+     with *Billy stops knowing it by this name. The exercise itself stays,
+     and your programs are not changed.* Tap **Remove it**, or **Keep it**.
 3. **Names to sort out** appears only when Coach has a name of yours it didn't
    recognise. For each, tap **Find it in the library** and choose it, or
    **Keep it as my own** to make it an exercise of your own.
 4. **My own exercises** are exercises the library doesn't have. Tap **+ Add
-   an exercise of my own**, then give it a name, the movement it is closest to
-   if there is one, what it needs, what it mainly works and how it's done.
-   Tap **Save**. To change one, tap its name; to remove it, tap the **bin**.
+   an exercise of my own**, then fill in **Its name**, **The movement it is
+   closest to (optional)**, **What it needs**, **What it mainly works** and
+   **How it's done (optional)**. Tap **Save**. To change one, tap its name.
+   - To stop using one, tap the **archive** box at its top right. It asks
+     first: *Archive Landmine rotation?*, with *It goes from your list and
+     can't be put in a new program.* and which programs have it, such as *1
+     program uses it: Sam's rotation work (Sam Park). It stays in it as it
+     is.* Tap **Archive it**, or **Keep it**. The programs that have it go on
+     showing it, by its name.
    - To let Billy do the rest, write the name and tap **Ask Billy to fill it
      in**. While he looks, the button says **Billy is looking…**. When he is
      done, it says **Billy filled in what he found. Check it, then Save.**
@@ -2126,9 +2177,11 @@ names when he talks to you. Like your equipment, it is yours alone.
      is there only when Billy is set up, and also when you tap **Keep it as my
      own**.
 5. If one of your own exercises belongs in everybody's library, tap **Suggest
-   for the library**, say why if you like, and tap **Suggest it**. It then says
-   **Suggested for the library on** the day. To change your mind, tap **Take
-   back**.
+   for the library**, say why if you like (**Why it belongs in the library
+   (optional)**), and tap **Suggest it**. It then says **Suggested for the
+   library on** the day. To change your mind, tap **Take back**. If the
+   Primary Master adds it to the library, your names and your programs move
+   to the library's exercise, and yours leaves your list.
 
 A name Billy wrote down from something you told him says **Noted by Billy**.
 If you had tied that name to a different exercise yourself, he asks you
@@ -2146,7 +2199,11 @@ page.
 1. Tap your photo or initials in the top right corner, then **Review Coach
    IQ**.
 2. At the top are three counts with bars: how many exercises, conditions and
-   principles are approved so far, and how many are flagged.
+   principles are approved so far, and how many are flagged. On a phone they
+   are one line, such as *0/301 exercises · 0/14 conditions · 11/13
+   principles*, with **Export** beside it. Under them are the six parts,
+   **Exercises**, **Conditions**, **Principles**, **Suggestions**,
+   **Changes** and **Books**: in one row, or two rows of three on a phone.
 3. Under **Exercises**, tap **Start with the first not done**, or choose a
    family from the list. Each family's line in the list says how many of its
    exercises are approved, such as *Squat — 3 of 12*.
@@ -2233,7 +2290,11 @@ folder in use.
    every deploy and part of it is public.
 4. **Let the app choose** goes back to the app's own choice.
 
-**Files already saved are not moved.** If a folder you named can no longer be
+**Files already saved are not moved.** The grey box says how many files are
+in the folder now, such as *2 files are in it.* Copy the
+`trainability-coach` folder across before changing it, or pictures and
+videos in Messages and progress photos won't be found. A book being read
+carries on where its PDF was put. If a folder you named can no longer be
 written to, the app goes back to its own choice and says so in red. If the
 host's own settings name the folder, the page says so and it can't be changed
 from here.
@@ -2280,11 +2341,15 @@ saves nothing: copy what you want into the topic under **Principles**, and
 reject the book's version.
 
 If reading stops, the card says **Stopped** and why; tap **Try again** to
-carry on from where it stopped. **Put away** stops using a book: its PDF is
-thrown away and nothing more is read or accepted from it. The PDF is thrown
-away anyway once the book has been read. Reading a book uses Billy's key and
-costs Claude's time, a few dollars for a long book; the card shows how much it
-read and wrote.
+carry on from where it stopped. **Archive** stops using a book, even one
+being read. It asks first: *Archive Strength Training Anatomy?*, with *Its
+PDF is thrown away, and nothing more is read or accepted from it. What you
+accepted from it stays.* (and *Reading stops.* for a book being read). Tap
+**Archive it**, or **Keep it**. The card then says **Archived**. The PDF is
+thrown away anyway once the book has been read. Reading a book uses Billy's
+key and costs his time, a few dollars for a long book (*Up to 100 MB. A long
+book costs a few dollars of Billy's time.*); the card shows how much it read
+and wrote.
 
 <div style="page-break-after: always;"></div>
 

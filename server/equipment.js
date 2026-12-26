@@ -183,6 +183,25 @@ export async function archivePlace(trainerId, placeId) {
 export const checkPlaceName = (name) =>
   typeof name !== "string" || !name.trim() || name.trim().length > 80 ? "Give the place a short name." : null;
 
+/** The programs still in use at one of this trainer's places, for the question before it is removed (review phase 7). */
+export const programsAt = (trainerId, placeId) =>
+  all(`SELECT id, name, client_name FROM coach_programs WHERE trainer_id = ? AND place_id = ? AND archived = 0 ORDER BY updated_at DESC`, [trainerId, placeId])
+    .then(rows => rows.map(r => ({ id: r.id, name: r.name, clientName: r.client_name })));
+
+/**
+ * One of this trainer's places with its answers, a removed one too: a program
+ * made there keeps its equipment checks after the place is taken off the list
+ * (review phase 7: they were lost, the place no longer found). Never another
+ * trainer's.
+ */
+export async function placeWithAnswers(trainerId, placeId) {
+  const r = placeId ? await get(`SELECT * FROM coach_places WHERE id = ? AND trainer_id = ?`, [placeId, trainerId]) : null;
+  if (!r) return null;
+  const rows = await all(`SELECT * FROM coach_place_equipment WHERE trainer_id = ? AND place_id = ? ORDER BY kind, name`, [trainerId, r.id]);
+  const set = r.studio_place_id ? (await setForEveryone()).get(r.studio_place_id)?.rows : undefined;
+  return answersOf(shapePlace(r), rows, set);
+}
+
 /* ---------------------------------------------------------------- answers */
 
 /* A place's checklist and pieces from its own answers and, for a place in

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Sparkles, Pencil, MapPin, Check, X, Lock, Building2 } from "lucide-react";
+import { Archive, Plus, Trash2, Sparkles, Pencil, MapPin, Check, X, Lock, Building2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { nameKey } from "../lib/name-key";
 import { TabHeading } from "./TabHeading";
+import { ConfirmDialog } from "../chrome/ConfirmDialog";
+import { Labelled, programsLine } from "./ExercisesTab";
 
 /* Yes and No side by side; the chosen one filled. Tapping the chosen one
    again takes the answer back. */
@@ -45,15 +47,19 @@ const ForEveryone = () => (
 function NameBox({ initial = "", placeholder, onSave, onCancel, busy }) {
   const [name, setName] = useState(initial);
   return (
-    <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim()); }}>
-      <input className="cx-input" style={{ padding: "0.4rem 0.6rem" }} autoFocus value={name} maxLength={80}
-        placeholder={placeholder} aria-label="Name of the place" onChange={e => setName(e.target.value)} />
-      <button type="submit" className="cx-icon-btn" disabled={busy || !name.trim()} aria-label="Save" title="Save">
-        <Check size={18} aria-hidden="true" />
-      </button>
-      <button type="button" className="cx-icon-btn" onClick={onCancel} aria-label="Cancel" title="Cancel">
-        <X size={18} aria-hidden="true" />
-      </button>
+    <form className="grid gap-1 w-full sm:w-auto" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim()); }}>
+      {/* The label above the box (review phase 7, Glenn: "Labels above boxes"). */}
+      <label htmlFor="cx-place-name" className="text-xs font-medium" style={{ color: "var(--ink-soft)" }}>Name of the place</label>
+      <span className="flex items-center gap-2">
+        <input id="cx-place-name" className="cx-input" style={{ padding: "0.4rem 0.6rem" }} autoFocus value={name} maxLength={80}
+          placeholder={placeholder} onChange={e => setName(e.target.value)} />
+        <button type="submit" className="cx-icon-btn" disabled={busy || !name.trim()} aria-label="Save" title="Save">
+          <Check size={18} aria-hidden="true" />
+        </button>
+        <button type="button" className="cx-icon-btn" onClick={onCancel} aria-label="Cancel" title="Cancel">
+          <X size={18} aria-hidden="true" />
+        </button>
+      </span>
     </form>
   );
 }
@@ -72,6 +78,8 @@ export function EquipmentTab({ onSignedOut }) {
   const [busy, setBusy] = useState(false);
   const [naming, setNaming] = useState(null);   // "new", or the id of the place being renamed
   const [draft, setDraft] = useState({ name: "", category: "", has: true, note: "" });
+  /* A place about to be archived, with the programs made there (review phase 7, Studio's ask before taking out). */
+  const [asking, setAsking] = useState(null);
 
   const call = useCallback(async (method, path, body) => {
     setBusy(true);
@@ -82,7 +90,8 @@ export function EquipmentTab({ onSignedOut }) {
       return out;
     } catch (err) {
       if (err.status === 401) onSignedOut?.();
-      else setError(err.code === "studio_unreachable" || !err.status ? "Couldn't reach Trainability. Check your connection and try again." : err.message);
+      else setError(err.code === "studio_unreachable" ? "Couldn't reach Trainability. Check your connection and try again."
+        : !err.status ? "Couldn't reach Coach. Check your connection and try again." : err.message);
       return null;
     } finally {
       setBusy(false);
@@ -92,9 +101,16 @@ export function EquipmentTab({ onSignedOut }) {
   useEffect(() => { call("GET", "/equipment"); }, [call]);
 
   /* The Primary Master also sets the places in Studio for every trainer
-     (`everyone`), through their own routes. */
-  const shared = data?.everyone?.find(p => p.id === placeId);
-  const place = shared || data?.places.find(p => p.id === placeId) || data?.places[0];
+     (`everyone`), through their own routes: their own copy of a place in
+     Studio opens it, so each place shows once (review phase 7, Glenn: "Each
+     place once"). */
+  const everyoneAt = (p) => (p?.studioPlaceId ? data?.everyone?.find(e => e.studioPlaceId === p.studioPlaceId) : null);
+  const mine = data?.places.find(p => p.id === placeId) || data?.places[0];
+  const shared = data?.everyone?.find(p => p.id === placeId) || everyoneAt(mine);
+  const place = shared || mine;
+  /* One list: theirs, then any place in Studio they have no copy of. */
+  const listed = data ? [...data.places, ...(data.everyone || []).filter(e => !data.places.some(p => p.studioPlaceId === e.studioPlaceId))] : [];
+  const chosen = (p) => p.id === place?.id || p.id === mine?.id && !!shared && everyoneAt(p)?.id === shared.id;
   const base = shared ? `/everyone/places/${place.id}` : `/places/${place?.id}`;
   const itemPath = (id) => (shared ? `/everyone/items/${id}` : `/equipment/items/${id}`);
   /* A piece Coach knows, by its name or any other it goes by, as the server
@@ -125,17 +141,18 @@ export function EquipmentTab({ onSignedOut }) {
           {/* The places, one chosen. */}
           <section className="cx-card p-3 mb-4">
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Your places">
-              {data.places.map(p => (
+              {listed.map(p => (
                 naming === p.id ? (
                   <NameBox key={p.id} initial={p.name} busy={busy} onCancel={() => setNaming(null)}
                     onSave={async (name) => { if (await call("PATCH", `/places/${p.id}`, { name })) setNaming(null); }} />
                 ) : (
-                  <button key={p.id} type="button" role="tab" aria-selected={p.id === place.id} onClick={() => setPlaceId(p.id)}
+                  <button key={p.id} type="button" role="tab" aria-selected={chosen(p)} onClick={() => setPlaceId(p.id)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
-                    style={p.id === place.id
+                    style={chosen(p)
                       ? { background: "var(--fill-cerulean)", color: "#fff" }
-                      : { background: "var(--ghost-fill)", color: "var(--ink)" }}>
-                    <MapPin size={14} aria-hidden="true" /> {p.name}
+                      : { background: "var(--ghost-fill)", color: "var(--ink)" }}
+                    title={p.studioPlaceId ? "A place in Studio" : undefined}>
+                    {p.studioPlaceId ? <Building2 size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />} {p.name}
                   </button>
                 )
               ))}
@@ -152,25 +169,10 @@ export function EquipmentTab({ onSignedOut }) {
                 </button>
               )}
             </div>
-            {data.everyone?.length > 0 && (
-              <>
-                <h2 className="text-xs font-medium mt-4 mb-2" style={{ color: "var(--iron)" }}>Places in Studio, set for every trainer</h2>
-                <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Places in Studio">
-                  {data.everyone.map(p => (
-                    <button key={p.id} type="button" role="tab" aria-selected={p.id === place.id} onClick={() => setPlaceId(p.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
-                      style={p.id === place.id
-                        ? { background: "var(--fill-cerulean)", color: "#fff" }
-                        : { background: "var(--ghost-fill)", color: "var(--ink)" }}>
-                      <Building2 size={14} aria-hidden="true" /> {p.name}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
             {shared ? (
               <p className="text-xs mt-3" style={{ color: "var(--iron)" }}>
-                What you answer here is set for every trainer whose place in Studio this is. They see it, and can't change it.
+                A place in Studio. What you answer here is set for every trainer whose place this is: they see it, and
+                can&apos;t change it. Its name comes from Studio, so it&apos;s changed there.
               </p>
             ) : place.fromStudio ? (
               <p className="text-xs mt-3" style={{ color: "var(--iron)" }}>
@@ -184,8 +186,11 @@ export function EquipmentTab({ onSignedOut }) {
                 </button>
                 {data.places.length > 1 && (
                   <button type="button" className="cx-btn-row" disabled={busy}
-                    onClick={async () => { if (await call("DELETE", `/places/${place.id}`)) setPlaceId(null); }}>
-                    <Trash2 size={15} aria-hidden="true" /> Remove this place
+                    onClick={async () => {
+                      try { const { programs } = await apiRequest("GET", `/places/${place.id}/programs`); setAsking({ place, programs }); }
+                      catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.status ? err.message : "Couldn't reach Coach. Check your connection and try again."); }
+                    }}>
+                    <Archive size={14} aria-hidden="true" /> Archive this place
                   </button>
                 )}
               </div>
@@ -251,8 +256,10 @@ export function EquipmentTab({ onSignedOut }) {
 
               <form onSubmit={add} className="mt-3 pt-3 border-t grid gap-2" style={{ borderColor: "var(--iron-line)" }}>
                 <div className="text-sm font-medium">Add a piece</div>
-                <input className="cx-input" placeholder="Name, such as Low row machine" value={draft.name} maxLength={120}
-                  list="cx-known-pieces" onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} aria-label="Name" />
+                <Labelled label="Name">
+                  <input className="cx-input" placeholder="Such as Low row machine" value={draft.name} maxLength={120}
+                    list="cx-known-pieces" onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} />
+                </Labelled>
                 <datalist id="cx-known-pieces">
                   {/* Its other names under it, which the browser also searches. */}
                   {data.pieces.map(p => <option key={p.key} value={p.label}>{p.aliases?.length ? `Also ${p.aliases.join(", ")}` : undefined}</option>)}
@@ -262,13 +269,17 @@ export function EquipmentTab({ onSignedOut }) {
                     {nameKey(known.label) === draftKey ? labelOf(known.kind) : `${known.label} · ${labelOf(known.kind)}`}
                   </p>
                 ) : (
-                  <select className="cx-input" value={draft.category} onChange={e => setDraft(d => ({ ...d, category: e.target.value }))} aria-label="Kind">
-                    <option value="">What kind is it?</option>
-                    {place.categories.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
-                  </select>
+                  <Labelled label="What kind is it?">
+                    <select className="cx-input" value={draft.category} onChange={e => setDraft(d => ({ ...d, category: e.target.value }))}>
+                      <option value="">Choose one</option>
+                      {place.categories.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+                    </select>
+                  </Labelled>
                 )}
-                <input className="cx-input" placeholder="A note, such as up to 50 lb" value={draft.note} maxLength={200}
-                  onChange={e => setDraft(d => ({ ...d, note: e.target.value }))} aria-label="Note" />
+                <Labelled label="Note (optional)">
+                  <input className="cx-input" placeholder="Such as up to 50 lb" value={draft.note} maxLength={200}
+                    onChange={e => setDraft(d => ({ ...d, note: e.target.value }))} />
+                </Labelled>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm">{shared ? "Is it there?" : "Do you have it?"}</span>
                   <YesNo value={draft.has} label="Do you have it?" onChange={(has) => setDraft(d => ({ ...d, has: has ?? d.has }))} />
@@ -282,6 +293,12 @@ export function EquipmentTab({ onSignedOut }) {
             </section>
           </div>
         </>
+      )}
+      {asking && (
+        <ConfirmDialog title={`Archive ${asking.place.name}?`} yes="Archive it" no="Keep it" busy={busy} onNo={() => setAsking(null)}
+          onYes={async () => { if (await call("DELETE", `/places/${asking.place.id}`)) { setAsking(null); setPlaceId(null); } }}>
+          It goes from your places, and a new program can&apos;t be made there. {programsLine(asking.programs, "it", (n) => (n === 1 ? "It keeps the place's equipment." : "They keep the place's equipment."))}
+        </ConfirmDialog>
       )}
     </div>
   );

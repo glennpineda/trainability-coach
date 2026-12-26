@@ -1,6 +1,6 @@
 import os from "node:os";
 import path from "node:path";
-import { accessSync, constants } from "node:fs";
+import { accessSync, constants, readdirSync } from "node:fs";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { getSetting, setSetting } from "./settings.js";
 
@@ -23,8 +23,9 @@ import { getSetting, setSetting } from "./settings.js";
  * screen should quietly overrule.
  *
  * Coach's files go in a `trainability-coach` folder inside the home, so a
- * home shared with another app never mixes them. Nothing is saved there yet;
- * reading a book in the app and scanned programs will be the first.
+ * home shared with another app never mixes them: the books being read in
+ * (each remembers where its PDF was put, so changing the folder strands none),
+ * pictures and videos sent in Messages, and progress photos.
  */
 export const HOST_APP = "/app";
 export const HOST_PRIVATE = "/private";
@@ -129,10 +130,17 @@ export async function chooseStorage(given) {
 }
 
 /** For the screen: where files go now, and why. */
+/* How many files are kept in the folder now, as Studio's dialog counts the backups about to be left behind (review
+   phase 7): files already saved stay where they are when the folder changes. */
+function filesKept() {
+  try { return readdirSync(filesDir(), { recursive: true, withFileTypes: true }).filter(d => d.isFile()).length; } catch { return 0; }
+}
+
 export function storageState() {
   return {
     folder: durableHome(),
     filesIn: filesDir(),
+    kept: filesKept(),
     chosen,
     unusable,
     automatic: automaticHome(),

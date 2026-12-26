@@ -38,10 +38,9 @@ _Things actually ready to do._
   4. ~~**Programs**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.204).
   5. ~~**Billy and Messages**~~: done 25 Dec 2026 (NEURALBRAIN, build 1.0.205).
   6. ~~**The client's side**~~: done 26 Dec 2026 (NEURALBRAIN, build 1.0.206).
-  7. **Behind the scenes**: My equipment, My exercises, and the Primary
-     Master's Coach IQ review, installation and reading a book in.
+  7. ~~**Behind the scenes**~~: done 26 Dec 2026 (NEURALBRAIN, build 1.0.207).
   8. **Then build more**, chosen from Ideas (workout logging phases 2 to 4,
-     Messages for Coach's own clients, Billy checks a lift from a video,
+     Billy checks a lift from a video,
      health trackers, the Programs add-on, retest reminders) and whatever
      the review adds. (Face ID was asked for early and is done: build 1.0.198.)
 
@@ -86,11 +85,6 @@ _Not thought through yet._
     Studio.
   - Later: heart rate for the session from Oura or Whoop (the health
     trackers idea below).
-- **Messages for Coach's own clients.** The rest of "/me for Coach's own
-  clients" (20 Oct 2026; Glenn: "We also need to enable /me for Coach
-  clients as well."): their page is built (NEURALBRAIN, build 1.0.181), with
-  programs and logging; "perhaps their Messages", which today reach only
-  clients kept in Studio, is not.
 - **Billy checks a lift from a video.** (10 Dec 2026; Glenn, after an
   Instagram post of people using Claude for coding projects: "It's about
   using Claude in particular to analyze an exercise movement that the person

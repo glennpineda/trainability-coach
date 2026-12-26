@@ -8,6 +8,18 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **My equipment, My exercises, Review Coach IQ and Installation, reviewed.**
+  Archiving a place or your own exercise asks first, naming the programs that
+  use it, and those programs keep it; an exercise of yours added to the
+  library moves your programs to the library's. Labels above the boxes, each
+  place once (Studio's with a building), and the library search with its ×.
+  On a phone, Review Coach IQ's six parts sit in two rows of three and its
+  counts in one line. Books says Archive (asked in Coach's own box, even mid
+  read, which now stops it), not Put away, and no longer names the model.
+  Installation counts the files in the folder before it is changed, and a
+  book waiting to be read is no longer lost when it is. A failed library
+  search says so instead of "Nothing in the library by that name".
+
 - **Your client's own page, as Studio's /me now.** You can write to every
   client, those kept in Coach included: they read and answer on their own
   page in Coach, under Messages at the top, with an email to say a message

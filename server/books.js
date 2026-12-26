@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
@@ -54,6 +55,9 @@ const PART_BYTES = 18 * 1024 * 1024;
 
 const now = () => new Date().toISOString();
 const pdfPath = (id) => filePath(path.join("books", `${id}.pdf`));
+/* Where this book's PDF was put: the files folder can change on Installation while a book waits to be read, and the
+   PDF stays where it was put (review phase 7: it was looked for in the new folder, and the book failed). */
+const pdfOf = (r) => r.pdf_path || pdfPath(r.id);
 const parse = (s, fallback) => { try { return JSON.parse(s); } catch { return fallback; } };
 
 /* ------------------------------------------------------------ the record */
@@ -84,7 +88,11 @@ function shape(r, { full = false } = {}) {
 
 const row = (id) => get(`SELECT * FROM coach_iq_books WHERE id = ?`, [id]);
 
+/* A book archived while it was being read: the read stops, and nothing it would have written brings it back (review
+   phase 7: a read under way finished with "ready" over the archive). */
+class Archived extends Error {}
 async function update(id, fields) {
+  if (fields.status !== "discarded" && (await get(`SELECT status FROM coach_iq_books WHERE id = ?`, [id]))?.status === "discarded") throw new Archived();
   const keys = Object.keys(fields);
   await run(`UPDATE coach_iq_books SET ${keys.map(k => `${k} = ?`).join(", ")}, updated_at = ? WHERE id = ?`,
     [...keys.map(k => (typeof fields[k] === "object" && fields[k] !== null ? JSON.stringify(fields[k]) : fields[k])), now(), id]);
@@ -115,7 +123,7 @@ export function sourceLabel(about) {
 export async function upload(req, user, fileName) {
   if (!configured()) return { error: "Reading a book needs Billy's key on this server (ANTHROPIC_API_KEY). Ask whoever runs the app." };
   const name = String(fileName || "book.pdf").replace(/[\r\n"]/g, "").slice(0, 200) || "book.pdf";
-  const tmp = filePath(path.join("books", `upload-${process.pid}-${Date.now()}.pdf`));
+  const tmp = filePath(path.join("books", `upload-${process.pid}-${Date.now()}-${randomBytes(4).toString("hex")}.pdf`));
   await mkdir(path.dirname(tmp), { recursive: true });
   let bytes = 0;
   const limit = new Transform({
@@ -145,6 +153,7 @@ export async function upload(req, user, fileName) {
      VALUES (?, ?, ?, ?, ?, 'waiting', 'Waiting to be read', '{}', '[]', '[]', ?, ?, ?, ?, ?)`,
     [newId, name, bytes, pages, Math.ceil(pages / PART_PAGES), model(), user.id, user.name || "", stamp, stamp]));
   await rename(tmp, pdfPath(id));
+  await update(id, { pdf_path: pdfPath(id) });
   queue.push({ id, job: "read" });
   kick();
   return { id };
@@ -370,7 +379,7 @@ async function read(id) {
   let r = await row(id);
   if (!r || !["waiting", "reading"].includes(r.status)) return;
   await update(id, { status: "reading", step: "Opening the PDF", error: "", model: model() });
-  const file = pdfPath(id);
+  const file = pdfOf(r);
   const notes = parse(r.notes, []);
   let proposals = parse(r.proposals, []);
   let about = parse(r.about, {});
@@ -453,6 +462,7 @@ async function kick() {
         if (item.job === "read") await read(item.id);
         else await writeProposal(item.id, item.n, item.who, item.day);
       } catch (err) {
+        if (err instanceof Archived) continue;
         console.error(`Reading book ${item.id} failed: ${err.status || ""} ${err.message}`);
         const status = err.status === 401 || err.status === 403 ? "This server's key was refused. Tell whoever runs the app."
           : err.status === 429 ? "Claude is busy just now. Try again in a few minutes."
@@ -490,8 +500,8 @@ export async function retry(id) {
 export async function discard(id) {
   const r = await row(id);
   if (!r) return false;
-  await rm(pdfPath(id), { force: true });
-  await update(id, { status: "discarded", step: "Put away", finished_at: r.finished_at || now() });
+  await rm(pdfOf(r), { force: true });
+  await update(id, { status: "discarded", step: "Archived", finished_at: r.finished_at || now() });
   return true;
 }
 

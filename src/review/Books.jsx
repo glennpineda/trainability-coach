@@ -5,6 +5,7 @@ import { Prose } from "./Prose";
 import { PrincipleForm, Problems } from "./LibraryEditor";
 import { fmtDay } from "../lib/date";
 import { LoadingLine } from "../chrome/LoadingLine";
+import { ConfirmDialog } from "../chrome/ConfirmDialog";
 
 /**
  * Review Coach IQ → Books (build 1.0.16; Glenn, 17 Oct 2026: "Do all 3"):
@@ -19,7 +20,7 @@ import { LoadingLine } from "../chrome/LoadingLine";
 const muted = { color: "var(--iron)" };
 const line = { borderColor: "var(--iron-line)" };
 const ACTIVE = ["waiting", "reading"];
-const STATUS = { waiting: "Waiting to be read", reading: "Reading", ready: "Ready for you", done: "Done", failed: "Stopped", discarded: "Put away" };
+const STATUS = { waiting: "Waiting to be read", reading: "Reading", ready: "Ready for you", done: "Done", failed: "Stopped", discarded: "Archived" };
 
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const tokens = (n) => (n >= 1000 ? `${Math.round(n / 1000).toLocaleString()}k` : String(n));
@@ -61,6 +62,9 @@ export function BooksSection({ onSignedOut, onAccepted }) {
   const [error, setError] = useState("");
   const [file, setFile] = useState(null);
   const [sending, setSending] = useState(null);
+  /* A book about to be archived, asked in Coach's own box (review phase 7). */
+  const [archiving, setArchiving] = useState(null);
+  const [archBusy, setArchBusy] = useState(false);
   const input = useRef(null);
 
   const fail = useCallback((err) => {
@@ -125,7 +129,7 @@ export function BooksSection({ onSignedOut, onAccepted }) {
               </button>
             </div>
             {sending !== null && <Bar value={sending} label="Uploading" />}
-            <p className="text-xs" style={muted}>Up to 100 MB. Read with {data.model}; a long book costs a few dollars of Claude's time.</p>
+            <p className="text-xs" style={muted}>Up to 100 MB. A long book costs a few dollars of Billy&apos;s time.</p>
           </form>
         )}
         {error && <p className="text-sm mt-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
@@ -159,16 +163,24 @@ export function BooksSection({ onSignedOut, onAccepted }) {
                 {b.status === "failed" && (
                   <button type="button" className="cx-btn-row" onClick={() => act("POST", `/coach-iq/books/${b.id}/retry`)}><RotateCcw size={15} aria-hidden="true" /> Try again</button>
                 )}
-                {!["discarded", "done", "reading"].includes(b.status) && (
-                  <button type="button" className="text-sm cx-link"
-                    onClick={() => window.confirm("Put this book away? Its PDF is thrown away, and nothing more is read or accepted from it.") && act("DELETE", `/coach-iq/books/${b.id}`)}>
-                    <Archive size={15} aria-hidden="true" /> Put away
+                {/* "Archive", Glenn's word since review phase 4; while it's being read too, which now stops it (phase 7). */}
+                {!["discarded", "done"].includes(b.status) && (
+                  <button type="button" className="text-sm cx-link" onClick={() => setArchiving(b)}>
+                    <Archive size={15} aria-hidden="true" /> Archive
                   </button>
                 )}
               </div>
             </article>
           ))}
         </div>
+      )}
+      {archiving && (
+        <ConfirmDialog title={`Archive ${archiving.title || archiving.fileName || "this book"}?`} yes="Archive it" no="Keep it" busy={archBusy}
+          onNo={() => setArchiving(null)}
+          onYes={async () => { setArchBusy(true); await act("DELETE", `/coach-iq/books/${archiving.id}`); setArchBusy(false); setArchiving(null); }}>
+          {archiving.status === "reading" ? "Reading stops. " : ""}Its PDF is thrown away, and nothing more is read or accepted from it.
+          What you accepted from it stays.
+        </ConfirmDialog>
       )}
     </div>
   );
