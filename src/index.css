@@ -204,7 +204,9 @@
      cx-icon-btn     an icon with no words that does something: a 2rem
                      square with a hairline edge. */
 @utility cx-btn-primary {
-  background: var(--fill-cerulean);
+  /* Black's cerulean to dark grey where a theme has one (look.css, --go-fill). */
+  background: var(--go-fill, var(--fill-cerulean));
+  box-shadow: var(--go-edge, none);
   color: #fff;
   font-weight: 500;
   border-radius: 8px;
@@ -369,7 +371,7 @@ select.cx-input { border-radius: 12px; }
   .cx-seg-short { display: none; }
   @container (max-width: 5rem) { .cx-seg-long { display: none; } .cx-seg-short { display: inline; } }
   .cx-seg-thumb { position: absolute; z-index: 0; left: 0; top: 0; border-radius: 9px; pointer-events: none;
-    background: var(--chalk); box-shadow: 0 1px 3px rgba(23, 42, 58, 0.16), 0 0 0 1px var(--iron-line);
+    background: var(--chip-on, var(--chalk)); box-shadow: var(--chip-ring, 0 1px 3px rgba(23, 42, 58, 0.16), 0 0 0 1px var(--iron-line));
     transition: transform .28s cubic-bezier(.3,.7,.2,1), width .28s cubic-bezier(.3,.7,.2,1), height .28s cubic-bezier(.3,.7,.2,1); }
   .cx-seg-pick { background: var(--accent-soft); }
   .cx-seg-pick .cx-seg-btn { color: var(--accent); }
@@ -431,7 +433,7 @@ select.cx-input { border-radius: 12px; }
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 50%); mask-image: linear-gradient(to bottom, transparent 0, #000 50%); }
   .cx-navwrap { position: relative; pointer-events: auto; display: flex; gap: 4px; max-width: 28rem; margin: 0 auto;
     padding: 6px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--iron-line) 70%, transparent);
-    background: color-mix(in srgb, var(--chalk) 72%, transparent);
+    background: var(--nav-ground, color-mix(in srgb, var(--chalk) 72%, transparent));
     -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
     box-shadow: 0 8px 24px -10px rgba(23, 42, 58, 0.35); }
   .cx-navbtn { position: relative; z-index: 1; flex: 1; min-width: 3.25em; height: 48px; display: flex; align-items: center;
@@ -450,7 +452,7 @@ select.cx-input { border-radius: 12px; }
     /* The fills that carry white, deep to cerulean: running out to sky, the
        white icon fell to 1.75–2.6:1 at that end (Run 1, D-5); now 4.8:1 at
        its lightest, in every look. */
-    background: linear-gradient(135deg, var(--fill-deep), var(--fill-cerulean));
+    background: linear-gradient(135deg, var(--nav-from, var(--fill-deep)), var(--nav-to, var(--fill-cerulean)));
     box-shadow: 0 3px 10px var(--accent-glow);
     transition: transform .3s cubic-bezier(.3, .7, .2, 1), width .3s cubic-bezier(.3, .7, .2, 1); }
   /* Following a finger: no slide, and nothing under it to select (Studio's .iw-tabbar-dragging). */
@@ -536,7 +538,7 @@ select.cx-input { border-radius: 12px; }
     .cx-client-box-two > .cx-client-row:nth-child(odd) { border-right: 1px solid var(--iron-line); }
   }
   .cx-sticky-head { position: sticky; top: calc(61px + env(safe-area-inset-top, 0px)); z-index: 20; padding: 1.25rem 0 0.75rem; margin-bottom: 0.5rem; }
-  .cx-chip-on { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important; font-weight: 500; }
+  .cx-chip-on { background: var(--chip-on, var(--accent-soft)); box-shadow: var(--chip-ring, none); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important; font-weight: 500; }
   .cx-tick { width: 18px; height: 18px; accent-color: var(--accent); }
   /* The browser's own clear X gives way to Studio's (SearchBox). */
   .cx-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
@@ -578,7 +580,7 @@ select.cx-input { border-radius: 12px; }
   /* The account menu's rows: one line, an 18px icon (Studio's .iw-acct-row; Glenn, 25 Dec 2026: "One line per row"). */
   .cx-acct-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border-radius: 10px; font-size: .9rem; color: var(--ink); text-align: left; }
   .cx-acct-row:hover, .cx-acct-row:focus-visible { background: var(--ghost-fill); }
-  .cx-acct-row > svg { flex: none; color: var(--accent); }
+  .cx-acct-row > svg { flex: none; color: var(--accent); stroke: var(--icon-stroke, currentColor); }
   /* His thread in Messages: the panel's insides on the frosted frame, filling it. */
   /* Messages: the list and the conversation in one card the height of the page between its heading and the bottom
      bar (MessagesTab; Studio's Chat panel). */

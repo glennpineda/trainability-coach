@@ -91,6 +91,35 @@
   --hex-1: #828B3E; --hex-2: #B3BC6E; --hex-3: #6B7230; --hex-4: #9AA352;
 }
 
+/* Black (Studio's BLACK, theme.jsx; Glenn, 17 and 19 Dec 2026, with Studio's docs/black-theme-reference.png), in
+   Coach's version: near-black ground, very dark grey cards, rows and tab bar, light grey words, and Coach's cerulean
+   where Studio has its magenta and plum. Always dark: look.js writes data-scheme="dark" whenever the tone is black, so
+   this sits over index.css's dark. The main button and the lit tab run from cerulean to very dark grey (--go-fill,
+   --nav-from, --nav-to); a picked chip or switch is a cerulean outline over light to dark grey (--chip-on,
+   --chip-ring); the account menu's and the header's icons run light to dark grey (--icon-stroke, chrome/IconGradient);
+   the drifting hexagons are four greys of their own (Studio's --drift-a … d). Every text colour clears 4.5:1 on the
+   ground, the cards and the soft fills (test/black-theme.test.mjs, as Studio's p1172). */
+:root[data-tone="black"] {
+  --ink: #ECECEE; --ink-soft: #C9C9CE; --iron: #9C9CA4; --iron-line: #2B2B2F;
+  --paper: #000000; --chalk: #0B0B0C; --ghost-fill: #19191C; --badge-open: #19191C;
+  --accent: #4FA8DC; --accent-soft: #10222E; --sky: #4FA8DC; --sky-soft: #0F1C25;
+  --cerulean: #007BA7; --fill-cerulean: #007BA7; --fill-deep: #0B5C8A;
+  --billy-fill: rgba(236, 236, 238, 0.07); --billy-line: rgba(236, 236, 238, 0.18);
+  --ember: #FF8F80; --ember-soft: #2E1A17; --moss: #8FCB8A; --moss-soft: #17231A; --amber: #FFD966; --amber-soft: #2B2211;
+  --iq-card: #241D0B; --iq-card-line: #4F421A; --iq-ink: #F6DD8A;
+  --soft-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --ground: linear-gradient(150deg, #1C1C20 0%, #0B0B0C 45%, #000000 100%);
+  --accent-glow: rgba(0, 123, 167, 0.32); --accent-ring: rgba(79, 168, 220, 0.22);
+  --hex-1: #8A8A94; --hex-2: #74747C; --hex-3: #7F7F88; --hex-4: #66666E;
+  /* The field round the app card on a computer (auth/HexBackdrop.jsx): grey glows, not the blues. */
+  --field-glow: #6E6E78; --field-deep: #3A3A40;
+  --go-fill: linear-gradient(115deg, #007BA7 0%, #0B4560 48%, #1E2124 100%); --go-edge: inset 0 0 0 1px rgba(79, 168, 220, 0.3);
+  --nav-from: #007BA7; --nav-to: #26282C; --nav-ground: rgba(24, 24, 27, 0.86);
+  --chip-on: linear-gradient(to bottom, #3A3A40, #1C1C1F); --chip-ring: inset 0 0 0 1px #4FA8DC;
+  --icon-stroke: url(#cx-icon-gradient); --icon-from: #E4E4E8; --icon-to: #77777F;
+  color-scheme: dark;
+}
+
 /* ------------------------------------------------------------ reduced color
    Studio's: greys throughout, with one color kept for what can be pressed or
    is picked (the primary button, links, the selected switch, the lit tab):
@@ -124,6 +153,8 @@
   --sky: var(--cerulean); --sky-soft: var(--accent-soft);
   color-scheme: dark;
 }
+/* Black's gradients and outlines give way to the flat look; its accent (cerulean) is kept, as Studio's Black keeps its pink. */
+:root[data-color="reduced"], html:root:root[data-hc] { --go-fill: initial; --go-edge: initial; --nav-from: initial; --nav-to: initial; --nav-ground: initial; --chip-on: initial; --chip-ring: initial; --icon-stroke: initial; }
 :root[data-color="reduced"] .cx-drifthex, :root[data-color="reduced"] .cx-hexbackdrop { display: none; }
 :root[data-color="reduced"] .cx-btn-primary { background: var(--fill-cerulean); }
 :root[data-color="reduced"] .cx-btn-quiet, :root[data-color="reduced"] .cx-btn-row { background: var(--chalk); }

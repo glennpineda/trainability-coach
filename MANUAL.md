@@ -783,8 +783,8 @@ there is nothing to save. Tap **X**, or anywhere outside the box, to close it.
 | **Light** | Light, whatever the device is set to. |
 | **Dark** | Dark, whatever the device is set to: a navy background with white and light blue words. |
 
-**Theme** — the app's color. Each one comes in light and in dark, and follows
-whatever **Appearance** says.
+**Theme** — the app's color. Each one but Black comes in light and in dark,
+and follows whatever **Appearance** says.
 
 | | What you get |
 |---|---|
@@ -793,6 +793,7 @@ whatever **Appearance** says.
 | **Blue** | A deep navy, a shade darker and calmer than Coach's usual blue. |
 | **Orange** | International Orange, the Golden Gate's own. Errors show in rose, so they aren't mistaken for the orange. |
 | **Green** | Olive, moss and sage. Something done, like a trained session's tick, shows in teal, so it stands apart from the green. |
+| **Black** | Black and very dark grey, with Coach's blue. Always dark: **Appearance** is greyed out while it is on, and your choice there comes back when you pick another theme. |
 
 The Coach logo keeps its own blue in every theme. High contrast and reduced
 color still apply over any of them.

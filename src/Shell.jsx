@@ -15,6 +15,7 @@ import { InstallationTab } from "./tabs/InstallationTab";
 import { ProgramsTab } from "./tabs/ProgramsTab";
 import { MessagesTab } from "./tabs/MessagesTab";
 import { PasskeyAsk } from "./chrome/Passkeys";
+import { IconGradient } from "./chrome/IconGradient";
 import { apiRequest } from "./lib/api";
 import { useClients } from "./hooks/useClients";
 import { useBilly } from "./hooks/useBilly";
@@ -140,6 +141,8 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
       <div className="cx-app-backdrop" aria-hidden="true" style={{ background: "var(--ground)" }}><HexBackdrop /></div>
       {/* Face ID or a fingerprint, offered once on this device after a password (chrome/Passkeys.jsx). */}
       <PasskeyAsk userId={user.id} />
+      {/* The icons' gradient where the theme has one (Black's greys; chrome/IconGradient.jsx). */}
+      <IconGradient />
       {/* Studio's wide screen (its App.jsx; Glenn, 19 Oct 2026): the app takes
           the window, with the same ground at its sides as above and below it.
           The button hangs off the panel's right side, half way down, and is

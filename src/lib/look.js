@@ -21,7 +21,7 @@ export const DEFAULT_LOOK = { theme: "system", tone: "", contrast: "system", mot
 /* Studio's choices (its server/people.js), each a route of its own to save. */
 export const CHOICES = {
   theme: ["system", "light", "dark"],
-  tone: ["", "purple", "blue", "orange", "green"],
+  tone: ["", "purple", "blue", "orange", "green", "black"],
   contrast: ["system", "standard", "more"],
   motion: ["system", "reduced", "full"],
   color: ["full", "reduced"],
@@ -47,7 +47,9 @@ const media = (q) => typeof window !== "undefined" && !!window.matchMedia?.(q).m
 export function resolveLook() {
   if (typeof document === "undefined") return;
   const el = document.documentElement, d = el.dataset;
-  d.scheme = d.theme === "dark" || d.theme === "light" ? d.theme : media("(prefers-color-scheme: dark)") ? "dark" : "light";
+  /* Black is always dark, whatever Appearance says (Studio's useLookOnPage); their own choice stays on data-theme, and
+     comes back with another theme. */
+  d.scheme = d.tone === "black" ? "dark" : d.theme === "dark" || d.theme === "light" ? d.theme : media("(prefers-color-scheme: dark)") ? "dark" : "light";
   if (d.contrast === "more" || (d.contrast !== "standard" && media("(prefers-contrast: more)"))) d.hc = "on"; else delete d.hc;
   if (d.motion === "reduced" || (d.motion !== "full" && media("(prefers-reduced-motion: reduce)"))) d.still = "on"; else delete d.still;
 }
@@ -80,10 +82,11 @@ export function rememberLook(look) {
   try { look ? localStorage.setItem(KEY, JSON.stringify(look)) : localStorage.removeItem(KEY); } catch { /* not kept */ }
 }
 
-/** The Accessibility line in the account menu: light or dark, and only what differs from the ordinary (Studio's appearanceSummary). */
+/** The Accessibility line in the account menu: light or dark, and only what differs from the ordinary (Studio's appearanceSummary).
+    Black leaves the light or dark part out: it is dark always. */
 export function lookSummary(look) {
   return [
-    { system: "Matches this device", light: "Light", dark: "Dark" }[look.theme] || "Matches this device",
+    look.tone === "black" ? null : { system: "Matches this device", light: "Light", dark: "Dark" }[look.theme] || "Matches this device",
     TONES.includes(look.tone) ? TONE_CHIP[look.tone] : null,
     look.contrast === "more" ? "High contrast" : null,
     look.color === "reduced" ? "Reduced color" : null,
@@ -94,7 +97,7 @@ export function lookSummary(look) {
 
 /* The chips' words, Studio's. */
 export const THEME_CHIP = { system: "Same as device", light: "Light", dark: "Dark" };
-export const TONE_CHIP = { "": "Default", purple: "Purple", blue: "Blue", orange: "Orange", green: "Green" };
+export const TONE_CHIP = { "": "Default", purple: "Purple", blue: "Blue", orange: "Orange", green: "Green", black: "Black" };
 export const CONTRAST_CHIP = { system: "Same as device", standard: "Standard", more: "High" };
 export const COLOR_CHIP = { full: "Full", reduced: "Reduced" };
 export const MOTION_CHIP = { system: "Same as device", reduced: "Reduced", full: "Full" };

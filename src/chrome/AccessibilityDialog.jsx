@@ -14,19 +14,22 @@ import { lookOf, THEME_CHIP, TONE_CHIP, CONTRAST_CHIP, COLOR_CHIP, MOTION_CHIP, 
  *
  * The themes are Coach's own versions of Studio's four (Glenn: "Coach
  * versions of each"): Default is Coach's cerulean, and Blue a deep navy so
- * it is not Default again.
+ * it is not Default again. And Black, Studio's fifth (Glenn, 17 and 19 Dec
+ * 2026), with Coach's cerulean for Studio's magenta: dark always, so
+ * Appearance is greyed while it is on, with Studio's sentence, and what they
+ * had there comes back with another theme.
  */
 
-function ChoiceChips({ label, options, value, onPick, children }) {
+function ChoiceChips({ label, options, value, onPick, disabled = false, children }) {
   return (
     <div role="group" aria-label={label}>
       <div className="text-sm font-semibold mb-1.5">{label}</div>
       <div className="flex rounded-[10px] p-1 gap-1" style={{ background: "var(--ghost-fill)" }}>
         {Object.entries(options).map(([key, text]) => (
-          <button key={key} type="button" aria-pressed={value === key} onClick={() => onPick(key)}
-            className="cx-chip flex-1 min-w-0 px-1.5 py-1.5 rounded-lg text-sm font-medium transition-colors"
+          <button key={key} type="button" aria-pressed={value === key} onClick={() => onPick(key)} disabled={disabled}
+            className="cx-chip flex-1 min-w-0 px-1.5 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             style={value === key
-              ? { background: "var(--chalk)", color: "var(--ink)", boxShadow: "0 1px 2px rgba(23,42,58,0.15)" }
+              ? { background: "var(--chip-on, var(--chalk))", color: "var(--ink)", boxShadow: "var(--chip-ring, 0 1px 2px rgba(23,42,58,0.15))" }
               : { color: "var(--iron)" }}>
             {text}
           </button>
@@ -39,6 +42,7 @@ function ChoiceChips({ label, options, value, onPick, children }) {
 
 export function AccessibilityDialog({ user, chooseLook, onClose }) {
   const look = lookOf(user);
+  const black = look.tone === "black";
   const [error, setError] = useState("");
   const pick = (key) => (value) => {
     setError("");
@@ -60,8 +64,10 @@ export function AccessibilityDialog({ user, chooseLook, onClose }) {
         </div>
         {error && <p role="alert" className="text-sm -mt-2" style={{ color: "var(--ember)" }}>{error}</p>}
 
-        <ChoiceChips label="Appearance" options={THEME_CHIP} value={look.theme} onPick={pick("theme")}>
-          {look.theme === "light" || look.theme === "dark"
+        <ChoiceChips label="Appearance" options={THEME_CHIP} value={black ? "dark" : look.theme} disabled={black} onPick={pick("theme")}>
+          {black
+            ? "Black is always dark. Pick another theme to change this."
+            : look.theme === "light" || look.theme === "dark"
             ? `${THEME_CHIP[look.theme]} ${everywhere}.`
             : "Light or dark to match this phone or computer, and it changes when the device does."}
         </ChoiceChips>
@@ -75,6 +81,8 @@ export function AccessibilityDialog({ user, chooseLook, onClose }) {
             ? `A San Francisco treat: International Orange, the Golden Gate's own. Errors show in rose, so they aren't mistaken for the orange. In light and in dark, ${everywhere}.`
             : look.tone === "green"
             ? `A sexy Olive: moss and sage. Something done shows in teal, so it stands apart from the green. In light and in dark, ${everywhere}.`
+            : black
+            ? `Black and very dark grey, with Coach's blue. Always dark, ${everywhere}.`
             : "Coach's usual cerulean and sky."}
         </ChoiceChips>
 

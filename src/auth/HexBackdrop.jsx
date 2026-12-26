@@ -26,16 +26,16 @@ export function HexBackdrop() {
       <style>{DRIFT}</style>
       <defs>
         <radialGradient id="cx-glow-a" cx="0.2" cy="0.15" r="0.6">
-          <stop offset="0" stopColor="var(--sky)" stopOpacity="0.55" />
-          <stop offset="1" stopColor="var(--sky)" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--field-glow, var(--sky))" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--field-glow, var(--sky))" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="cx-glow-b" cx="0.85" cy="0.9" r="0.55">
-          <stop offset="0" stopColor="var(--cerulean)" stopOpacity="0.5" />
-          <stop offset="1" stopColor="var(--cerulean)" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--field-deep, var(--cerulean))" stopOpacity="0.5" />
+          <stop offset="1" stopColor="var(--field-deep, var(--cerulean))" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="cx-fill-a" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--sky)" stopOpacity="0.30" />
-          <stop offset="1" stopColor="var(--cerulean)" stopOpacity="0.08" />
+          <stop offset="0" stopColor="var(--field-glow, var(--sky))" stopOpacity="0.30" />
+          <stop offset="1" stopColor="var(--field-deep, var(--cerulean))" stopOpacity="0.08" />
         </linearGradient>
         <linearGradient id="cx-fill-b" x1="1" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.10" />

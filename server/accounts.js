@@ -160,7 +160,7 @@ export async function setWideScreen(account, on) {
    A Trainability trainer's are Studio's, through the relay. */
 export const LOOK = {
   theme: { column: "theme", allowed: ["system", "light", "dark"] },
-  tone: { column: "tone", allowed: ["", "purple", "blue", "orange", "green"] },
+  tone: { column: "tone", allowed: ["", "purple", "blue", "orange", "green", "black"] },
   contrast: { column: "contrast", allowed: ["system", "standard", "more"] },
   motion: { column: "motion", allowed: ["system", "reduced", "full"] },
   color: { column: "color", allowed: ["full", "reduced"] },

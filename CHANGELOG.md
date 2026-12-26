@@ -8,6 +8,11 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A sixth theme, Black.** Studio's Black in Coach's colours: near-black
+  and very dark grey, light grey words, and Coach's blue on the main
+  buttons, the lit tab and whatever is picked, with grey hexagons drifting
+  behind. Always dark, so Appearance is greyed out while it is on; your
+  choice there comes back with another theme. Under Accessibility, Theme.
 - **The iPhone Duo, as in Studio.** Shut, the tab bar stands at the bottom
   right under the camera, and dialogs and a client's own page keep clear of
   it; open, the app is the whole screen, edge to edge, with the bar at the
