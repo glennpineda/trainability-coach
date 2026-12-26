@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import badgeMark from "../assets/coach-badge-light.svg";
 import badgeMarkDark from "../assets/coach-badge-dark.svg";
+import badgeMarkBlack from "../assets/coach-badge-black.svg";
 import coachIcon from "../assets/coach-app-icon.png";
 import studioIcon from "../assets/studio-app-icon.png";
 import { CoachWordmark } from "./CoachWordmark";
@@ -27,7 +28,7 @@ const SLIDE_MS = 220;
  * becomes the top of it: one fill, one outline (.cx-logo-badge-open).
  */
 export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
-  const scheme = useScheme();
+  const scheme = useScheme({ black: true });
   const [open, setOpen] = useState(false);
   const btnRef = useRef(null);
   const panelRef = useRef(null);
@@ -123,8 +124,9 @@ export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
         >
           {/* The logo kit's two badges: cerulean on light, white on dark. */}
           {/* Light or dark as the page is (useScheme), which may be chosen
-              rather than the device's. */}
-          <img src={scheme === "dark" ? badgeMarkDark : badgeMark} alt="" className="flex-none" style={{ width: BADGE, height: BADGE, display: "block" }} />
+              rather than the device's. Under Black, the silver one
+              (coach-badge-black.svg, drawn as Studio's studio-logo-black.svg). */}
+          <img src={scheme === "black" ? badgeMarkBlack : scheme === "dark" ? badgeMarkDark : badgeMark} alt="" className="flex-none" style={{ width: BADGE, height: BADGE, display: "block" }} />
           <span className="cx-logo-label">
             <CoachWordmark label="" className="h-[15px] sm:h-[17px] w-auto" style={{ color: "var(--wordmark)" }} />
           </span>

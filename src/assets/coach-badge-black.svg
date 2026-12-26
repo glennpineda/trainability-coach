@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 182.00 180.00" width="182" height="180" role="img" aria-label="Trainability Coach">
+<title>Trainability Coach</title>
+<!-- The Black theme's badge, drawn as Studio's studio-logo-black.svg: a near-black hexagon with a light grey line round it,
+     the C in silver and the chevron in graphite (Studio's two gradients). -->
+<defs>
+<linearGradient id="s" gradientUnits="userSpaceOnUse" x1="20" y1="20" x2="162" y2="160"><stop offset="0" stop-color="#E4E4E8"/><stop offset=".5" stop-color="#9A9AA2"/><stop offset="1" stop-color="#5C5C64"/></linearGradient>
+<linearGradient id="k" gradientUnits="userSpaceOnUse" x1="120" y1="60" x2="160" y2="120"><stop offset="0" stop-color="#6A6A72"/><stop offset=".5" stop-color="#4A4A52"/><stop offset="1" stop-color="#34343A"/></linearGradient>
+</defs>
+<path d="M 111.80 14.00 L 153.20 37.90 Q 174.00 49.90 174.00 73.90 L 174.00 106.10 Q 174.00 130.10 153.20 142.10 L 111.80 166.00 Q 91.00 178.00 70.20 166.00 L 28.80 142.10 Q 8.00 130.10 8.00 106.10 L 8.00 73.90 Q 8.00 49.90 28.80 37.90 L 70.20 14.00 Q 91.00 2.00 111.80 14.00 Z" fill="#0D0D0F" stroke="#C9C9CE" stroke-width="4.5"/>
+<path d="M 116.10 46.50 L 104.70 39.90 Q 91.00 32.00 77.30 39.90 L 47.70 57.00 Q 34.00 64.90 34.00 80.70 L 34.00 99.30 Q 34.00 115.10 47.70 123.00 L 77.30 140.10 Q 91.00 148.00 104.70 140.10 L 116.10 133.50" fill="none" stroke="url(#s)" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 133.00 70.00 L 146.00 90.00 L 133.00 110.00" fill="none" stroke="url(#k)" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

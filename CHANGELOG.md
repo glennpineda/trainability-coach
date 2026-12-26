@@ -12,7 +12,8 @@ The first version of Trainability Coach, live at trainabilitycoach.com.
   and very dark grey, light grey words, and Coach's blue on the main
   buttons, the lit tab and whatever is picked, with grey hexagons drifting
   behind. Always dark, so Appearance is greyed out while it is on; your
-  choice there comes back with another theme. Under Accessibility, Theme.
+  choice there comes back with another theme. It has its own silver logo
+  at the top of the screen. Under Accessibility, Theme.
 - **The iPhone Duo, as in Studio.** Shut, the tab bar stands at the bottom
   right under the camera, and dialogs and a client's own page keep clear of
   it; open, the app is the whole screen, edge to edge, with the bar at the

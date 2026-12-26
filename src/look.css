@@ -113,6 +113,8 @@
   --hex-1: #8A8A94; --hex-2: #74747C; --hex-3: #7F7F88; --hex-4: #66666E;
   /* The field round the app card on a computer (auth/HexBackdrop.jsx): grey glows, not the blues. */
   --field-glow: #6E6E78; --field-deep: #3A3A40;
+  /* COACH beside the silver badge, in Studio's silver (its --word-studio). */
+  --wordmark: #C9C9CE;
   --go-fill: linear-gradient(115deg, #007BA7 0%, #0B4560 48%, #1E2124 100%); --go-edge: inset 0 0 0 1px rgba(79, 168, 220, 0.3);
   --nav-from: #007BA7; --nav-to: #26282C; --nav-ground: rgba(24, 24, 27, 0.86);
   --chip-on: linear-gradient(to bottom, #3A3A40, #1C1C1F); --chip-ring: inset 0 0 0 1px #4FA8DC;

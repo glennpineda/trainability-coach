@@ -793,9 +793,9 @@ and follows whatever **Appearance** says.
 | **Blue** | A deep navy, a shade darker and calmer than Coach's usual blue. |
 | **Orange** | International Orange, the Golden Gate's own. Errors show in rose, so they aren't mistaken for the orange. |
 | **Green** | Olive, moss and sage. Something done, like a trained session's tick, shows in teal, so it stands apart from the green. |
-| **Black** | Black and very dark grey, with Coach's blue. Always dark: **Appearance** is greyed out while it is on, and your choice there comes back when you pick another theme. |
+| **Black** | Black and very dark grey, with Coach's blue. Always dark: **Appearance** is greyed out while it is on, and your choice there comes back when you pick another theme. It has its own silver logo at the top of the screen. |
 
-The Coach logo keeps its own blue in every theme. High contrast and reduced
+The Coach logo keeps its own blue in every theme but Black. High contrast and reduced
 color still apply over any of them.
 
 **Contrast** — for when the usual colors are hard to make out.

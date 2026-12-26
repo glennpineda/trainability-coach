@@ -58,6 +58,15 @@ test("near-black and very dark grey, always dark, and the hexagons are greys", (
   assert.ok(lookCss.indexOf(':root[data-tone="black"]') < lookCss.indexOf("---- reduced color"), "Black comes before reduced colour, so it wins over Black");
 });
 
+test("the header wears the silver badge under Black, with COACH in silver", () => {
+  const svg = fs.readFileSync(path.join(ROOT, "src/assets/coach-badge-black.svg"), "utf8");
+  for (const c of ["#0D0D0F", "#C9C9CE", "#E4E4E8", "#9A9AA2", "#5C5C64"]) assert.ok(svg.includes(c), `the badge has ${c}`);
+  const header = fs.readFileSync(path.join(ROOT, "src/chrome/Header.jsx"), "utf8");
+  assert.match(header, /scheme === "black" \? badgeMarkBlack/);
+  assert.equal(T["--wordmark"], "#C9C9CE");
+  assert.ok(ratio(T["--wordmark"], T["--paper"]) >= 4.5);
+});
+
 test("Black is a tone; one Coach doesn't know is Default; the summary leaves out light or dark", () => {
   assert.ok(CHOICES.tone.includes("black")); assert.equal(TONE_CHIP.black, "Black");
   assert.equal(Object.keys(TONE_CHIP).at(-1), "black", "after Green");
