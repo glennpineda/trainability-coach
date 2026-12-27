@@ -718,8 +718,15 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
   /* Drawing under the status bar, iOS starts the app one status bar short and leaves an empty strip at the foot
      (Studio, Glenn's Duo upright, 18 Dec 2026): at the large viewport's height (100vh, not 100dvh) iOS grows it to the
      whole screen. */
-  html.cx-duo-sb, html.cx-duo-sb body, html.cx-duo-sb .cx-root, html.cx-duo-sb .cx-me { min-height: 100vh; }
-  html.cx-duo-sb .cx-app-shell { height: 100vh !important; max-height: 100vh !important; }
+  html.cx-duo-sb .cx-me { min-height: 100vh; }
+  /* But 100vh can come out a status bar taller than the screen (Glenn's Duo upright, 27 Dec 2026: "Why is there a
+     scroll bar here?"): the whole page scrolled by that much, the header's top went off the screen and the clock's
+     patch slid below the clock. So the app is pinned to the screen's four edges instead, whatever height iOS gives
+     either unit, and the page itself never scrolls; only the app's own column does. */
+  /* Only the signed-in app (its shell): the sign-in screen and a client's /me scroll as pages. */
+  html.cx-duo-sb:has(.cx-app-shell), html.cx-duo-sb:has(.cx-app-shell) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html.cx-duo-sb .cx-root:has(> .cx-app-shell) { position: fixed; inset: 0; height: auto !important; min-height: 0 !important; }
+  html.cx-duo-sb .cx-app-shell { height: 100% !important; max-height: none !important; }
 }
 
 /* Wide screen, Studio's (its theme.jsx, .iw-wide; Glenn, 19 Oct 2026): the

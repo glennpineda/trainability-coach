@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **No stray scroll bar on the iPhone Duo.** The Home Screen app is pinned to
+  the screen's edges, so the page no longer scrolls by a status bar's height.
 - **Equipment from photos.** On My equipment, **From photos** finds the
   equipment in up to 6 photos of a place. You check the list (anything it
   wasn't sure of starts unticked) before it's added as Yes. The photos aren't
