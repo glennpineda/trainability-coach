@@ -202,6 +202,22 @@ export function Measurements({ clientId, onSignedOut, onChanged, onTakePhotos, s
       {error && !editing && <p className="text-sm my-1" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {!data ? (!error && <LoadingLine />) : (
         <>
+          {/* This client's own Measurements every (Glenn, 27 Dec 2026: "a per client setting that overrides this"):
+              the trainer's own until chosen; what differs says what the trainer's is. */}
+          <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mb-1" data-client-every="">
+            <span className="font-medium">Measurements every</span>
+            <select className="cx-input text-sm py-1" style={{ color: "var(--ink)", width: "auto" }} disabled={busy}
+              value={data.measureEvery ?? ""} onChange={e => send("PUT", `/clients/${clientId}/measure-every`, { weeks: e.target.value === "" ? null : Number(e.target.value) })}>
+              <option value="">{data.trainerEvery ? `Your setting (${data.trainerEvery === 1 ? "1 week" : `${data.trainerEvery} weeks`})` : "Your setting (off)"}</option>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n === 1 ? "1 week" : `${n} weeks`}</option>)}
+              <option value={0}>Off for this client</option>
+            </select>
+            {data.measureEvery != null && (
+              <span className="text-xs" style={{ color: "var(--iron)" }}>
+                {data.measureEvery === 0 ? "Never shown as due." : `Yours is ${data.trainerEvery ? `${data.trainerEvery} ${data.trainerEvery === 1 ? "week" : "weeks"}` : "off"}.`}
+              </span>
+            )}
+          </label>
           {list.length === 0 && editing !== "new" && <p className="text-sm" style={{ color: "var(--iron)" }}>None taken yet.</p>}
           {/* In wide screen, the chart beside the sets rather than under them
               (Run 1, I-11; .cx-beside, index.css). */}

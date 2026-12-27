@@ -569,10 +569,10 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   const inactive = useMemo(() => all.filter(c => !c.archived && isInactive(c, today)), [all, today]);
   const archived = useMemo(() => all.filter(c => c.archived), [all]);
   const due = useMemo(() => all.filter(c => !c.archived && measurementsDue(c, measureEvery)), [all, measureEvery]);
-  const lists = { active, inactive, due: measureEvery ? due : [], archived };
+  const lists = { active, inactive, due, archived };
   const tabs = [{ key: "active", label: "Active", figure: active.length },
     ...(inactive.length ? [{ key: "inactive", label: "Inactive", figure: inactive.length }] : []),
-    ...(measureEvery && due.length ? [{ key: "due", label: "Due", figure: due.length }] : []),
+    ...(due.length ? [{ key: "due", label: "Due", figure: due.length }] : []),
     ...(archived.length ? [{ key: "archived", label: "Archived", short: "Arch", figure: archived.length }] : [])];
   /* A list that has emptied (the last one put back) falls back to Active. */
   const on = tabs.some(t => t.key === which) ? which : "active";

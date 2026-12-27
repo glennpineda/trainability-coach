@@ -313,10 +313,14 @@ export async function list(trainerId, { putAway = false } = {}) {
   /* Put away, how many logged sessions use each: those can't be deleted for good. */
   const logged = putAway ? await counts("coach_workout_logs") : new Map();
   return rows.map(r => ({ id: r.id, name: r.name, clientId: r.client_id, clientName: r.client_name, goal: r.goal, goalLabel: GOALS[r.goal]?.label || r.goal, kindLabel: (KINDS[r.kind] || KINDS.full).label,
-    level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, createdAt: r.created_at, updatedAt: r.updated_at, ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
+    level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, weeks: r.weeks == null ? null : Number(r.weeks), createdAt: r.created_at, updatedAt: r.updated_at, ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
 }
 
 /** What makes a program's details worth keeping, or the reason not. */
+/* A program runs 1 to 16 weeks, or for the trainer's New program every (null). */
+export const WEEKS_MAX = 16;
+const weeksOf = (w) => (Number.isInteger(w) && w >= 1 && w <= WEEKS_MAX ? w : null);
+
 export function checkDetails(body = {}, { creating = false } = {}) {
   if (creating && body.kind !== undefined && !KINDS[body.kind]) return "Choose what kind of program it is.";
   if (creating && body.daysPerWeek !== undefined && !(Number.isInteger(body.daysPerWeek) && body.daysPerWeek >= 1 && body.daysPerWeek <= 7)) return "Choose 1 to 7 days a week.";
@@ -326,6 +330,7 @@ export function checkDetails(body = {}, { creating = false } = {}) {
   if ((creating || body.goal !== undefined) && !GOALS[body.goal]) return "Choose what it is for.";
   if ((creating || body.level !== undefined) && !LEVELS.includes(body.level)) return "Choose the client's level.";
   if (body.notes !== undefined && (typeof body.notes !== "string" || body.notes.length > 2000)) return "Keep the notes under 2,000 characters.";
+  if (body.weeks !== undefined && body.weeks !== null && !(Number.isInteger(body.weeks) && body.weeks >= 1 && body.weeks <= WEEKS_MAX)) return `Choose how many weeks it runs, 1 to ${WEEKS_MAX}, or your setting.`;
   return null;
 }
 
@@ -335,9 +340,9 @@ export async function create(trainerId, client, placeId, body) {
   /* Made step by step, the days come already chosen (build()). */
   const days = Array.isArray(body.days) ? body.days : startingDays(kind, body.daysPerWeek);
   const id = await insertWithNewId("program", (newId) => run(
-    `INSERT INTO coach_programs (id, trainer_id, client_id, client_name, place_id, name, goal, level, notes, kind, days_per_week, minutes, focus, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO coach_programs (id, trainer_id, client_id, client_name, place_id, name, goal, level, notes, kind, days_per_week, minutes, focus, weeks, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [newId, trainerId, client.id, `${client.firstName} ${client.lastName}`.trim(), placeId || "", text(body.name, 120), body.goal, body.level, text(body.notes ?? "", 2000),
-      kind, days.length, MINUTES[body.minutes] ? Number(body.minutes) : null, JSON.stringify([...new Set(body.focus || [])]), stamp, stamp]));
+      kind, days.length, MINUTES[body.minutes] ? Number(body.minutes) : null, JSON.stringify([...new Set(body.focus || [])]), weeksOf(body.weeks), stamp, stamp]));
   for (const d of days) await addDay(id, d.name, d.kind, d);
   return id;
 }
@@ -352,6 +357,7 @@ export async function update(program, body, { client, placeId } = {}) {
   if (body.notes !== undefined) f.notes = text(body.notes, 2000);
   if (body.focus !== undefined) f.focus = JSON.stringify([...new Set(body.focus)]);
   if (body.minutes !== undefined) f.minutes = MINUTES[body.minutes] ? Number(body.minutes) : null;
+  if (body.weeks !== undefined) f.weeks = weeksOf(body.weeks);
   if (placeId !== undefined) f.place_id = placeId;
   if (client) { f.client_id = client.id; f.client_name = `${client.firstName} ${client.lastName}`.trim(); }
   const keys = Object.keys(f);
@@ -823,6 +829,7 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     placeId: program.place_id, placeName: ctx.place?.name || null, goal: program.goal, goalLabel: GOALS[program.goal]?.label || program.goal,
     level: program.level, notes: program.notes, createdAt: program.created_at, updatedAt: program.updated_at,
     kind: program.kind || "full", kindLabel: (KINDS[program.kind] || KINDS.full).label, minutes: program.minutes == null ? null : Number(program.minutes),
+    weeks: program.weeks == null ? null : Number(program.weeks),
     focus: parseList(program.focus), focusLabels: parseList(program.focus).map(f => FOCUS[f]?.label).filter(Boolean),
     /* With the one above means nothing for a day's first exercise. */
     days: days.map(d => ({ id: d.id, name: d.name, notes: d.notes, kind: d.kind || "full", kindLabel: (DAY_KINDS[d.kind] || DAY_KINDS.full).label,

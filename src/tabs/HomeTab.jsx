@@ -3,7 +3,8 @@ import { AlertCircle, Check, ChevronDown, ChevronRight, ClipboardList, Landmark,
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
-import { measurementsDue } from "../lib/measures";
+import { everyFor, measurementsDue } from "../lib/measures";
+import { endNote } from "../lib/program-end";
 import { apiRequest } from "../lib/api";
 import { useMySettings } from "../hooks/useUnits";
 
@@ -20,9 +21,10 @@ import { useMySettings } from "../hooks/useUnits";
  * - **Your clients** (Glenn, 27 Dec 2026: "Coach is not about schedule. So let's remove the schedule from there. A
  *   card that shows how many clients needs new programs and measurements, in an accordion, when opened shows who
  *   needs it"): two lines, **New program** and **Measurements**, each with how many; a tap opens who, and a name
- *   opens that client. A new program is needed with none, or when the newest is as old as the trainer's **New
- *   program every** (Settings, 6 weeks unless changed; Glenn: "None, or 6+ weeks old"); measurements when overdue
- *   by **Measurements every**, or due within the week. They are no longer lines of Needs you now or Follow up
+ *   opens that client. A new program is needed with none, or when the newest has run its length: its own **Runs
+ *   for**, else the trainer's **New program every** (Settings, 6 weeks unless changed; Glenn: "None, or 6+ weeks
+ *   old", then "Program length, as you recommended"), and from a week before; measurements when overdue by the
+ *   client's own **Measurements every**, else the trainer's, or due within the week. They are no longer lines of Needs you now or Follow up
  *   (Glenn: "Yes, only in the card"), nor is a client seen today with no program: Your sessions, the schedule, is
  *   gone from here.
  * - **Follow up**: good to know, no deadline: Payouts not started, and linking a Trainability account. Nothing:
@@ -40,7 +42,8 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fullName = (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim();
 
 /* Due within the week, not yet: by the trainer's setting (Settings, every N weeks). */
-function dueSoon(c, weeks) {
+function dueSoon(c, trainerWeeks) {
+  const weeks = everyFor(c, trainerWeeks);
   if (!weeks || !c || c.archived || !c.lastMeasuredOn || measurementsDue(c, weeks)) return false;
   const days = (Date.now() - Date.parse(`${c.lastMeasuredOn}T00:00:00`)) / 864e5;
   return days >= weeks * 7 - 7;
@@ -128,8 +131,9 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
   const programNeeds = programs ? active.map(c => {
     const p = newest.get(c.id);
     if (!p) return { client: c, note: "No program yet", late: true, order: Infinity };
-    const w = weeksSince(p.createdAt);
-    return programEvery && w >= programEvery ? { client: c, note: `Made ${weeksWords(w)}`, order: w } : null;
+    /* Its own length (Runs for), or the trainer's New program every: ended, or ending within the week. */
+    const end = endNote(p, programEvery);
+    return end ? { client: c, ...end } : null;
   }).filter(Boolean).sort((a, b) => b.order - a.order || fullName(a.client).localeCompare(fullName(b.client))) : [];
   const measureNeeds = [
     ...active.filter(c => measurementsDue(c, measureEvery)).map(c => ({ client: c, late: true,

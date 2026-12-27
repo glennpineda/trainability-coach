@@ -273,7 +273,14 @@ const mustChoose = (res, account) => {
  * no card, notes, address or message settings, to the browser or to Billy.
  */
 async function myClients(req, user) {
-  return withLastMeasured(await clientsFromStudio(req, user));
+  return withOwnEvery(await withLastMeasured(await clientsFromStudio(req, user)), user);
+}
+/* Each client's own Measurements every where the trainer set one (trainer-settings.js; 27 Dec 2026): `measureEvery`
+   on the client, which the Clients list and At a glance use ahead of the trainer's own. */
+async function withOwnEvery(clients, user) {
+  if (!clients.length) return clients;
+  const own = await trainerSettings.clientMeasureEvery(user.id);
+  return own.size ? clients.map(c => (own.has(c.id) ? { ...c, measureEvery: own.get(c.id) } : c)) : clients;
 }
 
 /* Each client's last day measured (server/measurements.js), for the Clients
@@ -1313,7 +1320,19 @@ app.delete("/api/limitations/:id", asSignedIn("DELETE /limitations", async (req,
    units, for the page to show and type them in. */
 const measurementsAnswer = async (clientId, user) => ({
   measurements: await measurements.measurementsOf(clientId, user.id), units: await trainerSettings.unitsOf(user.id),
+  /* Theirs (null: the trainer's own), and the trainer's own, for Measurements every on the client. */
+  measureEvery: await trainerSettings.clientMeasureEveryOf(user.id, clientId), trainerEvery: await trainerSettings.measureEveryOf(user.id),
 });
+/* One client's own Measurements every: 1 to 12 weeks, 0 for off, or null for the trainer's own. */
+app.put("/api/clients/:client/measure-every", asSignedIn("PUT /clients/measure-every", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const weeks = req.body?.weeks === undefined ? undefined : req.body.weeks;
+  if (weeks === undefined || !await trainerSettings.setClientMeasureEvery(user.id, req.params.client, weeks)) {
+    return res.status(400).json({ error: "Choose how many weeks, from 1 to 12, Off, or your own setting.", code: "invalid" });
+  }
+  req._clients = null;
+  res.json(await measurementsAnswer(req.params.client, user));
+}));
 app.get("/api/clients/:client/measurements", asSignedIn("GET /clients/measurements", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;
   res.set("Cache-Control", "private, no-store");
@@ -2766,7 +2785,7 @@ app.post("/api/assistant", async (req, res) => {
         const tests = await fitnessTests.testsOf(client.id, user.id);
         const consent = await progressPhotos.consentOf(client.id, user.id);
         const photoSets = consent ? await progressPhotos.setsOf(client.id, user.id) : [];
-        const every = await trainerSettings.measureEveryOf(user.id);
+        const every = (await trainerSettings.clientMeasureEveryOf(user.id, client.id)) ?? await trainerSettings.measureEveryOf(user.id);
         const last = sets[0]?.takenOn || null;
         return {
           client: `${client.firstName} ${client.lastName}`.trim(), today: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()),

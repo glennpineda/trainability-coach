@@ -6,7 +6,7 @@ import {
   ArrowUpDown, ChartLine, ChevronLeft, ClipboardCheck, Clock, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
-import { useUnits } from "../hooks/useUnits";
+import { useMySettings, useUnits } from "../hooks/useUnits";
 import { ExerciseDialog } from "./ExerciseDialog";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
 import { DialogShell } from "../chrome/DialogShell";
@@ -19,6 +19,7 @@ import { entryText, changeText, painText } from "../lib/workout-log";
 import { NextTime } from "./NextTime";
 import { Toast } from "../chrome/Toast";
 import { minutesWords } from "../lib/session-time";
+import { runsWords } from "../lib/program-end";
 import { SegRow } from "../chrome/SegRow";
 import { PersonPicker } from "../chrome/PersonPicker";
 import { clientInitials } from "../clients/format";
@@ -239,6 +240,7 @@ const putAside = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /*
 
 export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice }) {
   const [p, setP] = useState(null);
+  const [{ programEvery }] = useMySettings();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(null);     // { kind: "swap", id }
@@ -380,7 +382,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               For {p.clientName} · {p.goalLabel} · {p.level} · {p.placeName ? `at “${p.placeName}”` : "no place chosen"}
             </div>
             <div className="text-sm" style={muted}>
-              {[p.kindLabel, p.minutes ? `${p.minutes}-minute sessions` : null, p.focusLabels.length ? `focus: ${p.focusLabels.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
+              {[p.kindLabel, p.minutes ? `${p.minutes}-minute sessions` : null, runsWords(p, programEvery), p.focusLabels.length ? `focus: ${p.focusLabels.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
             </div>
             {/* Progress towards the goal (workout logging, phase 2's rest; Glenn, 26 Dec 2026: "Line in the designer"). */}
             {p.progressLine && (
@@ -827,8 +829,9 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
   const [f, setF] = useState({
     name: initial.name || "", goal: initial.goal || "general", level: initial.level || (clients ? "" : "beginner"),
     placeId: initial.placeId ?? places?.[0]?.id ?? "", notes: initial.notes || "", clientId: initial.clientId || "",
-    focus: initial.focus || [], minutes: initial.minutes ?? null,
+    focus: initial.focus || [], minutes: initial.minutes ?? null, weeks: initial.weeks ?? null,
   });
+  const [{ programEvery }] = useMySettings();
   const set = (k) => (e) => setF(d => ({ ...d, [k]: e.target.value }));
   useDirty(f, onDirty);
   /* Saved with no client chosen: the picker can't stop it as a select's
@@ -870,8 +873,8 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
   const firstName = clients?.find(c => c.id === f.clientId)?.firstName;
   const lab = (name, el) => <label className="grid gap-1 text-xs" style={muted}>{name}{el}</label>;
   return (
-    <form id={formId} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (clients && !f.clientId) { setNeedClient(true); return; } onSave(clients ? { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, clientId: f.clientId }
-      : { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, ...(vocab ? { focus: f.focus, minutes: f.minutes } : {}) }); }}>
+    <form id={formId} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (clients && !f.clientId) { setNeedClient(true); return; } onSave(clients ? { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, clientId: f.clientId, weeks: f.weeks }
+      : { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, weeks: f.weeks, ...(vocab ? { focus: f.focus, minutes: f.minutes } : {}) }); }}>
       {onBack && <button type="button" className="text-sm cx-link justify-self-start" onClick={onBack}><ChevronLeft size={15} aria-hidden="true" /> Back to the kind of program</button>}
       {/* Picking a client: Studio's searchable dropdown (PersonPicker; its rule,
           "a searchable drop down for people searching should be standard"). */}
@@ -919,6 +922,15 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
           <div className="grid gap-1 text-xs" style={muted}>How long is a session?<Choices label="Session length" options={vocab.minutes.map(m => [m, `${m} min`])} value={f.minutes} onChange={(m) => setF(d => ({ ...d, minutes: m }))} /></div>
         </>
       )}
+      {/* How long it runs (Glenn, 27 Dec 2026, "Program length, as you recommended"): the trainer's New program every
+          unless chosen; At a glance says a new one is needed once it has run that long. */}
+      {lab("Runs for", (
+        <select className="cx-input text-sm" style={{ color: "var(--ink)" }} aria-label="Runs for"
+          value={f.weeks ?? ""} onChange={e => setF(d => ({ ...d, weeks: e.target.value === "" ? null : Number(e.target.value) }))}>
+          <option value="">{programEvery ? `Your setting (${programEvery === 1 ? "1 week" : `${programEvery} weeks`})` : "Your setting (no end)"}</option>
+          {Array.from({ length: 16 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n === 1 ? "1 week" : `${n} weeks`}</option>)}
+        </select>
+      ))}
       {lab("Notes (optional)", <textarea className="cx-input text-sm" rows={2} maxLength={2000} value={f.notes} onChange={set("notes")} style={{ color: "var(--ink)" }} />)}
       {!formId && (
         <div className="flex items-center gap-2">

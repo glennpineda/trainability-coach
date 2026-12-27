@@ -198,7 +198,11 @@ export const previousOf = (list, set) => list.find(m => m.takenOn < set.takenOn)
  * least `weeks` weeks ago (the trainer's setting; 0 is off). The Clients
  * list, its Due filter, Home and Today all ask it (Run 1, I-1, I-2).
  */
-export function measurementsDue(c, weeks) {
+/* The client's own Measurements every (`c.measureEvery`, 0 for off) comes before the trainer's (`weeks`): 27 Dec
+   2026, Glenn, "a per client setting that overrides this". */
+export const everyFor = (c, weeks) => (c?.measureEvery ?? weeks);
+export function measurementsDue(c, trainerWeeks) {
+  const weeks = everyFor(c, trainerWeeks);
   if (!weeks || !c || c.archived) return false;
   if (!c.lastMeasuredOn) return true;
   const days = (Date.now() - Date.parse(`${c.lastMeasuredOn}T00:00:00`)) / 864e5;

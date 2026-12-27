@@ -655,6 +655,9 @@ const COLUMNS = [
   ["coach_programs", "days_per_week", "INTEGER NULL"],
   ["coach_programs", "minutes", "INTEGER NULL"],
   ["coach_programs", "focus", "VARCHAR(200) NOT NULL DEFAULT '[]'"],
+  /* How many weeks it runs (Glenn, 27 Dec 2026, "Program length, as you recommended"): null, the trainer's New
+     program every; At a glance says a new one is needed once it has run that long. */
+  ["coach_programs", "weeks", "INTEGER NULL"],
   ["coach_program_days", "kind", "VARCHAR(16) NOT NULL DEFAULT 'full'"],
   /* A place that is one of Studio's (build 1.0.34; Glenn, 18 Oct 2026: "if
      the trainer is connected to a place in Studio, let's get that

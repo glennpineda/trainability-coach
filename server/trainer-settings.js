@@ -1,4 +1,4 @@
-import { get, run } from "./db.js";
+import { all, get, run } from "./db.js";
 import { UNITS, DEFAULT_UNITS } from "../src/lib/units.js";
 
 /**
@@ -46,6 +46,37 @@ export async function setProgramEvery(trainerId, weeks) {
   const n = Number(weeks);
   if (!Number.isInteger(n) || n < 0 || n > PROGRAM_EVERY_MAX) return false;
   await put(trainerId, "program_every", String(n));
+  return true;
+}
+
+/*
+ * One client's own Measurements every (Glenn, 27 Dec 2026: "a per client setting that overrides this", then
+ * "Program length, as you recommended": measurements on the client, a length on each program). Kept as the trainer's
+ * setting named `measure_every:<client id>`, so it is this trainer's for this client, as their own setting is theirs.
+ * Null: the trainer's own. 0: off for this client.
+ */
+const clientKey = (clientId) => `measure_every:${clientId}`;
+export async function clientMeasureEveryOf(trainerId, clientId) {
+  const row = await get(`SELECT value FROM coach_trainer_settings WHERE trainer_id = ? AND name = ?`, [trainerId, clientKey(clientId)]);
+  const n = Number(row?.value);
+  return row && row.value !== "" && Number.isInteger(n) && n >= 0 && n <= MEASURE_EVERY_MAX ? n : null;
+}
+/** Every client's own, for a list: client id → weeks. */
+export async function clientMeasureEvery(trainerId) {
+  const rows = await all(`SELECT name, value FROM coach_trainer_settings WHERE trainer_id = ? AND name LIKE 'measure_every:%'`, [trainerId]);
+  const out = new Map();
+  for (const r of rows) {
+    const n = Number(r.value);
+    if (r.value !== "" && Number.isInteger(n) && n >= 0 && n <= MEASURE_EVERY_MAX) out.set(r.name.slice("measure_every:".length), n);
+  }
+  return out;
+}
+/** `weeks` null puts them back on the trainer's own. */
+export async function setClientMeasureEvery(trainerId, clientId, weeks) {
+  if (weeks === null) { await put(trainerId, clientKey(clientId), ""); return true; }
+  const n = Number(weeks);
+  if (!Number.isInteger(n) || n < 0 || n > MEASURE_EVERY_MAX) return false;
+  await put(trainerId, clientKey(clientId), String(n));
   return true;
 }
 

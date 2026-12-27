@@ -101,3 +101,51 @@ test("New program every: 6 weeks to start, 1 to 12 or Off, and programs carry wh
   assert.match(home, /title="New program"/); assert.match(home, /title="Measurements"/);
   assert.match(read("server/programs.js"), /createdAt: r\.created_at/);
 });
+
+/* Per client and per program (Glenn, 27 Dec 2026, "Program length, as you recommended"): a client's own Measurements
+   every, kept for this trainer, in the client list; a program's Runs for, 1 to 16 weeks or the trainer's. */
+test("a client's own Measurements every, and a program's Runs for", async () => {
+  cookie = "";
+  assert.equal((await call("POST", "/auth/login", { email: "ria.new@example.test", password: "goodpassword" })).status, 200);
+  let r = await call("POST", "/clients", { firstName: "Casey", lastName: "Brooks", email: "casey@example.test", phone: "415-555-0199" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const id = r.body.clientId || r.body.clients.find(c => c.firstName === "Casey").id;
+  r = await call("GET", `/clients/${id}/measurements`);
+  assert.equal(r.body.measureEvery, null); assert.equal(r.body.trainerEvery, 5);
+  r = await call("PUT", `/clients/${id}/measure-every`, { weeks: 3 });
+  assert.equal(r.status, 200); assert.equal(r.body.measureEvery, 3);
+  assert.equal((await call("GET", "/clients")).body.clients.find(c => c.id === id).measureEvery, 3, "on the list");
+  assert.equal((await call("PUT", `/clients/${id}/measure-every`, { weeks: 13 })).status, 400);
+  assert.equal((await call("PUT", `/clients/${id}/measure-every`, { weeks: 0 })).body.measureEvery, 0, "off for them");
+  r = await call("PUT", `/clients/${id}/measure-every`, { weeks: null });
+  assert.equal(r.body.measureEvery, null, "back to the trainer's");
+  assert.equal((await call("GET", "/clients")).body.clients.find(c => c.id === id).measureEvery, undefined);
+
+  r = await call("POST", "/programs", { clientId: id, name: "Casey block", goal: "general", level: "beginner", weeks: 4 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const pid = r.body.id || r.body.program?.id;
+  assert.equal((await call("GET", `/programs/${pid}`)).body.weeks ?? (await call("GET", `/programs/${pid}`)).body.program?.weeks, 4);
+  assert.equal((await call("GET", "/programs")).body.programs.find(p => p.id === pid).weeks, 4, "on the list");
+  assert.equal((await call("PATCH", `/programs/${pid}`, { weeks: 17 })).status, 400);
+  assert.equal((await call("PATCH", `/programs/${pid}`, { weeks: null })).status, 200);
+  assert.equal((await call("GET", "/programs")).body.programs.find(p => p.id === pid).weeks, null);
+});
+
+test("when a program ends: its own length, else the trainer's", async () => {
+  const { endNote, runsWords } = await import("../src/lib/program-end.js");
+  const { measurementsDue } = await import("../src/lib/measures.js");
+  const now = Date.parse("2026-12-27T12:00:00Z");
+  const made = (weeksAgo, weeks = null) => ({ createdAt: new Date(now - weeksAgo * 7 * 864e5).toISOString(), weeks });
+  assert.equal(endNote(made(5.5), 6, now).note, "Ends this week");
+  assert.equal(endNote(made(4), 6, now), null);
+  assert.equal(endNote(made(9), 6, now).note, "Ended 3 weeks ago");
+  assert.equal(endNote(made(4, 4), 6, now).note, "Ended this week", "its own 4 weeks first");
+  assert.equal(endNote(made(9, 12), 6, now), null);
+  assert.equal(endNote(made(20), 0, now), null, "no length, no setting: never ends");
+  assert.match(runsWords(made(1), 6, now), /^runs 6 weeks \(your setting\), to /);
+  assert.match(runsWords(made(9, 8), 6, now), /^ran 8 weeks, ended /);
+  const old = { lastMeasuredOn: "2026-11-01" };
+  assert.equal(measurementsDue(old, 12), false);
+  assert.equal(measurementsDue({ ...old, measureEvery: 3 }, 12), true, "the client's own first");
+  assert.equal(measurementsDue({ ...old, measureEvery: 0 }, 1), false, "off for them");
+});

@@ -525,14 +525,15 @@ Two lines, each with how many clients it is about in a blue circle (or
 **None**):
 
 - **New program**: clients with no program yet, and clients whose newest
-  program is as old as your **New program every** (3.5; it starts at 6
+  program has ended or ends within the week. How long a program runs is its
+  own **Runs for** (5.1), or your **New program every** (3.5; it starts at 6
   weeks).
-- **Measurements**: clients whose measurements are due by your
-  **Measurements every** (3.5), or who have none, and those due in the next
-  seven days.
+- **Measurements**: clients whose measurements are due, or who have none, and
+  those due in the next seven days. When they are due is the client's own
+  **Measurements every** (4.8), or yours (3.5).
 
 1. Tap a line to open it. It lists the clients, one each, with why on the
-   right: *No program yet* or *Made 7 weeks ago*; *Never measured*, *Last
+   right: *No program yet*, *Ended 1 week ago* or *Ends this week*; *Never measured*, *Last
    measured 6 weeks ago* or *Due this week*. What is overdue is in red, and
    comes first.
 2. Tap a client to open their details on the Clients page.
@@ -652,7 +653,9 @@ with:
      - **New program every** — how old a client's newest program can be before
        they need a new one: **1 week** to **12 weeks**, or **Off**. It starts
        at **6 weeks**. At a glance lists who needs one under **Your clients**
-       (3.4). **Off** lists only clients with no program at all.
+       (3.4). **Off** lists only clients with no program at all. A program can
+       have its own length, **Runs for** (5.1), and a client their own
+       Measurements every (4.8).
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
@@ -1467,6 +1470,14 @@ A client's **Measurements** tab (4.3) shows their measurements: one set
 for each day they were taken. Every trainer of the client sees them, with who
 took each set.
 
+**How often, for this client.** At the top, **Measurements every** starts on
+*Your setting (5 weeks)*, your own (3.5). Choose **1 week** to **12 weeks**
+for this client, or **Off for this client**. Beside a choice of your own it
+says *Yours is 5 weeks.* (or, for Off, *Never shown as due.*). It is saved
+as soon as you choose it, and it is yours: another trainer of the client
+keeps their own. The Clients list (**Measurements due**) and At a glance
+(3.4) go by it.
+
 **Reading them.** The newest set comes first, headed **Latest:** and its date.
 Each measurement shows its value and, under it, how it has changed since the
 set before, such as *−3.1 lb* or *+0.25 in*. **Waist to hip** is worked out
@@ -1895,7 +1906,10 @@ program** opens the shorter way, with no exercises filled in:
    in Studio (their home gym, or a membership), it starts there instead and
    says *Jordan's gym in Studio.*, with anything the Primary Master set
    there. It is read from Studio each time, so a change there shows at once.
-   Add
+   **Runs for** is how many weeks the program is meant to last: it starts on
+   *Your setting (6 weeks)*, your **New program every** (3.5); choose **1
+   week** to **16 weeks** for this one. At a glance says the client needs a
+   new program from the week before it ends (3.4). Add
    **Notes** if you want. **Back to the kind of program** goes back a step.
 9. Tap **Start designing**. The program opens with its days already made, as
    many as you chose: **Upper A**, **Lower A**, **Upper B**, **Lower B** for
@@ -1907,8 +1921,10 @@ Your programs are listed on the Programs page, newest change first, with who
 each is for and when it was last changed. On a computer they sit two across.
 Tap one to open it; **All programs** takes you back. The page's heading, with
 **New program**, stays at the top as you scroll. To change the client, name,
-goal, level, place, focus, session length or notes later, tap **Edit the
-details**: they open in a box. Tap **Save changes**, or **Cancel**. Closing it
+goal, level, place, focus, session length, how long it runs or notes later,
+tap **Edit the details**: they open in a box. Under the program's name, the
+second line says how long it runs and to when, such as *runs 6 weeks (your
+setting), to Feb 7*, or once it is over *ran 8 weeks, ended Dec 20*. Tap **Save changes**, or **Cancel**. Closing it
 with something changed asks *Discard what you've changed?* first.
 
 **Finding a program.** Type in **Search by program or client** above the

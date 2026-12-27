@@ -8,6 +8,11 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A length for each program, and measurements for each client.** A program
+  has **Runs for** (1 to 16 weeks, or your setting), and its page says when it
+  ends; At a glance says *Ends this week* or *Ended 1 week ago*. A client's
+  Measurements tab has its own **Measurements every**, or Off for them,
+  ahead of yours.
 - **At a glance is about your clients, not the schedule.** Your sessions is
   gone from it. A new **Your clients** card says how many clients need a new
   program and how many need measuring; tap either to see who, and a name to
