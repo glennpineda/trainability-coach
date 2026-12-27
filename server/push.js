@@ -3,6 +3,7 @@ import webpush from "web-push";
 import { all, get, run } from "./db.js";
 import { messagesOff } from "./email.js";
 import { newId } from "./ids.js";
+import { heard } from "./health.js";
 
 /**
  * Notifications on a phone or computer: web push (Glenn, 18 Oct 2026:
@@ -165,6 +166,7 @@ async function deliver(row, payload) {
   try {
     const res = await fetch(details.endpoint, { method: details.method, headers: details.headers, body: details.body, signal: AbortSignal.timeout(10_000) });
     if (res.ok) {
+      heard("push", true);
       await run(`UPDATE coach_push_subscriptions SET last_ok_at = ?, failures = 0, last_error = NULL WHERE endpoint_hash = ? AND user_id = ?`, [now(), row.endpoint_hash, row.user_id]);
       return { sent: true };
     }
@@ -173,6 +175,7 @@ async function deliver(row, payload) {
       return { sent: false, gone: true, reason: `the push service says this device has gone (${res.status})` };
     }
     await noteFailure(row, `push service answered ${res.status}`);
+    if (res.status >= 500 || res.status === 401 || res.status === 403) heard("push", false, `push service answered ${res.status}`);
     return { sent: false, reason: `push service answered ${res.status}` };
   } catch (err) {
     await noteFailure(row, err.message);

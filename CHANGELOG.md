@@ -8,6 +8,11 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **System health, as in Studio.** Installation shows everything Coach depends
+  on (hosting, the database, the files folder, email, texts, Stripe, Billy,
+  notifications and Studio), each green or red with when it last worked.
+  `/api/health/all` gives the same yes or no to a monitor on another server,
+  and `/api/health` now asks the database rather than assuming it answers.
 - **Settings is a page now, as in Studio.** Your profile is on a card at the
   top, with **Edit** to change your name, email and phone, and **Log out**.
   Under it, everything you set for yourself is in groups: Money (Payouts),

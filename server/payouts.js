@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { all, get, run } from "./db.js";
 import * as w8ben from "./w8ben.js";
+import { heard } from "./health.js";
 
 /**
  * A trainer's payouts in Coach (Glenn, 9 Nov 2026: "prepare Trainability
@@ -69,6 +70,12 @@ export function stripe() {
     client = new Stripe(KEY, {
       maxNetworkRetries: 1,
       ...(base ? { host: base.hostname, port: Number(base.port) || 80, protocol: base.protocol.replace(":", "") } : {}),
+    });
+    /* Whether Stripe answers, for System health (health.js): a refused key or Stripe's own failure is its latest
+       word; a 4xx about one account is that account's, not Stripe's. */
+    client.on("response", (e) => {
+      const bad = e.status >= 500 || e.status === 401;
+      heard("stripe", !bad, bad ? `Stripe answered ${e.status}` : null);
     });
   }
   return client;

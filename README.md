@@ -383,6 +383,30 @@ start command to `npm start` (it builds, then serves), and set
 its environment variables. Live at https://trainabilitycoach.com;
 https://trainabilitycoach.com/api/health reports which Studio it relays to.
 
+### Health checks
+
+Studio's three, for Coach (`server/health.js`):
+
+- `/api/health` — the build, the database (asked, not assumed: 503 when it
+  doesn't answer), `"messages":"off"` and `"payouts":"off"` when so. Read it
+  after a deploy to see the build landed.
+- `/api/health/all` — yes, no or `"not used"` for each thing Coach depends on:
+  `hosting`, `database`, `files`, `email`, `texts`, `payouts` (Stripe),
+  `billy`, `notifications`, `studio`, `watcher`. 503 when any is no, so a
+  monitor reading only the status code works. No sign-in, no reasons, kept
+  for 30 seconds. Point an outside monitor at it, e.g. a cron line on another
+  host: `*/15 * * * * curl -fsS -o /dev/null "https://trainabilitycoach.com/api/health/all?key=KEY" || echo "Coach needs a look"`.
+- `/api/system-health` — the same with times and reasons, for the Primary
+  Master: Installation › System health.
+
+**Recorded, never probed:** email, texts, Stripe, Billy, notifications and
+Studio are judged by the last time Coach used them (each send notes how it
+went in `coach_settings`, `heard:*`), never by calling them; only the database
+and the files folder are asked directly. Email not set up is red, as in
+Studio, since a forgotten password needs it. The watcher key (made on System
+health, shown once, only its hash kept) makes only the monitor's own calls
+count for *Watched from outside*.
+
 Airo unpacks each deploy over the last one without emptying `/app` first
 (its log says `cleanAppDirBeforeExtract: false`), so a file deleted from the
 repository can stay on the host. `vite.config.js` sets PostCSS itself, empty,

@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FolderOpen, Loader2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
+import { SystemHealth } from "../chrome/SystemHealth";
 
 const muted = { color: "var(--iron)" };
 
 /**
  * Installation, for the Primary Master: settings for this copy of Coach on
- * its server, as Studio has under Settings → Installation. So far one:
- * Where files are saved (server/durable-home.js).
+ * its server, as Studio has under Settings → Installation: System health
+ * (chrome/SystemHealth.jsx, Studio's), then Where files are saved
+ * (server/durable-home.js).
  *
  * The host rebuilds the app's own folder on every deploy, so what Coach
  * keeps on disk has to live where the host leaves it alone: on GoDaddy, its
@@ -52,6 +54,8 @@ export function InstallationTab({ onSignedOut }) {
     <div className="max-w-5xl mx-auto px-4">
       <TabHeading>Installation</TabHeading>
       <p className="text-sm -mt-2 mb-4" style={muted}>Settings for this copy of Coach on its server.</p>
+
+      <SystemHealth onSignedOut={onSignedOut} />
 
       <section className="cx-card p-4">
         <h2 className="font-semibold flex items-center gap-2">

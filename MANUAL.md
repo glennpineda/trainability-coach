@@ -1090,6 +1090,29 @@ library when you ask.
 Settings for this copy of Coach on its server, as in Studio's Installation.
 Nobody else sees this page.
 
+**System health.** At the top: everything Coach depends on, and whether it
+is working. It is judged from the last time each was used, so nothing is
+sent or charged to check it.
+
+1. Tap your photo or initials in the top right corner, then **Installation**.
+2. The first line says *Everything is working*, or in red *Needs a look:* and
+   what (amber *Worth a look:* is for something to keep an eye on).
+3. Under it, one box each, with a green, amber or red dot and a line saying
+   when it last worked, and why not if it didn't: **Hosting**, **Database**,
+   **Files folder**, **Email**, **Texts**, **Stripe**, **Billy**,
+   **Notifications**, **Trainability Studio** and **Watched from outside**.
+   A service this copy of Coach isn't set up for says *Not used here*, and
+   has no dot.
+4. To check again, tap the round arrow at the top right of the box.
+
+**Watched from outside** is a monitor on another server that asks Coach every
+so often whether all is well, and tells you if not. It turns amber when
+nothing has asked in 3 hours. **Make a key** asks *Make a watcher key?*; tap
+**Make the key**, and **The watcher key** shows the key and **Your monitor's
+address**, each with **Copy**. Copy them now: the key isn't shown again.
+From then on only the monitor's own calls count. **Make a new key** replaces
+it, and **Take it away** goes back to every visit counting.
+
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,
 `/private`, which is kept when the app is deployed again. Coach keeps its

@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { heard } from "./health.js";
 
 /**
  * Sending email: Studio's server/email.js, cut to what Coach needs so far (a
@@ -80,9 +81,11 @@ export async function sendEmail({ to, subject, html, text, fromName = "Trainabil
     } else {
       await viaGateway({ to, subject, html, text, fromName });
     }
+    heard("email", true);
     return { sent: true };
   } catch (err) {
     console.error(`Email to ${to} not sent: ${err.message}`);
+    heard("email", false, err.message);
     /* The mail server refused the address itself (a 5xx about the
        recipient): `bounced`, so it isn't tried again (messages.js). */
     const bounced = Number(err.responseCode) >= 550 && Number(err.responseCode) < 560 && /recipient|mailbox|user|address/i.test(String(err.response || err.message));

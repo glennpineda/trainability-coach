@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CATEGORIES } from "./equipment.js";
 import { DEFAULT_UNITS } from "../src/lib/units.js";
+import { heard } from "./health.js";
 
 /**
  * Billy, in Coach: the same assistant as in Studio, with Coach's own work.
@@ -38,7 +39,20 @@ function baseURL() {
 
 let client = null;
 /* Shared with reading a book (books.js): one key, one client. */
-export const anthropic = () => (client ||= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: baseURL() }));
+/* Every answer from Claude's API is noted for System health (health.js): a refused key or the API's own failure is
+   its latest word, the next good answer clears it. */
+const heardFetch = async (url, init) => {
+  try {
+    const r = await fetch(url, init);
+    const bad = r.status >= 500 || r.status === 401 || r.status === 403;
+    heard("billy", !bad, bad ? `Claude's API answered ${r.status}` : null);
+    return r;
+  } catch (err) {
+    if (err?.name !== "AbortError") heard("billy", false, err.message);
+    throw err;
+  }
+};
+export const anthropic = () => (client ||= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: baseURL(), fetch: heardFetch }));
 
 /* What a trainer may hand him, as Claude takes them. */
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];

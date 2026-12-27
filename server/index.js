@@ -41,7 +41,10 @@ const sexOf = (client) => ({ female: "female", male: "male" })[String(client?.ge
 import { seriesOf, titleOf, describe as describeTest, changeOf as changeOfTest } from "../src/lib/fitness-tests.js";
 import { newId, isId } from "./ids.js";
 import * as studioNumbers from "./studio-numbers.js";
-import { chooseStorage, refreshStorage, storageState } from "./durable-home.js";
+import { chooseStorage, refreshStorage, storageState, filesDir } from "./durable-home.js";
+import * as health from "./health.js";
+import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
+import { SMS_CONFIGURED } from "./sms.js";
 import { FLAGS, JOINTS } from "./coach-iq.js";
 import { jsonGzip } from "./json-gzip.js";
 
@@ -115,7 +118,38 @@ app.use("/api", express.json({ limit: "20kb" }));
    run to tens or hundreds of kilobytes. */
 app.use("/api", jsonGzip());
 
-app.get("/api/health", (_req, res) => res.json({ ok: true, app: "coach", version: PKG.version || "unknown", ...(PKG.codename ? { codename: PKG.codename } : {}), node: process.versions.node, studio: STUDIO_ORIGIN, database: db.dialect() }));
+/* The quick check (Studio's /api/health): the database asked, not assumed (Studio, 28 Sep 2026: the process answering
+   while its database doesn't is the outage this line used to call ok), so a dead database is a 503. */
+app.get("/api/health", async (_req, res) => {
+  const base = { app: "coach", version: PKG.version || "unknown", ...(PKG.codename ? { codename: PKG.codename } : {}), node: process.versions.node, studio: STUDIO_ORIGIN, database: db.dialect() };
+  try { await db.get(`SELECT 1 AS one`); } catch {
+    return res.status(503).json({ ok: false, ...base, databaseReachable: false });
+  }
+  res.json({ ok: true, ...base, ...(messagesOff() ? { messages: "off" } : {}), ...(payouts.payoutsConfigured() ? {} : { payouts: "off" }) });
+});
+
+/*
+ * Everything Coach depends on (server/health.js; Glenn, 27 Dec 2026: "Something that checked everything like Studio
+ * does?"), Studio's /api/health/all: yes or no for each, for a monitor on another server, so no sign-in and nothing
+ * but the verdicts. 503 when anything is wrong, so a monitor reading only the status code still works. Kept for half
+ * a minute, so a stranger calling it in a loop costs one look a half-minute.
+ */
+const healthUses = () => ({
+  email: EMAIL_CONFIGURED(), emailOff: messagesOff(), texts: SMS_CONFIGURED(), payouts: payouts.payoutsConfigured(),
+  billy: billy.configured(), push: push.pushConfigured(), studio: STUDIO_ORIGIN || null, filesDir: filesDir(), filesUnusable: storageState().unusable,
+});
+const systemHealthNow = () => health.systemHealth({ version: PKG.version || null, codename: PKG.codename || null, uses: healthUses() });
+let healthAllMemo = null;
+app.get("/api/health/all", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    if (await health.watcherCall(req.query.key)) await health.noteWatched();
+    if (!healthAllMemo || Date.now() - healthAllMemo.at > 30000) healthAllMemo = { at: Date.now(), body: health.publicHealth(await systemHealthNow()) };
+    res.status(healthAllMemo.body.ok ? 200 : 503).json(healthAllMemo.body);
+  } catch {
+    res.status(503).json({ ok: false, version: PKG.version || null });
+  }
+});
 
 /*
  * One request to Studio's API for the signed-in trainer, with the key Studio
@@ -146,7 +180,9 @@ async function studio(req, route, { method = "GET", body } = {}) {
     body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
     redirect: "manual",
     signal: AbortSignal.timeout(15000),
-  });
+  }).catch((err) => { health.heard("studio", false, err.name === "TimeoutError" ? "Studio didn't answer in 15 seconds" : err.message); throw err; });
+  /* Whether Studio answers, for System health: its own failure is its latest word, anything else that it does. */
+  health.heard("studio", r.status < 500, r.status >= 500 ? `Studio answered ${r.status}` : null);
   if (r.status === 401) {
     r.body?.cancel();
     await studioLink.forgetKey(account.id);
@@ -2048,6 +2084,22 @@ const asPrimary = (what, fn) => asSignedIn(what, async (req, res, user) => {
   res.set("Cache-Control", "private, no-store");
   await fn(req, res, user);
 });
+
+/* The same, with the times and reasons, for Installation › System health (Studio's /api/system-health, its masters';
+   here the Primary Master, whose Installation it is). Never kept: opening it asks again. */
+app.get("/api/system-health", asPrimary("GET /system-health", async (_req, res) => {
+  healthAllMemo = null;
+  res.json(await systemHealthNow());
+}));
+/* The watcher's key (Studio's, Run 33, P-8): made once and shown once, with the address that carries it. */
+app.post("/api/system-health/watcher-key", asPrimary("POST /system-health/watcher-key", async (req, res) => {
+  const key = await health.makeWatcherKey();
+  res.json({ keyed: true, key, allUrl: `${coachOrigin(req)}/api/health/all?key=${encodeURIComponent(key)}` });
+}));
+app.delete("/api/system-health/watcher-key", asPrimary("DELETE /system-health/watcher-key", async (_req, res) => {
+  await health.removeWatcherKey();
+  res.json({ keyed: false });
+}));
 
 app.get("/api/coach-iq/review", asPrimary("GET /coach-iq/review", async (_req, res) => {
   const conditions = limitations.conditionsForReview();

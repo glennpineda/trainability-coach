@@ -16,6 +16,7 @@
  * Their REST API is a form POST with Basic auth, so no package is needed.
  */
 import { messagesOff } from "./email.js";
+import { heard } from "./health.js";
 
 export const SMS_CONFIGURED = () =>
   !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN &&
@@ -79,9 +80,12 @@ export async function sendSms({ to, body }) {
   const allowed = allowlist();
   if (allowed.length && !allowed.includes(number)) return { sent: false, reason: "not on TWILIO_ALLOWLIST" };
   try {
-    return { sent: true, sid: await deliver({ to: number, body }) };
+    const sid = await deliver({ to: number, body });
+    heard("texts", true);
+    return { sent: true, sid };
   } catch (err) {
     console.error(`A text to ${number} wasn't sent: ${err.message}`);
+    heard("texts", false, err.message);
     return { sent: false, reason: err.message };
   }
 }

@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**System health, Studio's, for Coach** (27 Dec 2026; Glenn: "Do we have a health api link for coach?", then "Something that checked everything like Studio does? api/health.. Etc", asked how much: "All of it (Recommended)", then "Finish it and commit"). Build 1.0.213.
+
+**What was there.** Only `/api/health`, which answered ok without asking the database (live said 1.0.211, mysql, at the time). Studio's main (8716f19) has three: `/api/health` (asks the database, 503 if it doesn't answer; says messages and payments off), `/api/health/all` (server/health.js `systemHealth` + `publicHealth`: a yes, no or "not used" for 31 areas, 503 when any is no, no sign-in, kept 30 s, a watcher key) and `/api/system-health` (masters, with times and reasons, src/components/SystemHealth.jsx under Business › Diagnostics). Live Studio's /api/health/all was all green when read.
+
+**Copied, for what Coach has.**
+- `server/health.js` (new): Studio's rule, **recorded, never probed** — the outside services are judged by the last time Coach used them, never called to check (a public address that called them would cost money and could be made to); only the database (asked, timed) and the files folder (its nearest existing folder must take a write; a folder named on Installation that can't be written to is red) are asked. Areas: hosting (uptime, memory, disk free where the files are; red under 500 MB, Studio's number), database, files, email (red if not set up, as Studio's: a forgotten password needs it), texts, payouts (Stripe), billy, notifications, studio, watcher (amber after 3 h with nothing asking, never red). `noteHeard`/`heard` keep the latest word in coach_settings (`heard:email` etc.); a success is written at most once a minute per thing, a failure always, with its reason; never awaited by the send. Studio's watcher key: `watcherCall`, `makeWatcherKey`, `removeWatcherKey` (SHA-256 only, shown once).
+- Where each is noted: email.js `sendEmail`; sms.js `sendSms`; push.js `deliver` (ok; a 5xx, 401 or 403 from the push service is a failure; a gone device is not); payouts.js, Stripe's client `on("response")` (a 5xx or 401 is Stripe's failure; a 4xx about one account is not); billy.js, the Anthropic client's `fetch` wrapped, so Billy, books and the library's calls all count (5xx, 401, 403 or a network error; not an abort); index.js `studio()` (Studio's 5xx or no answer in 15 s).
+- index.js: `/api/health` now asks the database (503 `databaseReachable:false`) and adds `messages:"off"` and `payouts:"off"`; `/api/health/all` (no sign-in, no-store, 30 s memo, 503 when not ok, counts the watcher); `/api/system-health` and `POST`/`DELETE /api/system-health/watcher-key` for the Primary Master only (asPrimary: 404 to anybody else), the key answered with `allUrl` from coachOrigin. What is set up is passed in (`healthUses`), so health.js reads no secrets.
+- `src/chrome/SystemHealth.jsx` (new), at the top of Installation, on the page rather than Studio's line-and-dialog, since Installation is the Primary Master's page already: Studio's sentence ("Everything Coach depends on, from the last time each was used — nothing here is sent or charged to check it. Version …"), its summary line (*Everything is working* / *Needs a look: …* / *Worth a look: …*), one box an area with Studio's Dot and detail words (Last sent / Last answered / last failed …: reason; Not set up on this server; Switched off on this server; Not used here, no dot; never heard from, no dot), two across from 640px, a Check again button. Studio's watcher key words: *Make a watcher key?* (Make the key / Dismiss), *Make a new key?* (Make a new key / Keep this one), *Take the key away?* (Take it away / Keep it), **The watcher key** with Copy for the key and *Your monitor's address* (Studio's cron and flight-deck lines became one address: Coach has no jobs).
+
+**Tested.** `test/health.test.mjs`: /api/health on sqlite with payouts off; /api/health/all 503 with email not set up, verdicts only and no reasons; /api/system-health 404 to a trainer, 200 to the Primary Master, the earlier call counted as the watcher, a key made (its address), keyed, still answered with it, taken away, 401 signed out; health.js alone: a failure is the latest word with its reason until the next success, and a service never used is not broken. `npm test`, check-ui, the build. Screenshots at 375 and 1440 (the scratch server as Primary Master): the section, Make a watcher key?, the key shown once; sent to Glenn. **Not tested:** a real email, text, push, Stripe or Claude failure being noted (only through health.js directly), and live's answers (it isn't deployed).
+
+Files: server/health.js, server/index.js, server/email.js, server/sms.js, server/push.js, server/payouts.js, server/billy.js, src/chrome/SystemHealth.jsx, src/tabs/InstallationTab.jsx, test/health.test.mjs; README (Health checks), MANUAL 3.10, CHANGELOG.
+
 **Settings, Studio's page, and a short account menu** (27 Dec 2026; Glenn: "Let's design the profile settings like Studio and clean up the account menu", then, asked three things: "A page, Studio's (Recommended)", "Studio's short menu (Recommended)" and, for editing your details, "Name, email, phone (Recommended)"). Build 1.0.212.
 
 **Studio first.** Studio's main (8716f19): src/tabs/ProfileTab.jsx (the profile card of 25 Oct 2026, the Log out? dialog, the groups Money, Sign in, Schedule, Messages, App of 10 Oct 2026, the Account dialog with Password and PasskeyGroup under it, 15 Dec 2026), src/components/primitives.jsx (SettingsLine, LineBody, IconTile, ConfSection, SettingsGroups, SubjectRule), theme.jsx (.iw-conf-rows, .iw-icon-tile), src/chrome/AccountMenu.jsx (name and role badge, Notifications, Settings, Log out, version) and server/account-emails.js (emailChangedEmail). **What I said that wasn't so:** the question said a new email would be checked "with Studio's check by code"; Studio has none for your own email (it tells the old address only when somebody else changed it). Coach copies that note and sends it on every change, since only the person can change theirs here; no code. Told Glenn.
@@ -2403,6 +2417,29 @@ library when you ask.
 
 Settings for this copy of Coach on its server, as in Studio's Installation.
 Nobody else sees this page.
+
+**System health.** At the top: everything Coach depends on, and whether it
+is working. It is judged from the last time each was used, so nothing is
+sent or charged to check it.
+
+1. Tap your photo or initials in the top right corner, then **Installation**.
+2. The first line says *Everything is working*, or in red *Needs a look:* and
+   what (amber *Worth a look:* is for something to keep an eye on).
+3. Under it, one box each, with a green, amber or red dot and a line saying
+   when it last worked, and why not if it didn't: **Hosting**, **Database**,
+   **Files folder**, **Email**, **Texts**, **Stripe**, **Billy**,
+   **Notifications**, **Trainability Studio** and **Watched from outside**.
+   A service this copy of Coach isn't set up for says *Not used here*, and
+   has no dot.
+4. To check again, tap the round arrow at the top right of the box.
+
+**Watched from outside** is a monitor on another server that asks Coach every
+so often whether all is well, and tells you if not. It turns amber when
+nothing has asked in 3 hours. **Make a key** asks *Make a watcher key?*; tap
+**Make the key**, and **The watcher key** shows the key and **Your monitor's
+address**, each with **Copy**. Copy them now: the key isn't shown again.
+From then on only the monitor's own calls count. **Make a new key** replaces
+it, and **Take it away** goes back to every visit counting.
 
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,
