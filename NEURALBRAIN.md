@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Equipment from photos** (27 Dec 2026; Glenn: "Is it possible to take a picture of a room (gym floor) and automatically detect equipment?", then "Yes, build it"). Build 1.0.216. Studio has nothing like it (searched origin/main for photo and equipment), so designed fresh for My equipment.
+
+- **Server** (`server/equipment-photos.js`, new): `checkPhotos` (1 to 6, JPEG/PNG/WebP, base64, each under 2.5 MB), `recognise` asks Claude with Billy's key and model (billy.anthropic(), billy.model(); the stand-in ASSISTANT_API_BASE works too) with the photos and a prompt listing CATEGORIES and PIECES by key and label. It must answer with one tool, `report_equipment` (`tool_choice` forced), whose keys are enums of those lists, each with `sure`. The rules in the prompt: only what is visible; a piece means its kind; barbells means a bar with a rack; space means room for lunges and sprints; sure false for lookalikes (Smith machine or squat rack, leg press or hack squat), partly hidden or far; ignore people. `tidy` keeps only known keys, each once (sure if any said so), adds each piece's kind, and sorts them in the checklist's order. Route `POST /api/equipment/from-photos` (its own 20 MB JSON limit, as for progress photos; signed-in trainers, not clients; 503 `photos_off` without ANTHROPIC_API_KEY; 400 on bad photos; 502 `photos_failed` if Claude fails, logged without the photos). Nothing is saved and the photos are never written or logged: a gym floor has people on it.
+- **Screen** (`src/tabs/EquipmentFromPhotos.jsx`, new; **From photos** with a camera beside The basics in EquipmentTab): one dialog (DialogShell). First the photos: *Take or choose a photo* (file input, image/*, several), made smaller on the phone with Billy's own `shrinkPhoto` (now exported from useBilly.js, 1,600 px, JPEG), shown three across with an × each, *Add a photo*, up to 6. **Find the equipment** (*Looking at the photos…*). Then a list with ticks under The basics and Particular pieces: those it wasn't sure of say **Check this** in red and start unticked (I first had them ticked; on the screenshots that read as Coach deciding for the trainer, so they start unticked); *Already yes* and *Set for everyone* can't be ticked. **Add N to <place>** answers Yes through the page's own calls (PUT categories, POST items by the piece's label), one at a time, then closes; Back to the photos; Cancel. Only Yes is ever added, as something not in a photo may be out of shot. It works for the Primary Master's places for everyone too (their `base`).
+
+Tested: `test/equipment-photos.test.mjs` (tidy: unknown keys dropped, duplicates merged, a piece's kind added, order; checkPhotos: none, 7, a GIF, not base64, too big; through the real server with a stand-in Claude: 401 signed out, 503 without a key, 400 with no photos, the answer kept to known keys, both photos and the lists sent with the forced tool, nothing saved, and the photo not in the database, the files or the log). `npm test`, check-ui, the build. Not tested against the real Claude: the cloud session has no key, so what it actually recognises on a real gym floor is for Glenn to try. Screenshots at 375 and 1440 with drawn stand-in photos and a stand-in Claude (a second run on the same place shows *Already yes*); sent to Glenn.
+
+Files: server/equipment-photos.js (new), server/index.js, src/tabs/EquipmentFromPhotos.jsx (new), src/tabs/EquipmentTab.jsx, src/hooks/useBilly.js, test/equipment-photos.test.mjs (new); MANUAL 3.7; CHANGELOG.
+
 **A length on each program, Measurements every on each client** (27 Dec 2026; Glenn: "Should we keep the new program and new measurement every setting but also have a per client setting that overrides this?"; I recommended measurements on the client and a length on the program, since a 4-week and an 8-week block for the same client end at different times; Glenn: "Program length, as you recommended"). Build 1.0.215.
 
 - **Measurements every, per client** (`trainer-settings.js` `clientMeasureEveryOf`, `clientMeasureEvery`, `setClientMeasureEvery`): kept in coach_trainer_settings as `measure_every:<client id>` for the trainer, so no new table, and one trainer's choice isn't another's (as the trainer's own setting is theirs). Null (an empty value) is the trainer's own; 0 is off for this client; 1 to 12 weeks. `PUT /api/clients/:client/measure-every {weeks}` (ownClient; 400 otherwise); the measurements answer carries `measureEvery` and `trainerEvery`; the client list carries `measureEvery` where one is set (index.js `withOwnEvery` after withLastMeasured); Billy's client_progress uses it. On the client's Measurements tab, at the top: **Measurements every**, *Your setting (5 weeks)*, 1 to 12 weeks, *Off for this client*, with *Yours is 5 weeks.* or *Never shown as due.* beside a choice of their own. `src/lib/measures.js` `everyFor`/`measurementsDue` put the client's first, so the Clients list (its Due tab now shows whenever anybody is due, as a client can be due with the trainer's own off) and At a glance follow.
@@ -2244,6 +2253,31 @@ nobody else sees it.
    "gravitron" is the assisted pull-up machine, a "butt blaster" the glute
    kickback machine — and then shows the piece and its kind under the name
    instead of asking **What kind is it?**
+
+**From photos.** Coach can find the equipment in photos of the place for
+you, to save answering line by line.
+
+1. Choose the place, then tap **From photos** beside **The basics**.
+2. Tap **Take or choose a photo**. Take photos, or choose ones you have, up to
+   6, from different corners so nothing hides behind a rack. Tap **Add a
+   photo** for more, or the **×** on one to take it out.
+3. Tap **Find the equipment**. It says *Looking at the photos…* for a few
+   seconds.
+4. Coach lists what it found, under **The basics** and **Particular pieces**,
+   each with a tick. Those marked **Check this** it wasn't sure of, such as a
+   Smith machine that might be a squat rack: they start without a tick, so
+   tick them if they're there. Untick anything that isn't. Anything you've
+   already answered **Yes** says *Already yes*, and anything the Primary
+   Master set says *Set for everyone*: those stay as they are.
+5. Tap **Add 11 to Where I usually train** (the number and the place are
+   yours). Each one ticked becomes a **Yes**, just as if you had tapped it.
+   **Back to the photos** goes back a step; **Cancel** adds nothing.
+
+Only **Yes** is added. Something not found stays as it was, as it may just
+be out of the photos. Coach can't tell weights, such as how heavy the
+dumbbells go, so add those as a note yourself (step 5 above). If it finds
+nothing, it says *No equipment was found in these photos. Try photos taken
+closer, or in better light.* The photos are only looked at, never kept.
 
 At your place in Studio, answers marked **Set for everyone** were given by
 the Primary Master for every trainer there. They can't be changed here, by

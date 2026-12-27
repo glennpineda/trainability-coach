@@ -893,6 +893,31 @@ nobody else sees it.
    kickback machine — and then shows the piece and its kind under the name
    instead of asking **What kind is it?**
 
+**From photos.** Coach can find the equipment in photos of the place for
+you, to save answering line by line.
+
+1. Choose the place, then tap **From photos** beside **The basics**.
+2. Tap **Take or choose a photo**. Take photos, or choose ones you have, up to
+   6, from different corners so nothing hides behind a rack. Tap **Add a
+   photo** for more, or the **×** on one to take it out.
+3. Tap **Find the equipment**. It says *Looking at the photos…* for a few
+   seconds.
+4. Coach lists what it found, under **The basics** and **Particular pieces**,
+   each with a tick. Those marked **Check this** it wasn't sure of, such as a
+   Smith machine that might be a squat rack: they start without a tick, so
+   tick them if they're there. Untick anything that isn't. Anything you've
+   already answered **Yes** says *Already yes*, and anything the Primary
+   Master set says *Set for everyone*: those stay as they are.
+5. Tap **Add 11 to Where I usually train** (the number and the place are
+   yours). Each one ticked becomes a **Yes**, just as if you had tapped it.
+   **Back to the photos** goes back a step; **Cancel** adds nothing.
+
+Only **Yes** is added. Something not found stays as it was, as it may just
+be out of the photos. Coach can't tell weights, such as how heavy the
+dumbbells go, so add those as a note yourself (step 5 above). If it finds
+nothing, it says *No equipment was found in these photos. Try photos taken
+closer, or in better light.* The photos are only looked at, never kept.
+
 At your place in Studio, answers marked **Set for everyone** were given by
 the Primary Master for every trainer there. They can't be changed here, by
 you or by Billy; ask the Primary Master. Anything they left unanswered you

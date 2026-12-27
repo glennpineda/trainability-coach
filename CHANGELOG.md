@@ -8,6 +8,10 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Equipment from photos.** On My equipment, **From photos** finds the
+  equipment in up to 6 photos of a place. You check the list (anything it
+  wasn't sure of starts unticked) before it's added as Yes. The photos aren't
+  kept. It needs Billy's key (`ANTHROPIC_API_KEY`).
 - **A length for each program, and measurements for each client.** A program
   has **Runs for** (1 to 16 weeks, or your setting), and its page says when it
   ends; At a glance says *Ends this week* or *Ended 1 week ago*. A client's

@@ -43,6 +43,7 @@ import { newId, isId } from "./ids.js";
 import * as studioNumbers from "./studio-numbers.js";
 import { chooseStorage, refreshStorage, storageState, filesDir } from "./durable-home.js";
 import * as health from "./health.js";
+import * as equipmentPhotos from "./equipment-photos.js";
 import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
 import { SMS_CONFIGURED } from "./sms.js";
 import { FLAGS, JOINTS } from "./coach-iq.js";
@@ -112,6 +113,8 @@ app.use("/api/assistant", express.json({ limit: "32mb" }));
 app.use("/api/attachments", express.json({ limit: "1mb" }));
 /* A set of progress photos: four pictures, shrunk in the browser to 3 MB at most each, and their small copies. */
 app.use(/^\/api\/clients\/[^/]+\/progress-photos$/, express.json({ limit: "20mb" }));
+/* Photos of a place, to read its equipment from (equipment-photos.js): up to 6, made smaller by the page first. */
+app.use(/^\/api\/equipment\/from-photos$/, express.json({ limit: "20mb" }));
 app.use("/api", express.json({ limit: "20kb" }));
 /* Big answers gzipped, as Studio's are (json-gzip.js; Run 1, O-7): the
    library's export, Review's principles and a conversation with pictures
@@ -1934,6 +1937,25 @@ app.delete("/api/places/:place", asSignedIn("DELETE /places", async (req, res, u
   if (refused === "last") return res.status(400).json({ error: "Keep at least one place.", code: "last_place" });
   if (refused === "studio") return res.status(400).json({ error: "This place comes from Studio, so it stays while Studio has it.", code: "from_studio" });
   res.json(await equipmentFor(req, user));
+}));
+
+/*
+ * Equipment seen in photos of a place (equipment-photos.js; Glenn, 27 Dec 2026, "Yes, build it"): what Claude sees,
+ * from Coach's own lists, for the page to tick and the trainer to confirm. Nothing is saved here and the photos are
+ * not kept. Any signed-in trainer (not a client); Billy's key needed.
+ */
+app.post("/api/equipment/from-photos", asSignedIn("POST /equipment/from-photos", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!billy.configured()) return res.status(503).json({ error: "Reading photos isn't set up on this copy of Coach.", code: "photos_off" });
+  const checked = equipmentPhotos.checkPhotos(req.body?.photos);
+  if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(await equipmentPhotos.recognise(checked.photos));
+  } catch (err) {
+    console.warn("Equipment from photos failed:", err.status || "", err.message);
+    res.status(502).json({ error: "The photos couldn't be read just now. Try again in a minute.", code: "photos_failed" });
+  }
 }));
 
 app.put("/api/places/:place/categories/:key", asSignedIn("PUT /places/categories", async (req, res, user) => {

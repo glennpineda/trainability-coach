@@ -17,7 +17,7 @@ const readAsDataUrl = (blob) => new Promise((resolve, reject) => {
 
 /* A photo as a JPEG no wider or taller than PHOTO_SIDE. A GIF is left alone,
    since redrawing it would keep only its first frame. */
-async function shrinkPhoto(file) {
+export async function shrinkPhoto(file) {
   if (file.type === "image/gif") return readAsDataUrl(file);
   const url = URL.createObjectURL(file);
   try {

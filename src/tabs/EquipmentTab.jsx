@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Archive, Plus, Trash2, Sparkles, Pencil, MapPin, Check, X, Lock, Building2 } from "lucide-react";
+import { Archive, Plus, Trash2, Sparkles, Pencil, MapPin, Check, X, Lock, Building2, Camera } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { nameKey } from "../lib/name-key";
 import { TabHeading } from "./TabHeading";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { Labelled, programsLine } from "./ExercisesTab";
+import { EquipmentFromPhotos } from "./EquipmentFromPhotos";
 
 /* Yes and No side by side; the chosen one filled. Tapping the chosen one
    again takes the answer back. */
@@ -80,6 +81,8 @@ export function EquipmentTab({ onSignedOut }) {
   const [draft, setDraft] = useState({ name: "", category: "", has: true, note: "" });
   /* A place about to be archived, with the programs made there (review phase 7, Studio's ask before taking out). */
   const [asking, setAsking] = useState(null);
+  /* Equipment from photos of the place open (EquipmentFromPhotos). */
+  const [fromPhotos, setFromPhotos] = useState(false);
 
   const call = useCallback(async (method, path, body) => {
     setBusy(true);
@@ -122,6 +125,12 @@ export function EquipmentTab({ onSignedOut }) {
     e.preventDefault();
     const body = { name: draft.name.trim(), has: draft.has, note: draft.note.trim(), ...(known ? {} : { category: draft.category }) };
     if (await call("POST", `${base}/items`, body)) setDraft({ name: "", category: "", has: true, note: "" });
+  };
+  /* What the trainer kept from the photos: each a Yes, one at a time, as if tapped. */
+  const addFromPhotos = async ({ kinds, pieces }) => {
+    for (const key of kinds) if (!await call("PUT", `${base}/categories/${key}`, { has: true })) return false;
+    for (const p of pieces) if (!await call("POST", `${base}/items`, { name: p.label, has: true })) return false;
+    return true;
   };
   const labelOf = (key) => place?.categories.find(c => c.key === key)?.label || key;
 
@@ -199,7 +208,12 @@ export function EquipmentTab({ onSignedOut }) {
 
           <div className="grid gap-4 lg:grid-cols-2 items-start">
             <section className="cx-card p-4">
-              <h2 className="font-semibold">The basics</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-semibold">The basics</h2>
+                <button type="button" className="text-sm cx-link" disabled={busy} onClick={() => setFromPhotos(true)}>
+                  <Camera size={15} aria-hidden="true" /> From photos
+                </button>
+              </div>
               <p className="text-xs mt-0.5 mb-2" style={{ color: "var(--iron)" }}>{shared ? `At ${place.name}, for every trainer, is there…` : `At ${place.name}, do you have…`}</p>
               <ul>
                 {place.categories.map(c => (
@@ -299,6 +313,9 @@ export function EquipmentTab({ onSignedOut }) {
           onYes={async () => { if (await call("DELETE", `/places/${asking.place.id}`)) { setAsking(null); setPlaceId(null); } }}>
           It goes from your places, and a new program can&apos;t be made there. {programsLine(asking.programs, "it", (n) => (n === 1 ? "It keeps the place's equipment." : "They keep the place's equipment."))}
         </ConfirmDialog>
+      )}
+      {fromPhotos && place && (
+        <EquipmentFromPhotos place={place} onAdd={addFromPhotos} onClose={() => setFromPhotos(false)} onSignedOut={onSignedOut} />
       )}
     </div>
   );
