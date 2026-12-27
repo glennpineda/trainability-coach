@@ -9,7 +9,7 @@ import { ForcedPasswordScreen } from "./auth/ForcedPasswordScreen";
 import { SignInAgain } from "./auth/SignInAgain";
 
 export default function App() {
-  const { user, offline, expired, login, signedIn, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide } = useAuth();
+  const { user, offline, expired, login, signedIn, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide, profileSaved } = useAuth();
   /* Their Accessibility on the page, and kept for the next time this browser
      opens it (index.html puts it on first). Nobody signed in: the device's
      own. Untouched while the first answer is on its way, since index.html
@@ -44,7 +44,7 @@ export default function App() {
      the same person, everything on screen is as it was. */
   return (
     <>
-      <Shell key={user.id} user={user} onLogout={logout} onSignedOut={signedOut} chooseLook={chooseLook} chooseWide={chooseWide} />
+      <Shell key={user.id} user={user} onLogout={logout} onSignedOut={signedOut} chooseLook={chooseLook} chooseWide={chooseWide} onUser={profileSaved} />
       {expired && <SignInAgain user={user} onLogin={login} onSignedIn={signedIn} onLogout={logout} />}
     </>
   );

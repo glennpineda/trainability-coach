@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { all, get, run } from "./db.js";
 import { insertWithNewId } from "./ids.js";
 import { tempPassword } from "./temp-password.js";
+import { phoneProblem } from "./coach-clients.js";
 import { sendEmail, EMAIL_CONFIGURED } from "./email.js";
 import { emailShell, panel, rows, mono, para, cta, esc, MAIL, SIGNER, signedBy } from "./email-template.js";
 
@@ -91,6 +92,59 @@ export async function createAccount({ name, email, password, country }) {
   });
 }
 
+/**
+ * Their own name, email and phone, from Settings' profile card (Studio's Profile dialog, its people.js rules: a name,
+ * a complete email, a phone it could text; Glenn, 27 Dec 2026). Each optional in the body, so one can change alone; the
+ * phone may be left empty, as accounts made before it have none. Returns { error, code, field } or null.
+ */
+export function checkProfile({ name, email, phone } = {}) {
+  if (name !== undefined) {
+    if (!String(name || "").trim()) return { error: "Type your name.", code: "invalid", field: "name" };
+    if (String(name).trim().length > 120) return { error: "Keep your name under 120 characters.", code: "invalid", field: "name" };
+  }
+  if (email !== undefined && !looksLikeEmail(email)) return { error: "That email address is not complete.", code: "invalid", field: "email" };
+  if (phone !== undefined) {
+    if (String(phone || "").length > 40) return { error: "Keep the phone number under 40 characters.", code: "invalid", field: "phone" };
+    const bad = phoneProblem(phone);
+    if (bad) return { error: bad, code: "invalid", field: "phone" };
+  }
+  return null;
+}
+
+export async function saveProfile(account, { name, email, phone } = {}) {
+  const sets = [], vals = [];
+  if (name !== undefined) { sets.push("name = ?"); vals.push(String(name).trim().slice(0, 120)); }
+  if (email !== undefined) { sets.push("email = ?"); vals.push(emailKey(email)); }
+  if (phone !== undefined) { sets.push("phone = ?"); vals.push(String(phone || "").trim()); }
+  if (sets.length) await run(`UPDATE coach_accounts SET ${sets.join(", ")} WHERE id = ?`, [...vals, account.id]);
+}
+
+/**
+ * Their old address told the email was changed (Studio's emailChangedEmail, account-emails.js; it tells the old
+ * address when somebody else changed it; in Coach only they can, so it is the one word they get if it wasn't them).
+ */
+export function emailChangedEmail({ name, newEmail, origin }) {
+  const app = "Trainability Coach";
+  const first = String(name || "").trim().split(" ")[0] || "there";
+  const title = "Your email address was changed";
+  const lead = `The email address on your ${app} account was changed to ${newEmail}.`;
+  const after = "You sign in with it from now on, and our emails go there.";
+  const unexpected = "If you did not do this, reset your password from the sign-in page straight away.";
+  const text = signedBy(SIGNER, [`Hi ${first},`, "", lead, after, "", unexpected].join("\n"));
+  const html = emailShell({
+    name: app, title, origin,
+    body: para(`Hi ${esc(first)},`)
+      + para(esc(lead), { bottom: 4 })
+      + panel(rows([["New address", `<strong>${esc(newEmail)}</strong>`]]))
+      + para(esc(after), { size: 13, color: MAIL.inkSoft })
+      + para(esc(unexpected), { bottom: 0 }),
+    footer: [`Sent to your old address because the email on your ${app} account was changed.`],
+  });
+  return { subject: title, text, html };
+}
+
+export const sendEmailChanged = ({ name, oldEmail, newEmail, origin }) => sendEmail({ to: oldEmail, ...emailChangedEmail({ name, newEmail, origin }) });
+
 /** Whether this is the account's password (for adding Face ID; passkeys.js). */
 export const isPassword = (account, password) => verifyPassword(String(password || ""), account.password_hash);
 
@@ -139,7 +193,7 @@ export const endSession = (token) => token ? run(`DELETE FROM coach_sessions WHE
  * Studio, or never linked after moving over), `needsLink` asks them to link
  * again; what they made keeps the Studio id.
  */
-export const asUser = (a) => ({ id: a.studio_user_id || a.id, name: a.name, email: a.email, country: a.country || "",
+export const asUser = (a) => ({ id: a.studio_user_id || a.id, name: a.name, email: a.email, phone: a.phone || "", country: a.country || "",
   ...(a.studio_key ? { role: a.studio_role || "trainer", studioLinked: true, ...(Number(a.studio_primary) ? { isPrimary: true } : {}) }
     : { role: "trainer", coachAccount: true, ...(a.studio_user_id ? { needsLink: true } : {}) }),
   ...(Number(a.must_change_password) ? { mustChangePassword: true } : {}),

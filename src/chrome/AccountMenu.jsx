@@ -1,14 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Accessibility, Bell, ScanFace, Landmark, SlidersHorizontal, BookOpen, ChevronDown, ClipboardCheck, Dumbbell, Link2, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
-import { LinkDialog } from "../auth/LinkDialog";
-import { FaceIdDialog } from "./Passkeys";
-import { AccessibilityDialog } from "./AccessibilityDialog";
-import { NotificationsDialog, currentSubscription } from "./NotificationsDialog";
-import { apiRequest } from "../lib/api";
+import { Bell, ChevronDown, ClipboardCheck, LogOut, Server, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { NotificationsDialog } from "./NotificationsDialog";
 import { VERSION_LABEL } from "../version";
 import { Avatar } from "./Avatar";
-import { SettingsDialog } from "./SettingsDialog";
-import { PayoutsDialog, StatusTag } from "./PayoutsDialog";
 import { NotificationSheet } from "./NotificationSheet";
 import { useRecentNotices } from "../hooks/useRecentNotices";
 
@@ -16,36 +10,14 @@ const ROLE = { master: "Master", admin: "Admin", staff: "Front desk", trainer: "
 
 /**
  * You, in the corner: your photo or initials with a chevron, opening a menu
- * with who is signed in, Log out and the version (Studio is in the apps panel under the logo). Coach's first
- * header had it (Glenn liked it and asked for it back, 16 Oct 2026); it sits
- * after the role badge, and is the one place for these — the tab bar has no
- * Profile. Your name shows beside the photo where there is room.
+ * with who is signed in, Notifications, Settings, Log out and the version (Studio is in the apps panel under the
+ * logo). Coach's first header had it (Glenn liked it and asked for it back, 16 Oct 2026). Studio's short menu since
+ * 27 Dec 2026: what it held besides (payouts, Face ID, units, linking, Accessibility, My equipment and My exercises)
+ * are lines on the Settings page (tabs/SettingsTab.jsx). Your name shows beside the photo where there is room.
  */
-export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook, shut = 0, onOpened }) {
+export function AccountMenu({ user, onLogout, onOpen, billy, push, pushState, setPushState, shut = 0, onOpened }) {
   const [open, setOpen] = useState(false);
-  const [linking, setLinking] = useState(false);
-  const [faceId, setFaceId] = useState(false);
-  const [looking, setLooking] = useState(false);
-  /* Notifications (server/push.js): what the server offers, and whether this
-     device is on. No line at all while the server has no push keys, or the
-     account has nothing to be told (Studio's way: an On that could never
-     work is worse than no row). */
-  const [push, setPush] = useState(null);
-  const [pushState, setPushState] = useState({ on: false, kinds: [] });
   const [notifying, setNotifying] = useState(false);
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      try {
-        const got = await apiRequest("GET", "/push");
-        if (!live || !got.publicKey) return;
-        const sub = await currentSubscription().catch(() => null);
-        if (sub) { const found = await apiRequest("POST", "/push/lookup", { endpoint: sub.endpoint }); if (live) setPushState(found); }
-        if (live) setPush(got);
-      } catch { /* no line is the right answer to a server that can't say */ }
-    })();
-    return () => { live = false; };
-  }, [user.id]);
   const ref = useRef(null);
   const btnRef = useRef(null);
 
@@ -66,32 +38,8 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook, shut = 
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
   }, [open]);
 
-  /* Payouts (server/payouts.js): the status on the line, read without asking
-     Stripe (the dialog asks); opened on its own once after signing up, and on
-     coming back from Stripe's form (?payouts=return or refresh). */
-  const [payout, setPayout] = useState(null);
-  const [paying, setPaying] = useState(() => {
-    try {
-      const back = new URLSearchParams(window.location.search).get("payouts");
-      if (back === "return" || back === "refresh") return { back };
-      if (sessionStorage.getItem("coach-payouts-welcome")) return { welcome: true };
-    } catch { /* nothing to open */ }
-    return null;
-  });
-  useEffect(() => {
-    try {
-      sessionStorage.removeItem("coach-payouts-welcome");
-      const url = new URL(window.location.href);
-      if (url.searchParams.has("payouts")) { url.searchParams.delete("payouts"); window.history.replaceState(null, "", url.pathname + url.search + url.hash); }
-    } catch { /* the address stays as it was */ }
-    let live = true;
-    apiRequest("GET", "/payouts?quick=1").then(got => { if (live) setPayout(got); }).catch(() => {});
-    return () => { live = false; };
-  }, [user.id]);
-
   const role = user.isPrimary ? "Primary Master" : ROLE[user.role];
   const first = String(user.name || "").trim().split(/\s+/)[0];
-  const [setting, setSetting] = useState(false);
   /* Notifications: the list of what you were sent lately (NotificationSheet; Studio's, Glenn, 25 Dec 2026, reviewing
      Getting around: "Notifications list"), its number on your picture and the row. The push on and off for this
      device, which this row opened before, is at the list's foot. */
@@ -103,13 +51,8 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook, shut = 
   const closeMenu = useCallback(() => setOpen(false), []);
   return (
     <div className="relative cx-account" ref={ref}>
-      {linking && <LinkDialog user={user} onClose={() => setLinking(false)} />}
-      {faceId && <FaceIdDialog userId={user.id} onClose={() => setFaceId(false)} />}
       {notifying && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}
       {push && <NotificationSheet open={notices} onClose={closeNotices} items={recent.items} onSettings={() => setNotifying(true)} />}
-      {setting && <SettingsDialog onClose={() => setSetting(false)} />}
-      {paying && <PayoutsDialog welcome={!!paying.welcome} back={paying.back || null} onChanged={setPayout} onClose={() => setPaying(null)} />}
-      {looking && chooseLook && <AccessibilityDialog user={user} chooseLook={chooseLook} onClose={() => setLooking(false)} />}
       <button ref={btnRef} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="menu"
         aria-label={`${user.name}: account menu${unseen ? `, ${unseen} new ${unseen === 1 ? "notification" : "notifications"}` : ""}`}
         className="flex items-center gap-1.5 rounded-full pl-0.5 pr-1.5 h-9 transition-colors hover:bg-(--ghost-fill)"
@@ -134,30 +77,18 @@ export function AccountMenu({ user, onLogout, onOpen, billy, chooseLook, shut = 
             </div>
           </div>
           <div className="my-1 border-t" />
-          {/* The trainer's personal memory: their equipment and their exercises. */}
-          {onOpen && <MenuRow close={closeMenu} icon={Dumbbell} label="My equipment" onClick={() => onOpen("equipment")} />}
-          {onOpen && <MenuRow close={closeMenu} icon={BookOpen} label="My exercises" onClick={() => onOpen("exercises")} />}
-          {/* Passing Coach IQ's library, and this copy of Coach's settings on its server (Studio's Installation): the
-              Primary Master's alone. */}
-          {onOpen && user.isPrimary && user.role === "master" && <MenuRow close={closeMenu} icon={ClipboardCheck} label="Review Coach IQ" onClick={() => onOpen("review")} />}
-          {onOpen && user.isPrimary && user.role === "master" && <MenuRow close={closeMenu} icon={Settings} label="Installation" onClick={() => onOpen("installation")} />}
+          {/* Studio's short menu (Glenn, 27 Dec 2026: "Studio's short menu"): Notifications, Settings, and, for the
+              Primary Master, Coach's own two; everything else is a line on the Settings page (tabs/SettingsTab.jsx). */}
           {push && (
             <MenuRow close={closeMenu} icon={Bell} label="Notifications" onClick={() => setNotices(true)} data-notices-row="">
               {unseen > 0 && <span className="text-xs font-bold px-1.5 rounded-full flex-none" style={{ background: "var(--fill-cerulean)", color: "#fff" }}>{unseen > 9 ? "9+" : unseen}</span>}
             </MenuRow>
           )}
-          {/* Linked to Trainability Studio by a key, or not (auth/LinkDialog.jsx; 25 Dec 2026): the words say which. */}
-          <MenuRow close={closeMenu} icon={Link2} label={user.studioLinked ? "Trainability account" : "Link your Trainability account"} onClick={() => setLinking(true)} />
-          {/* The trainer's own settings (Glenn, 19 Oct 2026): units, and how often measurements are due. */}
-          <MenuRow close={closeMenu} icon={SlidersHorizontal} label="Settings" onClick={() => setSetting(true)} />
-          {/* Face ID or a fingerprint (chrome/Passkeys.jsx; Glenn, 25 Dec 2026). */}
-          <MenuRow close={closeMenu} icon={ScanFace} label="Face ID or fingerprint" onClick={() => setFaceId(true)} />
-          {/* Payouts (Glenn, 9 Nov 2026), with where they stand once started, on the same line. */}
-          <MenuRow close={closeMenu} icon={Landmark} label="Payouts" onClick={() => setPaying({})}>
-            {payout && payout.status !== "not_started" && <span className="flex-none"><StatusTag status={payout.status} /></span>}
-          </MenuRow>
-          {/* Studio's Accessibility (its Profile → Accessibility). */}
-          {chooseLook && <MenuRow close={closeMenu} icon={Accessibility} label="Accessibility" onClick={() => setLooking(true)} />}
+          {onOpen && <MenuRow close={closeMenu} icon={Settings} label="Settings" onClick={() => onOpen("settings")} />}
+          {/* Passing Coach IQ's library, and this copy of Coach's settings on its server (Studio's Installation): the
+              Primary Master's alone. */}
+          {onOpen && user.isPrimary && user.role === "master" && <MenuRow close={closeMenu} icon={ClipboardCheck} label="Review Coach IQ" onClick={() => onOpen("review")} />}
+          {onOpen && user.isPrimary && user.role === "master" && <MenuRow close={closeMenu} icon={Server} label="Installation" onClick={() => onOpen("installation")} />}
           <div className="my-1 border-t" />
           <MenuRow close={closeMenu} icon={LogOut} label="Log out" onClick={onLogout} />
           <p className="px-3 pt-1 pb-1 text-[11px]" style={{ color: "var(--iron)" }}>Version {VERSION_LABEL}</p>

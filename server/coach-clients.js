@@ -31,11 +31,11 @@ export async function clientsOf(trainerId) {
 
 const REQUIRED = [["firstName", "First name"], ["lastName", "Last name"], ["email", "Email"], ["phone", "Phone"]];
 const andList = (l) => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`);
-const PHONE = "That phone number cannot receive texts. Use a 10-digit number like 415-555-0144, or + and the country code for one abroad.";
+export const PHONE = "That phone number cannot receive texts. Use a 10-digit number like 415-555-0144, or + and the country code for one abroad.";
 
 /* Studio's phone rule (its lib/people.js phoneProblem): +1 and ten digits,
    + and 8 to 15 elsewhere, or ten digits (or eleven starting 1). */
-function phoneProblem(p) {
+export function phoneProblem(p) {
   const raw = String(p || "").normalize("NFKC").trim();
   if (!raw) return null;
   if (/[a-z]/i.test(raw)) return PHONE;

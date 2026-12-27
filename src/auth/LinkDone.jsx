@@ -24,7 +24,7 @@ export function LinkDone() {
         } catch { /* not kept */ }
         home();
       })
-      .catch(err => setError(err.status === 401 ? "Sign in to Coach first, then link your Trainability account from the account menu."
+      .catch(err => setError(err.status === 401 ? "Sign in to Coach first, then link your Trainability account from Settings."
         : err.status >= 500 || err.status === undefined ? "Couldn't reach Trainability. Go back to Coach and try again." : err.message || "That didn't work. Go back to Coach and try again."));
   }, []);
   return (

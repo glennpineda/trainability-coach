@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { scrollPageTo } from "./lib/scroll";
 import { House, Users, ClipboardList, MessageCircle, FoldHorizontal, UnfoldHorizontal } from "lucide-react";
+import { SettingsTab } from "./tabs/SettingsTab";
+import { usePush } from "./hooks/usePush";
 import { Header } from "./chrome/Header";
 import { DriftingHexes } from "./chrome/DriftingHexes";
 import { HexBackdrop } from "./auth/HexBackdrop";
@@ -29,16 +31,16 @@ const TABS = [
   { id: "programs", label: "Programs", icon: ClipboardList },
   { id: "messages", label: "Messages", icon: MessageCircle },
 ];
-/* Pages with no button on the bar, opened from elsewhere: My equipment, My
-   exercises and, for the Primary Master, Review Coach IQ and Installation,
-   all from the account menu. */
+/* Pages with no button on the bar, opened from elsewhere: Settings, and for the
+   Primary Master Review Coach IQ and Installation, from the account menu; My
+   equipment and My exercises from Settings. */
 /* No Messages for a Coach account: clients read them on Trainability's own
    page, which it has no part in until linked (Run 1, U-10). */
 /* Messages is for a linked account's clients, and Billy's row is first in it (Glenn, 25 Dec 2026), so an account not
    linked has it too where Billy is here. */
 /* Messages for everybody since their clients kept in Coach read them on /me (review phase 6). */
 const tabsFor = () => TABS;
-const PAGES = ["equipment", "exercises", "review", "installation"];
+const PAGES = ["settings", "equipment", "exercises", "review", "installation"];
 const PRIMARY_PAGES = ["review", "installation"];
 const KEY = "coach-tab";
 
@@ -51,7 +53,7 @@ const isPrimaryMaster = (user) => !!user?.isPrimary && user?.role === "master";
    opens on it without waiting, and asked for again on a change of tab
    so it never sits stale, but not more than every 30 seconds: it was asked
    for on every tap of the bar (Run 1, O-13). */
-export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
+export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onUser }) {
   const [tab, setTab] = useState(() => {
     /* Only a page this person may open: Review and Installation are the
        Primary Master's, and somebody else signing in on the same tab was
@@ -81,6 +83,27 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
   /* Every minute while Coach is in sight (hooks/usePoll.js; Run 1, O-4). */
   usePoll(askUnread, 60 * 1000);
   const open = (id) => { setTab(id); scrollPageTo({ top: 0 }); };
+  /* Notifications for this device (hooks/usePush.js), read once: the account menu's list and Settings' line. */
+  const pushing = usePush(user.id);
+  /* Payouts, opened on Settings on coming back from Stripe's form (?payouts=return or refresh) and once after signing
+     up; the account menu opened it before Settings was a page (27 Dec 2026). */
+  const [settingsStart, setSettingsStart] = useState(() => {
+    try {
+      const back = new URLSearchParams(window.location.search).get("payouts");
+      if (back === "return" || back === "refresh") return { payouts: { back } };
+      if (sessionStorage.getItem("coach-payouts-welcome")) return { payouts: { welcome: true } };
+    } catch { /* nothing to open */ }
+    return null;
+  });
+  useEffect(() => {
+    if (!settingsStart) return;
+    try {
+      sessionStorage.removeItem("coach-payouts-welcome");
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("payouts")) { url.searchParams.delete("payouts"); window.history.replaceState(null, "", url.pathname + url.search + url.hash); }
+    } catch { /* the address stays as it was */ }
+    setTab("settings");
+  }, []);
   /* A notification tapped (public/push-sw.js): its address says where, such
      as /?open=messages&client=… for a client's message. Opened from scratch
      the address is the page's own, read once and tidied away; with Coach
@@ -165,7 +188,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
         <DriftingHexes bodyShare={0.75} />
       </div>
       <div className="cx-app-scroll">
-      <Header user={user} onLogout={onLogout} billy={billy} onOpen={open} chooseLook={chooseLook} />
+      <Header user={user} onLogout={onLogout} billy={billy} onOpen={open} push={pushing.push} pushState={pushing.pushState} setPushState={pushing.setPushState} />
       {/* Room at the end for the bar floating over it; over the hexagons. */}
       <main className="pb-32 relative z-[1]">
         {tab === "home" && <HomeTab user={user} onOpen={open} clients={clients.clients} unread={unread} onOpenProgram={openProgram} onOpenClient={openClient} onSignedOut={onSignedOut} />}
@@ -173,6 +196,8 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide }) {
           onMessage={messageClient} me={user.name} />}
         {tab === "programs" && <ProgramsTab clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={sendProgram} />}
         {tab === "messages" && <MessagesTab key={opened} clients={clients.clients} onSignedOut={onSignedOut} onUnread={setUnread} billy={billy} />}
+        {tab === "settings" && <SettingsTab user={user} onLogout={onLogout} onUser={onUser} onOpen={open} chooseLook={chooseLook} {...pushing}
+          start={settingsStart} onStarted={() => setSettingsStart(null)} />}
         {tab === "equipment" && <EquipmentTab onSignedOut={onSignedOut} />}
         {tab === "exercises" && <ExercisesTab onSignedOut={onSignedOut} />}
         {tab === "review" && isPrimaryMaster(user) && <ReviewTab onSignedOut={onSignedOut} />}

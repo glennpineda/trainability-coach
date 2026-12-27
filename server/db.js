@@ -722,6 +722,8 @@ const COLUMNS = [
   /* A Coach account's country of residence, asked at sign-up (Glenn, 9 Nov
      2026), which decides how its payouts are set up (payouts.js). */
   ["coach_accounts", "country", "VARCHAR(2) NOT NULL DEFAULT ''"],
+  /* Their own phone, on Settings' profile card (Studio's; Glenn, 27 Dec 2026). Not asked at sign-up. */
+  ["coach_accounts", "phone", "VARCHAR(40) NOT NULL DEFAULT ''"],
   /* Coach on its own (studio-link.js; 25 Dec 2026): the key Studio gave for
      this account (sealed, never sent to a browser), and the role it had there
      when last asked. */

@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Plus, ScanFace, X } from "lucide-react";
+import { GroupHead } from "./DialogShell";
 import { addPasskey, askedHere, canPasskey, fetchPasskeys, markAsked, removePasskey, setPasskeyHere, takeOffer } from "../lib/passkeys";
 
 /**
  * Face ID or fingerprint in Coach (Glenn, 25 Dec 2026: "Just start with the face I'd now"; server/passkeys.js).
  * Studio's components/Passkeys.jsx, its team half, in Coach's look: offered in a box once on each device after
- * a password (PasskeyAsk), and kept in the account menu's Face ID or fingerprint (FaceIdDialog), where devices
- * are added and removed. Studio's words, with Coach's place for it.
+ * a password (PasskeyAsk), and kept in Settings › Account (FaceIdGroup, under the password, as Studio's), where
+ * devices are added and removed. Studio's words, with Coach's place for it.
  */
-const WHERE = <>It&apos;s in your account menu, under <strong>Face ID or fingerprint</strong>.</>;
+const WHERE = <>It&apos;s in <strong>Settings</strong>, under <strong>Account</strong>.</>;
 const Trouble = ({ children }) => (children ? <div className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{children}</div> : null);
 const day = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(new Date(iso).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
 const used = (iso) => (!iso ? "not used yet" : new Date(iso).toDateString() === new Date().toDateString() ? "last used today" : `last used ${day(iso)}`);
@@ -65,7 +66,7 @@ export function PasskeyAsk({ userId }) {
     try { await addPasskey(); markAsked(userId); setStep("done"); }
     catch (err) {
       if (err.code === "passkey_there") { markAsked(userId); setStep("done"); }
-      else setProblem(err.code === "prove_password" ? "It's been a while since you typed your password. Tap Not now: you can set it up from your account menu." : err.message);
+      else setProblem(err.code === "prove_password" ? "It's been a while since you typed your password. Tap Not now: you can set it up in Settings, under Account." : err.message);
     } finally { setBusy(false); }
   }
   if (step === "ask") {
@@ -90,15 +91,15 @@ export function PasskeyAsk({ userId }) {
       footer={<button type="button" onClick={() => setStep(null)} className="cx-btn-primary w-full py-2 text-base">OK</button>}>
       <div className="text-base" data-passkey-said={step}>
         {step === "done"
-          ? <p>Next time, tap <strong>Use Face ID or fingerprint</strong> on the sign-in page. To remove this device, open your account menu and tap <strong>Face ID or fingerprint</strong>.</p>
+          ? <p>Next time, tap <strong>Use Face ID or fingerprint</strong> on the sign-in page. To remove this device, open <strong>Settings</strong> and tap <strong>Account</strong>.</p>
           : <p>{WHERE}</p>}
       </div>
     </Box>
   );
 }
 
-/** Your own devices, from the account menu (Studio's PasskeyGroup, under its password in Settings › Sign in › Account). */
-export function FaceIdDialog({ userId, onClose, onCount }) {
+/** Your own devices, under the password in Settings › Sign in › Account (Studio's PasskeyGroup, where it is too). */
+export function FaceIdGroup({ userId, onCount }) {
   const [devices, setDevices] = useState(null);
   const [can, setCan] = useState(false);
   const [asking, setAsking] = useState(null);     // the device Remove is asking about
@@ -128,7 +129,8 @@ export function FaceIdDialog({ userId, onClose, onCount }) {
     catch (err) { setProblem(err.message); } finally { setBusy(""); }
   }
   return (
-    <Box title="Face ID or fingerprint" onClose={onClose}>
+    <section className="grid gap-3" aria-label="Face ID or fingerprint" data-faceid-group="">
+      <GroupHead>Face ID or fingerprint</GroupHead>
       {!devices ? <p className="text-sm" style={{ color: "var(--iron)" }}><Busy>One moment…</Busy></p> : (
         <div className="space-y-3" data-passkeys="">
           {devices.length > 0 && (
@@ -174,6 +176,6 @@ export function FaceIdDialog({ userId, onClose, onCount }) {
           {devices.length > 0 && <p className="text-sm" style={{ color: "var(--iron)" }}>Lost a phone? Remove it here, and change your password.</p>}
         </div>
       )}
-    </Box>
+    </section>
   );
 }

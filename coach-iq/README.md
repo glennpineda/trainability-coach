@@ -152,7 +152,7 @@ to round up numbers on both denominations." Then, asked: **imperial** by
 default, **only the chosen unit** shown, rounded **to gym-friendly steps**,
 and the setting is **each trainer's own**.
 
-- Each trainer chooses Imperial or Metric under Units in their account menu
+- Each trainer chooses Imperial or Metric in Settings, under Units and measurements
   (`coach_trainer_settings`, `server/trainer-settings.js`).
 - `src/lib/units.js` converts any text: a number with a unit (kg, lb, m, yd,
   cm, inches written as "inch", ft, km, mi, and their words, ranges too) in

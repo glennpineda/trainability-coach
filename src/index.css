@@ -858,3 +858,15 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 /* Nothing moves, and everything stands where it ends up. */
 :root[data-still] .ls-card, :root[data-still] .ls-card * { animation-duration: .01ms !important; animation-delay: 0s !important; }
 :root[data-still] .cx-typed-caret { animation: none; }
+
+/* Settings' groups (src/chrome/SettingsParts.jsx; Studio's .iw-conf-rows and .iw-icon-tile, theme.jsx; Glenn, 27 Dec
+   2026): one box of lines with hairlines between, two across from 640px, an odd last line across the box. */
+.cx-conf-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; border: 1px solid var(--iron-line); border-radius: 10px; overflow: hidden; background: var(--iron-line); }
+@media (min-width: 640px) {
+  .cx-conf-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cx-conf-rows > .cx-cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.cx-conf-rows > .cx-cell { background: var(--chalk); transition: background-color .15s ease; }
+.cx-conf-rows > .cx-cell:hover { background: color-mix(in srgb, var(--chalk) 88%, var(--accent)); }
+.cx-conf-rows > .cx-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cx-icon-tile > svg { stroke: var(--icon-stroke, currentColor); }

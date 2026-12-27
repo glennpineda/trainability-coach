@@ -85,7 +85,7 @@ export function PayoutsDialog({ onClose, welcome = false, back = null, onChanged
         ) : (
           <>
             {welcome && status === "not_started" && (
-              <p className="text-sm">Welcome to Coach. Set up payouts now so you can be paid for paid work in Coach, or later from your account menu.</p>
+              <p className="text-sm">Welcome to Coach. Set up payouts now so you can be paid for paid work in Coach, or later from Settings.</p>
             )}
             {back === "refresh" && <p className="text-sm" style={muted}>That Stripe link had run out. Tap Finish setup to carry on where you were.</p>}
 

@@ -29,7 +29,7 @@ own chapter here as it arrives.
    - [3.2 Switching between Coach and Studio](#32-switching-between-coach-and-studio)
    - [3.3 The bar at the bottom](#33-the-bar-at-the-bottom)
    - [3.4 At a glance](#34-at-a-glance)
-   - [3.5 Your account menu](#35-your-account-menu)
+   - [3.5 Your account menu and Settings](#35-your-account-menu-and-settings)
    - [3.6 Accessibility — light or dark, theme, contrast, color, motion and text size](#36-accessibility--light-or-dark-theme-contrast-color-motion-and-text-size)
    - [3.7 My equipment](#37-my-equipment)
    - [3.8 My exercises](#38-my-exercises)
@@ -232,8 +232,8 @@ Coach can read your clients and their numbers, and add and change your
 clients. It never sees payments, or other trainers' clients.
 
 1. On At a glance, under **Follow up**, tap **Link your Trainability account
-   to see your clients and sessions here**. Or open your account menu (3.5)
-   and tap **Link your Trainability account**.
+   to see your clients and sessions here**. Or open **Settings** (3.5)
+   and tap **Trainability account**.
 2. A box says what linking does. Tap **Continue to Trainability**. (**Not
    now** closes it.)
 3. Trainability Studio opens. Sign in there if it asks, with your
@@ -245,7 +245,7 @@ clients. It never sees payments, or other trainers' clients.
    programs, equipment, exercises and settings are all still there. Clients
    you kept in Coach stay private until you move them (4.6).
 
-To unlink, open your account menu, tap **Trainability account**, then
+To unlink, open **Settings**, tap **Trainability account**, then
 **Unlink**. (**Keep it** closes the box.) You can
 also unlink from your Profile in Trainability Studio. Either way your clients
 and sessions from Studio stop showing, and At a glance asks you to link again.
@@ -295,7 +295,7 @@ here, and Coach's doesn't work there.
    somewhere, the button is on the password step, under **Log in**.
 
 Tap **Not now** in the box, and it says **You can set it up any time**: it's
-in your account menu, under **Face ID or fingerprint**. Your password always
+in **Settings**, under **Account**. Your password always
 still works. Closing your phone's own Face ID box changes nothing.
 
 ### 2.2 Staying signed in
@@ -365,6 +365,9 @@ it was.
 
 1. Tap your photo or initials in the top right corner.
 2. Tap **Log out**.
+
+Or open **Settings** and tap **Log out** on your profile card; it asks *Log
+out?* first.
 
 You are back on the sign-in screen. Signing out of Coach does not sign you out
 of Studio.
@@ -594,7 +597,7 @@ With nothing in it, it says **Nothing to follow up.**
 
 Clients, Programs and Messages are on the bar at the bottom (3.3).
 
-### 3.5 Your account menu
+### 3.5 Your account menu and Settings
 
 ![Your account menu, open](docs/images/04-account.png)
 
@@ -608,34 +611,15 @@ Clients, Programs and Messages are on the bar at the bottom (3.3).
      the same as in Studio. An Admin, Master or Primary Master account says
      so on a small shield badge: gold with a sparkle for the Primary Master,
      paler gold for a Master, blue for an Admin.
-   - **My equipment** — what you have to train with (3.7).
-   - **My exercises** — what you call your exercises, and exercises of your
-     own (3.8).
+   - **Notifications** — the notifications Coach sent you lately (see
+     *Notifications*, below), with a blue number when some are new. It isn't
+     there while Coach's server isn't set up for them.
+   - **Settings** — your profile and everything you set for yourself (see
+     *Settings*, below).
    - **Review Coach IQ** — only for the Primary Master: passing and editing
      the library (3.9).
    - **Installation** — only for the Primary Master: settings for this copy of
      Coach on its server (3.10).
-   - **Notifications** — the notifications Coach sent you lately (see
-     *Notifications*, below), with a blue number when some are new. It isn't
-     there while Coach's server isn't set up for them.
-   - **Link your Trainability account** — links Coach to your Trainability
-     account (2.1). Once linked, it reads **Trainability account**, and is
-     where you unlink.
-   - **Settings** — your units and how often measurements are due (see below).
-   - **Face ID or fingerprint** — sign in without your password. A box
-     lists the phones and computers you sign in with this way, each with when
-     it was added and last used. **Add this device** adds the one you are on
-     (if you typed your password more than ten minutes ago, it asks for it
-     first: **Your password, to add this device**). **Remove** asks *Remove
-     …? It can't sign in to your account with Face ID or a fingerprint any
-     more, nor can a device it shares that with.*; tap **Remove it**, or
-     **Keep it**. Lost a phone? Remove it here, and change your password.
-     On a browser that can't do it, the box says *This browser can't do it.*
-   - **Payouts** — where you are paid for paid work in Coach (see *Payouts*,
-     below). Once started, where your payouts stand is beside it: **Needs
-     info**, **Verified** or **Payouts on**.
-   - **Accessibility** — light or dark, the app's colors, contrast, motion and
-     text size (3.6).
    - **Log out** — signs you out (2.5).
    - **The last line** is the version the app is on, such as
      *Version 1.0.1 · Caesious*. If you ever report a problem, say which
@@ -644,7 +628,61 @@ Clients, Programs and Messages are on the bar at the bottom (3.3).
 To close it without choosing anything, tap the photo again, tap anywhere else,
 or press Esc on a keyboard.
 
-**Settings.** Tap **Settings** in the menu, and a box opens with:
+#### Settings
+
+Tap your photo or initials, then **Settings**. The Settings page opens.
+
+**Your profile** is the card at the top: your photo (or initials), your name,
+what kind of account you have, and your email and phone. Under them:
+
+- **Edit** opens **Profile**, with your **Name**, **Email** and **Phone**.
+  Change what you need and tap **Save changes** (**Cancel** leaves it as it
+  was). It says *Profile saved.* If you change your email, it says under the
+  box *You'll sign in with the new one. Your old address is told it changed.*:
+  from then on you sign in with the new one, and your old address gets an
+  email, *Your email address was changed*, in case it wasn't you. An email
+  another Coach account has is refused (*Another Coach account has that
+  email.*), and so is one you sign in to Trainability with. A phone number has
+  to be one that can take texts.
+- **Log out** asks *Log out?* — *You'll need to sign in again to use the app
+  on this device.* Tap **Log out**, or **Dismiss** to stay.
+
+Under a line, the rest are in groups. Each line says what it is set to; tap it
+to open it.
+
+| Group | Line | What it opens |
+|---|---|---|
+| **Money** | **Payouts** | Where you are paid for paid work in Coach (see *Payouts*, below). The line says where they stand: **Not started**, **Needs info** (in red), **Verified** or **Payouts on**. |
+| **Sign in** | **Account** | **Password** and **Face ID or fingerprint** (see *Account*, below). |
+| | **Trainability account** | Linking Coach to your Trainability account (2.1), and unlinking it. The line says **Linked to Trainability Studio** or **Not linked**. |
+| **Coaching** | **Units and measurements** | Your units and how often measurements are due (see below). The line says which, such as *Imperial · measurements every 5 weeks*. |
+| | **My equipment** | What you have to train with (3.7). |
+| | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
+| **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
+| **App** | **Accessibility** | Light or dark, the app's colors, contrast, motion and text size (3.6). The line says what you have chosen, such as *Light · Purple*. |
+
+On a computer the lines are two across.
+
+**Account.** Tap **Account**, and a box opens:
+
+- **Password** — type your **Current password**, a **New password** (at least
+  8 characters) and the new one again in **Confirm new password**, then tap
+  **Update password**. It says *Password updated.* If something is missing it
+  says what: *Type your current password.*, *New password must be at least 8
+  characters.* or *Passwords don't match.* Your other devices are signed out;
+  this one stays signed in.
+- **Face ID or fingerprint** — sign in without your password. It lists the
+  phones and computers you sign in with this way, each with when it was added
+  and last used. **Add this device** adds the one you are on (if you typed
+  your password more than ten minutes ago, it asks for it first: **Your
+  password, to add this device**). **Remove** asks *Remove …? It can't sign
+  in to your account with Face ID or a fingerprint any more, nor can a device
+  it shares that with.*; tap **Remove it**, or **Keep it**. Lost a phone?
+  Remove it here, and change your password. On a browser that can't do it,
+  it says *This browser can't do it.*
+
+**Units and measurements.** Tap **Units and measurements**, and a box opens
+with:
      - **Units** — **Imperial** (pounds, inches, feet, yards, miles) or
        **Metric** (kilograms, centimetres, metres, kilometres). Tap one to
        choose it. It starts on **Imperial**. Weights and distances in Coach
@@ -679,7 +717,8 @@ tap the app behind it, or press Esc.
 each one you want told.
 
 1. Open your account menu, tap **Notifications**, then **Settings for this
-   device** at the foot of the list.
+   device** at the foot of the list. (Or open **Settings** and tap
+   **Notifications**.)
 2. Tap **On**. Your phone or computer asks whether Coach may show
    notifications; tap **Allow**. (If you tap **Don't Allow** there, it can only
    be changed in the browser's own settings, so the box says so.)
@@ -717,8 +756,8 @@ as always.
 You can set payouts up when you join, or later; but paid work can't be taken
 until they are **Verified**.
 
-1. Tap your photo, then **Payouts**. (Right after you make a Coach account,
-   this box opens by itself, headed **Set up payouts**.)
+1. Tap your photo, then **Settings**, then **Payouts**. (Right after you make
+   a Coach account, Settings opens with this box, headed **Set up payouts**.)
 2. If Coach doesn't know where you live yet, choose your **Country of
    residence**.
 3. Tap **Set up payouts**. It says **Opening Stripe…**, and Stripe's form
@@ -728,8 +767,8 @@ until they are **Verified**.
    links last a few minutes), it says *That Stripe link had run out. Tap
    Finish setup to carry on where you were.*
 
-Where your payouts stand, at the top of the box and under **Payouts** in your
-menu:
+Where your payouts stand, at the top of the box and under **Payouts** on
+Settings:
 
 | It says | What it means |
 |---|---|
@@ -771,7 +810,7 @@ be set up there.*
 
 ### 3.6 Accessibility — light or dark, theme, contrast, color, motion and text size
 
-Open your account menu (3.5) and tap **Accessibility**. It holds six
+Open **Settings** (3.5) and tap **Accessibility**. It holds six
 settings, each a row of choices. The screen changes as soon as you tap, so
 there is nothing to save. Tap **X**, or anywhere outside the box, to close it.
 
@@ -850,7 +889,8 @@ Coach keeps a list of the equipment you have, place by place, so Billy suggests
 exercises you can actually do where you are training. It is yours alone:
 nobody else sees it.
 
-1. Tap your photo or initials in the top right corner, then **My equipment**.
+1. Tap your photo or initials in the top right corner, then **Settings**, then
+   **My equipment**.
 2. Across the top are your places. Every place in Studio is one of them,
    under the name Studio gives it: your own place in Studio (your default
    place there) first, saying *Your place in Studio. Its name comes from
@@ -915,7 +955,8 @@ exactly what it is, such as *Squat — Dumbbell, Goblet*. You can keep your own
 names for them, and add exercises the library doesn't have. Billy uses your
 names when he talks to you. Like your equipment, it is yours alone.
 
-1. Tap your photo or initials in the top right corner, then **My exercises**.
+1. Tap your photo or initials in the top right corner, then **Settings**, then
+   **My exercises**.
 2. **My names** lists what you call an exercise, with the library's full name
    under it. To add one, type what you call it under **Add a name**, such as
    *Bulgarians*, under **What you call it**, and tap **Find what it is**. Type
@@ -1187,7 +1228,7 @@ On a tablet or a computer the clients are two to a row. Each client shows:
 - **Measurements due**, in blue after it, when it is time to measure them
   again: their last measurements (4.8) were taken at least as many weeks ago
   as you have chosen, or none have been taken yet. How many weeks is yours
-  to choose in your account menu, **Settings**, **Measurements every** (3.5); it starts at
+  to choose in **Settings**, **Units and measurements**, **Measurements every** (3.5); it starts at
   5 weeks. Once you add their measurements, it goes. At a glance lists them
   too, under **Needs you now** (3.4).
 - **A paper plane** on the right, to reach them (see *Reaching a client*,
@@ -2683,7 +2724,7 @@ to write to a client.*
 from clients** says how this phone or computer tells you: *Notification*, or
 *Count only: off on this device* when it shows only the number on the
 bottom bar. Tap **Change** to turn notifications on or off here, the same
-box as **Notifications** in your account menu (3.5).
+box as **Notifications** on Settings (3.5).
 
 ### 7.2 Writing to a client
 
@@ -2812,7 +2853,7 @@ only. The arrow **‹** goes back to their program.
 | **Primary Master** | The one Master account who looks after Coach IQ, the equipment set for everyone at a place in Studio, and the server's settings (3.7, 3.9–3.11, chapter 10). |
 | **Temporary password** | A password emailed to you when yours is reset or forgotten. Use it once; Coach then asks you to choose your own (2.4). |
 | **Keep me logged in** | The tick box that keeps you signed in for up to 30 days on this device (2.2). |
-| **Accessibility** | Light or dark, the app's colors, contrast, motion and text size, chosen in the account menu (3.6). |
+| **Accessibility** | Light or dark, the app's colors, contrast, motion and text size, chosen in Settings (3.6). |
 | **Active client** | A client on your list who you are still training. |
 | **Program** | A plan of training days for one client, designed in Coach (chapter 5). Only the trainer who wrote it sees it. |
 | **Conversation** | All the messages between you and one client, in Messages (chapter 7). |
@@ -2838,10 +2879,10 @@ only. The arrow **‹** goes back to their program.
 | **Needs you now** | The yellow box at the top of At a glance: what needs you today (3.4). |
 | **Follow up** | The card at the foot of At a glance: good to know, with no deadline (3.4). |
 | **Superset** | Two exercises done one after the other, before resting; three or more are a giant set (5.5). |
-| **Settings** | Your units and how often measurements are due, in the account menu (3.5). |
+| **Settings** | The page with your profile and everything you set for yourself: payouts, your password and Face ID, linking to Trainability, units and measurements, your equipment and exercises, notifications and Accessibility. From the account menu (3.5). |
 | **Wide screen** | On a computer, the button beside the panel that spreads Coach across the whole window (chapter 3). |
 | **Apps panel** | The panel that folds down from the Coach logo, for switching between Coach and Studio (3.2). |
-| **Account menu** | The menu under your photo in the top right corner: who is signed in, your equipment and exercises, Review Coach IQ and Installation (Primary Master), Notifications, Link your Trainability account, Settings, Face ID or fingerprint, Payouts, Accessibility, Log out and the version (3.5). To go to Studio, use the apps panel under the logo (3.2). |
+| **Account menu** | The menu under your photo in the top right corner: who is signed in, Notifications, Settings, Review Coach IQ and Installation (Primary Master), Log out and the version (3.5). To go to Studio, use the apps panel under the logo (3.2). |
 | **Version** | Which release of Coach you are using: a number such as 1.0.1, and the release's name, such as Caesious. Shown at the foot of your account menu (3.5). |
 
 <div style="page-break-after: always;"></div>

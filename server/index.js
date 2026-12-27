@@ -3288,6 +3288,38 @@ app.post("/api/auth/password", async (req, res) => {
   }
 });
 
+/* Their own name, email and phone (Settings' profile card, Studio's; Glenn, 27 Dec 2026): { name, email, phone } in,
+   { user } back. A new email must not be another Coach account's, nor a Trainability login's (as at sign-up); the old
+   address is told. */
+app.post("/api/auth/profile", async (req, res) => {
+  try {
+    const account = await coachAccount(req);
+    if (!account) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
+    const body = req.body || {};
+    const pick = Object.fromEntries(["name", "email", "phone"].filter(k => body[k] !== undefined).map(k => [k, typeof body[k] === "string" ? body[k] : ""]));
+    const wrong = accounts.checkProfile(pick);
+    if (wrong) return res.status(400).json(wrong);
+    const moving = pick.email !== undefined && accounts.emailKey(pick.email) !== account.email;
+    if (!moving) delete pick.email;
+    if (moving) {
+      if (await accounts.accountByEmail(pick.email)) return res.status(409).json({ error: "Another Coach account has that email.", code: "email_taken", field: "email" });
+      if ((await studioDoor(req, accounts.emailKey(pick.email)))?.door === "password") {
+        return res.status(409).json({ error: "That email signs in to a Trainability account, so it can't be this one's too.", code: "team_account", field: "email" });
+      }
+    }
+    await accounts.saveProfile(account, pick);
+    if (moving) {
+      accounts.sendEmailChanged({ name: pick.name ?? account.name, oldEmail: account.email, newEmail: accounts.emailKey(pick.email), origin: coachOrigin(req) })
+        .catch(err => console.warn(`Email-changed note not sent for ${account.id}: ${err.message}`));
+    }
+    res.json({ user: accounts.asUser(await accounts.byId(account.id)) });
+  } catch (err) {
+    if (/UNIQUE|ER_DUP_ENTRY/i.test(String(err.code || err.message))) return res.status(409).json({ error: "Another Coach account has that email.", code: "email_taken", field: "email" });
+    console.error(`Coach profile save failed: ${err.message}`);
+    res.status(500).json({ error: "Your details couldn't be saved. Try again in a minute.", code: "failed" });
+  }
+});
+
 /* A Coach account's wide screen, as Studio's route: { on } in, { user } back.
    A Trainability trainer's goes on to Studio through the relay below. */
 app.post("/api/auth/wide-screen", async (req, res) => {

@@ -8,6 +8,15 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Settings is a page now, as in Studio.** Your profile is on a card at the
+  top, with **Edit** to change your name, email and phone, and **Log out**.
+  Under it, everything you set for yourself is in groups: Money (Payouts),
+  Sign in (Account, with your password and Face ID; Trainability account),
+  Coaching (Units and measurements, My equipment, My exercises), Messages
+  (Notifications) and App (Accessibility). You can change your password
+  there too.
+- **A shorter account menu:** Notifications, Settings and Log out (and
+  Review Coach IQ and Installation for the Primary Master).
 - **A sixth theme, Black.** Studio's Black in Coach's colours: near-black
   and very dark grey, light grey words, and Coach's blue on the main
   buttons, the lit tab and whatever is picked, with grey hexagons drifting

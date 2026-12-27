@@ -27,7 +27,7 @@ const SLIDE_MS = 220;
  * are) and Studio, a tap away, each with a line on what it is for (Studio only once the account is linked). Open, the badge stops being a badge on top of a panel and
  * becomes the top of it: one fill, one outline (.cx-logo-badge-open).
  */
-export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
+export function Header({ user, onLogout, billy, onOpen, push, pushState, setPushState }) {
   const scheme = useScheme({ black: true });
   const [open, setOpen] = useState(false);
   const btnRef = useRef(null);
@@ -143,7 +143,7 @@ export function Header({ user, onLogout, billy, onOpen, chooseLook }) {
         {/* You, with your account menu, in the corner. Billy's button was here; he is the first row in Messages now
             (Studio's, 9 Nov 2026). His panel still hangs from here when a page asks him something. */}
         <div className="cx-badge-row">
-          <AccountMenu user={user} onLogout={onLogout} onOpen={onOpen} billy={billy} chooseLook={chooseLook}
+          <AccountMenu user={user} onLogout={onLogout} onOpen={onOpen} billy={billy} push={push} pushState={pushState} setPushState={setPushState}
             shut={shutMenu} onOpened={() => setOpen(false)} />
         </div>
         {billy?.available && <BillyPanel billy={billy} />}

@@ -111,5 +111,8 @@ export function useAuth() {
     }
   }, []);
 
-  return { signedIn, user, offline, expired, login, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide };
+  /* Their name, email or phone saved (Settings' profile card): the server's answer is the account now. */
+  const profileSaved = useCallback((saved) => { if (saved) setUser(u => (u ? { ...u, ...saved } : u)); }, []);
+
+  return { signedIn, user, offline, expired, login, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide, profileSaved };
 }
