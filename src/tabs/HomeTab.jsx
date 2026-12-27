@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, ChevronRight, ClipboardList, Landmark, Link2, MessageCircle, Ruler, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { AlertCircle, Check, ChevronDown, ChevronRight, ClipboardList, Landmark, Link2, MessageCircle, Ruler, X } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
-import { TodayCard } from "./TodayCard";
 import { SamePlaces } from "../chrome/SamePlaces";
 import { measurementsDue } from "../lib/measures";
 import { apiRequest } from "../lib/api";
@@ -16,12 +15,18 @@ import { useMySettings } from "../hooks/useUnits";
  * - **The heading**, small and kept at the top as the page scrolls: "At a glance · Friday, Dec 25", the day in the
  *   accent; the greeting by name under it.
  * - **Needs you now**, first: something very important or on a tight deadline (Studio's rule, 21 Dec 2026), each a
- *   line that opens it, in a soft amber card. Glenn's four: a client seen today with no program, messages from
- *   clients not read, measurements overdue, and Payouts when Stripe needs something. Nothing: one green line,
- *   "Nothing needs you right now".
- * - **Your sessions** (TodayCard).
- * - **Follow up**: good to know, no deadline. Glenn's four: measurements due within the week, clients with no
- *   program at all, Payouts not started, and linking a Trainability account. Nothing: "Nothing to follow up."
+ *   line that opens it, in a soft amber card: messages from clients not read, and Payouts when Stripe needs
+ *   something. Nothing: one green line, "Nothing needs you right now".
+ * - **Your clients** (Glenn, 27 Dec 2026: "Coach is not about schedule. So let's remove the schedule from there. A
+ *   card that shows how many clients needs new programs and measurements, in an accordion, when opened shows who
+ *   needs it"): two lines, **New program** and **Measurements**, each with how many; a tap opens who, and a name
+ *   opens that client. A new program is needed with none, or when the newest is as old as the trainer's **New
+ *   program every** (Settings, 6 weeks unless changed; Glenn: "None, or 6+ weeks old"); measurements when overdue
+ *   by **Measurements every**, or due within the week. They are no longer lines of Needs you now or Follow up
+ *   (Glenn: "Yes, only in the card"), nor is a client seen today with no program: Your sessions, the schedule, is
+ *   gone from here.
+ * - **Follow up**: good to know, no deadline: Payouts not started, and linking a Trainability account. Nothing:
+ *   "Nothing to follow up."
  *
  * The four cards that opened Clients, Programs and Messages are gone: the bottom bar opens each.
  */
@@ -32,9 +37,7 @@ function greeting(now = new Date()) {
 }
 const firstName = (name = "") => name.trim().split(/\s+/)[0] || "there";
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const minutesToLabel = (m) => { const h = Math.floor(m / 60), min = m % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(min).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
 const fullName = (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim();
-const names = (list, n = 3) => (list.length <= n ? list.map(fullName).join(", ") : `${list.slice(0, n).map(fullName).join(", ")} and ${list.length - n} more`);
 
 /* Due within the week, not yet: by the trainer's setting (Settings, every N weeks). */
 function dueSoon(c, weeks) {
@@ -42,11 +45,44 @@ function dueSoon(c, weeks) {
   const days = (Date.now() - Date.parse(`${c.lastMeasuredOn}T00:00:00`)) / 864e5;
   return days >= weeks * 7 - 7;
 }
-/* Over, by the clock. */
-function isOver(a) {
-  const end = new Date(`${a.date}T00:00:00`);
-  end.setMinutes(a.start + a.duration);
-  return Date.now() >= end.getTime();
+const weeksSince = (iso) => Math.floor((Date.now() - Date.parse(iso)) / (7 * 864e5));
+const weeksWords = (n) => (n < 1 ? "this week" : n === 1 ? "1 week ago" : `${n} weeks ago`);
+
+/*
+ * One line of Your clients: what, how many, and a chevron; open, who, each a line that opens them. Studio's Fold
+ * (chrome/Fold.jsx) in the card's own rows. Nobody: "None", and nothing to open.
+ */
+function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenClient, kind }) {
+  const n = people.length;
+  return (
+    <div className={first ? "" : "border-t"} style={{ borderColor: "var(--iron-line)" }} data-clients-fold={kind}>
+      <button type="button" className="w-full flex items-center gap-2.5 py-3 text-left" aria-expanded={n ? open : undefined}
+        disabled={!n} onClick={onToggle}>
+        <Icon size={17} aria-hidden="true" className="flex-none" style={{ color: "var(--accent)" }} />
+        <span className="flex-1 min-w-0 text-[15px] font-semibold" style={{ color: "var(--ink)" }}>{title}</span>
+        {n ? (
+          <span className="text-sm tabular-nums font-semibold px-2 rounded-full" data-count={n}
+            style={{ background: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)", minWidth: 26, textAlign: "center" }}>{n}</span>
+        ) : <span className="text-sm" style={{ color: "var(--iron)" }} data-count="0">None</span>}
+        {n > 0 && <ChevronDown size={16} aria-hidden="true" className="flex-none transition-transform"
+          style={{ color: "var(--iron)", transform: open ? "rotate(180deg)" : "none" }} />}
+      </button>
+      {open && n > 0 && (
+        <ul className="pb-2 -mt-1" data-clients-list={kind}>
+          {people.map(({ client, note, late }) => (
+            <li key={client.id}>
+              <button type="button" className="w-full flex items-center gap-2 py-2 pl-7 text-left text-sm border-t" style={{ borderColor: "var(--iron-line)" }}
+                onClick={() => onOpenClient(client.id)}>
+                <span className="flex-1 min-w-0 truncate font-medium" style={{ color: "var(--ink)" }}>{fullName(client)}</span>
+                <span className="text-xs flex-none" style={{ color: late ? "var(--ember)" : "var(--iron)" }}>{note}</span>
+                <ChevronRight size={15} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)" }} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 /* One line: its icon, its words, a chevron; a tap opens what it is about (Studio's NeedsNow line). */
@@ -62,17 +98,16 @@ function Line({ icon: Icon, words, onClick, tone, first }) {
   );
 }
 
-export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOpenClient, onSignedOut }) {
+export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSignedOut }) {
   const [linked, setLinked] = useState(() => { try { const v = sessionStorage.getItem("cx-linked"); sessionStorage.removeItem("cx-linked"); return !!v; } catch { return false; } });
   const [asking, setAsking] = useState(false);
   const [paying, setPaying] = useState(false);
   const now = new Date();
   const day = now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-  const [{ measureEvery }] = useMySettings();
+  const [{ measureEvery, programEvery }] = useMySettings();
+  const [opened, setOpened] = useState(null);
 
-  /* What the lines are read from: today's sessions (TodayCard), the programs, and Payouts. */
-  const [sessions, setSessions] = useState(null);
-  const onData = useCallback((d) => setSessions(d), []);
+  /* What the lines are read from: the programs, and Payouts. */
   const [programs, setPrograms] = useState(null);
   const [payout, setPayout] = useState(null);
   useEffect(() => {
@@ -83,33 +118,38 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOp
   }, [onSignedOut, paying]);
 
   const active = (clients || []).filter(c => !c.archived);
-  const withProgram = new Set((programs || []).map(p => p.clientId));
-  const todays = sessions?.days?.[0]?.appointments || [];
-  const unplanned = todays.filter(a => a.client && a.status !== "cancelled" && !a.program && !isOver(a));
-  const overdue = active.filter(c => measurementsDue(c, measureEvery));
-  const soon = active.filter(c => dueSoon(c, measureEvery));
-  const noProgram = programs ? active.filter(c => !withProgram.has(c.id)) : [];
+  /* Each client's newest program, by when it was made. */
+  const newest = new Map();
+  for (const p of programs || []) {
+    const had = newest.get(p.clientId);
+    if (p.clientId && p.createdAt && (!had || p.createdAt > had.createdAt)) newest.set(p.clientId, p);
+  }
+  /* Who needs a new program: none, oldest first after them; who needs measuring: overdue first, then this week. */
+  const programNeeds = programs ? active.map(c => {
+    const p = newest.get(c.id);
+    if (!p) return { client: c, note: "No program yet", late: true, order: Infinity };
+    const w = weeksSince(p.createdAt);
+    return programEvery && w >= programEvery ? { client: c, note: `Made ${weeksWords(w)}`, order: w } : null;
+  }).filter(Boolean).sort((a, b) => b.order - a.order || fullName(a.client).localeCompare(fullName(b.client))) : [];
+  const measureNeeds = [
+    ...active.filter(c => measurementsDue(c, measureEvery)).map(c => ({ client: c, late: true,
+      note: c.lastMeasuredOn ? `Last measured ${weeksWords(weeksSince(`${c.lastMeasuredOn}T00:00:00`))}` : "Never measured",
+      order: c.lastMeasuredOn ? weeksSince(`${c.lastMeasuredOn}T00:00:00`) : Infinity })).sort((a, b) => b.order - a.order),
+    ...active.filter(c => dueSoon(c, measureEvery)).map(c => ({ client: c, note: "Due this week" })),
+  ];
   const payoutsOn = payout?.configured;
 
   /* Needs you now. */
   const needs = [
-    ...unplanned.map(a => ({ key: `plan-${a.id}`, icon: ClipboardList,
-      words: <><strong>{fullName(a.client)}</strong> at {minutesToLabel(a.start)} today has no program yet</>, go: () => onOpenClient(a.client.id) })),
     ...(unread > 0 ? [{ key: "messages", icon: MessageCircle, words: <>{plural(unread, "new message")} from clients</>, go: () => onOpen("messages") }] : []),
-    ...(overdue.length ? [{ key: "measure", icon: Ruler,
-      words: <>Measurements overdue: {names(overdue)}</>, go: () => (overdue.length === 1 ? onOpenClient(overdue[0].id) : onOpen("clients")) }] : []),
     ...(payoutsOn && payout.status === "needs_info" ? [{ key: "payouts", icon: Landmark, words: <>Stripe needs something from you before it can pay you</>, go: () => setPaying(true) }] : []),
   ];
   /* Follow up. */
   const follow = [
-    ...(soon.length ? [{ key: "soon", icon: Ruler, words: <>Measurements due this week: {names(soon)}</>,
-      go: () => (soon.length === 1 ? onOpenClient(soon[0].id) : onOpen("clients")) }] : []),
-    ...(noProgram.length ? [{ key: "noprogram", icon: ClipboardList, words: <>No program yet: {names(noProgram)}</>,
-      go: () => (noProgram.length === 1 ? onOpenClient(noProgram[0].id) : onOpen("programs")) }] : []),
     ...(payoutsOn && payout.status === "not_started" ? [{ key: "payouts-start", icon: Landmark, words: <>Set up Payouts, to be paid for your work in Coach</>, go: () => setPaying(true) }] : []),
     ...(user.needsLink && !linked ? [{ key: "link", icon: Link2, words: <>Link your Trainability account to see your clients and sessions here</>, go: () => setAsking(true) }] : []),
   ];
-  const ready = !!programs && (user.coachAccount || !!sessions) && clients !== undefined;
+  const ready = !!programs && clients !== undefined;
 
   /* The heading stays at the top as the page scrolls (Studio's StickyTabHead): frosted once the page has moved under it. */
   const headRef = useRef(null);
@@ -159,8 +199,19 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenProgram, onOp
             <Check size={14} aria-hidden="true" /> Nothing needs you right now
           </div>
         ))}
-        {/* A Coach account has no schedule of its own until it is linked. */}
-        {!user.coachAccount && <TodayCard onOpenProgram={onOpenProgram} onOpenClient={onOpenClient} onSignedOut={onSignedOut} onData={onData} />}
+        {ready && (
+          <section className="cx-card cx-panel cx-frost-behind" aria-label="Your clients" data-your-clients="">
+            <div className="px-4 pt-3 flex items-center gap-2">
+              <h2 className="text-lg font-semibold">Your clients</h2>
+            </div>
+            <div className="px-4 pb-1">
+              <ClientsFold kind="program" icon={ClipboardList} title="New program" people={programNeeds} first
+                open={opened === "program"} onToggle={() => setOpened(o => (o === "program" ? null : "program"))} onOpenClient={onOpenClient} />
+              <ClientsFold kind="measure" icon={Ruler} title="Measurements" people={measureNeeds}
+                open={opened === "measure"} onToggle={() => setOpened(o => (o === "measure" ? null : "measure"))} onOpenClient={onOpenClient} />
+            </div>
+          </section>
+        )}
         {ready && (
           <section className="cx-card cx-panel cx-frost-behind" aria-label="Follow up" data-followup="">
             <div className="px-4 pt-3 flex items-center gap-2">

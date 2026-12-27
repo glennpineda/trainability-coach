@@ -7,9 +7,10 @@ import { DEFAULT_UNITS } from "../lib/units";
  * for once and shared by every screen that uses them, so a change in the
  * account menu redraws the rest at once: their units (src/lib/units.js),
  * imperial until the answer comes, and how many weeks apart their clients'
- * measurements are due (0 for off), 5 until it comes.
+ * measurements are due (0 for off), 5 until it comes, and how old a program
+ * is before a client needs a new one (0 for off), 6 until it comes.
  */
-let settings = { units: DEFAULT_UNITS, measureEvery: 5 };
+let settings = { units: DEFAULT_UNITS, measureEvery: 5, programEvery: 6 };
 let asked = null;
 const listeners = new Set();
 const tell = () => { for (const fn of listeners) fn(settings); };

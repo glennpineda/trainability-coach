@@ -671,6 +671,9 @@ app.put("/api/my-settings", asSignedIn("PUT /my-settings", async (req, res, user
   if (req.body?.measureEvery !== undefined && !await trainerSettings.setMeasureEvery(user.id, req.body.measureEvery)) {
     return res.status(400).json({ error: "Choose how many weeks, from 1 to 12, or Off.", code: "invalid" });
   }
+  if (req.body?.programEvery !== undefined && !await trainerSettings.setProgramEvery(user.id, req.body.programEvery)) {
+    return res.status(400).json({ error: "Choose how many weeks, from 1 to 12, or Off.", code: "invalid" });
+  }
   res.json(await trainerSettings.settingsOf(user.id));
 }));
 

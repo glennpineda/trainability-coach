@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **At a glance is about your clients, not the schedule.** Your sessions is
+  gone from it. A new **Your clients** card says how many clients need a new
+  program and how many need measuring; tap either to see who, and a name to
+  open them. A client needs a new program with none, or when their newest is
+  as old as **New program every**, a new setting beside Measurements every
+  (6 weeks to start). These are no longer lines of Needs you now or Follow up.
 - **System health, as in Studio.** Installation shows everything Coach depends
   on (hosting, the database, the files folder, email, texts, Stripe, Billy,
   notifications and Studio), each green or red with when it last worked.

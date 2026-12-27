@@ -313,7 +313,7 @@ export async function list(trainerId, { putAway = false } = {}) {
   /* Put away, how many logged sessions use each: those can't be deleted for good. */
   const logged = putAway ? await counts("coach_workout_logs") : new Map();
   return rows.map(r => ({ id: r.id, name: r.name, clientId: r.client_id, clientName: r.client_name, goal: r.goal, goalLabel: GOALS[r.goal]?.label || r.goal, kindLabel: (KINDS[r.kind] || KINDS.full).label,
-    level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, updatedAt: r.updated_at, ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
+    level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, createdAt: r.created_at, updatedAt: r.updated_at, ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
 }
 
 /** What makes a program's details worth keeping, or the reason not. */

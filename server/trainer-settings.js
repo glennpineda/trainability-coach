@@ -13,6 +13,10 @@ import { UNITS, DEFAULT_UNITS } from "../src/lib/units.js";
 
 export const MEASURE_EVERY_DEFAULT = 5;
 export const MEASURE_EVERY_MAX = 12;
+/* How old a client's newest program is before they need a new one, in weeks, 0 for off (Glenn, 27 Dec 2026, for At
+   a glance: "None, or 6+ weeks old"): a usual training block. */
+export const PROGRAM_EVERY_DEFAULT = 6;
+export const PROGRAM_EVERY_MAX = 12;
 
 async function put(trainerId, name, value) {
   const stamp = new Date().toISOString();
@@ -33,6 +37,18 @@ export async function setMeasureEvery(trainerId, weeks) {
   return true;
 }
 
+export async function programEveryOf(trainerId) {
+  const row = await get(`SELECT value FROM coach_trainer_settings WHERE trainer_id = ? AND name = 'program_every'`, [trainerId]);
+  const n = Number(row?.value);
+  return row && Number.isInteger(n) && n >= 0 && n <= PROGRAM_EVERY_MAX ? n : PROGRAM_EVERY_DEFAULT;
+}
+export async function setProgramEvery(trainerId, weeks) {
+  const n = Number(weeks);
+  if (!Number.isInteger(n) || n < 0 || n > PROGRAM_EVERY_MAX) return false;
+  await put(trainerId, "program_every", String(n));
+  return true;
+}
+
 export async function unitsOf(trainerId) {
   const row = await get(`SELECT value FROM coach_trainer_settings WHERE trainer_id = ? AND name = 'units'`, [trainerId]);
   return UNITS.includes(row?.value) ? row.value : DEFAULT_UNITS;
@@ -49,5 +65,5 @@ export async function setUnits(trainerId, units) {
 
 /** Everything a trainer has set, for the page. */
 export async function settingsOf(trainerId) {
-  return { units: await unitsOf(trainerId), measureEvery: await measureEveryOf(trainerId) };
+  return { units: await unitsOf(trainerId), measureEvery: await measureEveryOf(trainerId), programEvery: await programEveryOf(trainerId) };
 }

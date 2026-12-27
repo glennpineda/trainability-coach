@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**At a glance: the schedule off, Your clients on** (27 Dec 2026; Glenn: "I think the glance screen should be changed a bit. Coach is not about schedule. So let's remove the schedule from there. A card that shows how many clients needs new programs and measurements, in an accordion, when opened shows who needs it. Let's start with that"; asked two things: what counts as needing a new program, "None, or 6+ weeks old (Recommended)", and whether those lines leave Needs you now and Follow up, "Yes, only in the card (Recommended)"). Build 1.0.214.
+
+**Not from Studio:** Studio's At a glance is a schedule (Today), which is what Glenn took off; nothing there counts clients by program age. The accordion follows Coach's Fold (Studio's FoldGroup) inside the card's rows, and the card's head Follow up's.
+
+- **Gone from Home:** Your sessions (`src/tabs/TodayCard.jsx`, deleted; nothing else used it), and with it the Needs you now line "a client you see today has no program yet". `/api/today` and `server/today.js` stay on the server, unused by the page for now. The manual's Your sessions section, its error message, "Log this session" from At a glance, and the wide-screen week went with it.
+- **Your clients** (HomeTab `ClientsFold`), between Needs you now and Follow up: **New program** and **Measurements**, each with its count in a blue circle or **None** (then not tappable). A tap opens who (one open at a time), each a line that opens the client: *No program yet* (red) or *Made 7 weeks ago*, the longest without first; *Never measured*, *Last measured 6 weeks ago* (red, overdue, the oldest first) then *Due this week*.
+- **Needing a new program:** no program (not archived), or the newest made `programEvery` weeks ago or more (by created_at, now sent as `createdAt` by programs.js `list`). **New program every** (trainer-settings.js `program_every`, `programEveryOf`/`setProgramEvery`, 1 to 12 or 0 for Off, 6 to start; PUT /api/my-settings `programEvery`, 400 otherwise) in Settings › Units and measurements under Measurements every, with its own sentence; Off counts only clients with no program. The Settings line now says *Imperial · measurements every 5 wk · new program every 6 wk*.
+- **Measurements:** overdue by Measurements every (or never), and due within the week (the old Follow up line), so nothing was lost.
+- **Needs you now** keeps new messages and Stripe; **Follow up** keeps Payouts not started and linking.
+
+Tested: settings.test.mjs (New program every 6 to start, 8 saved beside measurements, 13 refused, Off; Home has no TodayCard and has both lines; programs carry createdAt). `npm test`, check-ui, the build. Screenshots at 375 and 1440 on the scratch server with seeded clients (two with no program, programs made 9 and 7 weeks ago, measurements never, 8, 6 and 4.4 weeks ago): closed, each open, the setting; sent to Glenn. The manual's 02-home.png retaken (440×940 @1.5, New program open). Not tested: a Studio-linked trainer's page (no fixture here); it reads the same client list.
+
+Files: src/tabs/HomeTab.jsx, src/tabs/TodayCard.jsx (deleted), src/tabs/sections.js, src/chrome/SettingsDialog.jsx, src/tabs/SettingsTab.jsx, src/hooks/useUnits.js, server/trainer-settings.js, server/programs.js, server/index.js, test/settings.test.mjs, docs/images/02-home.png; MANUAL 2.1, 3.3, 3.4, 3.5, 5.7, the words and messages; CHANGELOG.
+
 **System health, Studio's, for Coach** (27 Dec 2026; Glenn: "Do we have a health api link for coach?", then "Something that checked everything like Studio does? api/health.. Etc", asked how much: "All of it (Recommended)", then "Finish it and commit"). Build 1.0.213.
 
 **What was there.** Only `/api/health`, which answered ok without asking the database (live said 1.0.211, mysql, at the time). Studio's main (8716f19) has three: `/api/health` (asks the database, 503 if it doesn't answer; says messages and payments off), `/api/health/all` (server/health.js `systemHealth` + `publicHealth`: a yes, no or "not used" for 31 areas, 503 when any is no, no sign-in, kept 30 s, a watcher key) and `/api/system-health` (masters, with times and reasons, src/components/SystemHealth.jsx under Business › Diagnostics). Live Studio's /api/health/all was all green when read.
@@ -1555,7 +1569,7 @@ own; no one else sees them.
 
 **Linking Coach to Trainability.** If you train clients at Trainability, link
 your Coach account to your Trainability account once. Coach then shows your
-clients and your sessions from Trainability Studio, and keeps them up to date.
+clients from Trainability Studio, and keeps them up to date.
 Coach can read your clients and their numbers, and add and change your
 clients. It never sees payments, or other trainers' clients.
 
@@ -1739,7 +1753,7 @@ whole window, with the blue field showing only round its edges, and the
 pages inside use the room: an open client keeps your client list beside it
 on the left, to go from one client to the next with a tap (4.3), and a
 measurements chart sits beside the measurements rather than under them
-(4.8), and **Your sessions** shows the week in seven columns (3.4). The
+(4.8). The
 button is white with a blue ring; once tapped, it sits on the panel's edge, filled
 in blue (**Leave wide screen**, two arrows pointing together); tap it to go
 back. Your choice is kept with your account, so it is the same on every
@@ -1821,101 +1835,56 @@ number on the corner of **Messages** says how many messages are waiting.
 
 #### 3.4 At a glance
 
-Coach opens on **At a glance**, the same page as Studio's. From the top:
+Coach opens on **At a glance**. From the top:
 
 - **At a glance · Friday, Dec 25**: the page's name and today's date in blue.
   This line stays at the top as you scroll down.
 - A greeting with your first name: **Good morning** until noon, **Good
   afternoon** until 5 PM, and **Good evening** after that.
 - **Needs you now** (see below).
-- **Your sessions**: your sessions, read from Trainability's schedule (see
-  *Your sessions*, below).
+- **Your clients**: who needs a new program, and who needs measuring (see
+  below).
 - **Follow up** (see below).
+
+Coach is about coaching, not the schedule, so your sessions are not on this
+page. They are still in Trainability Studio.
 
 ##### Needs you now
 
 A soft yellow box with what needs you today, one line each. Tap a line to go
 to it:
 
-- **A client you see today has no program yet**, such as *Avery Lane at 7:00
-  AM today has no program yet*. It opens their details on the Clients page.
-  It goes once the session is over.
 - **New messages from clients**, such as *2 new messages from clients*. It
   opens Messages (chapter 7).
-- **Measurements overdue**: clients whose last measurements are older than
-  your **Measurements every** (3.5), or who have none, such as *Measurements
-  overdue: Avery Lane, Casey Brooks, Gustav Lind and 7 more*. It opens the
-  Clients page (or the client, when it is only one).
 - **Payouts**: *Stripe needs something from you before it can pay you*. It
   opens Payouts (3.5).
 
 With nothing in it, a green line says **Nothing needs you right now**.
 
-##### Your sessions
+##### Your clients
 
-Your own sessions, the ones booked for you in Trainability. Coach only shows
-them: it does not book, move or cancel anything.
+Two lines, each with how many clients it is about in a blue circle (or
+**None**):
 
-1. **Today**, with the date, such as **Today, Dec 25**, and how many sessions
-   are on, such as **3 sessions**. Today's sessions are under it, in time order.
-2. Then one line for each of the next six days with something booked, such as
-   **Saturday, Dec 26 · 1 session**. Cancelled sessions are listed but not
-   counted. Tap a day's line to open or close it. When nothing is booked
-   today, the next day with something is open.
+- **New program**: clients with no program yet, and clients whose newest
+  program is as old as your **New program every** (3.5; it starts at 6
+  weeks).
+- **Measurements**: clients whose measurements are due by your
+  **Measurements every** (3.5), or who have none, and those due in the next
+  seven days.
 
-On a computer (and a tablet on its side), the week is in seven columns
-instead, today first, each session with its time and the client's first name
-(and *No program yet* when they have none). Tap one to open it.
-
-Each session shows, from the left:
-
-1. The time it starts, with its length under it, such as **60 min**.
-2. The client's name (**· Assessment** after it for an assessment), and where
-   it is: the place and the room. A session with nobody's name on it says
-   **Private**. A client who isn't on your own list (such as one of a trainer
-   you book for) is still named, but their line doesn't open and shows no
-   program; one Trainability doesn't tell Coach about at all says
-   **Client**.
-3. What to know before they walk in, when it applies:
-   - **First session**: their first session with you.
-   - **New client**: one of their first three sessions with you.
-   - **Nothing booked after this** (in amber): they have nothing booked with
-     you after this one. It goes once the session is over.
-   - **Measurements due** (in blue): it is time to measure them again, by
-     your **Measurements every** (3.5, 4.2). It goes once the session is
-     over.
-4. Their program in blue, or **No program yet**, and how many limitations
-   are written for them, such as **2 limitations** (4.7).
-5. For a client with a program, once the day of the session has come,
-   **Log this session**, to write down how it went (5.7); once logged, it
-   says **Logged** in green.
-
-A green tick on the right means the session was trained. A cancelled one is
-greyed out and crossed through, with **Cancelled** on the right.
-
-**Tap a session** to open the client's program. If they have no program yet,
-their details open on the Clients page instead.
-
-When nothing is booked today, it says **Nothing booked today.** and when
-the next one is, such as *Next: Tue, Oct 20 at 10:00 AM with Sam.*
-
-If your sessions can't be read, it says *Your sessions couldn't be loaded.
-Try again in a minute.* with **Try again** (or, with no connection,
-*Couldn't reach Trainability. Check your connection and try again.*).
-
-Signed in with a Coach account (2.1), you have no schedule in Trainability,
-so there is no Your sessions card until your Coach account is linked to your
-Trainability account (3.5).
+1. Tap a line to open it. It lists the clients, one each, with why on the
+   right: *No program yet* or *Made 7 weeks ago*; *Never measured*, *Last
+   measured 6 weeks ago* or *Due this week*. What is overdue is in red, and
+   comes first.
+2. Tap a client to open their details on the Clients page.
+3. Tap the line again to close it. Opening one line closes the other.
 
 ##### Follow up
 
 Good to know, with no deadline, one line each. Tap a line to go to it. The
 number beside **Follow up** says how many lines there are.
 
-- **Measurements due this week**: clients whose measurements come due in the
-  next seven days.
-- **No program yet**: clients on your list with no program at all. It opens
-  Programs (or the client, when it is only one).
 - **Set up Payouts, to be paid for your work in Coach**: while Payouts isn't
   started. It opens Payouts (3.5).
 - **Link your Trainability account to see your clients and sessions here**:
@@ -1983,7 +1952,7 @@ to open it.
 | **Money** | **Payouts** | Where you are paid for paid work in Coach (see *Payouts*, below). The line says where they stand: **Not started**, **Needs info** (in red), **Verified** or **Payouts on**. |
 | **Sign in** | **Account** | **Password** and **Face ID or fingerprint** (see *Account*, below). |
 | | **Trainability account** | Linking Coach to your Trainability account (2.1), and unlinking it. The line says **Linked to Trainability Studio** or **Not linked**. |
-| **Coaching** | **Units and measurements** | Your units and how often measurements are due (see below). The line says which, such as *Imperial · measurements every 5 weeks*. |
+| **Coaching** | **Units and measurements** | Your units, how often measurements are due and how often clients need a new program (see below). The line says which, such as *Imperial · measurements every 5 wk · new program every 6 wk*. |
 | | **My equipment** | What you have to train with (3.7). |
 | | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
 | **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
@@ -2022,6 +1991,10 @@ with:
        weeks**. When a client's last measurements are that old, or they have
        none, their line on the Clients list says **Measurements due** (4.2).
        **Off** never says it.
+     - **New program every** — how old a client's newest program can be before
+       they need a new one: **1 week** to **12 weeks**, or **Off**. It starts
+       at **6 weeks**. At a glance lists who needs one under **Your clients**
+       (3.4). **Off** lists only clients with no program at all.
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
@@ -3622,16 +3595,11 @@ is optional. Every trainer of the client sees it, with
 who logged it. Only the trainer who logged a session can change or delete
 it.
 
-1. Open the program (5.1) and find the day you trained. Or, on the home
-   At a glance (3.4), tap **Log this session** under the session: it opens
-   their program and asks *Which day was it?* (when the program has more
-   than one day with exercises); tap the day. The session's day is filled
-   in, and Today then shows it as **Logged**.
+1. Open the program (5.1) and find the day you trained.
 2. Under its exercises, tap **Log this session**. The **Log Day A** box
    opens. **Day of the session** starts on today; change it if it was
    another day. Under it, **Started** and **Finished** are the times of the
-   session (filled in from Today's session when you came from there). With
-   both, it says how long it took beside the plan, such as *Took 64 min ·
+   session. With both, it says how long it took beside the plan, such as *Took 64 min ·
    the plan is about 60 min*.
 3. **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
    **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
@@ -4225,8 +4193,8 @@ only. The arrow **‹** goes back to their program.
 | **Emergency contact** | Who to call in an emergency, written on a client's details as *Name (relation) · phone* (4.3, 4.6). |
 | **Archived client** | A client you have archived (4.5) because you no longer train them. They are under **Archived** on the Clients page. |
 | **Place** | Somewhere you train, with its own list of equipment: one of Studio's places, or one of your own, such as a client's home (3.7). |
-| **At a glance** | Where Coach opens: Needs you now, Your sessions and Follow up (3.4). |
-| **Your sessions** | The card on At a glance with your sessions for today and the next 6 days (3.4). |
+| **At a glance** | Where Coach opens: Needs you now, Your clients and Follow up (3.4). |
+| **Your clients** | The card on At a glance with who needs a new program and who needs measuring (3.4). |
 | **Needs you now** | The yellow box at the top of At a glance: what needs you today (3.4). |
 | **Follow up** | The card at the foot of At a glance: good to know, with no deadline (3.4). |
 | **Superset** | Two exercises done one after the other, before resting; three or more are a giant set (5.5). |
@@ -4294,10 +4262,6 @@ Tap **Log out** instead to go back to the sign-in screen.
 **"Your clients couldn't be loaded. Try again in a minute."**
 Studio answered, but not with your list. Wait a minute and tap **Try again**.
 If it keeps happening, tell whoever looks after the app.
-
-**"Your sessions couldn't be loaded. Try again in a minute."**
-At a glance couldn't read your sessions from Trainability. Wait a minute and
-tap **Try again**.
 
 **"Your messages couldn't be loaded. Try again in a minute."**
 Messages couldn't read your conversations. Wait a minute and tap **Try

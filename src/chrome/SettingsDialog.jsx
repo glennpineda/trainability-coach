@@ -62,6 +62,20 @@ export function SettingsDialog({ onClose }) {
           </div>
         </div>
 
+        <div role="group" aria-label="New program every">
+          <label className="text-sm font-semibold mb-1.5 block" htmlFor="program-every">New program every</label>
+          <select id="program-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
+            value={s.programEvery} onChange={e => change({ programEvery: Number(e.target.value) })}>
+            {WEEKS.map(n => <option key={n} value={n}>{n === 1 ? "1 week" : `${n} weeks`}</option>)}
+            <option value={0}>Off</option>
+          </select>
+          <div className="text-sm mt-2" style={{ color: "var(--iron)" }}>
+            {s.programEvery
+              ? `When a client's newest program is ${s.programEvery === 1 ? "a week" : `${s.programEvery} weeks`} old, or they have none, At a glance says they need a new program.`
+              : "At a glance only counts clients with no program at all."}
+          </div>
+        </div>
+
         <p className="text-xs" style={{ color: "var(--iron)" }}>These are yours; other trainers keep their own.</p>
       </div>
     </div>,

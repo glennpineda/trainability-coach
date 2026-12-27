@@ -84,3 +84,20 @@ test("their name, email and phone, saved with Studio's rules", async () => {
   r = await call("POST", "/auth/login", { email: "ria.new@example.test", password: "goodpassword" });
   assert.equal(r.status, 200); assert.equal(r.body.user.name, "Ria Delgado");
 });
+
+/* At a glance's Your clients (Glenn, 27 Dec 2026): New program every, beside Measurements every; programs say when
+   they were made; the schedule is gone from Home. */
+test("New program every: 6 weeks to start, 1 to 12 or Off, and programs carry when they were made", async () => {
+  cookie = "";
+  assert.equal((await call("POST", "/auth/login", { email: "ria.new@example.test", password: "goodpassword" })).status, 200);
+  let r = await call("GET", "/my-settings");
+  assert.equal(r.body.programEvery, 6);
+  r = await call("PUT", "/my-settings", { programEvery: 8 });
+  assert.equal(r.status, 200); assert.equal(r.body.programEvery, 8); assert.equal(r.body.measureEvery, 5, "the other kept");
+  assert.equal((await call("PUT", "/my-settings", { programEvery: 13 })).status, 400);
+  assert.equal((await call("PUT", "/my-settings", { programEvery: 0 })).body.programEvery, 0, "Off");
+  const home = read("src/tabs/HomeTab.jsx");
+  assert.doesNotMatch(home, /TodayCard/, "no schedule on Home");
+  assert.match(home, /title="New program"/); assert.match(home, /title="Measurements"/);
+  assert.match(read("server/programs.js"), /createdAt: r\.created_at/);
+});

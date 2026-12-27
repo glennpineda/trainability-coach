@@ -2,7 +2,7 @@ import { CalendarDays, Users, ClipboardList, MessageCircle } from "lucide-react"
 
 /* What Coach holds. `built` is a part that is here; the rest are placeholders,
    each marked Coming soon, so the shape of the app can be judged before they
-   are built. Today lives on Home (TodayCard); the other three have tabs of
+   are built. Today is no longer on Home (Glenn, 27 Dec 2026: "Coach is not about schedule"); the other three have tabs of
    their own. */
 export const SECTIONS = {
   today: { icon: CalendarDays, title: "Today", body: "Your sessions for the day, at a glance.", built: true },
