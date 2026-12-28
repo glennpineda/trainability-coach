@@ -60,8 +60,9 @@ own chapter here as it arrives.
    - [6.1 Opening Billy](#61-opening-billy)
    - [6.2 Asking a question](#62-asking-a-question)
    - [6.3 Giving Billy a photo or a PDF](#63-giving-billy-a-photo-or-a-pdf)
-   - [6.4 Starting again](#64-starting-again)
-   - [6.5 What Billy can't do](#65-what-billy-cant-do)
+   - [6.4 Checking a lift from a video](#64-checking-a-lift-from-a-video)
+   - [6.5 Starting again](#65-starting-again)
+   - [6.6 What Billy can't do](#66-what-billy-cant-do)
 7. [Messages](#7-messages)
    - [7.1 Your messages](#71-your-messages)
    - [7.2 Writing to a client](#72-writing-to-a-client)
@@ -1388,6 +1389,8 @@ and who did it when it wasn't you:
 - **Progress photos taken**, with how many (4.9).
 - A fitness test's name, such as **3-minute step test** (4.10).
 - **Limitation written**, with what it says (4.7).
+- **Lift checked by Billy:** and the exercise, with how many things to fix.
+  Tap the line to open Billy's check (6.4).
 - **Became your client**: the day they joined your list.
 
 With nothing yet it says *Nothing yet. Sessions, programs, measurements and
@@ -2359,6 +2362,7 @@ it.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
+   - **Check with Billy** films a set and has Billy check the form (6.4).
 7. **How it went**: **How hard was the whole session?** from 1 (very easy)
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
@@ -2642,9 +2646,10 @@ business yet.
 2. Billy is the first row, with his face: **Billy**, *Automated assistant ·
    24/7*. Tap it.
 3. His conversation opens. At the top, beside his face, it says *Billy is an
-   automated assistant. He can tell you about your clients and read a photo
-   or a PDF you send him, 24 hours a day, 7 days a week.* At the bottom is a
-   box that says **Ask Billy…**, with the paperclip and **Send** under it.
+   automated assistant. He can tell you about your clients, read a photo or a
+   PDF you send him, and check a lift from a video, 24 hours a day, 7 days a
+   week.* At the bottom is a box that says **Ask Billy…**, with the film
+   button, the paperclip and **Send** under it.
 
 On a computer, his conversation opens beside your messages, and his row
 stays shaded while it is open. On a phone, tap the arrow **‹** at the top
@@ -2690,14 +2695,98 @@ Billy can see where he fell short; nothing else is changed.
 Billy reads JPEG, PNG, GIF and WebP photos, and PDFs up to 15 MB. A large
 photo is made smaller before it is sent, which does not stop him reading it.
 
-### 6.4 Starting again
+### 6.4 Checking a lift from a video
+
+Film one set and Billy checks the form. The phone watches the video and
+measures each rep: how long down and up, how deep, how far the trunk leans,
+and whether the knees or hips go sideways. It makes stills of the turning
+points with the body's lines drawn on them, and Billy reads those and the
+numbers. He says what was good and what to fix, with the rep and a cue to
+say.
+
+**The video never leaves the phone.** Only the stills, the numbers and
+Billy's notes are kept, on the client's Timeline (4.3).
+
+Billy checks squats, lunges, hinges (deadlift, RDL, swing), push-ups and
+bench presses, overhead presses, rows, and pull-ups or pulldowns.
+
+**Filming it.** One set, up to a minute and a half. The phone still, at hip
+height, the whole body in the frame from head to feet, in good light, with
+nobody else in the frame.
+
+- **Side on** (about 3 m or 10 ft away) shows depth and lean. A hinge or a
+  row needs side on.
+- **Front on** (straight on) shows knees or hips going sideways.
+
+1. In Billy's conversation, tap the **film** button beside the paperclip
+   (*Check a lift from a video*). The **Check a lift** box opens.
+2. **Who**: choose the client, or **You**.
+3. **The exercise**: type its name in the box, such as *goblet squat*, and
+   tap it. **Choose another** changes it.
+4. **Checked as**: Coach picks the kind of lift from the exercise. Change
+   it if it is wrong.
+5. **Filmed**: tap **Side on** or **Front on**, as you filmed it. The tip
+   for it shows under the buttons.
+6. **Anything to look for? (optional)**: such as *her left knee*.
+7. Tick the box *Jordan agreed to this set being filmed, and to its stills
+   being kept with their record.* Ask them first.
+8. Tap **Film or choose the set**. On a phone you can film there and then,
+   or choose a video you already have.
+9. The button says *Watching the set… 40%*, then *Making the stills…*,
+   then *Billy is looking…*. A long set takes a minute or so.
+10. Billy's check opens:
+    - A line on the whole set.
+    - **Good**: what went well.
+    - **To fix, most important first**: up to three, each with the reps it
+      happened on and a **Cue:** to say.
+    - **Easier for now**, when he would make it easier.
+    - *The form broke down on rep 5.*, when it did.
+    - The stills. Tap one to see it big.
+    - **The numbers**, folded: each rep's measures. They are measured by
+      the phone from the video, so a guide rather than exact.
+11. Tap **Done**. The check stays in Billy's conversation, so you can ask
+    him more about it.
+
+**From a session log.** In **Log Day A** (5.7), an exercise ticked as done
+has **Check with Billy**. It knows the client and the exercise, and asks
+**Which set (optional)**. With a set chosen, Billy's check has two more
+buttons:
+
+- **Mark: the form broke down on set 2** marks that set, as the warning
+  sign does.
+- **Add Billy's main point to the note** puts his first fix and its cue in
+  the exercise's note.
+
+Then tap **Done** and **Save the session** as usual.
+
+**Seeing it again.** On the client's **Timeline** it says **Lift checked by
+Billy:** and the exercise, with *2 things to fix* or *Nothing to fix*. Tap
+that line to open the check. **Delete this check** asks *Delete this
+check?*: *Billy's notes and the stills go for good.* Only the trainer who
+made a check sees it.
+
+**If it doesn't work.**
+
+- *That video is too short. Film the whole set.* or *That video is longer
+  than a minute and a half. Film one set, or trim it on the phone first.*
+- *Billy couldn't find a body in most of that clip. Film the whole body,
+  head to feet, in good light, with nobody else in the frame.*
+- *Billy couldn't find any reps in that clip. Film the whole set, the whole
+  body in the frame, from the side or the front as chosen.*
+- When the clip doesn't show enough, his check starts *Billy couldn't
+  judge this one properly.* and says how to film it next time.
+
+Billy coaches; he never diagnoses. For pain, or a movement that looks wrong
+for a reason he can't see, he says to have it looked at.
+
+### 6.5 Starting again
 
 Tap the **round arrow** at the right of the bar at the top of his
 conversation (**New conversation**).
 The conversation is cleared and Billy starts fresh. Leaving or reloading the
 page clears it too: Coach does not keep your conversations with Billy.
 
-### 6.5 What Billy can't do
+### 6.6 What Billy can't do
 
 - **He changes nothing, apart from noting your equipment and your names for
   exercises.** When you tell him what you have — "there's no low row

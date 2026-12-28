@@ -74,7 +74,7 @@ export async function prepareFile(file) {
  * the panel shows. Closing the panel keeps both; "New conversation" clears
  * them, and so does leaving the page.
  */
-export function useBilly(onSignedOut) {
+export function useBilly(onSignedOut, clients = []) {
   const [available, setAvailable] = useState(false);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState([]);
@@ -120,5 +120,17 @@ export function useBilly(onSignedOut) {
 
   const reset = useCallback(() => { thread.current = []; setTurns([]); setError(""); }, []);
 
-  return { available, open, setOpen, turns, asking, error, ask, reset };
+  /* A lift he checked (billy/LiftCheck.jsx), into the conversation: on screen with its stills, and in his own copy as
+     words, so "what about her knees?" afterwards knows what he said. */
+  const addCheck = useCallback((check, words, asked) => {
+    setTurns(t => [...t, { who: "you", text: asked }, { who: "billy", text: words, check }]);
+    const said = `${asked}\n\nWhat the phone measured: ${JSON.stringify(check.numbers)}`;
+    const last = thread.current[thread.current.length - 1];
+    /* The conversation goes question, answer: one that ended on a question gets its answer first. */
+    thread.current = [...(last?.role === "user" ? [...thread.current, { role: "assistant", content: [{ type: "text", text: "(No answer.)" }] }] : thread.current),
+      { role: "user", content: [{ type: "text", text: said.slice(0, 3900) }] },
+      { role: "assistant", content: [{ type: "text", text: words }] }];
+  }, []);
+
+  return { available, open, setOpen, turns, asking, error, ask, reset, addCheck, clients };
 }

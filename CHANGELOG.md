@@ -8,6 +8,14 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Billy checks a lift.** Film one set and Billy checks the form: the
+  phone measures every rep (timing, depth, lean, knees and hips) and makes
+  stills with the body's lines drawn on; Billy says what was good and up to
+  three fixes, with the rep and a cue. From the film button in Billy, or
+  **Check with Billy** on an exercise in a session log, which can mark the
+  set's form as broken down and add his point to the note. The video stays
+  on the phone; the stills and his notes are kept on the client's Timeline.
+  Trainers only. It needs Billy's key (`ANTHROPIC_API_KEY`).
 - **Your own training.** A trainer can give themselves programs and
   measurements like a client, without being on their own Clients list, and
   log their workouts on **My training page** (the page clients see), from

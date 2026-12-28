@@ -34,6 +34,10 @@ export default defineConfig({
   css: { postcss: { plugins: [] } },
   server: {
     port: 5174,
-    proxy: { "/api": { target: process.env.API_URL || "http://localhost:4800", changeOrigin: true } },
+    proxy: {
+      "/api": { target: process.env.API_URL || "http://localhost:4800", changeOrigin: true },
+      /* The body tracker's files, served by Coach's server from its npm package (server/index.js). */
+      "/mediapipe": { target: process.env.API_URL || "http://localhost:4800", changeOrigin: true },
+    },
   },
 });

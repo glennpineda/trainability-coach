@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, Plus, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Film, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { DiscardDialog } from "../chrome/ConfirmDialog";
@@ -11,6 +11,7 @@ import {
   CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT,
 } from "../lib/workout-log";
 import { sessionSeconds, partSeconds } from "../lib/session-time";
+import { LiftCheckDialog } from "../billy/LiftCheck";
 
 /**
  * Logging a session (Run 1, I-14; Glenn, 19 Oct 2026: "Tick, open for
@@ -186,6 +187,16 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /* Check with Billy (billy/LiftCheck.jsx; Glenn, 28 Dec 2026: "Billy, and the session log"): trainers only, where
+     Billy is set up. `checking` the row being checked. */
+  const [canCheck, setCanCheck] = useState(false);
+  const [checking, setChecking] = useState(null);
+  useEffect(() => {
+    if (self) return undefined;
+    let alive = true;
+    apiRequest("GET", "/assistant").then(o => alive && setCanCheck(!!o.available)).catch(() => {});
+    return () => { alive = false; };
+  }, [self]);
   const set = (i, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const setSet = (i, k, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, sets: r.sets.map((s, n) => (n === k ? { ...s, ...patch } : s)) } : r)));
   const unit = units === "metric" ? "kg" : "lb";
@@ -397,6 +408,11 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                     {r.paining
                       ? <button type="button" className="cx-link text-xs" onClick={() => set(i, { paining: false, pain: null })}>No pain</button>
                       : <button type="button" className="cx-link text-xs" onClick={() => set(i, { paining: true })}>{r.pain ? "Change the pain" : "Pain"}</button>}
+                    {canCheck && r.done && (
+                      <button type="button" className="cx-link text-xs" onClick={() => setChecking(i)} data-check-with-billy="">
+                        <Film size={13} aria-hidden="true" /> Check with Billy
+                      </button>
+                    )}
                   </div>
                 </li>
               );
@@ -425,6 +441,22 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         </div>
       </form>
       {asking && <DiscardDialog onDiscard={() => { setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
+      {checking != null && rows[checking] && (() => {
+        const r = rows[checking];
+        let k = 0;
+        const labels = r.sets.map(s => (s.warmup ? null : `Set ${++k}`)).filter(Boolean);
+        return (
+          <LiftCheckDialog clients={[{ id: program.clientId, firstName: first }]} clientId={program.clientId}
+            exercise={{ id: r.e.exerciseId || "", name: r.e.name }} sets={labels} onSignedOut={onSignedOut} onClose={() => setChecking(null)}
+            onMarkForm={(label) => {
+              const n = Number(/\d+/.exec(label)?.[0]);
+              let seen = 0;
+              /* The set opened, so the mark shows: set by set, that set's "form broke down" on. */
+              set(checking, { open: true, sets: r.sets.map(s => (!s.warmup && ++seen === n ? { ...s, form: true } : s)) });
+            }}
+            onNote={(text) => set(checking, { noting: true, note: (r.note ? `${r.note} · ${text}` : text).slice(0, 300) })} />
+        );
+      })()}
     </div>,
     document.body,
   );

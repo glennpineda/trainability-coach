@@ -43,6 +43,8 @@ export const PREFIX = {
   passkey: "psk",        // a device a Coach account signs in with, by Face ID or fingerprint
   /* Studio's tag, Glenn's on 25 Dec 2026 ("qst, as Studio"), for the same thing. */
   billyQuestion: "qst",  // a question asked of Billy, kept for "Didn't help"
+  /* Glenn's tag, 28 Dec 2026 ("frm (form check)"). */
+  formCheck: "frm",      // Billy's check of one filmed set: the stills, the numbers and his notes
 };
 
 const DIGITS = "0123456789";

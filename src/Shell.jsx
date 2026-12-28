@@ -72,7 +72,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
     return true;
   };
   useEffect(() => { if (due("clients")) refresh(); }, [tab, refresh]);
-  const billy = useBilly(onSignedOut);
+  const billy = useBilly(onSignedOut, clients.clients || []);
   /* Messages from clients not yet read, on the Messages button (Studio's
      count on a tab), asked on a change of tab (at most every 30 seconds) and
      every minute. Not on opening Messages, which asks for them itself and

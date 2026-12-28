@@ -44,6 +44,7 @@ import * as studioNumbers from "./studio-numbers.js";
 import { chooseStorage, refreshStorage, storageState, filesDir } from "./durable-home.js";
 import * as health from "./health.js";
 import * as equipmentPhotos from "./equipment-photos.js";
+import * as liftChecks from "./lift-checks.js";
 import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
 import { SMS_CONFIGURED } from "./sms.js";
 import { FLAGS, JOINTS } from "./coach-iq.js";
@@ -113,6 +114,8 @@ app.use("/api/assistant", express.json({ limit: "32mb" }));
 app.use("/api/attachments", express.json({ limit: "1mb" }));
 /* A set of progress photos: four pictures, shrunk in the browser to 3 MB at most each, and their small copies. */
 app.use(/^\/api\/clients\/[^/]+\/progress-photos$/, express.json({ limit: "20mb" }));
+/* A lift check's stills: twelve JPEGs at most, each under half a megabyte (server/lift-checks.js). */
+app.use(/^\/api\/clients\/[^/]+\/lift-checks$/, express.json({ limit: "10mb" }));
 /* Photos of a place, to read its equipment from (equipment-photos.js): up to 6, made smaller by the page first. */
 app.use(/^\/api\/equipment\/from-photos$/, express.json({ limit: "20mb" }));
 app.use("/api", express.json({ limit: "20kb" }));
@@ -1237,13 +1240,15 @@ app.get("/api/clients/:client/timeline", asSignedIn("GET /clients/timeline", asy
       }
     } catch (err) { console.warn("The schedule couldn't be read for a Timeline:", err.message); }
   }
-  const [progs, logs, meas, photos, tests, lims] = await Promise.all([
+  const [progs, logs, meas, photos, tests, lims, checks] = await Promise.all([
     db.all(`SELECT id, name, created_at, archived FROM coach_programs WHERE client_id = ? AND trainer_id = ?`, [id, user.id]),
     db.all(`SELECT id, program_name, day_name, done_on, trainer_name, logged_by FROM coach_workout_logs WHERE client_id = ?`, [id]),
     db.all(`SELECT id, taken_on, weight, trainer_name FROM coach_measurements WHERE client_id = ?`, [id]),
     db.all(`SELECT id, taken_on, angles, trainer_name FROM coach_progress_photos WHERE client_id = ?`, [id]),
     db.all(`SELECT id, taken_on, kind, trainer_name FROM coach_fitness_tests WHERE client_id = ?`, [id]),
     db.all(`SELECT id, text, created_at, written_by_name FROM coach_limitations WHERE client_id = ?`, [id]),
+    /* Billy's lift checks: this trainer's own (lift-checks.js). */
+    db.all(`SELECT id, exercise_name, answer, created_at FROM coach_lift_checks WHERE client_id = ? AND trainer_id = ?`, [id, user.id]),
   ]);
   for (const p of progs) items.push({ when: String(p.created_at).slice(0, 10), kind: "program", id: p.id, name: p.name, putAway: Number(p.archived) === 1 });
   for (const l of logs) items.push({ when: l.done_on, kind: "log", programName: l.program_name, dayName: l.day_name, by: l.logged_by === "client" ? "client" : l.trainer_name });
@@ -1251,8 +1256,13 @@ app.get("/api/clients/:client/timeline", asSignedIn("GET /clients/timeline", asy
   for (const p of photos) items.push({ when: p.taken_on, kind: "photos", count: String(p.angles || "").split(",").filter(Boolean).length, by: p.trainer_name });
   for (const t of tests) items.push({ when: t.taken_on, kind: "test", test: t.kind, by: t.trainer_name });
   for (const l of lims) items.push({ when: String(l.created_at).slice(0, 10), kind: "limitation", text: l.text, by: l.written_by_name });
+  for (const c of checks) {
+    let fixes = 0;
+    try { fixes = (JSON.parse(c.answer || "{}").fixes || []).length; } catch { /* none */ }
+    items.push({ when: String(c.created_at).slice(0, 10), kind: "liftCheck", id: c.id, name: c.exercise_name, fixes });
+  }
   if (client?.since) items.push({ when: String(client.since).slice(0, 10), kind: "joined" });
-  const order = { joined: 0, limitation: 1, program: 2, session: 3, log: 4, measurements: 5, photos: 6, test: 7 };
+  const order = { joined: 0, limitation: 1, program: 2, session: 3, log: 4, measurements: 5, photos: 6, test: 7, liftCheck: 8 };
   items.sort((a, b) => b.when.localeCompare(a.when) || (order[b.kind] - order[a.kind]) || ((b.start ?? 0) - (a.start ?? 0)));
   res.set("Cache-Control", "private, no-store");
   res.json({ items: items.filter(i => i.when), schedule, units: await trainerSettings.unitsOf(user.id) });
@@ -1916,6 +1926,63 @@ app.get("/api/progress-photo/:what", async (req, res) => {
   const m = /^(pph\d{3}[a-z]{3}\d{3})-(front|left|right|back)(\.t)?$/.exec(req.params.what);
   if (!m || !progressPhotos.signedOk(req.params.what, req.query.exp, req.query.sig)) return res.status(404).json({ error: "Not found", code: "not_found" });
   sendPhoto(res, progressPhotos.pathOf(m[1], m[2], { thumb: !!m[3] }));
+});
+
+/*
+ * Billy checks a lift (server/lift-checks.js): the phone sends what it measured and the stills, never the video;
+ * Billy's notes come back and are kept with the client, by the trainer who made the check. Trainers only (Glenn,
+ * 10 Dec 2026: "trainer only at first").
+ */
+/* The exercise as Coach IQ knows it, for Billy: the library's, or one of the trainer's own. */
+async function exerciseAbout(user, id, name) {
+  const x = id ? library.exerciseById(id) : null;
+  if (x) return { ...library.brief(x), joints: x.cautions?.joints || [], flags: x.cautions?.flags || [] };
+  const own = id ? await library.privateBrief(user.id, id, { removed: true }) : null;
+  if (own) return { name: own.name, theirOwnExercise: true, family: own.family, primary: own.primary, note: own.note };
+  return { name };
+}
+app.get("/api/clients/:client/lift-checks", asSignedIn("GET /clients/lift-checks", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  res.set("Cache-Control", "private, no-store");
+  res.json({ checks: await liftChecks.checksOf(req.params.client, user.id) });
+}));
+app.post("/api/clients/:client/lift-checks", asSignedIn("POST /clients/lift-checks", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  if (!billy.configured()) return res.status(503).json({ error: "Billy isn't set up on this copy of Coach.", code: "billy_off" });
+  const c = liftChecks.check(req.body);
+  if (c.error) return res.status(400).json({ error: c.error, code: "invalid" });
+  const about = {
+    exercise: await exerciseAbout(user, c.exerciseId, c.exerciseName),
+    limitations: limitations.meaningOf(await limitations.limitationsOf(req.params.client, user.id)),
+  };
+  let asked;
+  try {
+    asked = await liftChecks.ask(c, about);
+  } catch (err) {
+    console.warn("Lift check failed:", err.status || "", err.message);
+    return res.status(502).json({ error: "Billy couldn't check that just now. Try again in a minute.", code: "check_failed" });
+  }
+  const id = await liftChecks.save(req.params.client, user, c, asked);
+  res.set("Cache-Control", "no-store");
+  res.json({ check: await liftChecks.byId(id, user.id) });
+}));
+app.delete("/api/lift-checks/:id", asSignedIn("DELETE /lift-checks", async (req, res, user) => {
+  const row = await liftChecks.rowById(req.params.id);
+  if (!row || user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, row.client_id)) return;
+  const done = await liftChecks.remove(row.id, user.id);
+  if (done === "not_yours") return res.status(403).json({ error: "Only the trainer who made the check can delete it.", code: "not_yours" });
+  res.json({ checks: await liftChecks.checksOf(row.client_id, user.id) });
+}));
+/* A still, by a link signed for an hour or two, as progress photos are. */
+app.get("/api/lift-still/:what", async (req, res) => {
+  const m = /^(frm\d{3}[a-z]{3}\d{3})\.(\d{1,2})$/.exec(req.params.what);
+  if (!m || !progressPhotos.signedOk(req.params.what, req.query.exp, req.query.sig)) return res.status(404).json({ error: "Not found", code: "not_found" });
+  let file;
+  try { file = liftChecks.pathOf(m[1], Number(m[2])); } catch { return res.status(404).json({ error: "Not found", code: "not_found" }); }
+  sendPhoto(res, file);
 });
 
 /* A place of the trainer's own, or a 404: never another trainer's. */
@@ -3484,6 +3551,11 @@ for (const [route, key] of [["theme", "theme"], ["tone", "tone"], ["contrast", "
    to Studio. (A Studio photo's address, /api/photos/…, isn't among the routes
    Studio lets Coach's key use, so faces show initials here.) */
 app.all(/^\/api\/.*/, (_req, res) => res.status(404).json({ error: "Not found", code: "not_found" }));
+
+/* The body tracker's WebAssembly, for Billy checking a lift (src/lib/lift-video.js), from its npm package, so the
+   phone fetches nothing from Google. A day's cache: it changes only when the package does. */
+const MEDIAPIPE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "node_modules", "@mediapipe", "tasks-vision", "wasm");
+app.use("/mediapipe/wasm", express.static(MEDIAPIPE, { maxAge: "1d", index: false, fallthrough: false }));
 
 /* The built page, on hosts that run this one process (GoDaddy Airo). The
    fallback refuses /api so an unknown endpoint stays a JSON 404. */

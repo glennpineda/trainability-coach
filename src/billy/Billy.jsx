@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Paperclip, X, FileText, RotateCcw, Send, Loader2 } from "lucide-react";
+import { Paperclip, X, FileText, RotateCcw, Send, Loader2, Film } from "lucide-react";
 import { AssistantMark } from "./AssistantMark";
 import { prepareFile } from "../hooks/useBilly";
 import { apiRequest } from "../lib/api";
+import { LiftCheckDialog, LiftCheckAnswer, checkWords } from "./LiftCheck";
+import { LIFTS, VIEWS } from "../lib/lift-measure";
 
 /* A mouse and keyboard, for the ↵ beside Send (Studio's `KEYBOARD`). */
 const KEYBOARD = typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
 
 /* What he is, at the top of his conversation in Messages (Studio's ChatPanel `BillyThread`). */
-const INTRO = "Billy is an automated assistant. He can tell you about your clients and read a photo or a PDF you send him, 24 hours a day, 7 days a week.";
+const INTRO = "Billy is an automated assistant. He can tell you about your clients, read a photo or a PDF you send him, and check a lift from a video, 24 hours a day, 7 days a week.";
 
 /* "This didn't help", quiet under an answer (Studio's Assistant.jsx `NoHelp`):
    one flag on the question asked, then it goes. */
@@ -89,6 +91,8 @@ function FileChip({ file, onRemove }) {
  */
 export function BillyPanel({ billy, inline = false }) {
   const { open, setOpen, turns, asking, error, ask, reset } = billy;
+  /* Check a lift (billy/LiftCheck.jsx): its dialog, over him. */
+  const [checking, setChecking] = useState(false);
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState("");
@@ -176,7 +180,7 @@ export function BillyPanel({ billy, inline = false }) {
         )}
         {turns.length === 0 && !asking && (
           <p className="text-sm px-1 py-2" style={{ color: "var(--iron)" }}>
-            I can tell you about the clients on your list, and read what you send me — a food log, a form, a program. I don&apos;t change your clients or their programs: you do that on their pages.
+            I can tell you about the clients on your list, read what you send me — a food log, a form, a program — and check a lift from a video of one set (the film button). I don&apos;t change your clients or their programs: you do that on their pages.
           </p>
         )}
         {turns.map((t, i) => t.who === "you" ? (
@@ -186,7 +190,7 @@ export function BillyPanel({ billy, inline = false }) {
           </div>
         ) : (
           <div key={i} className="cx-billy-says text-sm my-2">
-            <Answer text={t.text} />
+            {t.check ? <LiftCheckAnswer check={t.check} compact /> : <Answer text={t.text} />}
             {t.questionId && <div className="flex justify-end mt-1"><NoHelp questionId={t.questionId} /></div>}
           </div>
         ))}
@@ -210,6 +214,12 @@ export function BillyPanel({ billy, inline = false }) {
             placeholder={file ? "What should Billy look for?" : answered ? "Ask something else…" : "Ask Billy…"}
             className="cx-msg-field" />
           <div className="flex items-center justify-end gap-1.5">
+            {billy.addCheck && (
+              <button type="button" onClick={e => { e.stopPropagation(); setChecking(true); }} className="cx-icon-btn" title="Check a lift from a video"
+                aria-label="Check a lift from a video" disabled={asking || reading} data-check-lift="">
+                <Film size={18} aria-hidden="true" />
+              </button>
+            )}
             <button type="button" onClick={e => { e.stopPropagation(); pick.current?.click(); }} className="cx-icon-btn" title="Add a photo or a PDF"
               aria-label="Add a photo or a PDF" disabled={asking || reading}>
               <Paperclip size={18} aria-hidden="true" />
@@ -222,6 +232,14 @@ export function BillyPanel({ billy, inline = false }) {
           </div>
         </div>
       </form>
+      {checking && (
+        <LiftCheckDialog clients={billy.clients || []} onClose={() => setChecking(false)}
+          onDone={(check) => {
+            const who = (billy.clients || []).find(c => c.id === check.clientId);
+            const name = who?.self ? "my" : `${who?.firstName || "their"}'s`;
+            billy.addCheck(check, checkWords(check), `Check ${name} ${check.exerciseName} (${LIFTS[check.lift]?.label.toLowerCase()}, filmed ${VIEWS[check.view]?.toLowerCase()}, ${check.numbers?.reps?.length || 0} reps).`);
+          }} />
+      )}
     </div>
   );
 }

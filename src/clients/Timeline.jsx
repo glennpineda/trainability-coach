@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarCheck, CalendarX, ClipboardList, NotebookPen, Ruler, Camera, Timer, ShieldAlert, UserPlus, RefreshCw } from "lucide-react";
+import { CalendarCheck, CalendarX, ClipboardList, NotebookPen, Ruler, Camera, Timer, ShieldAlert, UserPlus, RefreshCw, Film, ChevronRight } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { shownText, measureOf } from "../lib/measures";
@@ -7,6 +7,7 @@ import { TESTS } from "../lib/fitness-tests";
 import { longDate } from "./format";
 import { timeWords } from "../lib/client-next";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
+import { LiftCheckView } from "../billy/LiftCheck";
 
 /*
  * A client's Timeline: everything that happened with them, newest first, in
@@ -26,6 +27,7 @@ const KINDS = {
   test: { icon: Timer },
   limitation: { icon: ShieldAlert },
   joined: { icon: UserPlus },
+  liftCheck: { icon: Film },
 };
 
 function words(i, units) {
@@ -43,6 +45,7 @@ function words(i, units) {
     case "test": return { title: TESTS[i.test]?.label || "Fitness test", line: "" };
     case "limitation": return { title: "Limitation written", line: i.text };
     case "joined": return { title: "Became your client", line: "" };
+    case "liftCheck": return { title: `Lift checked by Billy: ${i.name}`, line: i.fixes ? `${i.fixes} ${i.fixes === 1 ? "thing" : "things"} to fix` : "Nothing to fix" };
     default: return { title: i.kind, line: "" };
   }
 }
@@ -52,6 +55,11 @@ const monthOf = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US",
 export function Timeline({ client, onSignedOut, me }) {
   const [data, setData] = useState(undefined);
   const [error, setError] = useState("");
+  /* A lift check opened from its line (billy/LiftCheck.jsx). */
+  const [check, setCheck] = useState(null);
+  const openCheck = (id) => apiRequest("GET", `/clients/${encodeURIComponent(client.id)}/lift-checks`)
+    .then(o => setCheck((o.checks || []).find(c => c.id === id) || null))
+    .catch(err => { if (err.status === 401) onSignedOut?.(); });
   const load = useCallback(() => {
     setError("");
     apiRequest("GET", `/clients/${encodeURIComponent(client.id)}/timeline?date=${todayIso()}`)
@@ -88,20 +96,29 @@ export function Timeline({ client, onSignedOut, me }) {
               const w = words(i, data.units);
               const Icon = w.icon || KINDS[i.kind]?.icon || CalendarCheck;
               const by = i.by && i.by !== "client" && me && i.by !== me ? i.by : null;
-              return (
-                <li key={`${i.kind}-${i.when}-${n}`} className="flex items-start gap-3 py-2 border-t first:border-t-0" style={{ borderColor: "var(--iron-line)" }}>
+              const body = (
+                <>
                   <Icon size={18} className="flex-none mt-0.5" style={{ color: w.quiet ? "var(--iron)" : "var(--accent)" }} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium" style={w.quiet ? { color: "var(--iron)", textDecoration: "line-through" } : undefined}>{w.title}</div>
                     {(w.line || by) && <div className="text-xs break-words" style={{ color: "var(--iron)" }}>{[w.line, by && `by ${by}`].filter(Boolean).join(" · ")}</div>}
                   </div>
                   <div className="text-xs flex-none tabular-nums" style={{ color: "var(--iron)" }}>{longDate(i.when)}</div>
+                  {i.kind === "liftCheck" && <ChevronRight size={16} className="flex-none mt-0.5" style={{ color: "var(--iron)" }} aria-hidden="true" />}
+                </>
+              );
+              return (
+                <li key={`${i.kind}-${i.when}-${n}`} className="border-t first:border-t-0" style={{ borderColor: "var(--iron-line)" }}>
+                  {i.kind === "liftCheck"
+                    ? <button type="button" className="w-full text-left flex items-start gap-3 py-2" onClick={() => openCheck(i.id)} data-lift-check-line="">{body}</button>
+                    : <div className="flex items-start gap-3 py-2">{body}</div>}
                 </li>
               );
             })}
           </ol>
         </section>
       ))}
+      {check && <LiftCheckView check={check} onSignedOut={onSignedOut} onClose={() => setCheck(null)} onDeleted={() => { setCheck(null); load(); }} />}
       {!data.schedule && !String(client.id).startsWith("cli") && (
         <p className="text-xs" style={{ color: "var(--iron)" }}>Sessions from Trainability's schedule couldn't be read just now, so they aren't here.</p>
       )}

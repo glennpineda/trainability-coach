@@ -425,6 +425,27 @@ const SCHEMA = [
     created_at VARCHAR(32) NOT NULL,
     updated_at VARCHAR(32) NOT NULL
   )`,
+  /* Billy checking a lift (server/lift-checks.js; Glenn, 28 Dec 2026, "Only stills and numbers"): one set filmed,
+     its video never kept; `numbers` what the phone measured (JSON), `answer` Billy's notes (JSON), `stills` their
+     labels in order, the pictures files in the files folder (lift-checks/<id>-<n>.jpg). `log_id` and `set_label`
+     when it was checked from a logged session. */
+  `CREATE TABLE IF NOT EXISTS coach_lift_checks (
+    id VARCHAR(40) PRIMARY KEY,
+    client_id VARCHAR(64) NOT NULL,
+    trainer_id VARCHAR(64) NOT NULL,
+    trainer_name VARCHAR(120) NOT NULL DEFAULT '',
+    exercise_id VARCHAR(40) NOT NULL DEFAULT '',
+    exercise_name VARCHAR(160) NOT NULL DEFAULT '',
+    lift VARCHAR(16) NOT NULL,
+    view VARCHAR(8) NOT NULL,
+    set_label VARCHAR(40) NOT NULL DEFAULT '',
+    question VARCHAR(1000) NOT NULL DEFAULT '',
+    numbers MEDIUMTEXT NOT NULL,
+    answer MEDIUMTEXT NOT NULL,
+    stills TEXT NOT NULL,
+    model VARCHAR(64) NOT NULL DEFAULT '',
+    created_at VARCHAR(32) NOT NULL
+  )`,
   /* A logged session (server/workout-logs.js; Run 1, I-14, Glenn, 19 Oct
      2026): one day of a program as it was actually done, `entries` its
      exercises as JSON (done or not, and set by set where the trainer opened
@@ -758,6 +779,7 @@ const INDEXES = [
   ["coach_client_codes", ["email"]],
   ["coach_fitness_tests", ["client_id"]],
   ["coach_progress_photos", ["client_id"]],
+  ["coach_lift_checks", ["client_id"]],
   ["coach_limitations", ["client_id"]],
   ["coach_programs", ["trainer_id", "client_id"]],
   ["coach_program_days", ["program_id"]],

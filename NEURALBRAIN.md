@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Billy checks a lift: film a set, the phone measures it, Billy coaches it** (28 Dec 2026; Glenn, on 10 Dec, after an Instagram post: "It's about using Claude in particular to analyze an exercise movement that the person uploaded", then "This should be trainer only at first yes, I like the order you suggested"; on 28 Dec, "Next", which idea: "Billy checks a lift (Recommended)"; what is kept: "Only stills and numbers (Recommended)"; where: "Billy, and the session log (Recommended)"; the id tag: "frm (form check)"). Build 1.0.219. Studio has nothing like it (its main searched for form checks, pose and movement analysis, as in the 10 Dec research, build 1.0.193), so designed for Coach in Studio's look: its dialogs, chips, confirm and Timeline lines.
+
+How it works, end to end:
+- **On the phone (src/lib/lift-video.js).** The trainer picks or films a video (`accept="video/*"`). It opens as a blob URL, muted and inline; clips under 1 s or over 90 s are refused in words ("That video is longer than a minute and a half. Film one set, or trim it on the phone first."). Google's MediaPipe Pose Landmarker (`@mediapipe/tasks-vision` 1.5.0, the "full" model, 33 body points) runs in the browser, GPU first and CPU if that fails: the video is stepped through at 15 frames a second (10 for clips over 30 s), each frame drawn to a canvas no wider than 640 px and handed to `detectForVideo` with rising timestamps. The wasm is served by Express from node_modules at `/mediapipe/wasm` (so it isn't fetched from a CDN, and its type is `application/wasm`); the 9.4 MB model is committed at `public/models/pose_landmarker_full.task` (from Google's storage, float16/latest) and loads once per page. The video never leaves the phone.
+- **Measuring (src/lib/lift-measure.js, pure, tested in node).** Seven kinds of lift: squat, lunge (both by the hip's drop), hinge (the hip's bend, side on only), push-up/bench (elbow bend), overhead press (elbow straightening, turn = lockout), row and pull-up (elbow bend, turn = top, phases Pull/Lower). The kind starts from the exercise's family pattern (`LIFT_OF_PATTERN`; `server/library.js` now sends `pattern` with an exercise's brief) and the trainer can change it. Reps are found on the smoothed signal by hysteresis between 60% and 30% of its 5th–95th percentile range, with a minimum swing (0.08 for the hip's drop, 20–25° for angles). Each rep gets its timing (down/up or pull/lower) and, side on, the knee, hip and elbow angles at the turning point, trunk lean, depth against the knee in thigh lengths, heel lift, the hands ahead of midfoot and their drift, the push-up's body line; front on, knees caving (how much narrower than at the rep's start, and when: only said at 5% or more), hip shift and uneven hands, and each knee's and elbow's angle. A worst rep is picked, and up to 12 stills chosen: the start, each turning point (up to 8) and the worst moment (for example "knees"). Fewer than 40% of frames with a body is refused: "Billy couldn't find a body in most of that clip…".
+- **The stills** are drawn on a canvas no wider than 1000 px with the skeleton (white under Cerulean) and a label in the corner ("Rep 3: bottom"), as JPEG.
+- **The server (server/lift-checks.js; routes in server/index.js).** `POST /api/clients/:client/lift-checks` (body up to 10 MB): trainers only (a client is refused), only their own clients (404 otherwise), 503 `billy_off` without Billy's key. `check()` wants a known lift and a view allowed for it, the exercise, `agreed: true` ("Tick the box to say they agreed to be filmed."), 1–12 JPEG stills of at most 450 KB and at least one rep; the numbers are kept to a whitelist of keys and ranges (`tidyNumbers`). Claude is asked with Billy's key and model, the stills interleaved with "Still i: label", the exercise as Coach IQ knows it (library brief with its joints and flags, or the trainer's own exercise), the client's limitations and what they mean, the trainer's question, the numbers with a legend of what each means, and the rules: coach, never diagnose, never name a condition; if pain is mentioned or a movement looks wrong for a reason it can't see, say to have it looked at; keep fixes within the limitations; don't invent problems; never mention anyone else in the frame or the client's looks. It must answer with the forced tool `report_lift_check` (canTell, summary, up to 3 good, up to 3 fixes each with reps and a cue, easier, formBroke, filming); `tidyAnswer` keeps it to that shape (empty lines out, reps only those of the set, each once). The stills are written as files (`files/lift-checks/<id>-<n>.jpg`) and served only by signed links (`/api/lift-still/<id>.<n>`, as progress photos); the row goes in the new table `coach_lift_checks` with ids `frm…` (Glenn's tag, `server/ids.js`). `GET` lists the trainer's own checks for the client; `DELETE /api/lift-checks/:id` is for its maker only and removes the files. The Timeline gains a `liftCheck` item, only for the trainer who made it.
+- **The screens (src/billy/LiftCheck.jsx).** The **Check a lift** dialog: Who (the client picker, with You), the exercise (Coach's search), **Checked as** chips, **Filmed** Side on / Front on with the filming tip, **Which set (optional)** from a log, **Anything to look for? (optional)**, and a consent tick, "Jordan agreed to this set being filmed, and to its stills being kept with their record." (not for yourself), which I added: a client's body on film is sensitive and Studio asks for agreement before anything similar. **Film or choose the set** then shows "Watching the set… N%", "Making the stills…", "Billy is looking…". Billy's check shows the summary, **Good**, **To fix, most important first** with the reps and **Cue:**, **Easier for now**, "The form broke down on rep N.", the stills (tap for big), and **The numbers** folded (hip shift said as "56% to their right", "Centred"). It says "Kept on Jordan's Timeline with the stills. The video stayed on this phone."
+- **In Billy (src/billy/Billy.jsx, src/hooks/useBilly.js, src/Shell.jsx).** A film button beside the paperclip; the check is added to his conversation as your question and his answer (as text in the thread too), so a follow-up question knows it. His intro now says he can "check a lift from a video".
+- **In a session log (src/programs/LogSession.jsx).** **Check with Billy** on each exercise ticked done (trainers, when Billy is on, not on your own page). It knows the client and exercise and offers the working sets. With a set chosen, **Mark: the form broke down on set 2** turns on that set's warning sign, and **Add Billy's main point to the note** adds "Billy: <fix>. Cue: "<cue>"" to the exercise's note (300 characters at most).
+- **On the Timeline (src/clients/Timeline.jsx).** "Lift checked by Billy: Goblet squat", with "2 things to fix" or "Nothing to fix"; the line opens the check, with **Delete this check** ("Billy's notes and the stills go for good.").
+
+What turned out differently: the first tracker test found no reps on CPU; the cause was the test's own file server (python's http.server can't serve byte ranges, so the video couldn't seek), not Coach, which plays a picked file as a blob. With the clip as a blob it found 5 of 5 reps. Wikimedia's API refused (too many requests), so there was no real squat video: the tracker was tested on MediaPipe's own sample photo of a person, moved down and up 5 times with ffmpeg (16 s, 720×960), and the measuring on made-up bodies. Claude was tested only with a stand-in that answers the tool; the real model's answers are untested.
+
+Tests: `test/lift-checks.test.mjs` (a squat side on: 5 reps, timing, depth, lean and stills; front on with the knees caving on reps 4 and 5: the worst rep and a knees still; nothing to measure; and the server with a stand-in Claude: every refusal before Claude is asked, what Claude is sent, the answer tidied, the files, the signed still, the Timeline, another trainer seeing nothing and unable to delete, deleting). npm test 96 pass, 2 failing as before (studio-numbers). Checked in Chromium at 375 and 1440: Billy's film button through to the Timeline, and Log a session's Check with Billy with Mark and the note.
+
+Files: package.json and package-lock.json (@mediapipe/tasks-vision), public/models/pose_landmarker_full.task, vite.config.js (dev proxy for /mediapipe), server/index.js, server/lift-checks.js, server/db.js, server/ids.js, server/library.js, src/lib/lift-measure.js, src/lib/lift-video.js, src/billy/LiftCheck.jsx, src/billy/Billy.jsx, src/hooks/useBilly.js, src/Shell.jsx, src/programs/LogSession.jsx, src/clients/Timeline.jsx, test/lift-checks.test.mjs, MANUAL.md (6.4, and lines in 4.3 and 5.7), CHANGELOG.md, BRAINSTORM.md (out of Ideas; Next up 8).
+
 **My training page: a trainer's own training, one tap away** (28 Dec 2026; Glenn: "See we able to see the /me page so we can check it out from time to time. Maybe create a /me for a trainer as well (let them be able to track their own workouts etc), through an easy button on the app?"; asked where it lives, "I don't want to have a client as myself, so if we can somewhat hide that (but still be able to assign and give programs/measurements like a client), and if the trainers wants to log their own workouts etc they've have to access their own /me page. It was to be easy for the trainers to access."; the button "Account menu and card at a glance would be good"; counting "Yes, like any client (Recommended)"; then, while it was built, "Let's call it "My training page" instead of "my own page""). Build 1.0.218. Studio has no in-app way to a person's own page (only "Open my member page instead" on its sign-in screen), so designed for Coach; a prompt for Studio to do the same followed (docs/STUDIO-PROMPTS.md, 9).
 
 - **One hidden record** (`server/coach-clients.js` `ensureSelf`, `isSelf`; db.js `coach_clients.self`): the trainer as a client of their own, made the first time it is asked for (GET /api/self, which At a glance calls), its name and email kept to the account's, welcomed at once (no client welcome). It is in myClients, so programs, measurements, photos, tests, logs, progress and Coach IQ work as for anybody, marked `self`. Left out: the Clients list (ClientsTab filters it from every tab and count; its record still opens by id), Messages (`messageClientsOf`, `studioClientsOf`; a message to it 404s), adding a client with the trainer's email (`addClient` and `editClient` skip it), archiving (`archiveClient` refuses it), moving into Studio (`rowsOf`), pain notices (`tellPain`: nobody else to tell).
@@ -1440,8 +1458,9 @@ own chapter here as it arrives.
    - [6.1 Opening Billy](#61-opening-billy)
    - [6.2 Asking a question](#62-asking-a-question)
    - [6.3 Giving Billy a photo or a PDF](#63-giving-billy-a-photo-or-a-pdf)
-   - [6.4 Starting again](#64-starting-again)
-   - [6.5 What Billy can't do](#65-what-billy-cant-do)
+   - [6.4 Checking a lift from a video](#64-checking-a-lift-from-a-video)
+   - [6.5 Starting again](#65-starting-again)
+   - [6.6 What Billy can't do](#66-what-billy-cant-do)
 7. [Messages](#7-messages)
    - [7.1 Your messages](#71-your-messages)
    - [7.2 Writing to a client](#72-writing-to-a-client)
@@ -2768,6 +2787,8 @@ and who did it when it wasn't you:
 - **Progress photos taken**, with how many (4.9).
 - A fitness test's name, such as **3-minute step test** (4.10).
 - **Limitation written**, with what it says (4.7).
+- **Lift checked by Billy:** and the exercise, with how many things to fix.
+  Tap the line to open Billy's check (6.4).
 - **Became your client**: the day they joined your list.
 
 With nothing yet it says *Nothing yet. Sessions, programs, measurements and
@@ -3739,6 +3760,7 @@ it.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
+   - **Check with Billy** films a set and has Billy check the form (6.4).
 7. **How it went**: **How hard was the whole session?** from 1 (very easy)
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
@@ -4022,9 +4044,10 @@ business yet.
 2. Billy is the first row, with his face: **Billy**, *Automated assistant ·
    24/7*. Tap it.
 3. His conversation opens. At the top, beside his face, it says *Billy is an
-   automated assistant. He can tell you about your clients and read a photo
-   or a PDF you send him, 24 hours a day, 7 days a week.* At the bottom is a
-   box that says **Ask Billy…**, with the paperclip and **Send** under it.
+   automated assistant. He can tell you about your clients, read a photo or a
+   PDF you send him, and check a lift from a video, 24 hours a day, 7 days a
+   week.* At the bottom is a box that says **Ask Billy…**, with the film
+   button, the paperclip and **Send** under it.
 
 On a computer, his conversation opens beside your messages, and his row
 stays shaded while it is open. On a phone, tap the arrow **‹** at the top
@@ -4070,14 +4093,98 @@ Billy can see where he fell short; nothing else is changed.
 Billy reads JPEG, PNG, GIF and WebP photos, and PDFs up to 15 MB. A large
 photo is made smaller before it is sent, which does not stop him reading it.
 
-#### 6.4 Starting again
+#### 6.4 Checking a lift from a video
+
+Film one set and Billy checks the form. The phone watches the video and
+measures each rep: how long down and up, how deep, how far the trunk leans,
+and whether the knees or hips go sideways. It makes stills of the turning
+points with the body's lines drawn on them, and Billy reads those and the
+numbers. He says what was good and what to fix, with the rep and a cue to
+say.
+
+**The video never leaves the phone.** Only the stills, the numbers and
+Billy's notes are kept, on the client's Timeline (4.3).
+
+Billy checks squats, lunges, hinges (deadlift, RDL, swing), push-ups and
+bench presses, overhead presses, rows, and pull-ups or pulldowns.
+
+**Filming it.** One set, up to a minute and a half. The phone still, at hip
+height, the whole body in the frame from head to feet, in good light, with
+nobody else in the frame.
+
+- **Side on** (about 3 m or 10 ft away) shows depth and lean. A hinge or a
+  row needs side on.
+- **Front on** (straight on) shows knees or hips going sideways.
+
+1. In Billy's conversation, tap the **film** button beside the paperclip
+   (*Check a lift from a video*). The **Check a lift** box opens.
+2. **Who**: choose the client, or **You**.
+3. **The exercise**: type its name in the box, such as *goblet squat*, and
+   tap it. **Choose another** changes it.
+4. **Checked as**: Coach picks the kind of lift from the exercise. Change
+   it if it is wrong.
+5. **Filmed**: tap **Side on** or **Front on**, as you filmed it. The tip
+   for it shows under the buttons.
+6. **Anything to look for? (optional)**: such as *her left knee*.
+7. Tick the box *Jordan agreed to this set being filmed, and to its stills
+   being kept with their record.* Ask them first.
+8. Tap **Film or choose the set**. On a phone you can film there and then,
+   or choose a video you already have.
+9. The button says *Watching the set… 40%*, then *Making the stills…*,
+   then *Billy is looking…*. A long set takes a minute or so.
+10. Billy's check opens:
+    - A line on the whole set.
+    - **Good**: what went well.
+    - **To fix, most important first**: up to three, each with the reps it
+      happened on and a **Cue:** to say.
+    - **Easier for now**, when he would make it easier.
+    - *The form broke down on rep 5.*, when it did.
+    - The stills. Tap one to see it big.
+    - **The numbers**, folded: each rep's measures. They are measured by
+      the phone from the video, so a guide rather than exact.
+11. Tap **Done**. The check stays in Billy's conversation, so you can ask
+    him more about it.
+
+**From a session log.** In **Log Day A** (5.7), an exercise ticked as done
+has **Check with Billy**. It knows the client and the exercise, and asks
+**Which set (optional)**. With a set chosen, Billy's check has two more
+buttons:
+
+- **Mark: the form broke down on set 2** marks that set, as the warning
+  sign does.
+- **Add Billy's main point to the note** puts his first fix and its cue in
+  the exercise's note.
+
+Then tap **Done** and **Save the session** as usual.
+
+**Seeing it again.** On the client's **Timeline** it says **Lift checked by
+Billy:** and the exercise, with *2 things to fix* or *Nothing to fix*. Tap
+that line to open the check. **Delete this check** asks *Delete this
+check?*: *Billy's notes and the stills go for good.* Only the trainer who
+made a check sees it.
+
+**If it doesn't work.**
+
+- *That video is too short. Film the whole set.* or *That video is longer
+  than a minute and a half. Film one set, or trim it on the phone first.*
+- *Billy couldn't find a body in most of that clip. Film the whole body,
+  head to feet, in good light, with nobody else in the frame.*
+- *Billy couldn't find any reps in that clip. Film the whole set, the whole
+  body in the frame, from the side or the front as chosen.*
+- When the clip doesn't show enough, his check starts *Billy couldn't
+  judge this one properly.* and says how to film it next time.
+
+Billy coaches; he never diagnoses. For pain, or a movement that looks wrong
+for a reason he can't see, he says to have it looked at.
+
+#### 6.5 Starting again
 
 Tap the **round arrow** at the right of the bar at the top of his
 conversation (**New conversation**).
 The conversation is cleared and Billy starts fresh. Leaving or reloading the
 page clears it too: Coach does not keep your conversations with Billy.
 
-#### 6.5 What Billy can't do
+#### 6.6 What Billy can't do
 
 - **He changes nothing, apart from noting your equipment and your names for
   exercises.** When you tell him what you have — "there's no low row

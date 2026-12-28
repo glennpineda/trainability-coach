@@ -136,7 +136,7 @@ const shapePrivate = (r) => ({
 });
 /* One of their own exercises, as Billy is shown it. */
 const briefOwn = (p, theirName) => ({
-  id: p.id, name: p.name, theirOwnExercise: true, ...(p.family ? { family: p.family } : {}), primary: p.primary,
+  id: p.id, name: p.name, theirOwnExercise: true, ...(p.family ? { family: p.family, pattern: FAMILIES[p.familyId]?.pattern } : {}), primary: p.primary,
   needs: p.needs.map(labelOfKind), ...(theirName ? { theirName } : {}),
 });
 const parse = (s) => { try { const v = JSON.parse(s || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
