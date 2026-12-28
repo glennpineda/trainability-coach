@@ -191,7 +191,7 @@ step:
 **Back** returns to the password. It is only asked for that first time.
 
 **Training at Trainability, not coaching?** Under **Continue** and the word
-*or*, tap **Training with Trainability? Open my member page**. It opens your
+*or*, tap **Training with Trainability?** It opens your
 own page in Trainability Studio, where you sign in with a code.
 
 **A Coach account.** A trainer who isn't on Trainability's team can make a

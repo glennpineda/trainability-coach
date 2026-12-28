@@ -213,8 +213,10 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
                 </button>
               )}
               {/* Coach's other way in: a member of Trainability goes to their own page in Studio. */}
-              <a href={`${STUDIO_URL}me`} className="ls-other">
-                <UserRound size={17} className="flex-none" aria-hidden="true" /> Training with Trainability? Open my member page
+              {/* Its words on one line (Glenn, 28 Dec 2026: "Can we just keep this as "Training with Trainability?" to keep the
+                  button text on one row"); a screen reader still hears where it goes. */}
+              <a href={`${STUDIO_URL}me`} className="ls-other" aria-label="Training with Trainability? Open my member page">
+                <UserRound size={17} className="flex-none" aria-hidden="true" /> Training with Trainability?
               </a>
             </form>
           ) : mode === "client" ? (
