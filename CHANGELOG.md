@@ -8,6 +8,14 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Oura rings.** A client who wears an Oura ring can let Coach read it:
+  on their own page (**Connect Oura**), or from a link their trainer sends
+  (Tests tab, **Link for … to connect Oura**; once, for 7 days). Their
+  trainers then see this morning's readiness (also on the Clients list), the
+  heart rate in each session with the minutes spent hard, and the workouts
+  they do on their own. Billy can read it too. Disconnect from either side.
+  Needs the app's Oura keys on the server (OURA_CLIENT_ID,
+  OURA_CLIENT_SECRET).
 - **Retest reminders, and muting a reminder.** **Retest every** in Settings,
   Units and measurements (off until you choose it): when a client's last
   fitness test is that old, the Clients list says **Tests due**, At a glance

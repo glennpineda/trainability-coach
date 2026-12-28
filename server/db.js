@@ -636,6 +636,33 @@ const SCHEMA = [
     expires_at VARCHAR(32) NOT NULL,
     used_at VARCHAR(32) NULL
   )`,
+  /* A client's Oura ring (oura.js; 28 Dec 2026): only the keys, sealed, one row a client; nothing of their health is
+     written down. A connect started (OAuth state, fifteen minutes) and a link sent to a client who can't sign in to
+     /me (seven days, once). */
+  `CREATE TABLE IF NOT EXISTS coach_oura (
+    client_id VARCHAR(64) PRIMARY KEY,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    scopes VARCHAR(200) NOT NULL DEFAULT '',
+    connected_via VARCHAR(10) NOT NULL DEFAULT 'me',
+    connected_at VARCHAR(32) NOT NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS coach_oura_starts (
+    state_hash VARCHAR(64) PRIMARY KEY,
+    client_id VARCHAR(64) NOT NULL,
+    via VARCHAR(10) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS coach_oura_links (
+    token_hash VARCHAR(64) PRIMARY KEY,
+    client_id VARCHAR(64) NOT NULL,
+    trainer_id VARCHAR(64) NOT NULL,
+    created_at VARCHAR(32) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    used_at VARCHAR(32) NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_client_sessions (
     token_hash VARCHAR(64) PRIMARY KEY,
     email VARCHAR(190) NOT NULL,

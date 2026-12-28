@@ -9,6 +9,9 @@ import { ProgressPhotos } from "../clients/ProgressPhotos";
 import { FitnessTests } from "../clients/FitnessTests";
 import { Reminders } from "../clients/Reminders";
 import { SessionNumbers } from "../clients/SessionNumbers";
+import { OuraSection } from "../oura/OuraSection";
+import { ReadinessChip } from "../oura/OuraParts";
+import { apiRequest } from "../lib/api";
 import { ClientPrograms } from "../clients/ClientPrograms";
 import { Timeline } from "../clients/Timeline";
 import { Reach } from "../clients/Reach";
@@ -68,13 +71,15 @@ function Disc({ c, size = 40 }) {
    due (Glenn, 19 Oct 2026). A tap opens the client's page; the button at its
    end reaches them (Studio's ReachCard on every row, 2 Dec 2026). Picking
    several, a tick box instead. */
-function ClientRow({ client: c, due, testDue = false, today, onOpen, on = false, onMessage, picking = false, picked = false, onPickOne }) {
+function ClientRow({ client: c, due, testDue = false, readiness = null, today, onOpen, on = false, onMessage, picking = false, picked = false, onPickOne }) {
   const next = nextLine(c, today);
   const line = (
     <span className="block text-xs" style={{ color: "var(--iron)" }}>
       {next ? <span style={next.amber ? { color: "var(--amber-text, var(--amber))" } : undefined}>{next.text}</span> : lastLine(c)}
       {due && <> · <span className="font-medium" style={{ color: "var(--accent)" }}>Measurements due</span></>}
       {testDue && <> · <span className="font-medium" style={{ color: "var(--accent)" }} data-tests-due="">Tests due</span></>}
+      {/* This morning's Oura readiness, for a client who connected a ring (28 Dec 2026). */}
+      {readiness && <> · <ReadinessChip r={readiness} /></>}
     </span>
   );
   const name = (
@@ -248,6 +253,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
           <FitnessTests key={measured} client={c} onSignedOut={onSignedOut} inTab />
           {/* Under Fitness tests: what Studio's trainers wrote on their Studio sessions, and Studio's new bests. */}
           <SessionNumbers client={c} onSignedOut={onSignedOut} />
+          {!c.archived && <OuraSection client={c} onSignedOut={onSignedOut} />}
         </>)}
         {part("programs", <ClientPrograms client={c} onSignedOut={onSignedOut} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} />)}
         {part("timeline", <Timeline key={timelineAt} client={c} onSignedOut={onSignedOut} me={me} />)}
@@ -581,6 +587,17 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   /* Never the trainer's own record (Glenn, 28 Dec 2026: "I don't want to have a client as myself, so if we can somewhat
      hide that"): it opens from At a glance's Your training, and only there. */
   const all = useMemo(() => (clients || []).filter(c => !c.self), [clients]);
+  /* This morning's Oura readiness for those who connected a ring: asked once the list is in. */
+  const [readiness, setReadiness] = useState({});
+  const readyKey = all.filter(c => !c.archived).map(c => c.id).join(",");
+  useEffect(() => {
+    if (!readyKey) return undefined;
+    let live = true;
+    let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* the server's */ }
+    apiRequest("GET", `/oura/readiness?clients=${encodeURIComponent(readyKey)}&tz=${encodeURIComponent(tz)}`)
+      .then(r => { if (live) setReadiness(r.readiness || {}); }).catch(() => {});
+    return () => { live = false; };
+  }, [readyKey]);
   const active = useMemo(() => all.filter(c => !c.archived && !isInactive(c, today)), [all, today]);
   const inactive = useMemo(() => all.filter(c => !c.archived && isInactive(c, today)), [all, today]);
   const archived = useMemo(() => all.filter(c => c.archived), [all]);
@@ -695,7 +712,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
                 one beside an open client. */}
             <ul className={beside ? "cx-client-box" : "cx-client-box cx-client-box-two"}>
               {shown.map(c => (
-                <ClientRow key={c.id} client={c} today={today} due={measurementsDue(c, measureEvery)} testDue={testsDue(c, retestEvery)} on={c.id === openId} onOpen={() => setOpenId(c.id)} onMessage={onMessage}
+                <ClientRow key={c.id} client={c} today={today} due={measurementsDue(c, measureEvery)} testDue={testsDue(c, retestEvery)} readiness={readiness[c.id] || null} on={c.id === openId} onOpen={() => setOpenId(c.id)} onMessage={onMessage}
                   picking={!beside && picking === on} picked={picked.includes(c.id)} onPickOne={() => setPicked(p => (p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id]))} />
               ))}
             </ul>

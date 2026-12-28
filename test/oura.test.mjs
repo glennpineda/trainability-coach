@@ -1,0 +1,221 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { readinessDays, sessionHeart, utcOf, labelOf, maxHrOf, readinessLine, workoutsOf } from "../src/lib/oura.js";
+import { fakeOura } from "./fake-oura.mjs";
+
+/*
+ * A client's Oura ring (Glenn, 28 Dec 2026: "All three", "From their /me page", "All their trainers", "Studio
+ * prompt too"): the words Coach makes of it, then through the real server against a stand-in Oura (never the real
+ * one): connecting from /me and by a link, what a trainer and the client see, refreshing a key, refusals, and
+ * disconnecting.
+ */
+const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+
+test("readiness, a session's heart rate, time zones and Oura's words", () => {
+  assert.deepEqual([labelOf(90), labelOf(85), labelOf(84), labelOf(70), labelOf(65), labelOf(59)], ["Optimal", "Optimal", "Good", "Good", "Fair", "Pay attention"]);
+  const days = readinessDays({
+    readiness: [{ day: "2026-12-27", score: 80, contributors: {} }, { day: "2026-12-28", score: 58, contributors: { previous_night: 52, hrv_balance: 61, resting_heart_rate: 88, sleep_regularity: null } }],
+    dailySleep: [{ day: "2026-12-28", score: 61 }],
+    sleep: [{ day: "2026-12-28", type: "rest", total_sleep_duration: 1800 }, { day: "2026-12-28", type: "long_sleep", total_sleep_duration: 20400, average_hrv: 38, lowest_heart_rate: 54 }],
+  });
+  assert.equal(days[0].day, "2026-12-28", "newest first");
+  assert.deepEqual(days[0].low, ["last night's sleep", "HRV balance"], "under 70, lowest first");
+  assert.equal(days[0].sleepSeconds, 20400, "the night's main sleep, not a nap");
+  assert.equal(readinessLine(days[0]), "Readiness 58 · Pay attention · last night's sleep, HRV balance low · slept 5h 40m");
+  /* 9 AM in Los Angeles in winter and summer, and in Manila. */
+  assert.equal(new Date(utcOf("2026-12-28", 540)).toISOString(), "2026-12-28T17:00:00.000Z");
+  assert.equal(new Date(utcOf("2026-07-01", 540)).toISOString(), "2026-07-01T16:00:00.000Z");
+  assert.equal(new Date(utcOf("2026-12-28", 540, "Asia/Manila")).toISOString(), "2026-12-28T01:00:00.000Z");
+  assert.equal(maxHrOf("1990-03-15", "2026-12-28"), 184);
+  assert.equal(maxHrOf("1990-12-29", "2026-12-28"), 185, "not yet their birthday");
+  assert.equal(maxHrOf(""), null);
+  /* Samples every five minutes; only those in the session count; hard is 80% of 184 (147) and up. */
+  const t0 = Date.parse("2026-12-28T17:00:00Z");
+  const samples = [[-10, 70], [0, 100], [5, 150], [10, 160], [15, 120], [20, 148], [70, 60]].map(([m, bpm]) => ({ timestamp: new Date(t0 + m * 60000).toISOString(), bpm }));
+  const h = sessionHeart(samples, t0, t0 + 25 * 60000, 184);
+  assert.deepEqual({ ...h, points: undefined }, { samples: 5, avg: 136, peak: 160, hardMinutes: 15, points: undefined });
+  assert.equal(sessionHeart(samples, t0 + 30 * 60000, t0 + 60 * 60000, 184), null, "none in it");
+  assert.equal(sessionHeart(samples, t0, t0 + 25 * 60000, null).hardMinutes, null, "no birthday, no minutes hard");
+  assert.equal(workoutsOf([{ id: "a", day: "2026-12-27", activity: "strength_training", start_datetime: "2026-12-27T17:00:00Z", end_datetime: "2026-12-27T18:00:00Z", label: "None" }])[0].activity, "Strength training");
+});
+
+let ouraSvc, studio, server, base, dir, log = "";
+before(async () => {
+  ouraSvc = await fakeOura();
+  studio = await new Promise(resolve => {
+    const s = http.createServer((req, res) => {
+      res.writeHead(req.url.startsWith("/api/auth/door") ? 200 : 401, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(req.url.startsWith("/api/auth/door") ? { door: "code" } : { error: "Not signed in" }));
+    });
+    s.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${s.address().port}`, close: () => new Promise(r => s.close(r)) }));
+  });
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "coach-oura-"));
+  const port = 5900 + Math.floor(Math.random() * 90);
+  base = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ["server/index.js"], {
+    cwd: ROOT, stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, PORT: String(port), DB_HOST: "", COACH_SQLITE_PATH: path.join(dir, "coach.sqlite"), COACH_FILES_DIR: path.join(dir, "files"),
+      STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: base, NODE_ENV: "test", COACH_LINK_SECRET: "oura-test-secret-0123456789abcdef",
+      MESSAGES_OFF: "", SMTP_HOST: "", EMAIL_GATEWAY: "", TWILIO_ACCOUNT_SID: "", OURA_SANDBOX: "",
+      OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_AUTH_ORIGIN: ouraSvc.url, OURA_API_ORIGIN: ouraSvc.url },
+  });
+  server.stderr.on("data", d => { log += d; }); server.stdout.on("data", d => { log += d; });
+  for (let i = 0; i < 200; i++) {
+    try { if ((await fetch(`${base}/api/health`)).ok) return; } catch { /* not up yet */ }
+    await new Promise(r => setTimeout(r, 150));
+  }
+  throw new Error(`Coach didn't start:\n${log}`);
+});
+after(async () => { server?.kill(); await studio?.close(); await ouraSvc?.close(); });
+
+const jar = { trainer: "", other: "", client: "" };
+const call = async (who, method, route, body) => {
+  const r = await fetch(`${base}/api${route}`, { method, redirect: "manual", headers: { "Content-Type": "application/json", ...(jar[who] ? { Cookie: jar[who] } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  for (const c of r.headers.getSetCookie?.() || []) {
+    if (c.startsWith("cx_session=") && who !== "client") jar[who] = c.split(";")[0];
+    if (c.startsWith("cx_client=")) jar.client = c.split(";")[0];
+  }
+  return { status: r.status, location: r.headers.get("location"), body: await r.json().catch(() => ({})) };
+};
+/* Oura's page agreed to (the stand-in sends straight back), then Coach's callback: where it lands. */
+const through = async (url) => {
+  const a = await fetch(url, { redirect: "manual" });
+  assert.equal(a.status, 302);
+  const back = new URL(a.headers.get("location"));
+  const b = await fetch(`${base}${back.pathname}${back.search}`, { redirect: "manual" });
+  return b.headers.get("location");
+};
+const codeFor = async (email) => {
+  for (let i = 0; i < 60; i++) {
+    const m = [...log.matchAll(new RegExp(`sign-in code for ${email.replace(/[.]/g, "\\.")}: (\\d{6})`, "g"))];
+    if (m.length) return m.at(-1)[1];
+    await new Promise(r => setTimeout(r, 50));
+  }
+  throw new Error("no code in the log");
+};
+let clientId;
+const tz = "tz=America%2FLos_Angeles";
+
+test("a client connects their ring from /me; their trainer sees it", async () => {
+  assert.equal((await call("trainer", "POST", "/auth/signup", { name: "Casey Lane", email: "casey.oura@example.test", password: "goodpassword", country: "US" })).status, 200);
+  clientId = (await call("trainer", "POST", "/clients", { firstName: "Avery", lastName: "Stone", email: "avery.oura@example.test", phone: "415-555-0160", dateOfBirth: "1990-03-15" })).body.clientId;
+  let r = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.configured, r.body.connected, r.body.studioClient], [true, false, false]);
+
+  await call("client", "POST", "/me/code", { email: "avery.oura@example.test", channel: "email" });
+  const v = await call("client", "POST", "/me/verify", { email: "avery.oura@example.test", code: await codeFor("avery.oura@example.test") });
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  assert.equal((await call("client", "GET", "/me/oura")).body.connected, false);
+  const start = await call("client", "POST", "/me/oura/connect");
+  const u = new URL(start.body.url);
+  assert.equal(u.origin + u.pathname, `${ouraSvc.url}/oauth/authorize`);
+  assert.equal(u.searchParams.get("client_id"), "oura-id");
+  assert.equal(u.searchParams.get("scope"), "daily heartrate workout");
+  assert.equal(u.searchParams.get("redirect_uri"), `${base}/api/oura/callback`);
+  assert.equal(await through(start.body.url), "/me?oura=connected");
+  const token = ouraSvc.seen.find(s => s.path === "/oauth/token");
+  assert.equal(token.form.client_secret, "oura-secret", "the app's secret goes only to Oura, from the server");
+  /* Only the keys are kept, sealed. */
+  const db = new DatabaseSync(path.join(dir, "coach.sqlite"));
+  const row = db.prepare("SELECT * FROM coach_oura WHERE client_id = ?").get(clientId);
+  assert.ok(row.access_token.startsWith("v1.") && !row.access_token.includes("access-1"));
+  db.close();
+
+  r = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
+  assert.equal(r.body.connected, true);
+  assert.equal(r.body.readiness[0].score, 58);
+  assert.equal(r.body.readiness[0].label, "Pay attention");
+  assert.deepEqual(r.body.readiness[0].low, ["last night's sleep", "HRV balance"]);
+  assert.equal(r.body.readiness[0].sleepSeconds, 20400);
+  assert.equal(r.body.workouts.length, 3);
+  assert.equal(r.body.maxHr, 220 - (Number(day(0).slice(0, 4)) - 1990 - (day(0).slice(5) < "03-15" ? 1 : 0)));
+  /* The client sees their own. */
+  r = await call("client", "GET", "/me/oura");
+  assert.equal(r.body.connected, true); assert.equal(r.body.readiness[0].score, 58);
+  /* This morning's readiness for the Clients list. */
+  r = await call("trainer", "GET", `/oura/readiness?clients=${clientId},cli000nope000&${tz}`);
+  assert.deepEqual(Object.keys(r.body.readiness), [clientId]);
+  assert.equal(r.body.readiness[clientId].score, 58);
+});
+
+test("a session logged on a day the ring recorded a workout gets its heart rate", async () => {
+  const program = (await call("trainer", "POST", "/programs/build", { clientId, aim: "strength", days: [{ kind: "full", minutes: 60 }], level: "beginner", name: "Ring block" })).body;
+  const d = program.days[0];
+  const logged = await call("client", "POST", "/me/sessions", { programId: program.id, dayId: d.id, doneOn: day(5), units: "imperial", entries: [{ peId: d.exercises[0].id, done: true }] });
+  assert.equal(logged.status, 200, JSON.stringify(logged.body));
+  const r = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
+  assert.equal(r.body.sessions.length, 1, JSON.stringify(r.body.sessions));
+  const s = r.body.sessions[0];
+  assert.equal(s.day, day(5));
+  assert.match(s.label, /strength training on the ring/);
+  assert.ok(s.heart.avg > 100 && s.heart.peak > 150, JSON.stringify(s.heart));
+  assert.ok(s.heart.hardMinutes > 0);
+  assert.ok(s.points.length >= 12, "a sample every five minutes across the hour");
+  const hr = ouraSvc.seen.filter(x => x.path === "/v2/usercollection/heartrate").at(-1);
+  assert.equal(hr.query.start_datetime, `${day(5)}T16:55:00.000Z`, "from five minutes before");
+});
+
+test("another trainer can't read it; a key that ran out is refreshed; a lapsed membership is said", async () => {
+  await call("other", "POST", "/auth/signup", { name: "Sam Lee", email: "sam.oura@example.test", password: "goodpassword", country: "US" });
+  assert.equal((await call("other", "GET", `/clients/${clientId}/oura?${tz}`)).status, 404);
+  assert.equal((await call("other", "POST", `/clients/${clientId}/oura/link`)).status, 404);
+  assert.equal((await call("other", "DELETE", `/clients/${clientId}/oura`)).status, 404);
+  /* Ran out: the refresh key is used, the new pair kept, and Oura asked afresh with it, not from the cache;
+     and when Oura says the membership has ended (403), that is what is said. */
+  const db = new DatabaseSync(path.join(dir, "coach.sqlite"));
+  db.prepare("UPDATE coach_oura SET expires_at = ? WHERE client_id = ?").run("2000-01-01T00:00:00.000Z", clientId);
+  db.close();
+  ouraSvc.set({ status: 403 });
+  const r = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
+  ouraSvc.set({ status: 0 });
+  const refresh = ouraSvc.seen.filter(s => s.path === "/oauth/token").at(-1);
+  assert.equal(refresh.form.grant_type, "refresh_token");
+  assert.equal(refresh.form.refresh_token, "refresh-1");
+  assert.equal(ouraSvc.seen.at(-1).auth, "Bearer access-2");
+  assert.equal(r.body.membership, false);
+});
+
+test("disconnecting from /me deletes the key and tells Oura", async () => {
+  const r = await call("client", "DELETE", "/me/oura");
+  assert.equal(r.body.connected, false);
+  assert.ok(ouraSvc.seen.some(s => s.path === "/oauth/revoke" && s.query.access_token === "access-2"));
+  assert.equal((await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`)).body.connected, false);
+});
+
+test("refused on Oura's page, or with a kind unticked: not connected, and said", async () => {
+  ouraSvc.set({ deny: true });
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=denied");
+  ouraSvc.set({ deny: false, scope: "daily workout" });
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=scopes");
+  ouraSvc.set({ scope: "" });
+  assert.equal((await call("client", "GET", "/me/oura")).body.connected, false);
+  /* An old or made-up state. */
+  const b = await fetch(`${base}/api/oura/callback?code=code-123&state=nope`, { redirect: "manual" });
+  assert.equal(b.headers.get("location"), "/me?oura=expired");
+});
+
+test("a link the trainer sends: who it is from, connected once, then spent", async () => {
+  const made = await call("trainer", "POST", `/clients/${clientId}/oura/link`);
+  assert.equal(made.status, 200); assert.equal(made.body.days, 7);
+  const t = new URL(made.body.url).searchParams.get("t");
+  assert.equal(new URL(made.body.url).pathname, "/oura");
+  const info = await call("client", "GET", `/oura/link?t=${t}`);
+  assert.equal(info.body.trainerName, "Casey Lane");
+  const start = await call("client", "POST", "/oura/link/start", { t });
+  assert.equal(await through(start.body.url), "/oura?oura=connected");
+  const r = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
+  assert.equal(r.body.connected, true); assert.equal(r.body.via, "link");
+  assert.equal((await call("client", "GET", `/oura/link?t=${t}`)).status, 404, "spent");
+  assert.equal((await call("client", "POST", "/oura/link/start", { t })).status, 404);
+  assert.equal((await call("client", "GET", "/oura/link?t=made-up")).status, 404);
+  /* And their trainer may stop it. */
+  assert.equal((await call("trainer", "DELETE", `/clients/${clientId}/oura`)).body.connected, false);
+});

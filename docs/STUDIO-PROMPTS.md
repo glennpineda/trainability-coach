@@ -397,3 +397,23 @@ as it was written.
 > **Tests.** Extend regression/p1327.mjs (or a new pNN.mjs in run-all.sh): a client with a squat on three days going up, and a plank once: `bests` has the two squat bests with their `was`, oldest first, and nothing for the plank; with `since` after the second day, only the third day's best, its `was` still the second day; a set matched but not beaten isn't a best; another trainer's client is still 403. As trainer, admin and master (a manager sees their trainer's client's bests).
 >
 > **After.** Nothing to change in Coach: its build 1.0.221 already shows `bests` as soon as they come. Tell Glenn the Studio build, so he can check a client with a recent best shows in magenta on Coach's Tests tab.
+
+## 11. Connect Oura from Studio's own member page
+
+*Written 28 Dec 2026, after Coach's Oura ring (build 1.0.225), for Glenn to give Studio when he wants it (Glenn: "Studio prompt too"). Until then a Trainability trainer sends a Studio client a one-time link from Coach (the client's Tests tab, **Link for … to connect Oura**), which works without this. Coach's half of the hand-over below (the `/oura/studio` page and its check) is not built yet: it is built together with Studio's, so tell Coach's session when this is started.*
+
+> **Studio: a "Your Oura ring" card on /me that hands over to Coach.**
+>
+> Trainability Coach now reads a client's Oura ring (readiness each morning, heart rate in their sessions, their own workouts) for every trainer who trains them in Coach. A client Coach keeps connects it on Coach's /me; a Studio client signs in only on Studio's /me, so today their trainer sends them a link. Add the way in on Studio's /me, so a member can connect it themselves. Coach keeps the Oura keys and does the whole OAuth; Studio never sees Oura or a health number.
+>
+> **The card.** On /me, under their sessions, only when the member has at least one trainer linked to Coach (a trainer whose Coach link is live; coach-link.js): **Your Oura ring**, Coach's words: "Coach will read your daily readiness and sleep, your heart rate, and the workouts your ring records, so your trainer can see how ready you are before a session and how hard you worked in it. Every trainer you train with in Coach sees it. Coach keeps only the key Oura gives it, never your data; disconnect at any time and the key is deleted." Then **Connect Oura** (primary), and the small line "You need an Oura ring and an Oura membership. Oura asks you to sign in and agree."
+>
+> **The hand-over.** Connect Oura calls a new Studio route, `POST /api/me/oura-ticket` (signed-in member only), which answers `{ url }`: `${COACH_ORIGIN}/oura/studio?ticket=…`, the ticket being `base64url(JSON { clientId, exp })` + `.` + HMAC-SHA256 of it with the secret Studio and Coach already share for the link (COACH_LINK_SECRET), `exp` 10 minutes ahead, `clientId` the member's Studio client id. The page goes there; Coach checks the ticket, shows its consent page and sends them to Oura; back from Oura, Coach's page says **Connected** and offers **Back to Trainability** (`${STUDIO_ORIGIN}/me`).
+>
+> **Whether it is connected.** Studio doesn't keep it. Leave the card as it is after connecting (Coach's page said so); Disconnect is in Coach (their trainer) or the Oura app, which the card says under the button: "Connected already? To disconnect, ask your trainer, or remove Trainability Coach in the Oura app."
+>
+> **What not to change.** Nothing on the trainer's side, no new table, no Oura keys in Studio, and nothing to add to the Coach link's ALLOWED (Coach doesn't call this route).
+>
+> **Tests.** A new regression/pNN.mjs (in run-all.sh): a member with a Coach-linked trainer sees the card and gets a ticket whose HMAC checks with the shared secret and whose `clientId` is theirs, expiring in 10 minutes; a member with no linked trainer sees no card and gets 404; signed out, 401. As client, and check trainer, admin and master see no change.
+>
+> **After.** Tell Glenn the Studio build, and Coach's session, which then builds `/oura/studio` (checking the ticket the same way and that the client is one of a linked trainer's) and tests the two together on the fixture.

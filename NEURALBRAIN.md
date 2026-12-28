@@ -22,6 +22,26 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Oura rings: readiness before a session, heart rate in it, and the client's own workouts** (28 Dec 2026; from the idea of 21 Oct 2026, Glenn: "With the measurements, let's integrate with health tracker devices such as Oura, Whoop, and Fitbit. Let's go with them one by one and see what's possible … Let's start with Oura first."; asked what to build, Glenn: "All three"; how a client connects, "From their /me page (Recommended)"; who sees it, "All their trainers (Recommended)"; and for a client of a Trainability trainer, who can't sign in to Coach's /me, "Studio prompt too"). Build 1.0.225.
+
+Studio has no health trackers, so this is designed fresh, from Oura's API specification (cloud.ouraring.com/v2/static/json/openapi-1.44.json; 1.42, read in October, is gone) and the plan written into BRAINSTORM in October. The look and the words follow Coach's own record sections (Session numbers) and /me cards.
+
+Server, server/oura.js: OAuth with Oura (authorize at cloud.ouraring.com/oauth/authorize, token and revoke at api.ouraring.com), scopes `daily heartrate workout`. A start keeps a hash of a random state for 15 minutes (`coach_oura_starts`, with the client and whether it came from /me or a link); `finish` checks the state, trades the code, and refuses (revoking the key) when a kind was unticked; the keys are kept sealed with COACH_LINK_SECRET (studio-link.js seal/open, as Studio keys are) in `coach_oura`, one row a client, so every trainer of theirs reads the same ring. `collection` reads one of Oura's collections, following next_token pages (10 at most), ten minutes in memory per client and question; an expired key is refreshed first (refresh keys are used once), and a refreshed key empties that client's cache, so a new key always reads afresh (found by the test: the key used to be checked after the cache). Oura's 401 or a refused refresh deletes the connection; its 403 (a lapsed membership) is said as such. Disconnect revokes the key at Oura, then deletes it. The trainer's link: a random token, its hash kept in `coach_oura_links` for 7 days, spent once it has worked. OURA_SANDBOX=on (with no keys) uses Oura's sandbox, which answers any key with made-up data; OURA_AUTH_ORIGIN/OURA_API_ORIGIN point at a stand-in.
+
+The words, src/lib/oura.js (shared with Billy): Oura's own labels (85 Optimal, 70 Good, 60 Fair, under that Pay attention), the readiness contributors under 70 as words, the night's main sleep (long_sleep), HRV and lowest heart rate; a session's heart rate from the samples inside it: average, peak, and minutes at 80% of 220 less their age and up (so it needs a birthday); `utcOf` turns a Studio session's day and start (minutes, local) into UTC in the trainer's time zone (checked in winter, summer and Manila). Which sessions: for a client of a Trainability trainer, their past sessions on Studio's schedule (`/appointments`, 30 days, not cancelled); for a client kept in Coach, who has no schedule, a session logged on a day the ring recorded a workout, timed by that workout. Up to 10 sessions are asked about, from five minutes before to five after.
+
+Routes (server/index.js): GET /api/clients/:client/oura (their trainers only; readiness for 14 days, sessions' heart rate, workouts for 30 days), POST …/oura/link (503 oura_off without keys), DELETE …/oura; GET /api/oura/readiness?clients= (this morning's, for the Clients list); /me: GET /api/me/oura, POST /api/me/oura/connect, DELETE /api/me/oura; public: GET /api/oura/link?t (who it is from, or 404 "This link has been used or has run out. Ask your trainer for a new one."), POST /api/oura/link/start, GET /api/oura/callback (back to /me?oura=… or /oura?oura=…). Billy's client_progress carries an `oura` part (readiness lines, sessions' heart rate, own workouts), described in server/billy.js.
+
+Screens: src/oura/OuraParts.jsx (consent words, readiness with the days before, sessions with a little heart-rate line and the hard zone shaded, workouts), OuraSection.jsx at the bottom of the client's Tests tab (connected: the ring, **Stop reading Oura**; not: how they connect and **Link for Kate to connect Oura**, a dialog with the link, **Copy the link**, **Share**), MeOura.jsx (**Your Oura ring** on /me, **Connect Oura**, **Disconnect Oura**, what happened back from Oura; on a trainer's own page "Only you see it"), OuraLinkPage.jsx (/oura?t=…, src/main.jsx), and *Readiness 58* on the Clients list (a ReadinessChip). Home has no Your sessions card any more (27 Dec 2026), so the Clients list carries this morning's readiness instead. ClientsTab.jsx had never imported apiRequest; the screenshots found it (a blank page).
+
+Studio: docs/STUDIO-PROMPTS.md section 11, a "Your Oura ring" card on Studio's /me handing over to Coach with a signed ticket. Coach's half of that (/oura/studio) is to be built with Studio's; until then the trainer's link covers Studio clients.
+
+Tested: test/oura.test.mjs (port 5900+) with test/fake-oura.mjs (a stand-in Oura: OAuth, refresh, revoke, readiness, sleep, workouts, heart rate climbing in a session-length window; also runnable on its own for screenshots): the words and time zones; connecting from /me (the authorize address, the secret only server to server, the keys sealed), what a trainer and the client see, the Clients list's readiness; a logged session matched to the ring's workout and its heart rate; another trainer 404; a refresh and a lapsed membership; disconnecting (revoked at Oura); refused at Oura, a kind unticked, a made-up state; the link (who from, once, spent, then 404) and the trainer stopping it. 7 of 7. Also run against Oura's real sandbox on the scratch server (OURA_SANDBOX=on): the link, the callback and the readings. Screenshots at 375, light and dark, sent to Glenn. Not tested here: the real Oura sign-in and consent page, which needs the app registered.
+
+Glenn's to do: register the app on Oura's developer portal (redirect URI https://trainabilitycoach.com/api/oura/callback), set OURA_CLIENT_ID and OURA_CLIENT_SECRET on the host, and ask Oura for approval before the eleventh user.
+
+Files: server/oura.js, src/lib/oura.js, server/db.js, server/index.js, server/billy.js, src/oura/OuraParts.jsx, src/oura/OuraSection.jsx, src/oura/MeOura.jsx, src/oura/OuraLinkPage.jsx, src/main.jsx, src/me/MePage.jsx, src/tabs/ClientsTab.jsx, test/oura.test.mjs, test/fake-oura.mjs, docs/STUDIO-PROMPTS.md, docs/images/07-oura.png, MANUAL.md (4.11, 5.8), README.md, CHANGELOG.md, BRAINSTORM.md.
+
 **Retest reminders for fitness tests, and muting a reminder for one client** (28 Dec 2026; Glenn chose "Retest reminders (Recommended)" as the next build, from the idea of 19 Oct 2026, Run 1, I-7: "Keep it in Ideas"; then, while it was being built: "We should be able to mute any of these programs, measurements and tests due, and enable it back on the client settings again"). Build 1.0.224. Studio has nothing like either (its main has no retest or test-due rule), so both copy Coach's own Measurements every.
 
 Retest every: a trainer setting `retest_every` (server/trainer-settings.js, `retestEveryOf`/`setRetestEvery`, 0 to 26 weeks, **off by default**, unlike Measurements every's 5), in `settingsOf` and PUT /api/my-settings ("Choose how many weeks, from 1 to 26, or Off."). In Settings → Units and measurements, a **Retest every** box (src/chrome/SettingsDialog.jsx) with Off, 4, 6, 8, 10, 12, 16 or 26 weeks, the gaps a retest usually has (a block, a season, half a year), and the line on Settings says "retest every N wk"/"off". The clients list gains `lastTestedOn` (server/index.js withLastMeasured: MAX(taken_on) from coach_fitness_tests, one question for the list). `testsDue(c, weeks)` (src/lib/measures.js) is measurementsDue's rule: never tested, or tested that many weeks ago. Where it shows: the Clients list row's **Tests due** after Measurements due, the Due tab (now measurements or tests, its "What this list is" line changed), needs-first order; At a glance's Your clients gets a third line, **Fitness tests** (HeartPulse, only when Retest every is on), *Never tested* / *Last tested N weeks ago*, longest first; the client's Tests tab says at the top "Tests due. Last tested Oct 15, 10 weeks ago; you retest every 8 weeks." Coach IQ (server/programs.js): `retestEvery` in the program's context, and in the check, for a load written as a share of a 1RM from their Fitness tests (not one worked out from Studio's sessions, which is as new as their last session) tested at least that long ago, a note: "Barbell back squat: 75% of a 1RM tested 10 weeks ago, longer than your 8-week retest. Retest it so the load is still right." Found while shooting it: the Designer puts that note behind "1 more" under the exercise, with the warm-up note first.
@@ -1489,6 +1509,7 @@ own chapter here as it arrives.
    - [4.8 A client's measurements](#48-a-clients-measurements)
    - [4.9 A client's progress photos](#49-a-clients-progress-photos)
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
+   - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -3300,6 +3321,62 @@ Trainability Studio couldn't be read just now. Try again in a minute.*;
 the rest of the client is still there. Billy can read the same rows when
 you ask how a client is doing (chapter 6).
 
+#### 4.11 A client's Oura ring
+
+When a client wears an Oura ring, Coach can read it, once they agree. You
+then see how ready they are before a session, how hard they worked in it,
+and the workouts they do on their own. It is at the bottom of their
+**Tests** tab, under **Oura ring**. Every trainer who trains them in Coach
+sees it.
+
+![A client's Oura ring, on their Tests tab](docs/images/07-oura.png)
+
+**Connecting it.** The client does this, never you: Oura asks them to sign
+in and agree.
+
+- A client kept in Coach connects it on their own page (5.8): **Connect
+  Oura**.
+- Or send them a link, which works for any client, and is the only way for
+  a client of your Trainability account:
+  1. Open the client, then tap **Tests**.
+  2. Under **Oura ring**, tap **Link for Kate to connect Oura**.
+  3. Tap **Copy the link** (or **Share**), and send it to them by text,
+     email or message. It works once, for 7 days.
+  4. They open it on their phone, read what Coach will read, and tap
+     **Connect Oura**. Oura asks them to sign in and agree. Back from Oura
+     it says *Connected*.
+  5. Tap **Done**. Their ring shows here once they have agreed.
+
+They need an Oura membership. If it ends, it says *Oura won't share the
+data: their Oura membership has ended.*
+
+**What it shows.**
+
+- **Readiness**: this morning's score, with Oura's word for it
+  (*Optimal* 85 and up, *Good* 70 and up, *Fair* 60 and up, *Pay
+  attention* under 60), what pulled it down (*last night's sleep, HRV
+  balance*), and how long they slept. Under it, the days before; **All 14
+  days** shows the rest.
+- **Heart rate in their sessions**: for each session in the last 30 days,
+  the average, the peak and the minutes spent hard, with a little line of
+  it, and their readiness that morning. Hard is 80% of 220 less their age,
+  so it needs a birthday on their details (4.6). For a client of your
+  Trainability account, the sessions are their sessions on the schedule;
+  for a client kept in Coach, a session logged on a day the ring recorded
+  a workout. Oura keeps a heart rate about every five minutes.
+- **Their own workouts, by the ring**: each workout the ring recorded in
+  the last 30 days, with how long, how hard, how far and the calories.
+  **All 9 in the last 30 days** shows the rest.
+
+On the Clients list (4.2), a client who connected a ring shows
+*Readiness 58* under their name, in Oura's colour for it. Billy can read
+the same when you ask how a client is doing (chapter 6).
+
+**Stopping it.** Tap **Stop reading Oura**, then **Stop reading it**.
+Coach deletes the key Oura gave it, for every trainer of theirs. They can
+also disconnect on their own page, or remove Trainability Coach in the Oura
+app.
+
 <div style="page-break-after: always;"></div>
 
 ---
@@ -4027,6 +4104,11 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
+
+**Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
+and who sees it, then **Connect Oura**, which takes them to Oura to sign in
+and agree, and back. Once it is connected they see their own readiness and
+workouts, and **Disconnect Oura**. See 4.11.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,

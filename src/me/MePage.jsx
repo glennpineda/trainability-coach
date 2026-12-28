@@ -18,6 +18,7 @@ import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText } from "../lib/workout-log";
 import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
+import { MeOura } from "../oura/MeOura";
 import { MeFaceIdDialog, MeMenu, MeMessages, MeNotifications, MePasskeyAsk, MessagesButton, MeWelcome, OfflineBar, useMePush } from "./MeParts";
 
 /**
@@ -317,6 +318,8 @@ export function MePage() {
   const [notifying, setNotifying] = useState(false);
   const [faceId, setFaceId] = useState(false);
   const [canFace, setCanFace] = useState(false);
+  /* Back from Oura's page (server/oura.js): said once on their Oura card, and taken off the address. */
+  const [ouraBack] = useState(() => { const v = new URLSearchParams(window.location.search).get("oura"); if (v) { try { window.history.replaceState(null, "", "/me"); } catch { /* kept */ } } return v; });
   const scheme = useScheme();
   const ask = () => apiRequest("GET", "/me").then(d => { setDown(false); setMe(d); })
     .catch(err => { if (err.status === 401 || err.status === 409) setMe(null); else { setDown(true); setMe(m => (m === undefined ? undefined : m)); } });
@@ -390,6 +393,8 @@ export function MePage() {
             </div>
             {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}
             {me.progress && <Progress self progress={me.progress} units={me.units} />}
+            {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}
+            <MeOura me={me} onSignedOut={signedOut} back={ouraBack} />
             {me.programs.map(p => <Program key={p.id} p={p} units={me.units} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             <Sessions sessions={me.sessions} trainerName={me.trainerName}
               onDelete={async (log) => {

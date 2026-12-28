@@ -45,6 +45,8 @@ import * as sessionNumbers from "../src/lib/session-numbers.js";
 import { chooseStorage, refreshStorage, storageState, filesDir } from "./durable-home.js";
 import * as health from "./health.js";
 import * as equipmentPhotos from "./equipment-photos.js";
+import * as oura from "./oura.js";
+import * as ouraWords from "../src/lib/oura.js";
 import * as liftChecks from "./lift-checks.js";
 import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
 import { SMS_CONFIGURED } from "./sms.js";
@@ -1703,6 +1705,48 @@ const meFiles = (thread) => ({
       photos: Object.fromEntries((x.angles || []).map(g => [g, `/api/me/files/${a.id}/photo/${n}/${g}`])) })) } } }
     : a) })),
 });
+/* Their Oura ring, on their own page (Glenn, 28 Dec 2026: "From their /me page"): connect, see it, disconnect. */
+app.get("/api/me/oura", asClient("GET /me/oura", async (req, res, me) => {
+  const c = me.client;
+  const client = { id: c.id, dateOfBirth: c.date_of_birth || "" };
+  try { res.json({ ...(await ouraAnswer(c.id, { tz: tzOf(req), client, sessions: [], studioClient: false })), units: await trainerSettings.unitsOf(c.trainer_id) }); }
+  catch (err) { console.warn(`Oura couldn't be read: ${err.message}`); ouraDown(res, err); }
+}));
+app.post("/api/me/oura/connect", asClient("POST /me/oura/connect", async (req, res, me) => {
+  if (!oura.configured()) return res.status(503).json({ error: "Oura can't be connected here yet.", code: "oura_off" });
+  res.json({ url: await oura.startUrl(me.client.id, "me", coachOrigin(req)) });
+}));
+app.delete("/api/me/oura", asClient("DELETE /me/oura", async (req, res, me) => {
+  await oura.disconnect(me.client.id);
+  res.json({ connected: false });
+}));
+/* The link a trainer sent (a client of Trainability Studio): who it is for, and starting from it. No sign-in: the
+   link is the key, seven days and once. */
+app.get("/api/oura/link", async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  const l = await oura.linkOf(String(req.query.t || ""));
+  if (!l) return res.status(404).json({ error: "This link has been used or has run out. Ask your trainer for a new one.", code: "link_gone" });
+  const trainerName = await trainerNameOf(l.trainerId);
+  res.json({ trainerName, configured: oura.configured() });
+});
+app.post("/api/oura/link/start", async (req, res) => {
+  const l = await oura.linkOf(String(req.body?.t || ""));
+  if (!l) return res.status(404).json({ error: "This link has been used or has run out. Ask your trainer for a new one.", code: "link_gone" });
+  if (!oura.configured()) return res.status(503).json({ error: "Oura can't be connected here yet.", code: "oura_off" });
+  res.json({ url: await oura.startUrl(l.clientId, "link", coachOrigin(req)) });
+});
+/* Oura sends them back here: on to /me, or to the link's page, saying how it went. */
+app.get("/api/oura/callback", async (req, res) => {
+  try {
+    const r = await oura.finish({ code: req.query.code, state: req.query.state, error: req.query.error }, coachOrigin(req));
+    const to = r.via === "link" ? "/oura" : "/me";
+    res.redirect(302, `${to}?oura=${r.error || "connected"}`);
+  } catch (err) {
+    console.error(`Oura callback failed: ${err.message}`);
+    res.redirect(302, "/me?oura=oura");
+  }
+});
+
 app.get("/api/me/messages", asClient("GET /me/messages", async (req, res, me) => {
   const c = me.client;
   const trainerName = await trainerNameOf(c.trainer_id);
@@ -1984,6 +2028,120 @@ async function exerciseAbout(user, id, name) {
    I-7): read only, shown on the client's Tests tab and read by Billy (src/lib/session-numbers.js). Only for a client
    on this account's own list; a Coach account, or a client kept in Coach, has none. When Studio can't be asked, the
    section says so (`studioDown`) and the rest of the client is untouched. Studio's bests are passed on as given. */
+/*
+ * A client's Oura ring (server/oura.js; Glenn, 28 Dec 2026: "All three", "From their /me page", "All their trainers",
+ * and for a client of Trainability Studio "Studio prompt too"). Any of the client's trainers reads it.
+ */
+const tzOf = (req) => { const z = String(req.query.tz || req.body?.tz || ""); try { if (z) { new Intl.DateTimeFormat("en-US", { timeZone: z }); return z; } } catch { /* not a zone */ } return "America/Los_Angeles"; };
+const dayIn = (tz, ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(ms));
+const ouraDown = (res, err) => (err.code === "oura_membership"
+  ? res.json({ connected: true, membership: false })
+  : res.json({ connected: true, ouraDown: true }));
+/*
+ * Readiness, the sessions' heart rate and their own workouts, for one client: `sessions` are `{ key, day, startMs,
+ * endMs, label }`, newest first, of which the ten newest are asked about. Null when they aren't connected.
+ */
+async function ouraOf(clientId, { tz, dateOfBirth = "", sessions = [] }) {
+  const today = dayIn(tz), tomorrow = dayIn(tz, Date.now() + 864e5), from = dayIn(tz, Date.now() - 30 * 864e5), week = dayIn(tz, Date.now() - 13 * 864e5);
+  const readiness = await oura.collection(clientId, "daily_readiness", { start_date: week, end_date: tomorrow });
+  if (readiness === null) return null;
+  const [dailySleep, sleep, rawWorkouts] = await Promise.all([
+    oura.collection(clientId, "daily_sleep", { start_date: week, end_date: tomorrow }),
+    oura.collection(clientId, "sleep", { start_date: week, end_date: tomorrow }),
+    oura.collection(clientId, "workout", { start_date: from, end_date: tomorrow })]);
+  const workouts = ouraWords.workoutsOf(rawWorkouts || []);
+  const maxHr = ouraWords.maxHrOf(dateOfBirth, today);
+  const heart = [];
+  for (const s of sessions.slice(0, 10)) {
+    const samples = await oura.collection(clientId, "heartrate", { start_datetime: new Date(s.startMs - 5 * 60000).toISOString(), end_datetime: new Date(s.endMs + 5 * 60000).toISOString() });
+    const h = ouraWords.sessionHeart(samples || [], s.startMs, s.endMs, maxHr);
+    heart.push({ key: s.key, day: s.day, start: new Date(s.startMs).toISOString(), end: new Date(s.endMs).toISOString(), label: s.label, heart: h ? { ...h, points: undefined } : null, points: h?.points || [] });
+  }
+  return { today, readiness: ouraWords.readinessDays({ readiness, dailySleep: dailySleep || [], sleep: sleep || [] }), sessions: heart, workouts, maxHr };
+}
+/* The client's sessions, for their heart rate: a Studio client's past sessions on the schedule; a client kept in
+   Coach, who has no schedule, the workouts their ring recorded on the days a session was logged. */
+async function ouraSessions(req, user, client, tz) {
+  if (!user.coachAccount && !String(client.id).startsWith("cli")) {
+    try {
+      const r = await studio(req, "/appointments");
+      if (!r.ok) return [];
+      const since = Date.now() - 30 * 864e5;
+      return ((await r.json()).appointments || []).filter(a => a.clientId === client.id && a.status !== "cancelled" && Number.isFinite(a.start))
+        .map(a => { const startMs = ouraWords.utcOf(a.date, a.start, tz); return { key: String(a.id), day: a.date, startMs, endMs: startMs + (Number(a.duration) || 60) * 60000, label: "Session" }; })
+        .filter(s => s.endMs <= Date.now() && s.startMs >= since).sort((a, b) => b.startMs - a.startMs);
+    } catch { return []; }
+  }
+  return [];
+}
+async function loggedSessions(client, workouts) {
+  const logs = await workoutLogs.logsOf(client.id, null);
+  const out = [];
+  for (const l of logs.slice(0, 20)) {
+    const w = workouts.find(x => x.day === l.doneOn && x.start && x.end);
+    if (w) out.push({ key: l.id, day: l.doneOn, startMs: Date.parse(w.start), endMs: Date.parse(w.end), label: `${l.dayName || "Session"} · ${w.activity.toLowerCase()} on the ring` });
+  }
+  return out;
+}
+const ouraAnswer = async (clientId, { tz, client, sessions, studioClient }) => {
+  const status = await oura.statusOf(clientId);
+  const base = { configured: oura.configured(), connected: !!status, connectedAt: status?.connectedAt || null, via: status?.via || null, studioClient };
+  if (!status || !oura.configured()) return base;
+  let got = await ouraOf(clientId, { tz, dateOfBirth: client.dateOfBirth, sessions });
+  if (!got) return { ...base, connected: false };
+  /* A client kept in Coach: their logged sessions, matched to the ring's workouts that day. */
+  if (!sessions.length) {
+    const logged = await loggedSessions(client, got.workouts);
+    if (logged.length) got = await ouraOf(clientId, { tz, dateOfBirth: client.dateOfBirth, sessions: logged });
+  }
+  return { ...base, ...got };
+};
+app.get("/api/clients/:client/oura", asSignedIn("GET /clients/oura", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  res.set("Cache-Control", "private, no-store");
+  const client = (await myClients(req, user)).find(c => c.id === req.params.client);
+  const tz = tzOf(req);
+  const studioClient = !user.coachAccount && !String(client.id).startsWith("cli");
+  try {
+    const sessions = (await oura.statusOf(client.id)) ? await ouraSessions(req, user, client, tz) : [];
+    res.json({ ...(await ouraAnswer(client.id, { tz, client, sessions, studioClient })), units: await trainerSettings.unitsOf(user.id) });
+  } catch (err) { console.warn(`Oura couldn't be read: ${err.message}`); ouraDown(res, err); }
+}));
+/* A link for a client who can't sign in to Coach's /me (a client of Trainability Studio): seven days, once. */
+app.post("/api/clients/:client/oura/link", asSignedIn("POST /clients/oura/link", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  if (!oura.configured()) return res.status(503).json({ error: "Oura isn't set up on this copy of Coach.", code: "oura_off" });
+  const t = await oura.newLink(req.params.client, user.id);
+  res.json({ url: `${coachOrigin(req)}/oura?t=${t}`, days: 7 });
+}));
+/* Any of their trainers may stop it too; Oura forgets Coach's key. */
+app.delete("/api/clients/:client/oura", asSignedIn("DELETE /clients/oura", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  await oura.disconnect(req.params.client);
+  res.json({ connected: false });
+}));
+/* Readiness this morning for the clients of Your sessions: `{ readiness: { clientId: { score, label, low, sleepSeconds } } }`. */
+app.get("/api/oura/readiness", asSignedIn("GET /oura/readiness", async (req, res, user) => {
+  res.set("Cache-Control", "private, no-store");
+  const asked = String(req.query.clients || "").split(",").filter(Boolean).slice(0, 30);
+  const mine = new Set((await myClients(req, user)).map(c => c.id));
+  const ids = [...(await oura.connectedOf(asked.filter(id => mine.has(id))))];
+  const tz = tzOf(req), today = dayIn(tz), tomorrow = dayIn(tz, Date.now() + 864e5), before = dayIn(tz, Date.now() - 864e5);
+  const out = {};
+  await Promise.all(ids.map(async id => {
+    try {
+      const [r, ds, sl] = await Promise.all([oura.collection(id, "daily_readiness", { start_date: before, end_date: tomorrow }),
+        oura.collection(id, "daily_sleep", { start_date: before, end_date: tomorrow }), oura.collection(id, "sleep", { start_date: before, end_date: tomorrow })]);
+      const day = ouraWords.readinessDays({ readiness: r || [], dailySleep: ds || [], sleep: sl || [] }).find(x => x.day === today);
+      if (day) out[id] = day;
+    } catch { /* that one is left out */ }
+  }));
+  res.json({ readiness: out, today });
+}));
+
 app.get("/api/clients/:client/session-numbers", asSignedIn("GET /clients/session-numbers", async (req, res, user) => {
   if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
   if (!await ownClient(req, res, user, req.params.client)) return;
@@ -2987,6 +3145,21 @@ app.post("/api/assistant", async (req, res) => {
             const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
             const list = sessionNumbers.forBilly(sessionNumbers.cutAnswer(raw), { units: u, today });
             return list.length ? { sessionNumbers: list } : {};
+          })(),
+          /* Their Oura ring, when connected (28 Dec 2026): readiness each morning, their sessions' heart rate, their
+             own workouts, as the record shows them. */
+          ...await (async () => {
+            if (!oura.configured() || !(await oura.statusOf(client.id))) return {};
+            try {
+              const tz = "America/Los_Angeles";
+              const got = await ouraAnswer(client.id, { tz, client, sessions: await ouraSessions(req, user, client, tz), studioClient: false });
+              if (!got.connected) return {};
+              return { oura: {
+                readiness: (got.readiness || []).slice(0, 7).map(r => ({ day: r.day, line: ouraWords.readinessLine(r) })),
+                sessionsHeartRate: (got.sessions || []).filter(x => x.heart).map(x => ({ day: x.day, label: x.label, heartRate: ouraWords.heartLine(x.heart) })),
+                ownWorkouts: (got.workouts || []).slice(0, 10).map(w => ({ day: w.day, activity: w.activity, minutes: w.minutes, intensity: w.intensity, calories: w.calories })),
+                maxHeartRateUsed: got.maxHr ? `${got.maxHr} (220 less their age); hard is 80% of it and up` : "no birthday, so no minutes hard" } };
+            } catch { return { oura: "Oura couldn't be asked just now" }; }
           })(),
           /* Their logged sessions (Run 1, I-14; Glenn: "Billy can read them"), the latest 12. */
           sessions: (await workoutLogs.logsOf(client.id, user.id)).slice(0, 12).map(l => ({

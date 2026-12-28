@@ -9,6 +9,7 @@ import "./lib/screen-readout";
 import App from "./App";
 import { MePage } from "./me/MePage";
 import { LinkDone } from "./auth/LinkDone";
+import { OuraLinkPage } from "./oura/OuraLinkPage";
 import "./index.css";
 
 createRoot(document.getElementById("root")).render(
@@ -17,6 +18,8 @@ createRoot(document.getElementById("root")).render(
     {/^\/me\/?$/.test(window.location.pathname) ? <MePage />
       /* Back from Studio's Link Coach page (auth/LinkDone.jsx). */
       : window.location.pathname === "/link/done" ? <LinkDone />
+      /* A link a trainer sent to connect an Oura ring (oura/OuraLinkPage.jsx). */
+      : window.location.pathname === "/oura" ? <OuraLinkPage />
       : <App />}
   </React.StrictMode>
 );

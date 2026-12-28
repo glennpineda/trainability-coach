@@ -120,6 +120,21 @@ as a JPEG (a GIF goes as it is); a PDF goes as it is, up to 15 MB. His route
 takes up to 32 MB, Claude's own limit for one request; every other route keeps
 its 20 kB limit.
 
+### Oura rings
+
+A client's Oura ring (`server/oura.js`, `src/lib/oura.js`, `src/oura/`): the client agrees on Oura's page (OAuth,
+scopes `daily heartrate workout`), from their /me or from a one-time link their trainer sends (`/oura?t=…`, 7 days);
+Coach keeps only the keys, sealed with `COACH_LINK_SECRET` (`coach_oura`), and reads Oura when a trainer or the
+client looks (ten minutes in memory). The app is registered on Oura's developer portal
+(cloud.ouraring.com/oauth/applications) with the redirect URI `https://trainabilitycoach.com/api/oura/callback`; until
+Oura approves it, it takes 10 users.
+
+| Variable | What it does |
+|---|---|
+| `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` | The app's keys from Oura. Unset, Oura isn't offered anywhere. |
+| `OURA_SANDBOX` | `on`, with no keys: Oura's sandbox (made-up data, no sign-in at Oura). Never on a host. |
+| `OURA_AUTH_ORIGIN`, `OURA_API_ORIGIN` | Never on a host. Point Coach at a stand-in Oura (`test/fake-oura.mjs`) for testing. |
+
 ## Programs
 
 The Programs tab (`src/tabs/ProgramsTab.jsx`, `src/programs/`) is the program

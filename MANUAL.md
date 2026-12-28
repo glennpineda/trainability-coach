@@ -47,6 +47,7 @@ own chapter here as it arrives.
    - [4.8 A client's measurements](#48-a-clients-measurements)
    - [4.9 A client's progress photos](#49-a-clients-progress-photos)
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
+   - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -1858,6 +1859,62 @@ Trainability Studio couldn't be read just now. Try again in a minute.*;
 the rest of the client is still there. Billy can read the same rows when
 you ask how a client is doing (chapter 6).
 
+### 4.11 A client's Oura ring
+
+When a client wears an Oura ring, Coach can read it, once they agree. You
+then see how ready they are before a session, how hard they worked in it,
+and the workouts they do on their own. It is at the bottom of their
+**Tests** tab, under **Oura ring**. Every trainer who trains them in Coach
+sees it.
+
+![A client's Oura ring, on their Tests tab](docs/images/07-oura.png)
+
+**Connecting it.** The client does this, never you: Oura asks them to sign
+in and agree.
+
+- A client kept in Coach connects it on their own page (5.8): **Connect
+  Oura**.
+- Or send them a link, which works for any client, and is the only way for
+  a client of your Trainability account:
+  1. Open the client, then tap **Tests**.
+  2. Under **Oura ring**, tap **Link for Kate to connect Oura**.
+  3. Tap **Copy the link** (or **Share**), and send it to them by text,
+     email or message. It works once, for 7 days.
+  4. They open it on their phone, read what Coach will read, and tap
+     **Connect Oura**. Oura asks them to sign in and agree. Back from Oura
+     it says *Connected*.
+  5. Tap **Done**. Their ring shows here once they have agreed.
+
+They need an Oura membership. If it ends, it says *Oura won't share the
+data: their Oura membership has ended.*
+
+**What it shows.**
+
+- **Readiness**: this morning's score, with Oura's word for it
+  (*Optimal* 85 and up, *Good* 70 and up, *Fair* 60 and up, *Pay
+  attention* under 60), what pulled it down (*last night's sleep, HRV
+  balance*), and how long they slept. Under it, the days before; **All 14
+  days** shows the rest.
+- **Heart rate in their sessions**: for each session in the last 30 days,
+  the average, the peak and the minutes spent hard, with a little line of
+  it, and their readiness that morning. Hard is 80% of 220 less their age,
+  so it needs a birthday on their details (4.6). For a client of your
+  Trainability account, the sessions are their sessions on the schedule;
+  for a client kept in Coach, a session logged on a day the ring recorded
+  a workout. Oura keeps a heart rate about every five minutes.
+- **Their own workouts, by the ring**: each workout the ring recorded in
+  the last 30 days, with how long, how hard, how far and the calories.
+  **All 9 in the last 30 days** shows the rest.
+
+On the Clients list (4.2), a client who connected a ring shows
+*Readiness 58* under their name, in Oura's colour for it. Billy can read
+the same when you ask how a client is doing (chapter 6).
+
+**Stopping it.** Tap **Stop reading Oura**, then **Stop reading it**.
+Coach deletes the key Oura gave it, for every trainer of theirs. They can
+also disconnect on their own page, or remove Trainability Coach in the Oura
+app.
+
 <div style="page-break-after: always;"></div>
 
 ---
@@ -2585,6 +2642,11 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
+
+**Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
+and who sees it, then **Connect Oura**, which takes them to Oura to sign in
+and agree, and back. Once it is connected they see their own readiness and
+workouts, and **Disconnect Oura**. See 4.11.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,

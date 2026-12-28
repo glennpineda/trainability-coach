@@ -41,8 +41,8 @@ _Things actually ready to do._
   7. ~~**Behind the scenes**~~: done 26 Dec 2026 (NEURALBRAIN, build 1.0.207).
   8. **Then build more**, chosen from Ideas (workout logging's progress is
      done: NEURALBRAIN, build 1.0.208; Billy checks a lift is done: build
-     1.0.219; retest reminders is done: build 1.0.224; still: health trackers,
-     the Programs add-on) and whatever
+     1.0.219; retest reminders is done: build 1.0.224; Oura is done: build
+     1.0.225; still: Whoop, the Programs add-on) and whatever
      the review adds. (Face ID was asked for early and is done: build 1.0.198.)
 
 ## Found in testing
@@ -87,59 +87,12 @@ _Not thought through yet._
     come into Coach, read-only (NEURALBRAIN, build 1.0.182; prompt 7
     replaced). Not decided: whether sets logged in Coach go back to
     Studio.
-  - Later: heart rate for the session from Oura or Whoop (the health
-    trackers idea below).
-- **Health trackers, starting with Oura.** (21 Oct 2026; Glenn: "With the
+  - Heart rate for the session: from Oura, built (NEURALBRAIN, build
+    1.0.225); from Whoop, the health trackers idea below.
+- **Health trackers: Whoop next.** (21 Oct 2026; Glenn: "With the
   measurements, let's integrate with health tracker devices such as Oura,
-  Whoop, and Fitbit. Let's go with them one by one and see what's possible.
-  Primarily, to see if we can connect their health data to the time of their
-  personal training session and the session they set. Let's start with Oura
-  first.", then "Yes put it under ideas") One tracker at a time; Whoop and
-  Fitbit to be looked at the same way. **Oura**, read from its API
-  specification (openapi 1.42, cloud.ouraring.com/v2/docs, 22 Oct 2026; the
-  cloud environment's allowed domains now include cloud.ouraring.com and
-  api.ouraring.com):
-  - **Access**: OAuth2 only (personal access tokens retired December 2025);
-    the client consents to each kind of data (scopes `daily`, `heartrate`,
-    `workout`, `session`, `spo2`, `personal`, `email`, `tag`,
-    `heart_health`). An app is limited to **10 users until Oura approves
-    it**. The client needs an **active Oura Membership**: lapsed, Oura answers
-    403. Refresh tokens rotate.
-  - **Heart rate** (`/v2/usercollection/heartrate`, any start and end time):
-    **5-minute increments**, each sample a time, bpm and a source (`awake`,
-    `workout`, `rest`, `sleep`, `live`, `session`). A 60-minute session is
-    about 12 samples: an average, a peak and roughly the time spent hard, not
-    set by set. Samples marked `workout` when the client starts a workout on
-    the ring.
-  - **Workouts** (`/workout`): start and end, activity, calories, distance,
-    intensity (easy, moderate, hard), and source (`manual`, `autodetected`,
-    `confirmed`, `workout_heart_rate`, `live_oura_heart_rate`,
-    `live_third_party_heart_rate`). **Sessions** are Oura's breathing,
-    meditation, nap and rest moments, not workouts.
-  - **Daily readiness**: a score with its contributors (previous night,
-    HRV balance, resting heart rate, recovery index, sleep balance, body
-    temperature, activity balance …); also sleep, activity, stress, SpO2,
-    VO2 max, resilience, cardiovascular age.
-  - **Webhooks** (recommended by Oura) for workouts, readiness, sleep, daily
-    activity and more, about 30 seconds after the phone syncs; **not heart
-    rate**, which is asked for by time. Sleep arrives only once the client
-    opens the Oura app. Rate limits per token and per app.
-  - **A sandbox** (`/v2/sandbox/usercollection/…`, any bearer token) with
-    made-up data (one heart-rate sample a day, so no help with intervals),
-    enough to build against before an app is registered.
-  - **What it gives Coach**: (1) a personal-training session's heart rate,
-    from Studio's session time and length, once the ring has synced; (2)
-    **readiness before the session** on Today ("Readiness 58 · HRV balance
-    low · slept 5h 40m"), the strongest use; (3) the workouts the client does
-    on their own, on their page.
-  - **How a client connects**: a **Connect Oura** link the trainer sends from
-    the client's page (Coach has no client sign-in yet; later from /me); the
-    client signs in to Oura and agrees; disconnecting deletes what Coach
-    kept. Coach's server holds the app's keys; health data needs its own
-    consent words.
-  - **Glenn's to do before real clients**: register the app on Oura's
-    developer portal for its keys, and ask Oura for approval before the
-    eleventh client.
+  Whoop, and Fitbit. Let's go with them one by one and see what's possible."
+  Oura is built: NEURALBRAIN, build 1.0.225. Fitbit not yet looked at.)
   **Whoop**, read from its API specification
   (api.prod.whoop.com/developer/doc/openapi.json) and developer pages
   (developer.whoop.com: webhooks, rate limiting, OAuth, app approval,
