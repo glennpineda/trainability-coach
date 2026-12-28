@@ -33,3 +33,7 @@ export function birthday(iso) {
 }
 
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/* A program's choice of who it is for: the trainer's own record (`self`, Glenn 28 Dec 2026) first, as "You". */
+export const personOptions = (clients) => [...clients.filter(c => c.self), ...clients.filter(c => !c.self)]
+  .map(c => ({ id: c.id, label: c.self ? `You (${`${c.firstName} ${c.lastName}`.trim()})` : `${c.firstName} ${c.lastName}`.trim(), photoUrl: c.photoUrl, initials: clientInitials(c) }));

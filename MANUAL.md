@@ -500,6 +500,8 @@ Coach opens on **At a glance**. From the top:
 - A greeting with your first name: **Good morning** until noon, **Good
   afternoon** until 5 PM, and **Good evening** after that.
 - **Needs you now** (see below).
+- **Your training**: your own program and measurements, and **My training
+  page** (see below).
 - **Your clients**: who needs a new program, and who needs measuring (see
   below).
 - **Follow up** (see below).
@@ -518,6 +520,33 @@ to it:
   opens Payouts (3.5).
 
 With nothing in it, a green line says **Nothing needs you right now**.
+
+#### Your training
+
+Coach keeps your own training too, the way it keeps a client's, without
+putting you on your Clients list. The card shows:
+
+- Your newest program and how long it runs, such as *My winter block · runs
+  8 weeks, to Feb 22*, or *No program yet: give yourself one, as for a
+  client*.
+- When you were last measured, such as *Measured 3 weeks ago*, in red with
+  *: due* once your **Measurements every** (3.5) says so, or *Never
+  measured*.
+- **My training page**: opens your own page, the one your clients see (/me),
+  with no code, as you are signed in already. There you see your program a
+  day at a time and tap **Log this session** when you train, exactly as a
+  client does. It says *Your own training: the page your clients see.* and
+  has **Back to Coach** at the top instead of Messages.
+- **Programs and measurements**: opens your own record, like a client's, with
+  its Programs, Measurements, Photos and other tabs. Under your name it says
+  *Your own training. Only you see it; your details come from Settings.* It
+  has no Archive and no Message, and your name, email and phone are changed
+  in Settings (3.5).
+
+To give yourself a program, tap **New program** on the Programs page and
+choose **You** at the top of the list. It says *For you* on the Programs
+page. You count in **Your clients** below like anybody else, as **You**,
+when your program ends or your measurements are due.
 
 #### Your clients
 
@@ -570,6 +599,8 @@ Clients, Programs and Messages are on the bar at the bottom (3.3).
    - **Notifications** — the notifications Coach sent you lately (see
      *Notifications*, below), with a blue number when some are new. It isn't
      there while Coach's server isn't set up for them.
+   - **My training page** — your own page, the one your clients see, for
+     logging your own workouts (3.4, *Your training*).
    - **Settings** — your profile and everything you set for yourself (see
      *Settings*, below).
    - **Review Coach IQ** — only for the Primary Master: passing and editing

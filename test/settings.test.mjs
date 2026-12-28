@@ -16,7 +16,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 test("the account menu is Studio's short one; the rest are lines on Settings", () => {
   const menu = read("src/chrome/AccountMenu.jsx");
   const rows = [...menu.matchAll(/<MenuRow[^>]*label="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(rows, ["Notifications", "Settings", "Review Coach IQ", "Installation", "Log out"]);
+  assert.deepEqual(rows, ["Notifications", "My training page", "Settings", "Review Coach IQ", "Installation", "Log out"]);
   const page = read("src/tabs/SettingsTab.jsx");
   for (const t of ["Payouts", "Account", "Trainability account", "Units and measurements", "My equipment", "My exercises", "Notifications", "Accessibility"]) {
     assert.match(page, new RegExp(`title="${t}"`), `${t} is a line on Settings`);
@@ -148,4 +148,34 @@ test("when a program ends: its own length, else the trainer's", async () => {
   assert.equal(measurementsDue(old, 12), false);
   assert.equal(measurementsDue({ ...old, measureEvery: 3 }, 12), true, "the client's own first");
   assert.equal(measurementsDue({ ...old, measureEvery: 0 }, 1), false, "off for them");
+});
+
+/* A trainer's own page (Glenn, 28 Dec 2026: "create a /me for a trainer as well", "I don't want to have a client as
+   myself, so if we can somewhat hide that"): one hidden record, kept out of the lists, opened on /me with no code. */
+test("a trainer's own record: made once, hidden, programs like a client's, and /me without a code", async () => {
+  cookie = "";
+  assert.equal((await call("POST", "/auth/login", { email: "ria.new@example.test", password: "goodpassword" })).status, 200);
+  let r = await call("GET", "/self");
+  assert.equal(r.status, 200); const id = r.body.client.id;
+  assert.equal(r.body.client.self, true); assert.equal(r.body.client.email, "ria.new@example.test");
+  assert.equal((await call("GET", "/self")).body.client.id, id, "the same record every time");
+  const list = (await call("GET", "/clients")).body.clients;
+  assert.equal(list.filter(c => c.self).length, 1, "on the list once, marked, for the screens to hide");
+  /* Not someone to write to, nor a client to add again with their own email. */
+  assert.equal((await call("POST", `/messages/${id}`, { text: "hello me" })).status, 404, "nobody to write to");
+  r = await call("POST", "/clients", { firstName: "Ria", lastName: "Delgado", email: "ria.new@example.test", phone: "415-555-0177" });
+  assert.equal(r.status, 200); assert.notEqual(r.body.clientId, id, "a client with the trainer's email is a new record");
+  await call("POST", `/clients/${id}/archive`, { archived: true });
+  assert.equal((await call("GET", "/clients")).body.clients.find(c => c.id === id).archived, false, "can't be archived");
+  /* A program for themselves, as for anybody. */
+  r = await call("POST", "/programs", { clientId: id, name: "My block", goal: "strength", level: "intermediate" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  /* /me, signed in by being signed in: their own page, no trainer, no welcome. */
+  const trainer = cookie;
+  r = await fetch(`${base}/api/me/as-self`, { method: "POST", headers: { Cookie: trainer } });
+  assert.equal(r.status, 200);
+  const client = (r.headers.getSetCookie?.() || []).find(c => c.startsWith("cx_client=")).split(";")[0];
+  const me = await (await fetch(`${base}/api/me`, { headers: { Cookie: client } })).json();
+  assert.equal(me.client.id, id); assert.equal(me.self, true); assert.equal(me.trainerName, null); assert.equal(me.welcomed, true);
+  assert.equal((await fetch(`${base}/api/me/as-self`, { method: "POST" })).status, 401, "only a signed-in trainer");
 });

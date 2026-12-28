@@ -188,7 +188,7 @@ function Choose({ choices, onIn, onOut }) {
         <button key={c.id} type="button" className="w-full text-left rounded-lg p-3 text-base" style={{ background: "var(--ghost-fill)" }} onClick={() => pick(c.id)}
           disabled={!!busy} aria-busy={busy === c.id} data-choose={c.id}>
           <span className="block font-medium">{c.firstName} {c.lastName}</span>
-          {c.trainerName && <span className="block text-sm" style={muted}>{busy === c.id ? "Opening…" : `With ${c.trainerName}`}</span>}
+          {(c.trainerName || c.self) && <span className="block text-sm" style={muted}>{busy === c.id ? "Opening…" : c.self ? "Your training page" : `With ${c.trainerName}`}</span>}
         </button>
       ))}
       <Problem>{problem}</Problem>
@@ -366,7 +366,9 @@ export function MePage() {
           <img src={scheme === "dark" ? badgeMarkDark : badgeMark} alt="" style={{ width: 36, height: 36, display: "block" }} />
           <span style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
           <span className="flex-1" />
-          <MessagesButton unread={view === "messages" ? 0 : me.unread} on={view === "messages"} onClick={() => setView(v => (v === "messages" ? "page" : "messages"))} />
+          {/* A trainer's own page (Glenn, 28 Dec 2026): back to Coach, and no trainer to write to. */}
+          {me.self && <a href="/" className="cx-link text-sm px-2">Back to Coach</a>}
+          {!me.self && <MessagesButton unread={view === "messages" ? 0 : me.unread} on={view === "messages"} onClick={() => setView(v => (v === "messages" ? "page" : "messages"))} />}
           <MeMenu me={me} onSwitch={switchTo} onOut={signOut} push={push} onNotifications={() => setNotifying(true)} onFaceId={() => setFaceId(true)} canFace={canFace} />
         </div>
       </header>
@@ -379,7 +381,10 @@ export function MePage() {
             <div className="cx-card p-4 sm:p-5">
               <h1 className="cx-display text-2xl">Hi {me.client.firstName}</h1>
               <p className="text-sm" style={muted}>
-                {me.programs.length ? `Your program${me.programs.length > 1 ? "s" : ""}${me.trainerName ? ` from ${me.trainerName}` : ""}. Log a session when you train on your own, and ${trainerFirst} sees how it went.`
+                {me.self ? (me.programs.length
+                  ? `Your own training: the page your clients see. Log a session when you train, and it's kept with your record in Coach.`
+                  : `You haven't given yourself a program yet. In Coach, tap New program and choose You.`)
+                  : me.programs.length ? `Your program${me.programs.length > 1 ? "s" : ""}${me.trainerName ? ` from ${me.trainerName}` : ""}. Log a session when you train on your own, and ${trainerFirst} sees how it went.`
                   : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
               </p>
             </div>

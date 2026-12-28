@@ -651,6 +651,9 @@ const COLUMNS = [
      asked, the areas to focus on (JSON list), and what each day trains. */
   /* Who to call in an emergency, Studio's "Name (relation) · phone" (Phase 3, 25 Dec 2026). */
   ["coach_clients", "emergency_contact", "VARCHAR(190) NOT NULL DEFAULT ''"],
+  /* The trainer themselves (coach-clients.js ensureSelf; Glenn, 28 Dec 2026: "create a /me for a trainer as well"): one
+     per trainer, kept out of the Clients list, so they can give themselves programs and measurements and log on /me. */
+  ["coach_clients", "self", "INTEGER NOT NULL DEFAULT 0"],
   ["coach_programs", "kind", "VARCHAR(24) NOT NULL DEFAULT 'full'"],
   ["coach_programs", "days_per_week", "INTEGER NULL"],
   ["coach_programs", "minutes", "INTEGER NULL"],

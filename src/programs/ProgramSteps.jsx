@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { PersonPicker } from "../chrome/PersonPicker";
-import { clientInitials } from "../clients/format";
+import { clientInitials, personOptions } from "../clients/format";
 import { andList, plural } from "../lib/words";
 import { DiscardDialog } from "../chrome/ConfirmDialog";
 import { BusyWords } from "../chrome/BusyWords";
@@ -247,7 +247,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onSkip, onCanc
         <Ask>Who is this program for?</Ask>
         {/* Studio's searchable dropdown for picking a person (PersonPicker), not a row of name cards. */}
         <PersonPicker label="Client" placeholder="Choose a client…" valueId={a.clientId} onChange={(id) => set("clientId", id)}
-          options={clients.map(c => ({ id: c.id, label: `${c.firstName} ${c.lastName}`.trim(), photoUrl: c.photoUrl, initials: clientInitials(c) }))} />
+          options={personOptions(clients)} />
       </>
     );
   } else if (step.key === "place") {

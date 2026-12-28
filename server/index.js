@@ -811,12 +811,12 @@ const STUDIO_PUBLIC = (process.env.STUDIO_PUBLIC_URL || STUDIO_ORIGIN).replace(/
 const studioClientsOf = async (req, user) => {
   if (user.coachAccount) return [];
   const kept = new Set((await coachClients.rowsOf(user.id)).map(r => r.id));
-  return (await myClients(req, user)).filter(c => !kept.has(c.id));
+  return (await myClients(req, user)).filter(c => !kept.has(c.id) && !c.self);
 };
 /* Everybody a trainer can write to: Trainability's clients, then those kept in Coach (`kept`), not archived. */
 const messageClientsOf = async (req, user) => [
   ...await studioClientsOf(req, user),
-  ...(await coachClients.clientsOf(user.id)).filter(c => !c.archived).map(c => ({ ...c, kept: true })),
+  ...(await coachClients.clientsOf(user.id)).filter(c => !c.archived && !c.self).map(c => ({ ...c, kept: true })),
 ];
 /* Where the client reads it: Coach's /me for one kept here, Studio's for Trainability's. */
 const inboxOf = (req, client) => (client.kept ? `${coachOrigin(req)}/me#messages` : `${STUDIO_PUBLIC}/me#messages`);
@@ -1496,7 +1496,8 @@ const myPrograms = async (c) => {
 };
 /* Who each record behind an address is, for Which one are you and Switch: their name and their trainer's, since two
    trainers may keep the same person (review phase 6). */
-const meChoices = async (me) => Promise.all(me.choices.map(async c => ({ ...meClient(c), trainerName: await trainerNameOf(c.trainer_id) })));
+/* A trainer's own record (ensureSelf) is offered as their own page, with no trainer named. */
+const meChoices = async (me) => Promise.all(me.choices.map(async c => ({ ...meClient(c), trainerName: Number(c.self) ? null : await trainerNameOf(c.trainer_id), ...(Number(c.self) ? { self: true } : {}) })));
 const meAnswer = async (me) => {
   if (!me.client) return { choose: await meChoices(me) };
   const c = me.client;
@@ -1509,7 +1510,10 @@ const meAnswer = async (me) => {
   const units = await trainerSettings.unitsOf(c.trainer_id);
   /* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */
   const progress = await progressOf.progressFor({ clientId: c.id, trainerId: c.trainer_id, logs, goal: await progressOf.goalOf(c.id, c.trainer_id), units });
-  return { client: { ...meClient(c), email: me.email }, trainerName: await trainerNameOf(c.trainer_id), units,
+  /* A trainer's own page (ensureSelf): their programs and logs as any client's, without a trainer to write to. */
+  const self = Number(c.self) === 1;
+  return { client: { ...meClient(c), email: me.email }, trainerName: self ? null : await trainerNameOf(c.trainer_id), units,
+    ...(self ? { self: true } : {}),
     programs: shown, sessions: logs.map(sessionForClient), ...(progress ? { progress } : {}),
     welcomed: !!c.welcomed_at, unread,
     ...(me.choices.length > 1 ? { others: await meChoices(me) } : {}) };
@@ -1543,6 +1547,29 @@ app.post("/api/me/verify", async (req, res) => {
     res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
   }
 });
+/*
+ * A trainer's own page (Glenn, 28 Dec 2026: "create a /me for a trainer as well … through an easy button on the app";
+ * on the account menu and At a glance). GET /api/self: their own record, made if need be, with what At a glance shows.
+ * POST /api/me/as-self: /me signed in as it, no code, as they are signed in already; the page then opens /me.
+ */
+const selfOf = (user) => coachClients.ensureSelf(user.id, { name: user.name, email: user.email, phone: user.phone });
+app.get("/api/self", asSignedIn("GET /self", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  const id = await selfOf(user);
+  req._clients = null;
+  const me = (await myClients(req, user)).find(c => c.id === id);
+  res.set("Cache-Control", "private, no-store");
+  res.json({ client: me || { id } });
+}));
+app.post("/api/me/as-self", asSignedIn("POST /me/as-self", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  const id = await selfOf(user);
+  const token = await portal.startSession(req, user.email, id);
+  res.append("Set-Cookie", portal.cookieFor(req, token));
+  res.set("Cache-Control", "private, no-store");
+  res.json({ ok: true, url: "/me" });
+}));
+
 app.get("/api/me", asClient("GET /me", async (req, res, me) => res.json(await meAnswer(me)), { chosen: false }));
 app.post("/api/me/choose", asClient("POST /me/choose", async (req, res, me) => {
   if (!await portal.chooseClient(me, String(req.body?.clientId || ""))) return res.status(400).json({ error: "Choose one of the people shown.", code: "invalid" });
@@ -1566,6 +1593,8 @@ app.get("/api/me/programs-find", asClient("GET /me/programs-find", async (req, r
 }));
 /* Pain told to the trainer by push when it's 4 or more, or on the same exercise the time before (as Next time's alert). */
 async function tellPain(c, row) {
+  /* A trainer's own pain is theirs already: nobody else to tell. */
+  if (await coachClients.isSelf(c.id)) return;
   const { byExercise } = await workoutLogs.historyOf(c.id);
   const name = `${c.first_name} ${c.last_name}`.trim();
   for (const e of row.entries) {

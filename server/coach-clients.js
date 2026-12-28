@@ -23,6 +23,7 @@ const shape = (r) => ({
   pronouns: r.pronouns || "", gender: r.gender || "", dateOfBirth: r.date_of_birth || "", emergencyContact: r.emergency_contact || "",
   since: String(r.created_at || "").slice(0, 10), lastSessionOn: null, latestSessionOn: null,
   archived: Number(r.archived) === 1, studioPlaceId: null, sharedWith: 0,
+  ...(Number(r.self) ? { self: true } : {}),
 });
 
 export async function clientsOf(trainerId) {
@@ -63,7 +64,8 @@ export function checkClient(f, { partial = false } = {}) {
 export async function addClient(trainerId, f) {
   const wrong = checkClient(f);
   if (wrong) return wrong;
-  const mine = await all(`SELECT * FROM coach_clients WHERE trainer_id = ?`, [trainerId]);
+  /* Never the trainer's own record (ensureSelf), even with their own email. */
+  const mine = await all(`SELECT * FROM coach_clients WHERE trainer_id = ? AND self = 0`, [trainerId]);
   const sameEmail = mine.find(c => c.email.toLowerCase() === f.email.trim().toLowerCase());
   if (sameEmail) {
     if (Number(sameEmail.archived)) {
@@ -92,7 +94,7 @@ export async function editClient(trainerId, id, f) {
   const cols = { firstName: "first_name", lastName: "last_name", email: "email", phone: "phone", dateOfBirth: "date_of_birth", gender: "gender", pronouns: "pronouns", emergencyContact: "emergency_contact" };
   const keys = Object.keys(cols).filter(k => f[k] !== undefined);
   if (f.email !== undefined) {
-    const other = await get(`SELECT id FROM coach_clients WHERE trainer_id = ? AND id != ? AND LOWER(email) = ?`, [trainerId, id, f.email.trim().toLowerCase()]);
+    const other = await get(`SELECT id FROM coach_clients WHERE trainer_id = ? AND id != ? AND self = 0 AND LOWER(email) = ?`, [trainerId, id, f.email.trim().toLowerCase()]);
     if (other) return { error: "Another of your clients already has that email.", code: "duplicate_client" };
   }
   if (keys.length) {
@@ -103,13 +105,14 @@ export async function editClient(trainerId, id, f) {
 }
 
 export const archiveClient = (trainerId, id, archived) =>
-  run(`UPDATE coach_clients SET archived = ?, updated_at = ? WHERE id = ? AND trainer_id = ?`, [archived ? 1 : 0, now(), id, trainerId]);
+  run(`UPDATE coach_clients SET archived = ?, updated_at = ? WHERE id = ? AND trainer_id = ? AND self = 0`, [archived ? 1 : 0, now(), id, trainerId]);
 
 /** Whether this client is one kept here for this trainer. */
 export const isKept = async (trainerId, id) => !!await get(`SELECT 1 AS x FROM coach_clients WHERE id = ? AND trainer_id = ?`, [id, trainerId]);
 
 /** The client rows kept here for a trainer, as stored, for moving them into Studio. */
-export const rowsOf = (trainerId) => all(`SELECT * FROM coach_clients WHERE trainer_id = ? ORDER BY created_at, id`, [trainerId]);
+/* The trainer's own record (ensureSelf) is never moved into Studio, nor counted as one to move. */
+export const rowsOf = (trainerId) => all(`SELECT * FROM coach_clients WHERE trainer_id = ? AND self = 0 ORDER BY created_at, id`, [trainerId]);
 
 /** A client moved into Studio: what pointed at them here now points at Studio's id, and their row goes. */
 export async function moved(trainerId, id, studioId, name) {
@@ -122,3 +125,33 @@ export async function moved(trainerId, id, studioId, name) {
   await run(`UPDATE coach_photo_consent SET client_id = ? WHERE client_id = ?`, [studioId, id]);
   await run(`DELETE FROM coach_clients WHERE id = ? AND trainer_id = ?`, [id, trainerId]);
 }
+
+/**
+ * The trainer themselves, as a client of their own (Glenn, 28 Dec 2026: "Maybe create a /me for a trainer as well (let
+ * them be able to track their own workouts etc)", then "I don't want to have a client as myself, so if we can somewhat
+ * hide that (but still be able to assign and give programs/measurements like a client)"). One record per trainer,
+ * `self`, made the first time it is asked for, its name and email kept to the account's. It is in myClients (so
+ * programs, measurements and the logs work as for anybody) but the Clients list, Messages and moving to Studio leave
+ * it out; At a glance calls it You. Returns its id.
+ */
+export async function ensureSelf(trainerId, { name = "", email = "", phone = "" } = {}) {
+  const [first, ...rest] = String(name || email.split("@")[0] || "Me").trim().split(/\s+/);
+  const last = rest.join(" ");
+  const had = await get(`SELECT * FROM coach_clients WHERE trainer_id = ? AND self = 1`, [trainerId]);
+  const stamp = now();
+  if (had) {
+    if (had.first_name !== first || had.last_name !== last || had.email !== email || Number(had.archived)) {
+      await run(`UPDATE coach_clients SET first_name = ?, last_name = ?, email = ?, archived = 0, updated_at = ? WHERE id = ?`, [first, last, email, stamp, had.id]);
+    }
+    return had.id;
+  }
+  return insertWithNewId("client", (newId) => run(
+    `INSERT INTO coach_clients (id, trainer_id, first_name, last_name, email, phone, date_of_birth, gender, pronouns, emergency_contact, archived, created_at, updated_at, self)
+     VALUES (?, ?, ?, ?, ?, ?, '', '', '', '', 0, ?, ?, 1)`,
+    [newId, trainerId, first, last, email, phone || "", stamp, stamp]))
+    /* The client's welcome (Welcome to your page, with "Ria sees how it went") isn't for the trainer themselves. */
+    .then(async (id) => { await run(`UPDATE coach_clients SET welcomed_at = ? WHERE id = ?`, [stamp, id]); return id; });
+}
+
+/** Whether this client is the trainer's own record. */
+export const isSelf = async (clientId) => !!await get(`SELECT 1 AS x FROM coach_clients WHERE id = ? AND self = 1`, [clientId]);

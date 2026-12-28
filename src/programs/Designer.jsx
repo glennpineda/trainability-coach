@@ -22,7 +22,7 @@ import { minutesWords } from "../lib/session-time";
 import { runsWords } from "../lib/program-end";
 import { SegRow } from "../chrome/SegRow";
 import { PersonPicker } from "../chrome/PersonPicker";
-import { clientInitials } from "../clients/format";
+import { clientInitials, personOptions } from "../clients/format";
 
 /**
  * The program designer (Glenn, 17 Oct 2026: "Go"): one program, day by day,
@@ -883,7 +883,7 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
           <span id="program-client-label">Client</span>
           <PersonPicker label="Client" placeholder="Choose a client…" valueId={f.clientId} invalid={needClient && !f.clientId}
             emptyText="You have no clients yet."
-            options={clients.map(c => ({ id: c.id, label: `${c.firstName} ${c.lastName}`.trim(), photoUrl: c.photoUrl, initials: clientInitials(c) }))}
+            options={personOptions(clients)}
             onChange={(id) => {
               const c = clients.find(x => x.id === id);
               /* The name follows the client while it is still the one made up for the last. */

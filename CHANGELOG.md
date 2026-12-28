@@ -8,6 +8,10 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Your own training.** A trainer can give themselves programs and
+  measurements like a client, without being on their own Clients list, and
+  log their workouts on **My training page** (the page clients see), from
+  the account menu or At a glance's new **Your training** card.
 - **No stray scroll bar on the iPhone Duo.** The Home Screen app is pinned to
   the screen's edges, so the page no longer scrolls by a status bar's height.
 - **Equipment from photos.** On My equipment, **From photos** finds the

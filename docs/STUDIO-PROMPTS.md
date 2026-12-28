@@ -348,3 +348,27 @@ as it was written.
 > per place (server/payments-stripe.js, Standard Connect); say whether this
 > belongs on the same platform account or another, and what tax forms it
 > brings. Don't build until we have talked it through.
+
+## 9. Your own member page, one tap from the app and back
+
+*Written 28 Dec 2026, after Coach's My training page (build 1.0.218), for Glenn to give Studio. Glenn: "Can you write me a prompt of going back/forth to this /me page so I can make Studio do the same for their own member page."*
+
+> **Studio: a member of staff opens their own member page from the app, and comes back, without a code.**
+>
+> Many of our staff are also members or clients, on the same email. Today they reach their own page only by signing out, going to /me and asking for a code (or by "Open my member page instead" on the sign-in screen). Make it one tap each way, the way Trainability Coach now does it for a trainer's own training page (Coach's `POST /api/me/as-self`, `src/lib/own-page.js`, its account menu's **My training page** and **Back to Coach** on its /me).
+>
+> **Who sees it.** Only a signed-in member of staff whose own email has somebody /me lets in (`signInClients(user.email)` not empty, the same check as the door's `also`). Nobody else sees the row or the button; a staff account with no member or client record behind its email sees nothing new.
+>
+> **Going there.**
+> 1. The account menu (`src/chrome/AccountMenu.jsx`) gains **My member page** (a person icon), above **Settings**, shown only as above. Today (`src/tabs/TodayTab.jsx`) may show the same as a small button where it fits; ask Glenn before adding a card.
+> 2. Tapping it calls a new `POST /api/me/as-staff` (or a better name in Studio's way). The server: the request's staff session must be valid; it reads `signInClients(user.email)` itself and never takes an email or a client id from the body; with one record, opens a member-portal session for it; with several (a member and a client on one email), opens the session with no client chosen, so /me asks *Which one are you?* as it already does. Set `ts_client` as a code would, then answer `{ url: "/me" }`; the page goes there in the same window.
+> 3. Use a session like a code's (90 days, renewed by use), not `startStaffView`: this is the person themselves, so it is not read-only, and buying, booking and cancelling work as on their own phone. But **don't mark it proved** (`proved_at` empty, unlike `openSession`'s), so setting up Face ID on /me still asks for a code, and nothing that needs a fresh code is unlocked by being signed in to the staff app. Note it as `markSignedIn` does.
+> 4. Rate-limit it with the code routes' limits, and log it like a sign-in (who, when, which record), so a staff session can't be used to open member sessions without a trace.
+>
+> **Coming back.** On /me (`src/public/ClientPage.jsx`), when the browser also has a valid staff session (ask a small `GET /api/me/staff-here` or put a flag in the page's answer; never trust a cookie the page reads itself), show **Back to Studio** in the header, beside the account menu, linking to `/`. A member who isn't staff never sees it. Signing out of /me signs out of /me only; the staff session stays, and the other way round.
+>
+> **What not to change.** The code sign-in, the door, the staff view of a client's page (read-only, half an hour), passkeys and the member's own sessions on other devices all stay as they are. No new password. Billy, the kiosk and the front desk are untouched.
+>
+> **Words.** Menu row: **My member page**. On /me: **Back to Studio**. If the server refuses (no record behind the email any more): a dialog with OK: *Your email isn't on a member or client record any more, so there's no member page to open.*
+>
+> **Tests.** As trainer, admin and master (CONTRIBUTING.md): with a member record on their email (the row shows; one tap lands on /me signed in as them; Back to Studio returns; Face ID set-up still asks for a code); with a member and a client on one email (Which one are you?); with none (no row; the route answers 404). A member who isn't staff: no Back to Studio. A signed-out request to the new route: 401. Add a regression/pNN.mjs and put it in run-all.sh.

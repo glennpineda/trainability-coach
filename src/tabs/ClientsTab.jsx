@@ -174,11 +174,12 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
             </h1>
             <span className="block text-xs truncate" style={{ color: "var(--iron)" }}>{contact || "No contact details yet"}</span>
             {c.archived && <span className="block text-xs" style={{ color: "var(--iron)" }}>Archived</span>}
-            {!c.emergencyContact && !c.archived && <span className="block text-xs" style={{ color: "var(--amber-text, var(--amber))" }}>No emergency contact on file</span>}
+            {c.self && <span className="block text-xs" style={{ color: "var(--iron)" }}>Your own training. Only you see it; your details come from Settings.</span>}
+            {!c.emergencyContact && !c.archived && !c.self && <span className="block text-xs" style={{ color: "var(--amber-text, var(--amber))" }}>No emergency contact on file</span>}
           </span>
           {onEdit && <ChevronRight size={18} className="flex-none" style={{ color: "var(--iron)" }} aria-hidden="true" />}
         </button>
-        <Reach client={c} onMessage={onMessage} size={18} />
+        {!c.self && <Reach client={c} onMessage={onMessage} size={18} />}
       </div>
       {zoom && <BigFace c={c} onClose={() => setZoom(false)} />}
       {/* One card with the tabs at its top, as Studio's client page (its
@@ -197,12 +198,16 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
             <Detail icon={Phone} label="Phone">
               {c.phone ? <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className="cx-link">{formatPhone(c.phone)}</a> : <span style={{ color: "var(--iron)" }}>Not given</span>}
             </Detail>
+            {/* Your own record (Glenn, 28 Dec 2026): what is about a client of yours isn't shown for you. */}
+            {!c.self && (<>
             <Detail icon={Siren} label="Emergency contact">
               {c.emergencyContact || <span style={{ color: "var(--amber-text, var(--amber))" }}>None on file</span>}
             </Detail>
+            </>)}
             <Detail icon={Cake} label="Birthday">
               {birthday(c.dateOfBirth) || <span style={{ color: "var(--iron)" }}>Not given</span>}
             </Detail>
+            {!c.self && (<>
             <Detail icon={UserPlus} label="Your client since">
               {c.since ? longDate(c.since, true) : <span style={{ color: "var(--iron)" }}>Not known</span>}
             </Detail>
@@ -212,6 +217,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
             <Detail icon={CalendarClock} label="Next booked">
               {next ? `${longDate(next, true)}${c.next?.start != null ? `, ${timeWords(c.next.start)}` : ""}` : <span style={{ color: "var(--iron)" }}>Nothing booked</span>}
             </Detail>
+            </>)}
             {c.sharedWith > 0 && (
               <Detail icon={Users} label="Shared">
                 Also trains with {plural(c.sharedWith, "other trainer")}
@@ -564,7 +570,9 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
     if (kind === "restore") setWhich("active");
   };
 
-  const all = clients || [];
+  /* Never the trainer's own record (Glenn, 28 Dec 2026: "I don't want to have a client as myself, so if we can somewhat
+     hide that"): it opens from At a glance's Your training, and only there. */
+  const all = useMemo(() => (clients || []).filter(c => !c.self), [clients]);
   const active = useMemo(() => all.filter(c => !c.archived && !isInactive(c, today)), [all, today]);
   const inactive = useMemo(() => all.filter(c => !c.archived && isInactive(c, today)), [all, today]);
   const archived = useMemo(() => all.filter(c => c.archived), [all]);
@@ -578,7 +586,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   const on = tabs.some(t => t.key === which) ? which : "active";
   const list = lists[on];
   /* The client whose page is open, from the list as it now stands. */
-  const open = all.find(c => c.id === openId) || null;
+  const open = (clients || []).find(c => c.id === openId) || null;
   const ordered = useMemo(() => {
     if (!needsFirst || on !== "active") return list;
     return [...list].map((c, n) => ({ c, n, r: needRank(c, measurementsDue(c, measureEvery)) })).sort((a, b) => a.r - b.r || a.n - b.n).map(x => x.c);
@@ -706,8 +714,8 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
       <nav className="cx-split-list" aria-label="Your clients">{finder(true)}</nav>
       <div className="min-w-0">
       <ClientView key={open.id} client={open} onBack={() => setOpenId(null)} onSignedOut={onSignedOut} busy={busy} onMeasured={refresh} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} onMessage={onMessage} me={me}
-        onEdit={edit ? (x) => { setAdding(x); setSaid(""); } : null}
-        onArchive={archive ? archiveOne : null} />
+        onEdit={edit && !open.self ? (x) => { setAdding(x); setSaid(""); } : null}
+        onArchive={archive && !open.self ? archiveOne : null} />
       {said && <p className="text-sm max-w-5xl mx-auto px-4 mt-2" role="status" style={{ color: "var(--ember)" }}>{said}</p>}
       </div>
       </div>

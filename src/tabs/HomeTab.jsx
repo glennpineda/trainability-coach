@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, ChevronDown, ChevronRight, ClipboardList, Landmark, Link2, MessageCircle, Ruler, X } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, ChevronRight, ClipboardList, Dumbbell, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
 import { everyFor, measurementsDue } from "../lib/measures";
-import { endNote } from "../lib/program-end";
+import { endNote, runsWords } from "../lib/program-end";
 import { apiRequest } from "../lib/api";
 import { useMySettings } from "../hooks/useUnits";
+import { openOwnPage } from "../lib/own-page";
 
 /*
  * At a glance (Glenn, 25 Dec 2026, reviewing Getting around: "At a glance heading", "Your sessions card", "Needs you
@@ -76,7 +77,7 @@ function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenC
             <li key={client.id}>
               <button type="button" className="w-full flex items-center gap-2 py-2 pl-7 text-left text-sm border-t" style={{ borderColor: "var(--iron-line)" }}
                 onClick={() => onOpenClient(client.id)}>
-                <span className="flex-1 min-w-0 truncate font-medium" style={{ color: "var(--ink)" }}>{fullName(client)}</span>
+                <span className="flex-1 min-w-0 truncate font-medium" style={{ color: "var(--ink)" }}>{client.self ? "You" : fullName(client)}</span>
                 <span className="text-xs flex-none" style={{ color: late ? "var(--ember)" : "var(--iron)" }}>{note}</span>
                 <ChevronRight size={15} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)" }} />
               </button>
@@ -101,7 +102,7 @@ function Line({ icon: Icon, words, onClick, tone, first }) {
   );
 }
 
-export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSignedOut }) {
+export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSignedOut, onClientsChanged }) {
   const [linked, setLinked] = useState(() => { try { const v = sessionStorage.getItem("cx-linked"); sessionStorage.removeItem("cx-linked"); return !!v; } catch { return false; } });
   const [asking, setAsking] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -120,7 +121,25 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
     return () => { live = false; };
   }, [onSignedOut, paying]);
 
-  const active = (clients || []).filter(c => !c.archived);
+  /* Their own record (Glenn, 28 Dec 2026: a /me "for a trainer as well", counted "like any client"): made the first
+     time Home is opened, and counted with the rest as You. */
+  const [mine, setMine] = useState(null);
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    let live = true;
+    apiRequest("GET", "/self").then(r => { if (live) setMine(r.client); }).catch(err => { if (err.status === 401) onSignedOut?.(); });
+    return () => { live = false; };
+  }, [onSignedOut]);
+  /* Made just now: the client list read again, so the Programs pickers and their record know it. */
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || !mine?.id || !clients || clients.some(c => c.id === mine.id)) return;
+    asked.current = true;   // once: never a loop if the list comes back without it
+    onClientsChanged?.();
+  }, [mine?.id, clients, onClientsChanged]);
+  const listed = clients || [];
+  const meRec = listed.find(c => c.self) || (mine?.firstName !== undefined ? { ...mine, self: true } : null);
+  const active = [...listed.filter(c => !c.self), ...(meRec ? [meRec] : [])].filter(c => !c.archived);
   /* Each client's newest program, by when it was made. */
   const newest = new Map();
   for (const p of programs || []) {
@@ -203,6 +222,30 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
             <Check size={14} aria-hidden="true" /> Nothing needs you right now
           </div>
         ))}
+        {ready && meRec && (() => {
+          const p = newest.get(meRec.id);
+          const due = measurementsDue(meRec, measureEvery);
+          return (
+            <section className="cx-card cx-panel cx-frost-behind" aria-label="Your training" data-your-training="">
+              <div className="px-4 pt-3 flex items-center gap-2">
+                <h2 className="text-lg font-semibold">Your training</h2>
+              </div>
+              <div className="px-4 pb-1">
+                <Line icon={Dumbbell} first onClick={() => onOpenClient(meRec.id)}
+                  words={p ? <><strong className="font-medium">{p.name}</strong> <span style={{ color: "var(--iron)" }}>· {runsWords(p, programEvery)}</span></> : <span style={{ color: "var(--iron)" }}>No program yet: give yourself one, as for a client</span>} />
+                <Line icon={Ruler} onClick={() => onOpenClient(meRec.id)}
+                  words={<span style={{ color: due ? "var(--ember)" : "var(--iron)" }}>{meRec.lastMeasuredOn ? `Measured ${weeksWords(weeksSince(`${meRec.lastMeasuredOn}T00:00:00`))}${due ? ": due" : ""}` : "Never measured"}</span>} />
+              </div>
+              <div className="px-4 pb-3 pt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" disabled={opening} aria-busy={opening}
+                  onClick={async () => { setOpening(true); try { await openOwnPage(); } catch { setOpening(false); } }} data-own-page-card="">
+                  <UserRound size={15} aria-hidden="true" /> {opening ? "Opening…" : "My training page"}
+                </button>
+                <button type="button" className="cx-link text-sm" onClick={() => onOpenClient(meRec.id)}>Programs and measurements</button>
+              </div>
+            </section>
+          );
+        })()}
         {ready && (
           <section className="cx-card cx-panel cx-frost-behind" aria-label="Your clients" data-your-clients="">
             <div className="px-4 pt-3 flex items-center gap-2">

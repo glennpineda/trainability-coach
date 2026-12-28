@@ -54,7 +54,7 @@ export async function signInClients(email) {
   const key = emailKey(email);
   if (!looksLikeEmail(key)) return [];
   return all(
-    `SELECT id, trainer_id, first_name, last_name, phone, email, created_at, welcomed_at FROM coach_clients
+    `SELECT id, trainer_id, first_name, last_name, phone, email, created_at, welcomed_at, self FROM coach_clients
       WHERE LOWER(TRIM(email)) = ? AND archived = 0 ORDER BY created_at, id`, [key]);
 }
 

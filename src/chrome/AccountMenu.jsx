@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, ClipboardCheck, LogOut, Server, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { Bell, ChevronDown, ClipboardCheck, LogOut, Server, Settings, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { NotificationsDialog } from "./NotificationsDialog";
 import { VERSION_LABEL } from "../version";
 import { Avatar } from "./Avatar";
 import { NotificationSheet } from "./NotificationSheet";
 import { useRecentNotices } from "../hooks/useRecentNotices";
+import { openOwnPage } from "../lib/own-page";
 
 const ROLE = { master: "Master", admin: "Admin", staff: "Front desk", trainer: "Trainer" };
 
@@ -84,6 +85,8 @@ export function AccountMenu({ user, onLogout, onOpen, billy, push, pushState, se
               {unseen > 0 && <span className="text-xs font-bold px-1.5 rounded-full flex-none" style={{ background: "var(--fill-cerulean)", color: "#fff" }}>{unseen > 9 ? "9+" : unseen}</span>}
             </MenuRow>
           )}
+          {/* Their own /me, the page their clients see, with their own training (Glenn, 28 Dec 2026). */}
+          {onOpen && <MenuRow close={closeMenu} icon={UserRound} label="My training page" onClick={() => openOwnPage().catch(() => onOpen("home"))} data-own-page="" />}
           {onOpen && <MenuRow close={closeMenu} icon={Settings} label="Settings" onClick={() => onOpen("settings")} />}
           {/* Passing Coach IQ's library, and this copy of Coach's settings on its server (Studio's Installation): the
               Primary Master's alone. */}

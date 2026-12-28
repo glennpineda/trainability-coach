@@ -34,7 +34,7 @@ function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive }) {
     <>
       <span className="block font-semibold truncate">{p.name}</span>
       <span className="block text-xs" style={muted}>
-        For {p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}
+        For {p.forYou ? "you" : p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}
       </span>
       <span className="block text-xs" style={muted}>{p.frozen ? `${p.clientName} is no longer on your list · read only` : `Changed ${fmtDay(p.updatedAt)}`}</span>
     </>
@@ -125,7 +125,9 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
 
   const active = (clients || []).filter(c => !c.archived);
   const stuck = useStuck(headRef, openId);
-  const list = data ? (showPutAway ? data.putAway || [] : data.programs) : [];
+  /* A program for the trainer themselves (their own record, Glenn 28 Dec 2026) says "For you". */
+  const selfId = (clients || []).find(c => c.self)?.id;
+  const list = (data ? (showPutAway ? data.putAway || [] : data.programs) : []).map(p => (selfId && p.clientId === selfId ? { ...p, forYou: true } : p));
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? list.filter(p => `${p.name} ${p.clientName}`.toLowerCase().includes(q)) : list;
@@ -260,7 +262,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
                           <ClipboardList size={20} className="flex-none mt-0.5" style={muted} aria-hidden="true" />
                           <span className="min-w-0 flex-1">
                             <span className="block font-semibold truncate">{p.name}</span>
-                            <span className="block text-xs" style={muted}>For {p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}</span>
+                            <span className="block text-xs" style={muted}>For {p.forYou ? "you" : p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}</span>
                             {p.logged > 0 && <span className="block text-xs" style={muted}>Kept: {p.logged === 1 ? "a logged session uses" : `${p.logged} logged sessions use`} it.</span>}
                             <button type="button" className="cx-link text-sm mt-1 inline-flex items-center gap-1" disabled={busy} onClick={() => putBack(p)}><ArchiveRestore size={14} aria-hidden="true" /> Put back</button>
                           </span>

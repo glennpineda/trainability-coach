@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**My training page: a trainer's own training, one tap away** (28 Dec 2026; Glenn: "See we able to see the /me page so we can check it out from time to time. Maybe create a /me for a trainer as well (let them be able to track their own workouts etc), through an easy button on the app?"; asked where it lives, "I don't want to have a client as myself, so if we can somewhat hide that (but still be able to assign and give programs/measurements like a client), and if the trainers wants to log their own workouts etc they've have to access their own /me page. It was to be easy for the trainers to access."; the button "Account menu and card at a glance would be good"; counting "Yes, like any client (Recommended)"; then, while it was built, "Let's call it "My training page" instead of "my own page""). Build 1.0.218. Studio has no in-app way to a person's own page (only "Open my member page instead" on its sign-in screen), so designed for Coach; a prompt for Studio to do the same followed (docs/STUDIO-PROMPTS.md, 9).
+
+- **One hidden record** (`server/coach-clients.js` `ensureSelf`, `isSelf`; db.js `coach_clients.self`): the trainer as a client of their own, made the first time it is asked for (GET /api/self, which At a glance calls), its name and email kept to the account's, welcomed at once (no client welcome). It is in myClients, so programs, measurements, photos, tests, logs, progress and Coach IQ work as for anybody, marked `self`. Left out: the Clients list (ClientsTab filters it from every tab and count; its record still opens by id), Messages (`messageClientsOf`, `studioClientsOf`; a message to it 404s), adding a client with the trainer's email (`addClient` and `editClient` skip it), archiving (`archiveClient` refuses it), moving into Studio (`rowsOf`), pain notices (`tellPain`: nobody else to tell).
+- **/me without a code**: POST /api/me/as-self starts a /me session for that record (`portal.startSession`, not proved, so Face ID set-up on /me still asks for a code) and sets the cookie; `src/lib/own-page.js` `openOwnPage` posts it and goes to /me in the same window. On /me (`meAnswer` `self`, `signInClients` now reads `self`): no trainer named, *Your own training: the page your clients see. Log a session when you train, and it's kept with your record in Coach.* (or *You haven't given yourself a program yet. In Coach, tap New program and choose You.*), **Back to Coach** in the header instead of Messages; in *Which one are you?* it says *Your training page*.
+- **The buttons**: the account menu's **My training page** (above Settings); At a glance's **Your training** card above Your clients: the newest program with how long it runs (`runsWords`), or *No program yet: give yourself one, as for a client*; *Measured N weeks ago* (red with *: due*) or *Never measured*; **My training page**; **Programs and measurements** (their record). Your clients counts them as **You**.
+- **Programs for yourself**: the pickers (ProgramSteps, DetailsForm) list **You (name)** first (`format.js` `personOptions`); the Programs list says *For you*. Their record says *Your own training. Only you see it; your details come from Settings.*, with no Edit, Archive, Message, emergency contact, client since, last session or next booked.
+
+Tested: settings.test.mjs (made once and the same after; on the list once, marked; a message to it 404; a client added with the trainer's email is a new record; archiving refused; a program for it; as-self's cookie opening /me as it with self, no trainer and welcomed; 401 signed out); the menu test now expects My training page. `npm test` 92 pass with the 2 Studio-numbers failures, check-ui, the build. Screenshots at 375 and 1440 on the scratch server (Ria with My winter block, 8 weeks, six exercises copied in): At a glance, the menu, My training page, the record, the picker with You first; sent to Glenn. Not tested: a Studio-linked trainer (their record is kept in Coach beside Studio's clients, as a not-yet-moved client is).
+
+Files: server/db.js, server/coach-clients.js, server/client-portal.js, server/index.js, src/lib/own-page.js (new), src/chrome/AccountMenu.jsx, src/tabs/HomeTab.jsx, src/Shell.jsx, src/tabs/ClientsTab.jsx, src/tabs/ProgramsTab.jsx, src/clients/format.js, src/programs/Designer.jsx, src/programs/ProgramSteps.jsx, src/me/MePage.jsx, test/settings.test.mjs, docs/STUDIO-PROMPTS.md (9); MANUAL 3.4 and 3.5; CHANGELOG.
+
 **No stray scroll bar on the Duo** (27 Dec 2026; Glenn, with a screenshot of At a glance on his Duo upright, Black theme, Home Screen app: "Why is there a scroll bar here?"). Build 1.0.217.
 
 - **What the screenshot showed**: a scroll bar down the right with a short page, the header's top cut off (COACH high under the clock), the black patch behind the clock (`.cx-duo-clock`, fixed at top 21px) about 80px below the clock, and At a glance in its stuck look. So the whole page was scrolled by about a status bar: the Duo rules from 1.0.209 (Studio's 18 Dec fix for the empty strip at the foot) set html, body and .cx-root to `min-height: 100vh` and the shell to `height: 100vh`, and here iOS gave 100vh a status bar taller than the screen.
@@ -1869,6 +1880,8 @@ Coach opens on **At a glance**. From the top:
 - A greeting with your first name: **Good morning** until noon, **Good
   afternoon** until 5 PM, and **Good evening** after that.
 - **Needs you now** (see below).
+- **Your training**: your own program and measurements, and **My training
+  page** (see below).
 - **Your clients**: who needs a new program, and who needs measuring (see
   below).
 - **Follow up** (see below).
@@ -1887,6 +1900,33 @@ to it:
   opens Payouts (3.5).
 
 With nothing in it, a green line says **Nothing needs you right now**.
+
+##### Your training
+
+Coach keeps your own training too, the way it keeps a client's, without
+putting you on your Clients list. The card shows:
+
+- Your newest program and how long it runs, such as *My winter block · runs
+  8 weeks, to Feb 22*, or *No program yet: give yourself one, as for a
+  client*.
+- When you were last measured, such as *Measured 3 weeks ago*, in red with
+  *: due* once your **Measurements every** (3.5) says so, or *Never
+  measured*.
+- **My training page**: opens your own page, the one your clients see (/me),
+  with no code, as you are signed in already. There you see your program a
+  day at a time and tap **Log this session** when you train, exactly as a
+  client does. It says *Your own training: the page your clients see.* and
+  has **Back to Coach** at the top instead of Messages.
+- **Programs and measurements**: opens your own record, like a client's, with
+  its Programs, Measurements, Photos and other tabs. Under your name it says
+  *Your own training. Only you see it; your details come from Settings.* It
+  has no Archive and no Message, and your name, email and phone are changed
+  in Settings (3.5).
+
+To give yourself a program, tap **New program** on the Programs page and
+choose **You** at the top of the list. It says *For you* on the Programs
+page. You count in **Your clients** below like anybody else, as **You**,
+when your program ends or your measurements are due.
 
 ##### Your clients
 
@@ -1939,6 +1979,8 @@ Clients, Programs and Messages are on the bar at the bottom (3.3).
    - **Notifications** — the notifications Coach sent you lately (see
      *Notifications*, below), with a blue number when some are new. It isn't
      there while Coach's server isn't set up for them.
+   - **My training page** — your own page, the one your clients see, for
+     logging your own workouts (3.4, *Your training*).
    - **Settings** — your profile and everything you set for yourself (see
      *Settings*, below).
    - **Review Coach IQ** — only for the Primary Master: passing and editing
