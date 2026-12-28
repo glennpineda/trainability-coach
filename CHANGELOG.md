@@ -8,6 +8,9 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **At a glance opens sooner, and shows it is on its way.** Coach asks
+  Trainability Studio for your clients once, not four times, when it opens,
+  and the growth rings turn under your greeting until your day is ready.
 - **Oura on Studio's sessions.** Studio can now ask Coach about a client's
   ring for one session: how ready they were that morning, and afterwards
   their heart rate in it and how fast it came down. Studio shows it once its

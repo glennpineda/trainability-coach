@@ -176,8 +176,10 @@ async function studio(req, route, { method = "GET", body } = {}) {
      date (clientsFromStudio, below). */
   if (method !== "GET") req._clients = null;
   const account = await coachAccount(req);
+  if (method !== "GET" && account) studioClientsShared.delete(account.id);
   const key = account ? studioLink.open(account.studio_key) : "";
   if (!key) return notLinked();
+  const began = Date.now();
   const r = await fetch(`${STUDIO_ORIGIN}/api${route}`, {
     method,
     headers: {
@@ -190,6 +192,9 @@ async function studio(req, route, { method = "GET", body } = {}) {
     redirect: "manual",
     signal: AbortSignal.timeout(15000),
   }).catch((err) => { health.heard("studio", false, err.name === "TimeoutError" ? "Studio didn't answer in 15 seconds" : err.message); throw err; });
+  /* A slow answer in the log, by route only, to find what keeps a screen waiting (28 Dec 2026, At a glance). */
+  const took = Date.now() - began;
+  if (took > 1500) console.log(`Studio took ${(took / 1000).toFixed(1)} s for ${method} ${route.split("?")[0]}`);
   /* Whether Studio answers, for System health: its own failure is its latest word, anything else that it does. */
   health.heard("studio", r.status < 500, r.status >= 500 ? `Studio answered ${r.status}` : null);
   if (r.status === 401) {
@@ -319,12 +324,10 @@ async function readClients(req, user) {
   /* A Coach account's clients are kept in Coach (coach-clients.js), in the
      same shape. */
   if (user?.coachAccount) return coachClients.clientsOf(user.id);
-  const r = await studio(req, "/clients");
+  const clients = await studioListShared(req, user);
   /* The key refused just now (unlinked at Studio): what Coach keeps, as for
      an account not linked; the next page asks them to link again. */
-  if (r.status === 409) return coachClients.clientsOf(user.id);
-  if (!r.ok) throw new StudioRefused(r.status, await r.text());
-  const { clients = [] } = await r.json();
+  if (!clients) return coachClients.clientsOf(user.id);
   /* Everybody Studio shows this account, by id, for Today to name somebody
      booked with them who isn't on their own list (Run 1, B-18). */
   req._names = new Map(clients.filter(c => c.id).map(c => [c.id, { firstName: c.firstName || "", lastName: c.lastName || "" }]));
@@ -332,6 +335,34 @@ async function readClients(req, user) {
      three) are still theirs, kept here: listed with the rest. */
   const kept = await coachClients.clientsOf(user.id);
   return [...studioShape(clients, user), ...kept].sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
+}
+
+/*
+ * Studio's client list for an account, shared for 30 seconds by every request and asked once when several ask at the
+ * same moment (Glenn, 28 Dec 2026, a recording of At a glance taking about five seconds: "This takes a while to load,
+ * can we optimize this"): opening Coach asked Studio for the whole list four times at once (the Clients list,
+ * the programs, their own record, the unread messages count). Any change Coach sends Studio forgets it (studio(), above); a change made in Studio
+ * itself shows within 30 seconds. null: the key was refused (409).
+ */
+const STUDIO_CLIENTS_MS = 30 * 1000;
+const studioClientsShared = new Map();
+async function studioListShared(req, user) {
+  const account = await coachAccount(req);
+  const id = account?.id || user.id;
+  const had = studioClientsShared.get(id);
+  if (had && had.at > Date.now() - STUDIO_CLIENTS_MS) return had.clients;
+  const asking = (async () => {
+    const r = await studio(req, "/clients");
+    if (r.status === 409) return null;
+    if (!r.ok) throw new StudioRefused(r.status, await r.text());
+    return (await r.json()).clients || [];
+  })();
+  studioClientsShared.set(id, { at: Date.now(), clients: asking });
+  try {
+    const clients = await asking;
+    if (clients === null) studioClientsShared.delete(id);
+    return clients;
+  } catch (err) { studioClientsShared.delete(id); throw err; }
 }
 
 /* Studio's clients, cut to this account's own list and to what Coach shows. */

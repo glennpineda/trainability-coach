@@ -6,6 +6,7 @@ import { SamePlaces } from "../chrome/SamePlaces";
 import { everyFor, measurementsDue, testsDue, isMuted } from "../lib/measures";
 import { endNote, runsWords } from "../lib/program-end";
 import { apiRequest } from "../lib/api";
+import { LoadingRings } from "../chrome/LoadingRings";
 import { useMySettings } from "../hooks/useUnits";
 import { openOwnPage } from "../lib/own-page";
 
@@ -230,6 +231,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
             <button type="button" className="cx-icon-btn" aria-label="Dismiss" onClick={() => setLinked(false)}><X size={16} aria-hidden="true" /></button>
           </div>
         )}
+        {!ready && <LoadingRings words="Getting your day ready" />}
         {ready && (needs.length ? (
           <section className="cx-needs" aria-label="Needs you now" data-needs-card="">
             <div className="text-sm font-semibold flex items-center gap-1.5 pb-1" style={{ color: "var(--amber)" }}>

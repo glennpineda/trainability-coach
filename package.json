@@ -1,7 +1,7 @@
 {
   "name": "trainability-coach",
   "private": true,
-  "version": "1.0.231",
+  "version": "1.0.232",
   "codename": "Caesious",
   "type": "module",
   "scripts": {

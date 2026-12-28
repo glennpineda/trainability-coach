@@ -47,6 +47,8 @@ _Things actually ready to do._
 
 ## Found in testing
 
+- **studio-numbers.test.mjs fails twice** (found 28 Dec 2026, build 1.0.232, with or without that build's change): "a Studio trainer sees a client's Studio sessions, read-only" gets 404 where it expects 200, and "Last time, Next time and the 1RM read them; nothing is kept" gets 400. Probably the date: the test's sessions may have fallen out of a window. Not looked into.
+
 _Problems a test run turned up. Recorded, not yet fixed — move one into Next
 up to have it done. Each says which run found it. Once fixed, it goes straight
 to [NEURALBRAIN.md](NEURALBRAIN.md#test-run-fixes) under **Test Run Fixes**,

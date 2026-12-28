@@ -883,3 +883,13 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 .cx-conf-rows > .cx-cell:hover { background: color-mix(in srgb, var(--chalk) 88%, var(--accent)); }
 .cx-conf-rows > .cx-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cx-icon-tile > svg { stroke: var(--icon-stroke, currentColor); }
+
+/* Loading: the growth rings in small (chrome/LoadingRings.jsx). */
+.cx-loading-rings { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 3rem 0 2rem; transition: opacity .3s ease; }
+.cx-loading-ring, .cx-loading-core { transform-box: view-box; transform-origin: 120px 120px; }
+.cx-loading-ring { transform: scale(.18); opacity: 0; animation: cx-ring-open 2.4s cubic-bezier(.15, 0, 0, 1) infinite; }
+.cx-loading-core { fill: var(--accent); transform: scale(.2); animation: cx-ring-core 2.4s ease-in-out infinite; }
+@keyframes cx-ring-open { 0% { transform: scale(.18); opacity: .55; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes cx-ring-core { 0%, 100% { transform: scale(.2); } 50% { transform: scale(.25); } }
+:root[data-still] .cx-loading-ring { animation: none; transform: scale(var(--still-scale)); opacity: var(--still-alpha); }
+:root[data-still] .cx-loading-core { animation: none; }
