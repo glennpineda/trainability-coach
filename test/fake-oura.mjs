@@ -9,6 +9,8 @@ import http from "node:http";
  */
 export function fakeOura(opts = {}) {
   const seen = [];
+  /* A renewal key works once, as Oura's (a second use is refused, invalid_grant). */
+  let spent = false;
   const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   const days = (from, to) => { const out = []; for (let d = new Date(`${from}T00:00:00Z`); d.toISOString().slice(0, 10) < to; d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10)); return out; };
   const scores = [58, 74, 81, 86, 69, 77, 83, 71, 88, 64, 79, 82, 75, 80];
@@ -28,8 +30,8 @@ export function fakeOura(opts = {}) {
         const f = new URLSearchParams(body);
         seen.at(-1).form = Object.fromEntries(f);
         if (f.get("client_secret") !== "oura-secret") return json(401, { error: "invalid_client" });
-        if (f.get("grant_type") === "authorization_code" && f.get("code") === "code-123") return json(200, { access_token: "access-1", refresh_token: "refresh-1", expires_in: opts.expiresIn ?? 86400, scope: opts.scope || "daily heartrate workout" });
-        if (f.get("grant_type") === "refresh_token" && f.get("refresh_token") === "refresh-1") return json(200, { access_token: "access-2", refresh_token: "refresh-2", expires_in: 86400, scope: "daily heartrate workout" });
+        if (f.get("grant_type") === "authorization_code" && f.get("code") === "code-123") { spent = false; return json(200, { access_token: "access-1", refresh_token: "refresh-1", expires_in: opts.expiresIn ?? 86400, scope: opts.scope || "daily heartrate workout" }); }
+        if (f.get("grant_type") === "refresh_token" && f.get("refresh_token") === "refresh-1" && !spent) { spent = true; return json(200, { access_token: "access-2", refresh_token: "refresh-2", expires_in: 86400, scope: "daily heartrate workout" }); }
         json(400, { error: "invalid_grant" });
       });
       return undefined;

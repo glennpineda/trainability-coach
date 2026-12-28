@@ -297,7 +297,12 @@ answers a client's Oura ring around one Studio session: readiness that
 morning (`before`), and once it has ended, heart rate and how far it came
 down in the 15 minutes after, and the next morning's readiness (`after`,
 `waiting` until the ring syncs). Coach keeps none of it. Studio decides who
-sees it (prompt 12 in `docs/STUDIO-PROMPTS.md`).
+sees it (prompt 12 in `docs/STUDIO-PROMPTS.md`). Studio (3.2.2600) asks it
+when a session is opened, and on At a glance for each of today's sessions
+still to come (up to 30 at once). A session still to come reads no heart
+rate; readiness is kept 10 minutes by client and day; calls arriving
+together for one client go to Oura once, and the key is renewed once; a
+client with no ring is answered without asking Oura.
 
 Every call carries `Authorization: Bearer <COACH_LINK_SECRET>`, the same
 secret set on both apps; without it set on Coach the link is off (503).

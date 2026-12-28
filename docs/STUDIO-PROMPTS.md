@@ -438,7 +438,7 @@ as it was written.
 > - **After** (once `after` is there): "Avg 128 · peak 164 · 18 min hard" (leave out "min hard" when null), then "Came down 38 bpm in 15 minutes" when `recovery` is there. While `waiting`: "Waiting for their ring to sync with the Oura app." Once `nextMorning` is there: "Next morning: Readiness 74 · Good".
 > - Readiness in Oura's colour for its label (85 and up green, 70 to 84 blue, 60 to 69 amber, under 60 red), Studio's own tokens for those.
 >
-> **When to ask.** When the detail opens, and not on lists or the calendar (one call per opened session, never a sweep). Coach keeps each Oura read 10 minutes, so reopening is cheap. A Coach error or timeout (5 seconds) hides the section; it never stops the session opening.
+> **When to ask.** When the detail opens. *As built in Studio 3.2.2600 (PR 4790), with Glenn's readiness chip:* also on At a glance, once for each of today's sessions still to come (timed, not cancelled, with a client), when it opens and when that list changes, at most 30, in parallel, 5 seconds each; it shows `before.score` and `before.label` as a chip, and `after` is always null there. An admin's or master's covers every trainer's sessions; a trainer's only their own. Coach keeps each Oura read 10 minutes by client and day (not by session) and sends calls arriving together for one client to Oura once (Coach build 1.0.231), and a client with no ring is answered from Coach's own table without asking Oura, so this is cheap. A Coach error or timeout (5 seconds) hides the section; it never stops the session opening.
 >
 > **What not to change.** Nothing in Coach; nothing on /me; no new table; the client link's other routes as they are. Studio's client never sees this section.
 >

@@ -171,14 +171,24 @@ export const droppedOf = (clientId) => drops.get(clientId) || null;
 
 /* A key that works, refreshed when it has run out or when `force` (Oura refused the one kept); refresh keys are used
    once. */
-async function accessFor(clientId, force = false) {
-  const r = await get(`SELECT access_token, refresh_token, expires_at FROM coach_oura WHERE client_id = ?`, [clientId]);
+/*
+ * One renewal at a time per client, shared by every call waiting on it. Oura replaces the renewal key each time it is
+ * used, so two at once would have the second refused and the connection dropped: Coach reads three kinds together, and
+ * Studio's At a glance asks for up to 30 sessions at once (Studio 3.2.2600).
+ */
+const renewing = new Map();
+function accessFor(clientId, force = false) {
+  const going = renewing.get(clientId);
+  if (going) return going;
+  return accessNow(clientId, force, () => {
+    const p = renewNow(clientId).finally(() => renewing.delete(clientId));
+    renewing.set(clientId, p);
+    return p;
+  });
+}
+async function renewNow(clientId) {
+  const r = await get(`SELECT refresh_token FROM coach_oura WHERE client_id = ?`, [clientId]);
   if (!r) return null;
-  if (sandbox() || (!force && r.expires_at > new Date(Date.now() + 60000).toISOString())) {
-    const access = open(r.access_token);
-    if (!access) { await drop(clientId, "Coach couldn't open the key it kept (COACH_LINK_SECRET changed?)"); return null; }
-    return access;
-  }
   try {
     const got = await tokenFor({ grant_type: "refresh_token", refresh_token: open(r.refresh_token) });
     await keep(clientId, got);
@@ -188,6 +198,18 @@ async function accessFor(clientId, force = false) {
     throw err;
   }
 }
+async function accessNow(clientId, force, renew) {
+  const r = await get(`SELECT access_token, refresh_token, expires_at FROM coach_oura WHERE client_id = ?`, [clientId]);
+  if (!r) return null;
+  if (sandbox() || (!force && r.expires_at > new Date(Date.now() + 60000).toISOString())) {
+    const access = open(r.access_token);
+    if (!access) { await drop(clientId, "Coach couldn't open the key it kept (COACH_LINK_SECRET changed?)"); return null; }
+    return access;
+  }
+  /* Renewed by another call while this one read the row: that key, not a second renewal. */
+  const going = renewing.get(clientId);
+  return going || renew();
+}
 
 
 /**
@@ -195,14 +217,23 @@ async function accessFor(clientId, force = false) {
  * Throws `{ status: 502 }` when Oura can't be reached, and `{ code: "oura_membership" }` on Oura's 403 (a lapsed
  * Oura membership).
  */
+/* The same read asked for at once (several of Studio's sessions for one client on one day) goes to Oura once. */
+const reading = new Map();
 export async function collection(clientId, name, params) {
   /* The key first: one that is refreshed empties their cache (keep), so a new key always reads afresh. */
-  let access = await accessFor(clientId);
+  const access = await accessFor(clientId);
   if (!access) return null;
-  let renewed = false;
   const key = `${clientId}|${name}|${new URLSearchParams(params)}`;
   const hit = cache.get(key);
   if (hit && hit.at > Date.now() - CACHE_MS) return hit.data;
+  const going = reading.get(key);
+  if (going) return going;
+  const p = readNow(clientId, name, params, access, key).finally(() => reading.delete(key));
+  reading.set(key, p);
+  return p;
+}
+async function readNow(clientId, name, params, access, key) {
+  let renewed = false;
   const out = [];
   let next = null;
   for (let page = 0; page < 10; page++) {

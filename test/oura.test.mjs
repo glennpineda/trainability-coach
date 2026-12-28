@@ -302,3 +302,35 @@ test("Studio asks about one session: readiness before, heart rate and recovery a
   ouraSvc.set({ status: 0 });
   assert.deepEqual(m.body, { connected: true, membership: false });
 });
+
+test("Studio's At a glance: many sessions at once, one renewal, one read of readiness, no heart rate before (Studio 3.2.2600)", async () => {
+  const link = (q) => fetch(`${base}/api/client-link/oura/session?${new URLSearchParams(q)}`, { headers: { Authorization: "Bearer oura-test-secret-0123456789abcdef" } })
+    .then(async r => ({ status: r.status, body: await r.json() }));
+  /* Connected with a key that has already run out, so every call at once needs it renewed. */
+  await call("client", "DELETE", "/me/oura");
+  ouraSvc.set({ expiresIn: 1, status: 0, refuse: "" });
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected");
+  ouraSvc.set({ expiresIn: undefined });
+  const from = ouraSvc.seen.length;
+  const today = new Date().toISOString().slice(0, 10);
+  /* Six of today's sessions for the same client, at 23:00 to 23:50 so still to come, asked all at once. */
+  const answers = await Promise.all([0, 10, 20, 30, 40, 50].map(m => link({ clientId, date: today, start: 1380 + m, duration: 9, tz: "UTC" })));
+  for (const a of answers) {
+    assert.equal(a.status, 200, JSON.stringify(a.body));
+    assert.equal(a.body.connected, true, "still connected: one renewal, not six");
+    assert.equal(a.body.after, null);
+  }
+  const asked = ouraSvc.seen.slice(from);
+  assert.equal(asked.filter(x => x.path === "/oauth/token").length, 1, "the key renewed once");
+  assert.equal(asked.filter(x => x.path === "/v2/usercollection/daily_readiness").length, 1, "readiness read from Oura once");
+  assert.equal(asked.filter(x => x.path === "/v2/usercollection/heartrate").length, 0, "no heart rate for a session still to come");
+  /* Asked again (At a glance's list changing): all from the cache. */
+  const again = ouraSvc.seen.length;
+  await Promise.all([0, 30].map(m => link({ clientId, date: today, start: 1380 + m, duration: 9, tz: "UTC" })));
+  assert.equal(ouraSvc.seen.length, again, "from the cache");
+  /* A client with no ring: answered without a word to Oura. */
+  const quiet = ouraSvc.seen.length;
+  const none = await Promise.all(Array.from({ length: 20 }, (_, i) => link({ clientId: `cl-no-ring-${i}`, date: today, start: 1380, duration: 30, tz: "UTC" })));
+  for (const a of none) assert.deepEqual(a.body, { connected: false });
+  assert.equal(ouraSvc.seen.length, quiet, "no call to Oura");
+});
