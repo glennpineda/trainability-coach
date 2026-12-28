@@ -799,30 +799,55 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 .ls-hex { position: absolute; inset: 0; opacity: var(--stage-hex); }
 .ls-brand { position: absolute; top: calc(18px + var(--ls-top, 0px)); left: 0; right: 0; display: flex; justify-content: center; z-index: 3; }
 .ls-day { position: absolute; left: 50%; top: calc(72px + var(--ls-top, 0px)); width: 250px; margin-left: -125px; z-index: 2; padding: 12px; border-radius: 16px;
-  background: var(--chalk); box-shadow: 0 14px 30px rgba(14, 28, 40, .16), 0 2px 6px rgba(14, 28, 40, .07);
-  animation: ls-lift .5s .25s cubic-bezier(.2, .8, .2, 1) both; }
+  background: var(--chalk); box-shadow: 0 14px 30px rgba(14, 28, 40, .16), 0 2px 6px rgba(14, 28, 40, .07); }
+/* The four views (auth/LoginStage.jsx), as Studio's: each slides in from the right and out to the left, its own times
+   inline; the first rises into place its first time round. "forwards" on the way out, never "both" (Studio: filled
+   backwards, a slide-out holds a card where it starts and overrides its own entrance). */
+.ls-view { animation: ls-in .6s cubic-bezier(.2, .8, .2, 1) both, ls-out .6s cubic-bezier(.5, 0, .2, 1) forwards; }
+.ls-v1:not(.ls-again) { animation-name: ls-lift, ls-out; animation-duration: .5s, .6s; }
 @keyframes ls-lift { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ls-in { from { opacity: 0; transform: translateX(130%); } to { opacity: 1; transform: none; } }
+@keyframes ls-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-130%); } }
 .ls-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; margin-bottom: 8px; color: var(--ink); white-space: nowrap; }
 .ls-week { color: var(--moss); font-weight: 700; }
+.ls-soft { color: var(--iron); font-weight: 600; }
 .ls-slot { display: flex; align-items: center; gap: 8px; white-space: nowrap; border-radius: 10px; padding: 7px 8px; margin-top: 6px; font-size: 12px; font-weight: 600;
-  border: 1.5px dashed var(--iron-line); color: var(--iron); animation: ls-drop .38s cubic-bezier(.2, .8, .2, 1) both; }
-.ls-slot b { width: 58px; flex: none; font-weight: 600; color: var(--iron); }
+  height: 29px; box-sizing: border-box; border: 1.5px dashed var(--iron-line); color: var(--iron); }
+.ls-slot b { width: 34px; flex: none; font-weight: 600; color: var(--iron); }
+.ls-wide b { width: 70px; }
 .ls-booked { border-color: transparent; background: var(--accent-soft); color: var(--ink); }
-.ls-s1 { animation-delay: .65s; } .ls-s2 { animation-delay: .95s; } .ls-s3 { animation-delay: 1.25s; }
+.ls-visit { border-color: transparent; background: color-mix(in srgb, var(--iron-line) 40%, transparent); color: var(--ink); }
+.ls-in { animation: ls-drop .38s cubic-bezier(.2, .8, .2, 1) both; }
+.ls-books { animation: ls-drop .38s cubic-bezier(.2, .8, .2, 1) both, ls-book .45s ease-out both; }
 @keyframes ls-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.ls-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--iron-line); overflow: hidden; margin-right: 2px; }
-.ls-bar i { display: block; height: 100%; width: 75%; border-radius: 99px; background: var(--fill-cerulean); transform-origin: left;
-  animation: ls-fill .9s 1.5s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes ls-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.ls-pts { font-weight: 600; color: var(--iron); font-size: 11px; }
+@keyframes ls-book { from { background: transparent; border-color: var(--iron-line); color: var(--iron); }
+  to { background: var(--accent-soft); border-color: transparent; color: var(--ink); } }
 .ls-tick { flex: none; margin-left: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--moss); display: grid; place-items: center;
-  transform: scale(0); animation: ls-pop .35s 2.35s cubic-bezier(.3, 1.6, .5, 1) both; }
+  transform: scale(0); animation: ls-pop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes ls-pop { to { transform: scale(1); } }
-/* Part of the drawing, not a message: the main button's Cerulean, under the
-   fade at the foot of the stage like the rest. */
+/* How much a measurement came down, or a weight went up: Coach's green; "Same" in its quiet grey. */
+.ls-down, .ls-up, .ls-same { margin-left: auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--moss);
+  animation: ls-up .35s ease-out both; }
+.ls-same { color: var(--iron); font-weight: 600; }
+/* The form check: the joints Billy tracks, on a pale panel, the three checks beside it. */
+.ls-form-row { display: flex; gap: 10px; align-items: stretch; }
+.ls-figure { flex: none; width: 64px; height: 99px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; overflow: hidden; }
+.ls-figure svg { width: 60px; height: 90px; }
+.ls-checks { flex: 1; min-width: 0; }
+.ls-checks .ls-slot:first-child { margin-top: 0; }
+.ls-bone { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ls-joint { fill: var(--chalk); stroke: var(--accent); stroke-width: 1.6; }
+.ls-headdot { fill: var(--accent); }
+.ls-plate { fill: var(--iron); }
+.ls-floor { stroke: var(--iron-line); stroke-width: 1.5; }
+/* Part of the drawing, not a message: the main button's Cerulean, under the fade at the foot of the stage like the
+   rest; each view's comes up with its rows and goes with its card. */
 .ls-note { position: absolute; right: 30px; top: calc(214px + var(--ls-top, 0px)); z-index: 3; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600;
-  background: var(--fill-cerulean); color: #fff; animation: ls-up .4s 2.6s ease-out both; }
+  background: var(--fill-cerulean); color: #fff; animation: ls-up .4s ease-out both, ls-out .6s cubic-bezier(.5, 0, .2, 1) forwards; }
 @keyframes ls-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Motion reduced: the first view only, drawn, with its pill. */
+:root[data-still] .ls-view:not(.ls-v1), :root[data-still] .ls-views > .ls-note ~ .ls-note { display: none; }
+:root[data-still] .ls-v1, :root[data-still] .ls-views > .ls-note { animation: none !important; }
 .ls-fade { position: absolute; left: 0; right: 0; bottom: -1px; height: 61px; z-index: 4; background: linear-gradient(transparent, var(--chalk)); }
 .ls-form { position: relative; z-index: 5; margin-top: -2px; background: var(--chalk); padding: 8px 24px 36px; }
 /* The email box, Continue and the other way in, as Studio's sign-in has them:

@@ -8,6 +8,10 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **The sign-in shows what Coach does.** Four small scenes take turns at the
+  top of the sign-in, as on Studio's: a program designed and sent, a client's
+  measurements coming down, a squat's form checked, and Coach IQ planning
+  next week. They loop; with motion turned down, only the first, still.
 - **At a glance opens sooner, and shows it is on its way.** Coach asks
   Trainability Studio for your clients once, not four times, when it opens,
   and the growth rings turn under your greeting until your day is ready.
