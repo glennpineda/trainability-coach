@@ -8,6 +8,14 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Oura on Studio's sessions.** Studio can now ask Coach about a client's
+  ring for one session: how ready they were that morning, and afterwards
+  their heart rate in it and how fast it came down. Studio shows it once its
+  own part is built. The consent words now say every trainer they train
+  with sees it, in Trainability Coach and Trainability Studio.
+- **Oura connects.** Coach now reads Oura's answer however it lists what was
+  agreed to, and asks for it the way Oura expects.
+
 - **Oura: when a connection stops, it says why.** If Oura refuses Coach's
   key, Coach gets a new one once and tries again; if that is refused too,
   the client's page and their record say what Oura answered, so they can

@@ -267,3 +267,38 @@ test("Oura's list of scopes read in any form it may come", async () => {
   }
   ouraSvc.set({ scope: "" });
 });
+
+test("Studio asks about one session: readiness before, heart rate and recovery after (client link)", async () => {
+  const link = (q, secret = "oura-test-secret-0123456789abcdef") => fetch(`${base}/api/client-link/oura/session?${q}`, { headers: secret ? { Authorization: `Bearer ${secret}` } : {} })
+    .then(async r => ({ status: r.status, body: await r.json().catch(() => ({})) }));
+  const q = (o) => new URLSearchParams(o).toString();
+  assert.equal((await link(q({ clientId, date: day(5), start: 1020, duration: 60 }), "")).status, 401, "only with the link's secret");
+  assert.equal((await link(q({ clientId, date: day(5), start: 1020, duration: 60 }), "wrong-secret-of-the-same-length!!")).status, 401);
+  assert.equal((await link(q({ clientId, date: "Tuesday", start: 1020 }))).status, 400);
+  assert.equal((await link(q({ clientId, date: day(5), start: 1500 }))).status, 400);
+  assert.deepEqual((await link(q({ clientId: "cl-never-connected", date: day(5), start: 1020, duration: 60 }))).body, { connected: false });
+  /* Five days ago, 17:00 to 18:00 UTC: that morning's readiness, the hour's heart rate, the 15 minutes after, the next morning. */
+  const r = await link(q({ clientId, date: day(5), start: 1020, duration: 60, tz: "UTC", dateOfBirth: "1990-03-15" }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.connected, true);
+  assert.equal(r.body.before.day, day(5)); assert.ok(r.body.before.score > 0);
+  for (const k of ["label", "low", "sleepSeconds", "sleepScore", "hrv", "restingHr"]) assert.ok(k in r.body.before, `before.${k}, as prompt 12 says`);
+  assert.equal(r.body.after.ended, `${day(5)}T18:00:00.000Z`);
+  assert.ok(r.body.after.heart.avg > 100 && r.body.after.heart.peak > 150 && r.body.after.heart.hardMinutes > 0, JSON.stringify(r.body.after.heart));
+  assert.equal(r.body.after.heart.points, undefined, "no line of readings: only the summary");
+  assert.equal(r.body.after.recovery.minutes, 15);
+  assert.ok(r.body.after.recovery.drop > 0 && r.body.after.recovery.bpm < r.body.after.heart.peak, JSON.stringify(r.body.after.recovery));
+  assert.equal(r.body.after.nextMorning.day, day(4));
+  assert.equal(r.body.after.waiting, false);
+  const hr = ouraSvc.seen.filter(x => x.path === "/v2/usercollection/heartrate").at(-1);
+  assert.equal(hr.query.start_datetime, `${day(5)}T16:55:00.000Z`); assert.equal(hr.query.end_datetime, `${day(5)}T18:20:00.000Z`);
+  /* Not yet happened: before only (none yet for tomorrow), no after. */
+  const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  const f = await link(q({ clientId, date: tomorrow, start: 540, duration: 60, tz: "UTC" }));
+  assert.deepEqual([f.body.connected, f.body.before, f.body.after], [true, null, null]);
+  /* A membership that ended. */
+  ouraSvc.set({ status: 403 });
+  const m = await link(q({ clientId, date: day(3), start: 600, duration: 45, tz: "UTC" }));
+  ouraSvc.set({ status: 0 });
+  assert.deepEqual(m.body, { connected: true, membership: false });
+});

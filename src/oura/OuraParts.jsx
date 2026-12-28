@@ -20,7 +20,7 @@ export function OuraConsent({ trainer = "your trainer", self = false }) {
     <p className="text-sm" style={muted} data-oura-consent="">
       Coach will read your daily readiness and sleep, your heart rate, and the workouts your ring records,
       {self ? " so you see how ready you are before you train and how hard you worked. Only you see it."
-        : ` so ${trainer} can see how ready you are before a session and how hard you worked in it. Every trainer you train with in Coach sees it.`}
+        : ` so ${trainer} can see how ready you are before a session and how hard you worked in it. Every trainer you train with sees it, in Trainability Coach and Trainability Studio.`}
       {" "}Coach keeps only the key Oura gives it, never your data; disconnect at any time and the key is deleted.
     </p>
   );

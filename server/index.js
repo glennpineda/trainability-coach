@@ -1747,6 +1747,61 @@ app.get("/api/oura/callback", async (req, res) => {
   }
 });
 
+/*
+ * A client's Oura ring around one of their Studio sessions, for Studio (Glenn, 28 Dec 2026: "Are we able to sync with
+ * Studio about the clients Oura information just before, during, right after their workout?", then "Yes build it,
+ * right before and after is probably enough so drop during"). Server to server with the client link's secret, as the
+ * other /api/client-link routes; Studio decides who may see it (the client's own trainers and admins: Studio prompt 12).
+ * Coach reads Oura as it does for its own screens and keeps nothing.
+ *
+ * GET /api/client-link/oura/session?clientId&date=YYYY-MM-DD&start=<minutes after midnight>&duration=<minutes>
+ *   [&tz=<IANA zone>][&dateOfBirth=YYYY-MM-DD]
+ * → { connected: false }
+ * → { connected: true, membership: false } (Oura says their membership ended) | { connected: true, ouraDown: true }
+ * → { connected: true, before: <readiness that morning> | null,
+ *     after: { ended, heart: { samples, avg, peak, hardMinutes } | null, recovery: { minutes, bpm, drop } | null,
+ *              nextMorning: <readiness> | null, waiting } | null }
+ *   `after` is null until the session has ended; `waiting` while it has ended and the ring hasn't sent its heart rate
+ *   yet (it comes when their phone syncs with the Oura app).
+ */
+app.get("/api/client-link/oura/session", linkRoute("client-link oura session", async (req, res) => {
+  const clientId = linked(req, res);
+  if (!clientId) return;
+  const date = String(req.query.date || ""), start = Number(req.query.start), duration = Number(req.query.duration) || 60;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(start) || start < 0 || start >= 1440 || duration <= 0 || duration > 600) {
+    return res.status(400).json({ error: "Which session? date, start (minutes) and duration.", code: "invalid" });
+  }
+  if (!oura.configured() || !await oura.statusOf(clientId)) return res.json({ connected: false });
+  const tz = tzOf(req);
+  const startMs = ouraWords.utcOf(date, start, tz), endMs = startMs + duration * 60000;
+  const nextDay = new Date(Date.parse(`${date}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+  const dayAfter = new Date(Date.parse(`${date}T12:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10);
+  try {
+    const [readiness, dailySleep, sleep] = await Promise.all([
+      oura.collection(clientId, "daily_readiness", { start_date: date, end_date: dayAfter }),
+      oura.collection(clientId, "daily_sleep", { start_date: date, end_date: dayAfter }),
+      oura.collection(clientId, "sleep", { start_date: date, end_date: dayAfter })]);
+    if (readiness === null) return res.json({ connected: false, dropped: oura.droppedOf(clientId) });
+    const days = ouraWords.readinessDays({ readiness, dailySleep: dailySleep || [], sleep: sleep || [] });
+    const before = days.find(d => d.day === date) || null;
+    let after = null;
+    if (Date.now() >= endMs) {
+      const samples = await oura.collection(clientId, "heartrate", {
+        start_datetime: new Date(startMs - 5 * 60000).toISOString(), end_datetime: new Date(endMs + 20 * 60000).toISOString() }) || [];
+      const maxHr = ouraWords.maxHrOf(String(req.query.dateOfBirth || ""), date);
+      const h = ouraWords.sessionHeart(samples, startMs, endMs, maxHr);
+      after = {
+        ended: new Date(endMs).toISOString(),
+        heart: h ? { samples: h.samples, avg: h.avg, peak: h.peak, hardMinutes: h.hardMinutes } : null,
+        recovery: h ? ouraWords.recoveryOf(samples, endMs, h.peak) : null,
+        nextMorning: days.find(d => d.day === nextDay) || null,
+        waiting: !h,
+      };
+    }
+    res.json({ connected: true, before, after });
+  } catch (err) { console.warn(`Oura couldn't be read for Studio: ${err.message}`); ouraDown(res, err); }
+}));
+
 app.get("/api/me/messages", asClient("GET /me/messages", async (req, res, me) => {
   const c = me.client;
   const trainerName = await trainerNameOf(c.trainer_id);

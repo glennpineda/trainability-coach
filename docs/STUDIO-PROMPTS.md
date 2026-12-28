@@ -406,7 +406,7 @@ as it was written.
 >
 > Trainability Coach now reads a client's Oura ring (readiness each morning, heart rate in their sessions, their own workouts) for every trainer who trains them in Coach. A client Coach keeps connects it on Coach's /me; a Studio client signs in only on Studio's /me, so today their trainer sends them a link. Add the way in on Studio's /me, so a member can connect it themselves. Coach keeps the Oura keys and does the whole OAuth; Studio never sees Oura or a health number.
 >
-> **The card.** On /me, under their sessions, only when the member has at least one trainer linked to Coach (a trainer whose Coach link is live; coach-link.js): **Your Oura ring**, Coach's words: "Coach will read your daily readiness and sleep, your heart rate, and the workouts your ring records, so your trainer can see how ready you are before a session and how hard you worked in it. Every trainer you train with in Coach sees it. Coach keeps only the key Oura gives it, never your data; disconnect at any time and the key is deleted." Then **Connect Oura** (primary), and the small line "You need an Oura ring and an Oura membership. Oura asks you to sign in and agree."
+> **The card.** On /me, under their sessions, only when the member has at least one trainer linked to Coach (a trainer whose Coach link is live; coach-link.js): **Your Oura ring**, Coach's words: "Coach will read your daily readiness and sleep, your heart rate, and the workouts your ring records, so your trainer can see how ready you are before a session and how hard you worked in it. Every trainer you train with sees it, in Trainability Coach and Trainability Studio. Coach keeps only the key Oura gives it, never your data; disconnect at any time and the key is deleted." Then **Connect Oura** (primary), and the small line "You need an Oura ring and an Oura membership. Oura asks you to sign in and agree."
 >
 > **The hand-over.** Connect Oura calls a new Studio route, `POST /api/me/oura-ticket` (signed-in member only), which answers `{ url }`: `${COACH_ORIGIN}/oura/studio?ticket=…`, the ticket being `base64url(JSON { clientId, exp })` + `.` + HMAC-SHA256 of it with the secret Studio and Coach already share for the link (COACH_LINK_SECRET), `exp` 10 minutes ahead, `clientId` the member's Studio client id. The page goes there; Coach checks the ticket, shows its consent page and sends them to Oura; back from Oura, Coach's page says **Connected** and offers **Back to Trainability** (`${STUDIO_ORIGIN}/me`).
 >
@@ -417,3 +417,32 @@ as it was written.
 > **Tests.** A new regression/pNN.mjs (in run-all.sh): a member with a Coach-linked trainer sees the card and gets a ticket whose HMAC checks with the shared secret and whose `clientId` is theirs, expiring in 10 minutes; a member with no linked trainer sees no card and gets 404; signed out, 401. As client, and check trainer, admin and master see no change.
 >
 > **After.** Tell Glenn the Studio build, and Coach's session, which then builds `/oura/studio` (checking the ticket the same way and that the client is one of a linked trainer's) and tests the two together on the fixture.
+
+## 12. A client's Oura ring on their Studio sessions
+
+*Written 28 Dec 2026, with Coach's build 1.0.230 (Glenn: "Are we able to sync with Studio about the clients Oura information just before, during, right after their workout?", then "Yes build it, right before and after is probably enough so drop during"). Coach's route is built and tested; this is Studio's half.*
+
+> **Studio: show a client's Oura readiness before a session and their heart rate after it, read from Coach.**
+>
+> Trainability Coach reads a client's Oura ring once the client agrees (they connect it on Coach's /me, from a link their trainer sends, or through prompt 11). Coach keeps only the Oura key and never the data; it reads Oura when asked. Studio now asks Coach about one session, server to server, and shows the answer on that session. Studio keeps nothing either: no table, no column, no Oura numbers in logs.
+>
+> **Coach's route.** `GET ${COACH_ORIGIN}/api/client-link/oura/session?clientId=<Studio client id>&date=YYYY-MM-DD&start=<minutes after midnight>&duration=<minutes>&tz=<the place's IANA zone>&dateOfBirth=YYYY-MM-DD` with `Authorization: Bearer <COACH_LINK_SECRET>` (the secret the client link already uses). `dateOfBirth` is optional; with it Coach counts minutes spent hard (80% of 220 minus age). It answers:
+> - `{ connected: false }`: no ring connected (show nothing, not even a heading).
+> - `{ connected: true, membership: false }`: "Oura won't share the data: their Oura membership has ended." `{ connected: true, ouraDown: true }`: "Oura isn't answering just now."
+> - `{ connected: true, before, after }`. `before` is that morning's readiness, or null if Oura has none yet: `{ day, score, label, low, sleepSeconds, sleepScore, hrv, restingHr }` (any number may be null; `label` is Oura's own word: Optimal, Good, Fair or Pay attention; `low` lists what pulled it down, such as "HRV balance", maybe empty). `after` is null until the session's end time has passed; then `{ ended, heart: { samples, avg, peak, hardMinutes } | null, recovery: { minutes: 15, bpm, drop } | null, nextMorning: <readiness, as before> | null, waiting }`. `waiting` is true while the ring hasn't sent the session's heart rate yet (it reaches Oura when the client's phone syncs, often 15 to 60 minutes after).
+>
+> **Who sees it.** Only the trainer(s) of that session and admins and master; never front desk, other staff, or the client's other pages. Check it on the server, before calling Coach: a request from anyone else is 403 without asking Coach.
+>
+> **Where.** On the appointment's own detail (where the trainer opens a booked session), a small section **Oura ring**, only when the answer is `connected: true`:
+> - **Before** (always, once connected): "Readiness 82 · Good", then a muted line "HRV 45 ms · resting 52 bpm · slept 7h 20m", and "HRV balance low" from `low` (leave out the parts that are null or empty). If `before` is null: "No readiness from Oura yet today."
+> - **After** (once `after` is there): "Avg 128 · peak 164 · 18 min hard" (leave out "min hard" when null), then "Came down 38 bpm in 15 minutes" when `recovery` is there. While `waiting`: "Waiting for their ring to sync with the Oura app." Once `nextMorning` is there: "Next morning: Readiness 74 · Good".
+> - Readiness in Oura's colour for its label (85 and up green, 70 to 84 blue, 60 to 69 amber, under 60 red), Studio's own tokens for those.
+>
+> **When to ask.** When the detail opens, and not on lists or the calendar (one call per opened session, never a sweep). Coach keeps each Oura read 10 minutes, so reopening is cheap. A Coach error or timeout (5 seconds) hides the section; it never stops the session opening.
+>
+> **What not to change.** Nothing in Coach; nothing on /me; no new table; the client link's other routes as they are. Studio's client never sees this section.
+>
+> **Tests.** A new regression/pNN.mjs (in run-all.sh) with a stand-in Coach answering the route: the session's own trainer and an admin see the section with the numbers; another trainer and front desk get 403 and Coach is never called; a session not yet ended shows Before only; `waiting` shows the sync line; `connected: false` shows nothing; a Coach that doesn't answer hides it and the session still opens. As trainer, admin and master.
+>
+> **After.** Tell Glenn the Studio build. On the live sites, he checks it with his own ring on a session of his (with himself as client), not a member's.
+

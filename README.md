@@ -292,6 +292,13 @@ Coach's, as the client it has signed in, through the **client link**:
 | `POST /api/client-link/sessions` | A session the client logged on Studio's /me: `{ clientId, clientName, programId, dayId, doneOn, units, entries, details }`. Answers `{ sessions }`. Studio's prompt is 8 in `docs/STUDIO-PROMPTS.md`. |
 | `DELETE /api/client-link/sessions/:id?clientId=…` | Deleting one of the client's own. |
 
+`GET /api/client-link/oura/session?clientId&date&start&duration&tz&dateOfBirth`
+answers a client's Oura ring around one Studio session: readiness that
+morning (`before`), and once it has ended, heart rate and how far it came
+down in the 15 minutes after, and the next morning's readiness (`after`,
+`waiting` until the ring syncs). Coach keeps none of it. Studio decides who
+sees it (prompt 12 in `docs/STUDIO-PROMPTS.md`).
+
 Every call carries `Authorization: Bearer <COACH_LINK_SECRET>`, the same
 secret set on both apps; without it set on Coach the link is off (503).
 Studio is trusted to say which client is asking, so the secret must stay on

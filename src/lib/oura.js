@@ -90,6 +90,18 @@ export function sessionHeart(samples, startMs, endMs, maxHr = null) {
   return { samples: inIt.length, avg, peak, hardMinutes, points: inIt.map(s => [s.t, s.bpm]) };
 }
 
+/**
+ * How far their heart rate came down after a session: the lowest reading in the 15 minutes after it ended, and how far
+ * under the session's peak that is. Null without a reading in that time (Oura keeps one about every five minutes).
+ */
+export function recoveryOf(samples, endMs, peak) {
+  const after = samples.map(s => ({ t: Date.parse(s.timestamp), bpm: Number(s.bpm) }))
+    .filter(s => Number.isFinite(s.t) && s.bpm > 0 && s.t > endMs && s.t <= endMs + 15 * 60000);
+  if (!after.length || !peak) return null;
+  const low = Math.min(...after.map(s => s.bpm));
+  return { minutes: 15, bpm: low, drop: Math.max(0, peak - low) };
+}
+
 /** "Avg 128 · peak 164 · 18 min hard" */
 export function heartLine(h) {
   if (!h) return "";

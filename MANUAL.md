@@ -1864,8 +1864,10 @@ you ask how a client is doing (chapter 6).
 When a client wears an Oura ring, Coach can read it, once they agree. You
 then see how ready they are before a session, how hard they worked in it,
 and the workouts they do on their own. It is at the bottom of their
-**Tests** tab, under **Oura ring**. Every trainer who trains them in Coach
-sees it.
+**Tests** tab, under **Oura ring**. Every trainer who trains them sees it,
+in Coach and, once Studio shows it, on their sessions in Trainability
+Studio: how ready they were that morning, and afterwards their heart rate
+in the session and how fast it came down.
 
 ![A client's Oura ring, on their Tests tab](docs/images/07-oura.png)
 
