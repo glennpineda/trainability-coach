@@ -6,6 +6,7 @@ import { DialogShell } from "../chrome/DialogShell";
 import { PersonPicker } from "../chrome/PersonPicker";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { personOptions } from "../clients/format";
+import { FilmingGuide, guideHidden } from "./FilmingGuide";
 import { LIFTS, LIFT_KEYS, LIFT_OF_PATTERN, VIEWS, FILMING, measureSet } from "../lib/lift-measure";
 
 /**
@@ -227,6 +228,8 @@ export function LiftCheckDialog({ clients = [], clientId: fixedClient = null, ex
   const [check, setCheck] = useState(null);
   const [marked, setMarked] = useState(false);
   const [noted, setNoted] = useState(false);
+  /* How to film it first (Glenn, 28 Dec 2026), until "Don't show this again"; "How to film it" opens it again. */
+  const [guide, setGuide] = useState(() => (guideHidden() ? false : "first"));
   const stopped = useRef(false);
   const pick = useRef(null);
   const client = clients.find(c => c.id === clientId) || null;
@@ -317,6 +320,7 @@ export function LiftCheckDialog({ clients = [], clientId: fixedClient = null, ex
   }
 
   const L = lift ? LIFTS[lift] : null;
+  if (guide) return <FilmingGuide view={view || "side"} views={L ? L.views : ["side", "front"]} onGo={() => setGuide(false)} onClose={guide === "first" ? onClose : () => setGuide(false)} />;
   return (
     <DialogShell title="Check a lift" onClose={tryClose} footer={
       <div className="grid gap-2">
@@ -355,7 +359,8 @@ export function LiftCheckDialog({ clients = [], clientId: fixedClient = null, ex
           <div className="grid gap-1">
             <span className="text-xs" style={muted}>Filmed</span>
             <Chips label="How it was filmed" options={L.views.map(v => [v, VIEWS[v]])} value={view} onChange={setView} />
-            {view && <span className="text-xs" style={muted}>{FILMING[view]}{L.views.length > 1 && view === L.views[0] ? ` ${view === "side" ? "Front on shows knees or hips going sideways." : "Side on shows depth and lean."}` : ""}</span>}
+            {view && <span className="text-xs" style={muted}>{FILMING[view]}{L.views.length > 1 && view === L.views[0] ? ` ${view === "side" ? "Front on shows knees or hips going sideways." : "Side on shows depth and lean."}` : ""}{" "}
+              <button type="button" className="cx-link" data-lift-guide-open="" onClick={() => setGuide("again")}>How to film it</button></span>}
           </div>
         )}
         {sets.length > 0 && L && (

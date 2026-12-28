@@ -2710,16 +2710,38 @@ Billy's notes are kept, on the client's Timeline (4.3).
 Billy checks squats, lunges, hinges (deadlift, RDL, swing), push-ups and
 bench presses, overhead presses, rows, and pull-ups or pulldowns.
 
-**Filming it.** One set, up to a minute and a half. The phone still, at hip
-height, the whole body in the frame from head to feet, in good light, with
-nobody else in the frame.
+**How to film it.** Tapping the film button (or **Check with Billy**) first
+opens **How to film it**. A moving picture shows the phone on a stand at
+hip height, about 3 m (10 ft) from someone squatting, and beside it what
+the phone's screen should show: the whole body, *Head to feet*. Tap **Side
+on** or **Front on** to see each. Under it are the tips:
 
-- **Side on** (about 3 m or 10 ft away) shows depth and lean. A hinge or a
-  row needs side on.
-- **Front on** (straight on) shows knees or hips going sideways.
+- **Keep the phone still, at hip height.** Lean it on something or use a
+  stand. Don't zoom, pan or follow them.
+- **About 3 m (10 ft) away, the whole body in the frame.** Head to feet in
+  every rep, with a little room above and below. For a lunge, the whole
+  stride.
+- **Film one set, start to finish.** Start before the first rep and stop
+  after the last. 3 to 8 reps is plenty; up to a minute and a half.
+- **Normal speed.** Not slow motion or time-lapse: Billy times each rep.
+- **Light on them.** Not a bright window behind them: a dark outline hides
+  the joints.
+- **Fitted clothes, if they can.** Baggy clothes hide the knees and hips.
+- **Only them in the frame.** Nobody walking behind, and a plain background
+  helps.
+- **Ask them first.**
+
+**Side on** shows depth, lean and the bar's path; a hinge, a row or a
+push-up needs side on. **Front on** shows the knees caving in and the hips
+shifting sideways; film it straight on, not from an angle.
+
+Tap **Got it** to go on. Tick **Don't show this again** first to skip it
+next time on this phone; **How to film it**, beside the filming tip in the
+box, opens it again.
 
 1. In Billy's conversation, tap the **film** button beside the paperclip
-   (*Check a lift from a video*). The **Check a lift** box opens.
+   (*Check a lift from a video*). **How to film it** opens; tap **Got it**.
+   The **Check a lift** box opens.
 2. **Who**: choose the client, or **You**.
 3. **The exercise**: type its name in the box, such as *goblet squat*, and
    tap it. **Choose another** changes it.

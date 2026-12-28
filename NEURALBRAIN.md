@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**How to film it: a guide before every lift check** (28 Dec 2026; Glenn: "When clicking the form check button, let's show a dialog some best practices and how to shoot a video so that it's easier for Billy to read and see. Maybe have an animation, how far the camera should be, how long the video should be etc.. just anything that will help produce the best result as possible."). Build 1.0.220. Studio has no filming guide or how-to animation (its main searched for "how to film", "best practice", "tips for"), so designed for Coach, in its dialog, chips and colours.
+
+How it was done: a new `src/billy/FilmingGuide.jsx`. `LiftCheckDialog` (src/billy/LiftCheck.jsx) now opens on **How to film it** whichever way in (Billy's film button, or Check with Billy in Log a session), until **Don't show this again** is ticked; that is kept on the device (localStorage `cx-lift-guide-hide`), as it is about the trainer's phone. A **How to film it** link beside the filming tip in the form opens it again; from there the × goes back to the form, while on the first opening × and Cancel close the whole check. **Got it** goes on.
+- **The moving picture** is drawn in SVG with the app's colour tokens (so it works in the black theme), animated with requestAnimationFrame: a squat every 3.2 s, eased, with a short pause standing. On the left, the room from the side: the phone on a stand at **Hip height**, its view as a dashed cone opening to the person's head and feet, and **About 3 m (10 ft)** with arrows; on the right, the phone's screen with the body as the tracker sees it (the cerulean lines and joints, as on Billy's stills) and **Head to feet** under it. **Side on** / **Front on** swap both: side on, the person stands across the phone's view, so from the room's side they face us and the screen shows them in profile; front on, they face the phone. The poses are worked out from joint angles (shin, thigh, trunk), so the squat moves like one. People who ask their phone for less motion get a still picture part way down.
+- **The tips** follow what the tracker needs (src/lib/lift-measure.js, lift-video.js): phone still at hip height, no zoom or following; about 3 m (10 ft), head to feet in every rep (the whole stride for a lunge); one set from before the first rep to after the last, 3 to 8 reps, up to a minute and a half (the 90 s limit); normal speed, not slow motion or time-lapse (each rep is timed, and a slow-motion clip would make every rep look slow); light on them, not a window behind; fitted clothes; only them in the frame; ask them first. A line under the picture says what each view shows (side on: depth, lean, the bar's path, and needed for a hinge, row or push-up; front on: knees caving, hips shifting, filmed straight on).
+- Checked in Chromium at 375 and 1440: the guide first, both views moving, the tips, Got it to the form. Visual only, so no new test (CLAUDE.md in Studio: wording and visual changes are judged by Glenn's look); check-ui and the build pass.
+
+Files: src/billy/FilmingGuide.jsx (new), src/billy/LiftCheck.jsx, MANUAL.md (6.4), CHANGELOG.md.
+
 **Billy checks a lift: film a set, the phone measures it, Billy coaches it** (28 Dec 2026; Glenn, on 10 Dec, after an Instagram post: "It's about using Claude in particular to analyze an exercise movement that the person uploaded", then "This should be trainer only at first yes, I like the order you suggested"; on 28 Dec, "Next", which idea: "Billy checks a lift (Recommended)"; what is kept: "Only stills and numbers (Recommended)"; where: "Billy, and the session log (Recommended)"; the id tag: "frm (form check)"). Build 1.0.219. Studio has nothing like it (its main searched for form checks, pose and movement analysis, as in the 10 Dec research, build 1.0.193), so designed for Coach in Studio's look: its dialogs, chips, confirm and Timeline lines.
 
 How it works, end to end:
@@ -4108,16 +4117,38 @@ Billy's notes are kept, on the client's Timeline (4.3).
 Billy checks squats, lunges, hinges (deadlift, RDL, swing), push-ups and
 bench presses, overhead presses, rows, and pull-ups or pulldowns.
 
-**Filming it.** One set, up to a minute and a half. The phone still, at hip
-height, the whole body in the frame from head to feet, in good light, with
-nobody else in the frame.
+**How to film it.** Tapping the film button (or **Check with Billy**) first
+opens **How to film it**. A moving picture shows the phone on a stand at
+hip height, about 3 m (10 ft) from someone squatting, and beside it what
+the phone's screen should show: the whole body, *Head to feet*. Tap **Side
+on** or **Front on** to see each. Under it are the tips:
 
-- **Side on** (about 3 m or 10 ft away) shows depth and lean. A hinge or a
-  row needs side on.
-- **Front on** (straight on) shows knees or hips going sideways.
+- **Keep the phone still, at hip height.** Lean it on something or use a
+  stand. Don't zoom, pan or follow them.
+- **About 3 m (10 ft) away, the whole body in the frame.** Head to feet in
+  every rep, with a little room above and below. For a lunge, the whole
+  stride.
+- **Film one set, start to finish.** Start before the first rep and stop
+  after the last. 3 to 8 reps is plenty; up to a minute and a half.
+- **Normal speed.** Not slow motion or time-lapse: Billy times each rep.
+- **Light on them.** Not a bright window behind them: a dark outline hides
+  the joints.
+- **Fitted clothes, if they can.** Baggy clothes hide the knees and hips.
+- **Only them in the frame.** Nobody walking behind, and a plain background
+  helps.
+- **Ask them first.**
+
+**Side on** shows depth, lean and the bar's path; a hinge, a row or a
+push-up needs side on. **Front on** shows the knees caving in and the hips
+shifting sideways; film it straight on, not from an angle.
+
+Tap **Got it** to go on. Tick **Don't show this again** first to skip it
+next time on this phone; **How to film it**, beside the filming tip in the
+box, opens it again.
 
 1. In Billy's conversation, tap the **film** button beside the paperclip
-   (*Check a lift from a video*). The **Check a lift** box opens.
+   (*Check a lift from a video*). **How to film it** opens; tap **Got it**.
+   The **Check a lift** box opens.
 2. **Who**: choose the client, or **You**.
 3. **The exercise**: type its name in the box, such as *goblet squat*, and
    tap it. **Choose another** changes it.

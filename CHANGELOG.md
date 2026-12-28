@@ -16,6 +16,9 @@ The first version of Trainability Coach, live at trainabilitycoach.com.
   set's form as broken down and add his point to the note. The video stays
   on the phone; the stills and his notes are kept on the client's Timeline.
   Trainers only. It needs Billy's key (`ANTHROPIC_API_KEY`).
+  It opens with **How to film it**: a moving picture of where the phone
+  goes (still, at hip height, about 3 m away, head to feet in the frame)
+  and tips for a video Billy can read.
 - **Your own training.** A trainer can give themselves programs and
   measurements like a client, without being on their own Clients list, and
   log their workouts on **My training page** (the page clients see), from
