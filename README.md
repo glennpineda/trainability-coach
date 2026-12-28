@@ -134,6 +134,7 @@ Oura approves it, it takes 10 users.
 | `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` | The app's keys from Oura. Unset, Oura isn't offered anywhere. |
 | `OURA_SANDBOX` | `on`, with no keys: Oura's sandbox (made-up data, no sign-in at Oura). Never on a host. |
 | `OURA_AUTH_ORIGIN`, `OURA_API_ORIGIN` | Never on a host. Point Coach at a stand-in Oura (`test/fake-oura.mjs`) for testing. |
+| `STUDIO_PRIVACY_URL`, `STUDIO_TERMS_URL` | Where `/privacy` and `/terms` send people: Trainability's own privacy policy and terms, full `https://` addresses (Oura's app form asks for both). Unset, that page answers 404. |
 
 ## Programs
 

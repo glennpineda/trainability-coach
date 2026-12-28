@@ -3794,6 +3794,17 @@ app.all(/^\/api\/.*/, (_req, res) => res.status(404).json({ error: "Not found", 
 const MEDIAPIPE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "node_modules", "@mediapipe", "tasks-vision", "wasm");
 app.use("/mediapipe/wasm", express.static(MEDIAPIPE, { maxAge: "1d", index: false, fallthrough: false }));
 
+/* Privacy policy and terms of service (Glenn, 28 Dec 2026, for Oura's app form: "Add privacy and terms that just
+   takes them to Studios privacy and terms"): Coach has none of its own, so these send people on to Studio's, at the
+   addresses set on the host. Not set, a plain 404 says so. */
+const LEGAL = { "/privacy": ["STUDIO_PRIVACY_URL", "privacy policy"], "/terms": ["STUDIO_TERMS_URL", "terms of service"] };
+app.get(["/privacy", "/terms"], (req, res) => {
+  const [name, words] = LEGAL[req.path];
+  const to = String(process.env[name] || "").trim();
+  if (/^https:\/\/[^\s/]+\.[^\s]+$/i.test(to)) return res.redirect(302, to);
+  res.status(404).type("text/plain").send(`Trainability's ${words} isn't set up on this copy of Coach yet.`);
+});
+
 /* The built page, on hosts that run this one process (GoDaddy Airo). The
    fallback refuses /api so an unknown endpoint stays a JSON 404. */
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");

@@ -64,7 +64,8 @@ before(async () => {
     env: { ...process.env, PORT: String(port), DB_HOST: "", COACH_SQLITE_PATH: path.join(dir, "coach.sqlite"), COACH_FILES_DIR: path.join(dir, "files"),
       STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: base, NODE_ENV: "test", COACH_LINK_SECRET: "oura-test-secret-0123456789abcdef",
       MESSAGES_OFF: "", SMTP_HOST: "", EMAIL_GATEWAY: "", TWILIO_ACCOUNT_SID: "", OURA_SANDBOX: "",
-      OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_AUTH_ORIGIN: ouraSvc.url, OURA_API_ORIGIN: ouraSvc.url },
+      OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_AUTH_ORIGIN: ouraSvc.url, OURA_API_ORIGIN: ouraSvc.url,
+      STUDIO_PRIVACY_URL: "https://studio.example.test/privacy", STUDIO_TERMS_URL: "" },
   });
   server.stderr.on("data", d => { log += d; }); server.stdout.on("data", d => { log += d; });
   for (let i = 0; i < 200; i++) {
@@ -218,4 +219,12 @@ test("a link the trainer sends: who it is from, connected once, then spent", asy
   assert.equal((await call("client", "GET", "/oura/link?t=made-up")).status, 404);
   /* And their trainer may stop it. */
   assert.equal((await call("trainer", "DELETE", `/clients/${clientId}/oura`)).body.connected, false);
+});
+
+test("/privacy and /terms send people on to Studio's, where set (for Oura's app form)", async () => {
+  const p = await fetch(`${base}/privacy`, { redirect: "manual" });
+  assert.equal(p.status, 302); assert.equal(p.headers.get("location"), "https://studio.example.test/privacy");
+  const t = await fetch(`${base}/terms`, { redirect: "manual" });
+  assert.equal(t.status, 404);
+  assert.match(await t.text(), /terms of service isn't set up/);
 });

@@ -8,6 +8,9 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Privacy and terms.** trainabilitycoach.com/privacy and /terms open
+  Trainability's own privacy policy and terms of service (set on the server:
+  STUDIO_PRIVACY_URL, STUDIO_TERMS_URL).
 - **Oura rings.** A client who wears an Oura ring can let Coach read it:
   on their own page (**Connect Oura**), or from a link their trainer sends
   (Tests tab, **Link for … to connect Oura**; once, for 7 days). Their
