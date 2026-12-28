@@ -22,6 +22,10 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A Studio prompt: send the new bests to Coach** (28 Dec 2026; asked "Write a Studio prompt so its session-numbers route also sends bests?", Glenn: "Yes"). Build 1.0.223. docs/STUDIO-PROMPTS.md, section 10. Studio's main (after its PR 4778) works new bests out for Say well done and /me's Progress, but `GET /api/clients/:id/session-numbers` still answers only `{ numbers }`, so Coach's Session numbers (builds 1.0.221, 1.0.222) shows no new bests yet. The prompt asks Studio to add `bests` from the same `newBests`, in the shape Coach reads (`exerciseId|null, name, day, set, was { set, day }`, oldest first), worked out from all the client's numbers and then cut to `since` (so a best still beats days before the window), with the rule, who may read it (unchanged), what not to change, and tests (p1327 or a new pNN). Nothing to change in Coach afterwards. Sent to Glenn as a file.
+
+Files: docs/STUDIO-PROMPTS.md.
+
 **New bests in Studio's magenta, not yellow** (28 Dec 2026; Glenn: "Instead of the yellow color card that is transferred from Studio, can we use Studios colors?"; asked which, "Studio's magenta"). Build 1.0.222. The session numbers' new-best rows (build 1.0.221) were amber, the colour Studio's /me Progress uses for its gold; they now use Studio's own magenta, from Studio's src/theme.jsx: light `--magenta` #86005C on `--magenta-soft` #FBE0F1, dark #E26DBE on #3A2033.
 
 How: two new Coach tokens, `--studio` and `--studio-soft` (src/index.css, light and dark; src/look.css for the Black tone #E26DBE on #2A1424, reduced colour as greys #333333/#E0E0E0 and #D6D6D6/#2B2B2B, high contrast #6B0049 on white and #FF9AD9 on near-black, and black or white when both are on), so every theme still follows. src/clients/SessionNumbers.jsx uses them for the row's fill and edge, the New best tag, "was …" and the ring on the line; the line itself stays the accent. Every pair clears 4.5:1 (7.9:1 light, 5.0:1 dark, 5.9:1 Black). Screenshots at 375, light and dark. The manual (4.10) and CHANGELOG say magenta instead of gold.

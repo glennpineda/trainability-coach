@@ -372,3 +372,28 @@ as it was written.
 > **Words.** Menu row: **My member page**. On /me: **Back to Studio**. If the server refuses (no record behind the email any more): a dialog with OK: *Your email isn't on a member or client record any more, so there's no member page to open.*
 >
 > **Tests.** As trainer, admin and master (CONTRIBUTING.md): with a member record on their email (the row shows; one tap lands on /me signed in as them; Back to Studio returns; Face ID set-up still asks for a code); with a member and a client on one email (Which one are you?); with none (no row; the route answers 404). A member who isn't staff: no Back to Studio. A signed-out request to the new route: 401. Add a regression/pNN.mjs and put it in run-all.sh.
+
+## 10. Session numbers: send the new bests to Coach too
+
+*Written 28 Dec 2026, after Coach's Session numbers · from Studio (builds 1.0.221 and 1.0.222), for Glenn to give Studio. Coach already reads `bests`; Studio's route doesn't send them yet, so Coach shows no new bests until this is done.*
+
+> **Studio: add the new bests to the session numbers Coach reads.**
+>
+> Coach (Trainability Coach) now shows a client's session numbers on their Tests tab, and Studio's **new bests** in Studio's magenta, as given: Coach never works a best out itself, so the two apps never disagree. It reads them from `GET /api/clients/:id/session-numbers[?since=YYYY-MM-DD]` (server/index.js, with the Coach link's key; already in coach-link.js ALLOWED). Today that route answers only `{ numbers }`. Add `bests`, worked out by the same `newBests` that Say well done and /me's Progress use (src/lib/session-numbers.js, Run 38, I-7), so all three always agree.
+>
+> **The answer.**
+> ```
+> { numbers: [ …as today, oldest first… ],
+>   bests:   [ { exerciseId|null, name, day, set: <a number row>, was: { set: <a number row>, day } } ] }  // oldest first
+> ```
+> - Work the bests out from **all** the client's numbers, not only those since `since`: a best must beat every earlier day, including days before the window. Then send only the bests whose `day` is on or after `since` (all of them without one). Coach asks with `since` two years back.
+> - `exerciseId` is the best set's `exerciseId` (null for a typed name); `name` the set's name. `set` and `was.set` are number rows in the shape `numbers` already uses (`shape()` in server/session-numbers.js), `was.day` the day of the old best. `key`, `appointmentId` and `shortKey` may be left out or kept; Coach ignores them.
+> - The rule stays exactly `newBests`'s: with a weight, heavier (to the half pound) for at least as many reps as the old best, or the same weight for more reps; without one, more reps, further, longer or more calories; the first day of an exercise is never a best.
+>
+> **Who gets it.** Unchanged: only the client's trainers, or somebody who manages them (`canActOnClient`); anyone else 403. No new route, so nothing to add to the Coach link's ALLOWED.
+>
+> **What not to change.** `/api/me/session-numbers`, /me's Progress, Say well done and its once-only tick, the session's Numbers and the email badges stay as they are.
+>
+> **Tests.** Extend regression/p1327.mjs (or a new pNN.mjs in run-all.sh): a client with a squat on three days going up, and a plank once: `bests` has the two squat bests with their `was`, oldest first, and nothing for the plank; with `since` after the second day, only the third day's best, its `was` still the second day; a set matched but not beaten isn't a best; another trainer's client is still 403. As trainer, admin and master (a manager sees their trainer's client's bests).
+>
+> **After.** Nothing to change in Coach: its build 1.0.221 already shows `bests` as soon as they come. Tell Glenn the Studio build, so he can check a client with a recent best shows in magenta on Coach's Tests tab.
