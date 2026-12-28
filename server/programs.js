@@ -633,6 +633,7 @@ async function context(trainerId, program, { frozen = false, studio = [] } = {})
     if (f) history.steps.families.add(f);
   }
   return { places, place, rules: limitations.rulesOf(lims), hasLimitations: lims.length > 0, ...history.steps, oneRms, lastTime, logged,
+    retestEvery: await trainerSettings.retestEveryOf(trainerId),
     taste: await taste.tasteOf(trainerId), clientFirst: String(program.client_name || "").split(" ")[0] || "them" };
 }
 
@@ -1095,6 +1096,12 @@ function check(program, rows, ctx, own) {
         else if (pct < 10) add({ ...at, level: "warn", from: "one-rm", text: `${e.name}: ${pct}% of their 1RM is next to nothing. Check the load.` });
         /* The top of a range counts: 10–12 at 75% asks for 12 (Run 1, B-8). */
         else if (top && top > maxRepsAt(pct) + 1) add({ ...at, level: "warn", from: "one-rm", text: `${e.name}: at ${pct}% of 1RM about ${plural(maxRepsAt(pct), "rep")} can be done; ${e.reps} asks for more. Lighten it, or fewer reps.` });
+        /* A 1RM tested longer ago than the trainer's Retest every (Run 1, I-7; 28 Dec 2026): the load may be
+           behind them. One worked out from their sessions is as new as their last session, so it isn't asked. */
+        if (e.oneRm && !e.oneRm.fromSessions && ctx.retestEvery && e.oneRm.takenOn) {
+          const weeks = Math.floor((Date.now() - Date.parse(`${e.oneRm.takenOn}T00:00:00Z`)) / (7 * 864e5));
+          if (weeks >= ctx.retestEvery) add({ ...at, level: "note", from: "one-rm", text: `${e.name}: ${pct}% of a 1RM tested ${weeks} weeks ago, longer than your ${ctx.retestEvery}-week retest. Retest it so the load is still right.` });
+        }
       } else if (unreadPercent(e.load)) {
         add({ ...at, level: "warn", from: "one-rm", text: `${e.name}: “${e.load}” can't be worked out from a 1RM. Write one share of it, such as 75%, or the weight.` });
       }

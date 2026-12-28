@@ -8,9 +8,10 @@ import { DEFAULT_UNITS } from "../lib/units";
  * account menu redraws the rest at once: their units (src/lib/units.js),
  * imperial until the answer comes, and how many weeks apart their clients'
  * measurements are due (0 for off), 5 until it comes, and how old a program
- * is before a client needs a new one (0 for off), 6 until it comes.
+ * is before a client needs a new one (0 for off), 6 until it comes, and how many
+ * weeks apart their fitness tests are due (0 for off), off until it comes.
  */
-let settings = { units: DEFAULT_UNITS, measureEvery: 5, programEvery: 6 };
+let settings = { units: DEFAULT_UNITS, measureEvery: 5, programEvery: 6, retestEvery: 0 };
 let asked = null;
 const listeners = new Set();
 const tell = () => { for (const fn of listeners) fn(settings); };

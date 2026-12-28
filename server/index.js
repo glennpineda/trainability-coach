@@ -287,7 +287,9 @@ async function myClients(req, user) {
 async function withOwnEvery(clients, user) {
   if (!clients.length) return clients;
   const own = await trainerSettings.clientMeasureEvery(user.id);
-  return own.size ? clients.map(c => (own.has(c.id) ? { ...c, measureEvery: own.get(c.id) } : c)) : clients;
+  /* And the reminders muted for them (28 Dec 2026): `muted`, the kinds, on the client. */
+  const muted = await trainerSettings.clientMuted(user.id);
+  return own.size || muted.size ? clients.map(c => ({ ...c, ...(own.has(c.id) ? { measureEvery: own.get(c.id) } : {}), ...(muted.has(c.id) ? { muted: muted.get(c.id) } : {}) })) : clients;
 }
 
 /* Each client's last day measured (server/measurements.js), for the Clients
@@ -297,7 +299,10 @@ async function withLastMeasured(clients) {
   if (!clients.length) return clients;
   const last = new Map((await db.all(`SELECT client_id, MAX(taken_on) AS last FROM coach_measurements WHERE client_id IN (${clients.map(() => "?").join(",")}) GROUP BY client_id`,
     clients.map(c => c.id))).map(r => [r.client_id, r.last]));
-  return clients.map(c => ({ ...c, lastMeasuredOn: last.get(c.id) || null }));
+  /* And their last fitness test, for Tests due (Retest every; 28 Dec 2026). */
+  const tested = new Map((await db.all(`SELECT client_id, MAX(taken_on) AS last FROM coach_fitness_tests WHERE client_id IN (${clients.map(() => "?").join(",")}) GROUP BY client_id`,
+    clients.map(c => c.id))).map(r => [r.client_id, r.last]));
+  return clients.map(c => ({ ...c, lastMeasuredOn: last.get(c.id) || null, lastTestedOn: tested.get(c.id) || null }));
 }
 
 /* Asked of Studio once per request (Run 1, O-3): adding a client asked six
@@ -687,6 +692,9 @@ app.put("/api/my-settings", asSignedIn("PUT /my-settings", async (req, res, user
   }
   if (req.body?.programEvery !== undefined && !await trainerSettings.setProgramEvery(user.id, req.body.programEvery)) {
     return res.status(400).json({ error: "Choose how many weeks, from 1 to 12, or Off.", code: "invalid" });
+  }
+  if (req.body?.retestEvery !== undefined && !await trainerSettings.setRetestEvery(user.id, req.body.retestEvery)) {
+    return res.status(400).json({ error: "Choose how many weeks, from 1 to 26, or Off.", code: "invalid" });
   }
   res.json(await trainerSettings.settingsOf(user.id));
 }));
@@ -1367,6 +1375,15 @@ app.put("/api/clients/:client/measure-every", asSignedIn("PUT /clients/measure-e
   }
   req._clients = null;
   res.json(await measurementsAnswer(req.params.client, user));
+}));
+/* A client's reminders muted or back on (28 Dec 2026): `{ kind: "program"|"measure"|"retest", muted: true|false }`. */
+app.put("/api/clients/:client/reminders", asSignedIn("PUT /clients/reminders", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  if (!await trainerSettings.setClientMuted(user.id, req.params.client, req.body?.kind, req.body?.muted)) {
+    return res.status(400).json({ error: "Choose New program, Measurements or Fitness tests, and on or off.", code: "invalid" });
+  }
+  req._clients = null;
+  res.json({ muted: await trainerSettings.clientMutedOf(user.id, req.params.client) });
 }));
 app.get("/api/clients/:client/measurements", asSignedIn("GET /clients/measurements", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;

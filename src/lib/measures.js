@@ -201,9 +201,20 @@ export const previousOf = (list, set) => list.find(m => m.takenOn < set.takenOn)
 /* The client's own Measurements every (`c.measureEvery`, 0 for off) comes before the trainer's (`weeks`): 27 Dec
    2026, Glenn, "a per client setting that overrides this". */
 export const everyFor = (c, weeks) => (c?.measureEvery ?? weeks);
+/**
+ * Whether a client is due a retest of their fitness tests: never tested, or last tested at least `weeks` weeks ago
+ * (the trainer's Retest every, 0 and off until they set it; Run 1, I-7; Glenn, 28 Dec 2026). As measurementsDue.
+ */
+/* A reminder muted for a client (`c.muted`, the kinds; 28 Dec 2026): never due until it is back on. */
+export const isMuted = (c, kind) => !!c?.muted?.includes(kind);
+export function testsDue(c, weeks) {
+  if (!weeks || !c || c.archived || isMuted(c, "retest")) return false;
+  if (!c.lastTestedOn) return true;
+  return (Date.now() - Date.parse(`${c.lastTestedOn}T00:00:00`)) / 864e5 >= weeks * 7;
+}
 export function measurementsDue(c, trainerWeeks) {
   const weeks = everyFor(c, trainerWeeks);
-  if (!weeks || !c || c.archived) return false;
+  if (!weeks || !c || c.archived || isMuted(c, "measure")) return false;
   if (!c.lastMeasuredOn) return true;
   const days = (Date.now() - Date.parse(`${c.lastMeasuredOn}T00:00:00`)) / 864e5;
   return days >= weeks * 7;

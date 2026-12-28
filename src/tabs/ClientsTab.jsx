@@ -7,6 +7,7 @@ import { Limitations } from "../clients/Limitations";
 import { Measurements } from "../clients/Measurements";
 import { ProgressPhotos } from "../clients/ProgressPhotos";
 import { FitnessTests } from "../clients/FitnessTests";
+import { Reminders } from "../clients/Reminders";
 import { SessionNumbers } from "../clients/SessionNumbers";
 import { ClientPrograms } from "../clients/ClientPrograms";
 import { Timeline } from "../clients/Timeline";
@@ -22,7 +23,7 @@ import { SegRow } from "../chrome/SegRow";
 import { SuggestInput, GENDER_SUGGESTIONS, GENDER_MAX, PRONOUN_SUGGESTIONS, PRONOUNS_MAX, lowercase } from "../clients/SuggestInput";
 import { formatPhone } from "../lib/people";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
-import { measurementsDue } from "../lib/measures";
+import { measurementsDue, testsDue } from "../lib/measures";
 import { todayIso } from "../lib/date";
 import { nextLine, needRank, isInactive, timeWords } from "../lib/client-next";
 
@@ -67,12 +68,13 @@ function Disc({ c, size = 40 }) {
    due (Glenn, 19 Oct 2026). A tap opens the client's page; the button at its
    end reaches them (Studio's ReachCard on every row, 2 Dec 2026). Picking
    several, a tick box instead. */
-function ClientRow({ client: c, due, today, onOpen, on = false, onMessage, picking = false, picked = false, onPickOne }) {
+function ClientRow({ client: c, due, testDue = false, today, onOpen, on = false, onMessage, picking = false, picked = false, onPickOne }) {
   const next = nextLine(c, today);
   const line = (
     <span className="block text-xs" style={{ color: "var(--iron)" }}>
       {next ? <span style={next.amber ? { color: "var(--amber-text, var(--amber))" } : undefined}>{next.text}</span> : lastLine(c)}
       {due && <> · <span className="font-medium" style={{ color: "var(--accent)" }}>Measurements due</span></>}
+      {testDue && <> · <span className="font-medium" style={{ color: "var(--accent)" }} data-tests-due="">Tests due</span></>}
     </span>
   );
   const name = (
@@ -225,6 +227,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
               </Detail>
             )}
             <Limitations clientId={c.id} onSignedOut={onSignedOut} />
+            {!c.archived && <Reminders client={c} onChanged={onMeasured} onSignedOut={onSignedOut} />}
             {/* Archive at the foot, quiet, one tap and no question: nothing is
                 lost and it is one tap back (Studio's record, Glenn, 15 Nov
                 2026 there; Phase 3, 25 Dec 2026: "Archive at the foot"). */}
@@ -480,7 +483,7 @@ function MoveOffer({ count, move }) {
 const LIST_NOTES = {
   active: "Trained in the last 10 weeks, or added in the last two.",
   inactive: "Not trained in 10+ weeks.",
-  due: "Time to measure them again, by your Measurements every.",
+  due: "Time to measure or retest them, by your Measurements every and Retest every.",
   archived: "No longer training with you.",
 };
 
@@ -489,7 +492,7 @@ const NUDGE_KEY = "coach-inactive-nudge-until";
 const ORDER_KEY = "coach-clients-order";
 
 export function ClientsTab({ clients, error, retry, refresh, add, edit, archive, toMove, move, onSignedOut, onOpenProgram, onNewProgram, onMessage, lookup, me }) {
-  const [{ measureEvery }] = useMySettings();
+  const [{ measureEvery, retestEvery }] = useMySettings();
   const today = todayIso();
   const [query, setQuery] = useState("");
   const [which, setWhich] = useState("active");
@@ -581,7 +584,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   const active = useMemo(() => all.filter(c => !c.archived && !isInactive(c, today)), [all, today]);
   const inactive = useMemo(() => all.filter(c => !c.archived && isInactive(c, today)), [all, today]);
   const archived = useMemo(() => all.filter(c => c.archived), [all]);
-  const due = useMemo(() => all.filter(c => !c.archived && measurementsDue(c, measureEvery)), [all, measureEvery]);
+  const due = useMemo(() => all.filter(c => !c.archived && (measurementsDue(c, measureEvery) || testsDue(c, retestEvery))), [all, measureEvery, retestEvery]);
   const lists = { active, inactive, due, archived };
   const tabs = [{ key: "active", label: "Active", figure: active.length },
     ...(inactive.length ? [{ key: "inactive", label: "Inactive", figure: inactive.length }] : []),
@@ -594,8 +597,8 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   const open = (clients || []).find(c => c.id === openId) || null;
   const ordered = useMemo(() => {
     if (!needsFirst || on !== "active") return list;
-    return [...list].map((c, n) => ({ c, n, r: needRank(c, measurementsDue(c, measureEvery)) })).sort((a, b) => a.r - b.r || a.n - b.n).map(x => x.c);
-  }, [list, needsFirst, on, measureEvery]);
+    return [...list].map((c, n) => ({ c, n, r: needRank(c, measurementsDue(c, measureEvery) || testsDue(c, retestEvery)) })).sort((a, b) => a.r - b.r || a.n - b.n).map(x => x.c);
+  }, [list, needsFirst, on, measureEvery, retestEvery]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return ordered;
@@ -692,7 +695,7 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
                 one beside an open client. */}
             <ul className={beside ? "cx-client-box" : "cx-client-box cx-client-box-two"}>
               {shown.map(c => (
-                <ClientRow key={c.id} client={c} today={today} due={measurementsDue(c, measureEvery)} on={c.id === openId} onOpen={() => setOpenId(c.id)} onMessage={onMessage}
+                <ClientRow key={c.id} client={c} today={today} due={measurementsDue(c, measureEvery)} testDue={testsDue(c, retestEvery)} on={c.id === openId} onOpen={() => setOpenId(c.id)} onMessage={onMessage}
                   picking={!beside && picking === on} picked={picked.includes(c.id)} onPickOne={() => setPicked(p => (p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id]))} />
               ))}
             </ul>

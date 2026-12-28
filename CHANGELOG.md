@@ -8,6 +8,13 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Retest reminders, and muting a reminder.** **Retest every** in Settings,
+  Units and measurements (off until you choose it): when a client's last
+  fitness test is that old, the Clients list says **Tests due**, At a glance
+  lists them under **Fitness tests**, and Coach IQ notes a load worked out
+  from an older 1RM. Any of New program, Measurements and Fitness tests can
+  be muted for one client with the bell on At a glance, and turned back on
+  in their Details, under **Reminders**.
 - **Session numbers and new bests from Studio.** A client's Tests tab now
   has **Session numbers · from Studio**: each exercise their trainers wrote
   on their Studio sessions, its best set, how far it has come, and a little

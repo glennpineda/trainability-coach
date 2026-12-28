@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, ChevronDown, ChevronRight, ClipboardList, Dumbbell, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
+import { AlertCircle, BellOff, Check, ChevronDown, ChevronRight, ClipboardList, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
-import { everyFor, measurementsDue } from "../lib/measures";
+import { everyFor, measurementsDue, testsDue, isMuted } from "../lib/measures";
 import { endNote, runsWords } from "../lib/program-end";
 import { apiRequest } from "../lib/api";
 import { useMySettings } from "../hooks/useUnits";
@@ -45,7 +45,7 @@ const fullName = (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim();
 /* Due within the week, not yet: by the trainer's setting (Settings, every N weeks). */
 function dueSoon(c, trainerWeeks) {
   const weeks = everyFor(c, trainerWeeks);
-  if (!weeks || !c || c.archived || !c.lastMeasuredOn || measurementsDue(c, weeks)) return false;
+  if (!weeks || !c || c.archived || isMuted(c, "measure") || !c.lastMeasuredOn || measurementsDue(c, weeks)) return false;
   const days = (Date.now() - Date.parse(`${c.lastMeasuredOn}T00:00:00`)) / 864e5;
   return days >= weeks * 7 - 7;
 }
@@ -56,7 +56,7 @@ const weeksWords = (n) => (n < 1 ? "this week" : n === 1 ? "1 week ago" : `${n} 
  * One line of Your clients: what, how many, and a chevron; open, who, each a line that opens them. Studio's Fold
  * (chrome/Fold.jsx) in the card's own rows. Nobody: "None", and nothing to open.
  */
-function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenClient, kind }) {
+function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenClient, kind, onMute }) {
   const n = people.length;
   return (
     <div className={first ? "" : "border-t"} style={{ borderColor: "var(--iron-line)" }} data-clients-fold={kind}>
@@ -74,15 +74,26 @@ function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenC
       {open && n > 0 && (
         <ul className="pb-2 -mt-1" data-clients-list={kind}>
           {people.map(({ client, note, late }) => (
-            <li key={client.id}>
-              <button type="button" className="w-full flex items-center gap-2 py-2 pl-7 text-left text-sm border-t" style={{ borderColor: "var(--iron-line)" }}
+            <li key={client.id} className="flex items-center border-t" style={{ borderColor: "var(--iron-line)" }}>
+              <button type="button" className="flex-1 min-w-0 flex items-center gap-2 py-2 pl-7 text-left text-sm"
                 onClick={() => onOpenClient(client.id)}>
                 <span className="flex-1 min-w-0 truncate font-medium" style={{ color: "var(--ink)" }}>{client.self ? "You" : fullName(client)}</span>
                 <span className="text-xs flex-none" style={{ color: late ? "var(--ember)" : "var(--iron)" }}>{note}</span>
                 <ChevronRight size={15} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)" }} />
               </button>
+              {/* Mute this reminder for them (28 Dec 2026); it comes back on from their Details. */}
+              {onMute && (
+                <button type="button" className="cx-icon-btn flex-none ml-1 p-2 rounded-lg" data-mute={kind}
+                  aria-label={`Mute ${title} for ${client.self ? "you" : fullName(client)}`} title="Mute this reminder for them"
+                  onClick={() => onMute(client, kind)}>
+                  <BellOff size={15} aria-hidden="true" style={{ color: "var(--iron)" }} />
+                </button>
+              )}
             </li>
           ))}
+          {onMute && <li className="pl-7 pt-2 text-xs border-t" style={{ borderColor: "var(--iron-line)", color: "var(--iron)" }}>
+            <BellOff size={12} aria-hidden="true" className="inline -mt-0.5" /> mutes it for that client. Turn it back on in their Details, under Reminders.
+          </li>}
         </ul>
       )}
     </div>
@@ -108,7 +119,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
   const [paying, setPaying] = useState(false);
   const now = new Date();
   const day = now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-  const [{ measureEvery, programEvery }] = useMySettings();
+  const [{ measureEvery, programEvery, retestEvery }] = useMySettings();
   const [opened, setOpened] = useState(null);
 
   /* What the lines are read from: the programs, and Payouts. */
@@ -147,7 +158,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
     if (p.clientId && p.createdAt && (!had || p.createdAt > had.createdAt)) newest.set(p.clientId, p);
   }
   /* Who needs a new program: none, oldest first after them; who needs measuring: overdue first, then this week. */
-  const programNeeds = programs ? active.map(c => {
+  const programNeeds = programs ? active.filter(c => !isMuted(c, "program")).map(c => {
     const p = newest.get(c.id);
     if (!p) return { client: c, note: "No program yet", late: true, order: Infinity };
     /* Its own length (Runs for), or the trainer's New program every: ended, or ending within the week. */
@@ -160,6 +171,15 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
       order: c.lastMeasuredOn ? weeksSince(`${c.lastMeasuredOn}T00:00:00`) : Infinity })).sort((a, b) => b.order - a.order),
     ...active.filter(c => dueSoon(c, measureEvery)).map(c => ({ client: c, note: "Due this week" })),
   ];
+  /* Who is due a retest of their fitness tests (Retest every, only when it is on; 28 Dec 2026): longest first. */
+  const testNeeds = retestEvery ? active.filter(c => testsDue(c, retestEvery)).map(c => ({ client: c, late: true,
+    note: c.lastTestedOn ? `Last tested ${weeksWords(weeksSince(`${c.lastTestedOn}T00:00:00`))}` : "Never tested",
+    order: c.lastTestedOn ? weeksSince(`${c.lastTestedOn}T00:00:00`) : Infinity })).sort((a, b) => b.order - a.order) : [];
+  /* One reminder muted for one client (28 Dec 2026): the list asked again, and it is gone from here. */
+  const mute = async (client, kind) => {
+    try { await apiRequest("PUT", `/clients/${client.id}/reminders`, { kind, muted: true }); onClientsChanged?.(); }
+    catch (err) { if (err.status === 401) onSignedOut?.(); }
+  };
   const payoutsOn = payout?.configured;
 
   /* Needs you now. */
@@ -252,10 +272,12 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
               <h2 className="text-lg font-semibold">Your clients</h2>
             </div>
             <div className="px-4 pb-1">
-              <ClientsFold kind="program" icon={ClipboardList} title="New program" people={programNeeds} first
+              <ClientsFold kind="program" icon={ClipboardList} title="New program" people={programNeeds} first onMute={mute}
                 open={opened === "program"} onToggle={() => setOpened(o => (o === "program" ? null : "program"))} onOpenClient={onOpenClient} />
-              <ClientsFold kind="measure" icon={Ruler} title="Measurements" people={measureNeeds}
+              <ClientsFold kind="measure" icon={Ruler} title="Measurements" people={measureNeeds} onMute={mute}
                 open={opened === "measure"} onToggle={() => setOpened(o => (o === "measure" ? null : "measure"))} onOpenClient={onOpenClient} />
+              {retestEvery > 0 && <ClientsFold kind="retest" icon={HeartPulse} title="Fitness tests" people={testNeeds} onMute={mute}
+                open={opened === "retest"} onToggle={() => setOpened(o => (o === "retest" ? null : "retest"))} onOpenClient={onOpenClient} />}
             </div>
           </section>
         )}

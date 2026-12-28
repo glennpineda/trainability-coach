@@ -17,6 +17,10 @@ export const MEASURE_EVERY_MAX = 12;
    a glance: "None, or 6+ weeks old"): a usual training block. */
 export const PROGRAM_EVERY_DEFAULT = 6;
 export const PROGRAM_EVERY_MAX = 12;
+/* How old a client's newest fitness test is before they are due a retest, in weeks, 0 for off and off until the
+   trainer sets it (Run 1, I-7; Glenn, 28 Dec 2026, "Retest reminders"): Measurements every's way, for tests. */
+export const RETEST_EVERY_DEFAULT = 0;
+export const RETEST_EVERY_MAX = 26;
 
 async function put(trainerId, name, value) {
   const stamp = new Date().toISOString();
@@ -46,6 +50,18 @@ export async function setProgramEvery(trainerId, weeks) {
   const n = Number(weeks);
   if (!Number.isInteger(n) || n < 0 || n > PROGRAM_EVERY_MAX) return false;
   await put(trainerId, "program_every", String(n));
+  return true;
+}
+
+export async function retestEveryOf(trainerId) {
+  const row = await get(`SELECT value FROM coach_trainer_settings WHERE trainer_id = ? AND name = 'retest_every'`, [trainerId]);
+  const n = Number(row?.value);
+  return row && Number.isInteger(n) && n >= 0 && n <= RETEST_EVERY_MAX ? n : RETEST_EVERY_DEFAULT;
+}
+export async function setRetestEvery(trainerId, weeks) {
+  const n = Number(weeks);
+  if (!Number.isInteger(n) || n < 0 || n > RETEST_EVERY_MAX) return false;
+  await put(trainerId, "retest_every", String(n));
   return true;
 }
 
@@ -80,6 +96,35 @@ export async function setClientMeasureEvery(trainerId, clientId, weeks) {
   return true;
 }
 
+/*
+ * One client's reminders muted (Glenn, 28 Dec 2026: "We should be able to mute any of these programs, measurements
+ * and tests due, and enable it back on the client settings again"): New program, Measurements and Fitness tests,
+ * each on its own. Kept as the trainer's setting `muted:<client id>`, the kinds joined by commas.
+ */
+export const MUTE_KINDS = ["program", "measure", "retest"];
+const muteKey = (clientId) => `muted:${clientId}`;
+const kindsOf = (value) => String(value || "").split(",").filter(k => MUTE_KINDS.includes(k));
+export async function clientMutedOf(trainerId, clientId) {
+  return kindsOf((await get(`SELECT value FROM coach_trainer_settings WHERE trainer_id = ? AND name = ?`, [trainerId, muteKey(clientId)]))?.value);
+}
+/** Every client's, for a list: client id → kinds muted. */
+export async function clientMuted(trainerId) {
+  const out = new Map();
+  for (const r of await all(`SELECT name, value FROM coach_trainer_settings WHERE trainer_id = ? AND name LIKE 'muted:%'`, [trainerId])) {
+    const kinds = kindsOf(r.value);
+    if (kinds.length) out.set(r.name.slice("muted:".length), kinds);
+  }
+  return out;
+}
+/** Mutes or unmutes one kind; false for a kind that isn't one. */
+export async function setClientMuted(trainerId, clientId, kind, muted) {
+  if (!MUTE_KINDS.includes(kind) || typeof muted !== "boolean") return false;
+  const had = new Set(await clientMutedOf(trainerId, clientId));
+  if (muted) had.add(kind); else had.delete(kind);
+  await put(trainerId, muteKey(clientId), MUTE_KINDS.filter(k => had.has(k)).join(","));
+  return true;
+}
+
 export async function unitsOf(trainerId) {
   const row = await get(`SELECT value FROM coach_trainer_settings WHERE trainer_id = ? AND name = 'units'`, [trainerId]);
   return UNITS.includes(row?.value) ? row.value : DEFAULT_UNITS;
@@ -96,5 +141,6 @@ export async function setUnits(trainerId, units) {
 
 /** Everything a trainer has set, for the page. */
 export async function settingsOf(trainerId) {
-  return { units: await unitsOf(trainerId), measureEvery: await measureEveryOf(trainerId), programEvery: await programEveryOf(trainerId) };
+  return { units: await unitsOf(trainerId), measureEvery: await measureEveryOf(trainerId), programEvery: await programEveryOf(trainerId),
+    retestEvery: await retestEveryOf(trainerId) };
 }

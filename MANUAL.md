@@ -551,8 +551,8 @@ when your program ends or your measurements are due.
 
 #### Your clients
 
-Two lines, each with how many clients it is about in a blue circle (or
-**None**):
+Two lines (three with **Retest every** on), each with how many clients it is
+about in a blue circle (or **None**):
 
 - **New program**: clients with no program yet, and clients whose newest
   program has ended or ends within the week. How long a program runs is its
@@ -561,13 +561,20 @@ Two lines, each with how many clients it is about in a blue circle (or
 - **Measurements**: clients whose measurements are due, or who have none, and
   those due in the next seven days. When they are due is the client's own
   **Measurements every** (4.8), or yours (3.5).
+- **Fitness tests**: only when your **Retest every** (3.5) is on. Clients
+  whose last fitness test (4.10) is that many weeks old, or who have none.
 
 1. Tap a line to open it. It lists the clients, one each, with why on the
    right: *No program yet*, *Ended 1 week ago* or *Ends this week*; *Never measured*, *Last
-   measured 6 weeks ago* or *Due this week*. What is overdue is in red, and
-   comes first.
+   measured 6 weeks ago* or *Due this week*; *Never tested* or *Last tested
+   10 weeks ago*. What is overdue is in red, and comes first.
 2. Tap a client to open their details on the Clients page.
-3. Tap the line again to close it. Opening one line closes the other.
+3. To stop being reminded about one client, tap the **bell with a line
+   through it** at the end of their line. That reminder is muted for them
+   only: they leave this list (and the Clients list says nothing about it)
+   until you turn it back on in their **Details**, under **Reminders**
+   (4.3).
+4. Tap the line again to close it. Opening one line closes the other.
 
 #### Follow up
 
@@ -688,6 +695,15 @@ with:
        (3.4). **Off** lists only clients with no program at all. A program can
        have its own length, **Runs for** (5.1), and a client their own
        Measurements every (4.8).
+     - **Retest every** — how many weeks apart you retest your clients'
+       fitness tests (4.10): **Off**, or **4**, **6**, **8**, **10**, **12**,
+       **16** or **26 weeks**. It starts **Off**. When a client's last fitness
+       test is that old, or they have none, their line on the Clients list
+       says **Tests due** (4.2), At a glance lists them (3.4), and their
+       **Tests** tab says *Tests due* at the top. Coach IQ also notes a load
+       written as a share of a 1RM (5.3) when that 1RM was tested longer ago:
+       *Barbell back squat: 75% of a 1RM tested 10 weeks ago, longer than
+       your 8-week retest. Retest it so the load is still right.*
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
@@ -1241,7 +1257,7 @@ are in it, such as **Active 4**. A tab with nobody in it isn't there.
 |---|---|
 | **Active** | Clients you have trained in the last 10 weeks, or added in the last two. |
 | **Inactive** | Clients you haven't trained in 10 weeks or more. |
-| **Due** | Clients whose measurements are due (below). It isn't there when **Measurements every** is **Off**. |
+| **Due** | Clients whose measurements or fitness tests are due (below). It isn't there when nobody is. |
 | **Archived** | Clients you no longer train (4.5). On a phone it says **Arch**. |
 
 Tap **What this list is**, under the tabs, to read what the open tab is.
@@ -1273,6 +1289,9 @@ On a tablet or a computer the clients are two to a row. Each client shows:
   to choose in **Settings**, **Units and measurements**, **Measurements every** (3.5); it starts at
   5 weeks. Once you add their measurements, it goes. At a glance lists them
   too, under **Needs you now** (3.4).
+- **Tests due**, in blue, the same way for their fitness tests (4.10), when
+  your **Retest every** (3.5) is on. Once you add a test result, it goes.
+- A reminder muted for a client (3.4) never shows here until it is back on.
 - **A paper plane** on the right, to reach them (see *Reaching a client*,
   below).
 
@@ -1340,8 +1359,8 @@ To archive several clients at once, or put several back:
    - Tap their photo to see it big. (Tap **×** to close it.)
    - Tap the paper plane to reach them (4.2).
 3. Under it, a card with six tabs along its top, each with a picture:
-   - **Details**: who they are (below), their limitations (4.7), and
-     **Archive** at the foot (4.5).
+   - **Details**: who they are (below), their limitations (4.7), their
+     **Reminders**, and **Archive** at the foot (4.5).
    - **Programs**: your programs for them, each opening in the designer (5),
      and **New program for Avery**, which starts a new program (5.1) with
      them already chosen; then their **Logged sessions** (5.7).
@@ -1397,6 +1416,13 @@ With nothing yet it says *Nothing yet. Sessions, programs, measurements and
 tests show here as they happen.* If the schedule can't be read, it says
 *Sessions from Trainability's schedule couldn't be read just now, so they
 aren't here.* under the rest.
+
+**Reminders.** On the **Details** tab, three tick boxes: **New program**,
+**Measurements** and **Fitness tests**. Ticked, Coach reminds you about them
+for this client (At a glance, 3.4, and the Clients list, 4.2). Unticked, that
+reminder is muted for them only, and it says *· muted*. Tap one to change it;
+it is saved at once. A reminder muted with the bell on At a glance shows
+here unticked: tick it to turn it back on.
 
 ### 4.4 Finding a client
 

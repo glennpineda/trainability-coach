@@ -14,6 +14,8 @@ import { useMySettings } from "../hooks/useUnits";
 
 const UNITS = [["imperial", "Imperial", "lb, in, ft"], ["metric", "Metric", "kg, cm, m"]];
 const WEEKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+/* A retest's usual gaps: a training block (4 to 12 weeks), a season, half a year (server: up to 26). */
+const RETEST_WEEKS = [4, 6, 8, 10, 12, 16, 26];
 
 export function SettingsDialog({ onClose }) {
   const [s, change] = useMySettings();
@@ -73,6 +75,20 @@ export function SettingsDialog({ onClose }) {
             {s.programEvery
               ? `When a client's newest program is ${s.programEvery === 1 ? "a week" : `${s.programEvery} weeks`} old, or they have none, At a glance says they need a new program.`
               : "At a glance only counts clients with no program at all."}
+          </div>
+        </div>
+
+        <div role="group" aria-label="Retest every">
+          <label className="text-sm font-semibold mb-1.5 block" htmlFor="retest-every">Retest every</label>
+          <select id="retest-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
+            value={s.retestEvery || 0} onChange={e => change({ retestEvery: Number(e.target.value) })}>
+            <option value={0}>Off</option>
+            {RETEST_WEEKS.map(n => <option key={n} value={n}>{n} weeks</option>)}
+          </select>
+          <div className="text-sm mt-2" style={{ color: "var(--iron)" }}>
+            {s.retestEvery
+              ? `When a client's last fitness test is ${s.retestEvery} weeks old, or they have none, the Clients list says Tests due, and Coach IQ notes a load worked out from a 1RM older than that.`
+              : "Nobody is shown as due a retest of their fitness tests."}
           </div>
         </div>
 

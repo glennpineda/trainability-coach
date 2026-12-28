@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Retest reminders for fitness tests, and muting a reminder for one client** (28 Dec 2026; Glenn chose "Retest reminders (Recommended)" as the next build, from the idea of 19 Oct 2026, Run 1, I-7: "Keep it in Ideas"; then, while it was being built: "We should be able to mute any of these programs, measurements and tests due, and enable it back on the client settings again"). Build 1.0.224. Studio has nothing like either (its main has no retest or test-due rule), so both copy Coach's own Measurements every.
+
+Retest every: a trainer setting `retest_every` (server/trainer-settings.js, `retestEveryOf`/`setRetestEvery`, 0 to 26 weeks, **off by default**, unlike Measurements every's 5), in `settingsOf` and PUT /api/my-settings ("Choose how many weeks, from 1 to 26, or Off."). In Settings → Units and measurements, a **Retest every** box (src/chrome/SettingsDialog.jsx) with Off, 4, 6, 8, 10, 12, 16 or 26 weeks, the gaps a retest usually has (a block, a season, half a year), and the line on Settings says "retest every N wk"/"off". The clients list gains `lastTestedOn` (server/index.js withLastMeasured: MAX(taken_on) from coach_fitness_tests, one question for the list). `testsDue(c, weeks)` (src/lib/measures.js) is measurementsDue's rule: never tested, or tested that many weeks ago. Where it shows: the Clients list row's **Tests due** after Measurements due, the Due tab (now measurements or tests, its "What this list is" line changed), needs-first order; At a glance's Your clients gets a third line, **Fitness tests** (HeartPulse, only when Retest every is on), *Never tested* / *Last tested N weeks ago*, longest first; the client's Tests tab says at the top "Tests due. Last tested Oct 15, 10 weeks ago; you retest every 8 weeks." Coach IQ (server/programs.js): `retestEvery` in the program's context, and in the check, for a load written as a share of a 1RM from their Fitness tests (not one worked out from Studio's sessions, which is as new as their last session) tested at least that long ago, a note: "Barbell back squat: 75% of a 1RM tested 10 weeks ago, longer than your 8-week retest. Retest it so the load is still right." Found while shooting it: the Designer puts that note behind "1 more" under the exercise, with the warm-up note first.
+
+Muting: per client and per kind, kept as the trainer's setting `muted:<client id>` with the kinds `program`, `measure`, `retest` joined by commas (trainer-settings.js `clientMutedOf`, `clientMuted`, `setClientMuted`), so it is the trainer's for that client, as their own Measurements every is. The list carries `muted` on each client (withOwnEvery). `PUT /api/clients/:client/reminders { kind, muted }` (only the trainer's own clients; 400 "Choose New program, Measurements or Fitness tests, and on or off."). `isMuted` makes measurementsDue and testsDue false, and At a glance leaves a muted client out of New program and "Due this week". At a glance: a bell with a line through it at the end of each client's line in all three folds (`data-mute`), and under them "mutes it for that client. Turn it back on in their Details, under Reminders." On the client's Details tab, after Limitations, **Reminders** (src/clients/Reminders.jsx): three tick boxes, Notifications' look, ticked = on, "· muted" when not, saved at once and the list asked again. The client's own Measurements every with Off stays as it was beside it.
+
+Tested: test/retest.test.mjs (port 5800+): testsDue's rule; through the real server, the setting's range, lastTestedOn, Coach IQ's note off / at 8 weeks / not at 12 / gone with a new 1RM; muting and unmuting, wrong kinds, another trainer's client 404, `muted` on the list; the screens' hooks. npm test: 106 pass, the 2 known Studio-numbers failures. Screenshots at 375, light and dark, on a scratch Coach with the stand-in Studio: At a glance with the bells, Kate muted and gone, her Reminders, ticked back on, the Clients list, the Tests tab, Settings and Coach IQ's note. (A scratch server from before the route still held the port at first, so the first mute shots said "Not found"; restarted, they work.)
+
+Files: server/trainer-settings.js, server/index.js, server/programs.js, src/lib/measures.js, src/hooks/useUnits.js, src/chrome/SettingsDialog.jsx, src/tabs/SettingsTab.jsx, src/tabs/ClientsTab.jsx, src/tabs/HomeTab.jsx, src/clients/FitnessTests.jsx, src/clients/Reminders.jsx (new), test/retest.test.mjs (new), MANUAL.md (3.4, 3.5, 4.2, 4.3), CHANGELOG.md, BRAINSTORM.md.
+
 **A Studio prompt: send the new bests to Coach** (28 Dec 2026; asked "Write a Studio prompt so its session-numbers route also sends bests?", Glenn: "Yes"). Build 1.0.223. docs/STUDIO-PROMPTS.md, section 10. Studio's main (after its PR 4778) works new bests out for Say well done and /me's Progress, but `GET /api/clients/:id/session-numbers` still answers only `{ numbers }`, so Coach's Session numbers (builds 1.0.221, 1.0.222) shows no new bests yet. The prompt asks Studio to add `bests` from the same `newBests`, in the shape Coach reads (`exerciseId|null, name, day, set, was { set, day }`, oldest first), worked out from all the client's numbers and then cut to `since` (so a best still beats days before the window), with the rule, who may read it (unchanged), what not to change, and tests (p1327 or a new pNN). Nothing to change in Coach afterwards. Sent to Glenn as a file.
 
 Files: docs/STUDIO-PROMPTS.md.
@@ -1983,8 +1993,8 @@ when your program ends or your measurements are due.
 
 ##### Your clients
 
-Two lines, each with how many clients it is about in a blue circle (or
-**None**):
+Two lines (three with **Retest every** on), each with how many clients it is
+about in a blue circle (or **None**):
 
 - **New program**: clients with no program yet, and clients whose newest
   program has ended or ends within the week. How long a program runs is its
@@ -1993,13 +2003,20 @@ Two lines, each with how many clients it is about in a blue circle (or
 - **Measurements**: clients whose measurements are due, or who have none, and
   those due in the next seven days. When they are due is the client's own
   **Measurements every** (4.8), or yours (3.5).
+- **Fitness tests**: only when your **Retest every** (3.5) is on. Clients
+  whose last fitness test (4.10) is that many weeks old, or who have none.
 
 1. Tap a line to open it. It lists the clients, one each, with why on the
    right: *No program yet*, *Ended 1 week ago* or *Ends this week*; *Never measured*, *Last
-   measured 6 weeks ago* or *Due this week*. What is overdue is in red, and
-   comes first.
+   measured 6 weeks ago* or *Due this week*; *Never tested* or *Last tested
+   10 weeks ago*. What is overdue is in red, and comes first.
 2. Tap a client to open their details on the Clients page.
-3. Tap the line again to close it. Opening one line closes the other.
+3. To stop being reminded about one client, tap the **bell with a line
+   through it** at the end of their line. That reminder is muted for them
+   only: they leave this list (and the Clients list says nothing about it)
+   until you turn it back on in their **Details**, under **Reminders**
+   (4.3).
+4. Tap the line again to close it. Opening one line closes the other.
 
 ##### Follow up
 
@@ -2120,6 +2137,15 @@ with:
        (3.4). **Off** lists only clients with no program at all. A program can
        have its own length, **Runs for** (5.1), and a client their own
        Measurements every (4.8).
+     - **Retest every** — how many weeks apart you retest your clients'
+       fitness tests (4.10): **Off**, or **4**, **6**, **8**, **10**, **12**,
+       **16** or **26 weeks**. It starts **Off**. When a client's last fitness
+       test is that old, or they have none, their line on the Clients list
+       says **Tests due** (4.2), At a glance lists them (3.4), and their
+       **Tests** tab says *Tests due* at the top. Coach IQ also notes a load
+       written as a share of a 1RM (5.3) when that 1RM was tested longer ago:
+       *Barbell back squat: 75% of a 1RM tested 10 weeks ago, longer than
+       your 8-week retest. Retest it so the load is still right.*
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
@@ -2673,7 +2699,7 @@ are in it, such as **Active 4**. A tab with nobody in it isn't there.
 |---|---|
 | **Active** | Clients you have trained in the last 10 weeks, or added in the last two. |
 | **Inactive** | Clients you haven't trained in 10 weeks or more. |
-| **Due** | Clients whose measurements are due (below). It isn't there when **Measurements every** is **Off**. |
+| **Due** | Clients whose measurements or fitness tests are due (below). It isn't there when nobody is. |
 | **Archived** | Clients you no longer train (4.5). On a phone it says **Arch**. |
 
 Tap **What this list is**, under the tabs, to read what the open tab is.
@@ -2705,6 +2731,9 @@ On a tablet or a computer the clients are two to a row. Each client shows:
   to choose in **Settings**, **Units and measurements**, **Measurements every** (3.5); it starts at
   5 weeks. Once you add their measurements, it goes. At a glance lists them
   too, under **Needs you now** (3.4).
+- **Tests due**, in blue, the same way for their fitness tests (4.10), when
+  your **Retest every** (3.5) is on. Once you add a test result, it goes.
+- A reminder muted for a client (3.4) never shows here until it is back on.
 - **A paper plane** on the right, to reach them (see *Reaching a client*,
   below).
 
@@ -2772,8 +2801,8 @@ To archive several clients at once, or put several back:
    - Tap their photo to see it big. (Tap **×** to close it.)
    - Tap the paper plane to reach them (4.2).
 3. Under it, a card with six tabs along its top, each with a picture:
-   - **Details**: who they are (below), their limitations (4.7), and
-     **Archive** at the foot (4.5).
+   - **Details**: who they are (below), their limitations (4.7), their
+     **Reminders**, and **Archive** at the foot (4.5).
    - **Programs**: your programs for them, each opening in the designer (5),
      and **New program for Avery**, which starts a new program (5.1) with
      them already chosen; then their **Logged sessions** (5.7).
@@ -2829,6 +2858,13 @@ With nothing yet it says *Nothing yet. Sessions, programs, measurements and
 tests show here as they happen.* If the schedule can't be read, it says
 *Sessions from Trainability's schedule couldn't be read just now, so they
 aren't here.* under the rest.
+
+**Reminders.** On the **Details** tab, three tick boxes: **New program**,
+**Measurements** and **Fitness tests**. Ticked, Coach reminds you about them
+for this client (At a glance, 3.4, and the Clients list, 4.2). Unticked, that
+reminder is muted for them only, and it says *· muted*. Tap one to change it;
+it is saved at once. A reminder muted with the bell on At a glance shows
+here unticked: tick it to turn it back on.
 
 #### 4.4 Finding a client
 

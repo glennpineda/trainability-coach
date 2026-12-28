@@ -41,7 +41,8 @@ _Things actually ready to do._
   7. ~~**Behind the scenes**~~: done 26 Dec 2026 (NEURALBRAIN, build 1.0.207).
   8. **Then build more**, chosen from Ideas (workout logging's progress is
      done: NEURALBRAIN, build 1.0.208; Billy checks a lift is done: build
-     1.0.219; still: health trackers, the Programs add-on, retest reminders) and whatever
+     1.0.219; retest reminders is done: build 1.0.224; still: health trackers,
+     the Programs add-on) and whatever
      the review adds. (Face ID was asked for early and is done: build 1.0.198.)
 
 ## Found in testing
@@ -232,10 +233,6 @@ _Not thought through yet._
     Coach's half after each: the queue, taking a request into the steps, the
     approval, sending to Studio.
 
-- **Retest reminders for fitness tests (Run 1, I-7).** (19 Oct 2026; Glenn:
-  "Keep it in Ideas") A **Retest every** setting, off by default, like
-  Measurements every: "Tests due" on the client as measurements due works,
-  and a Coach IQ note on a load worked out from a 1RM older than that.
 
 ## Questions
 

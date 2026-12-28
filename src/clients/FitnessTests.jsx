@@ -8,6 +8,8 @@ import { Trend } from "./Trend";
 import { MEASURES, toShown, unitOf, exactIfSame } from "../lib/measures";
 import { todayIso } from "../lib/date";
 import { LoadingLine } from "../chrome/LoadingLine";
+import { useMySettings } from "../hooks/useUnits";
+import { testsDue } from "../lib/measures";
 
 /*
  * A client's fitness tests (Glenn, 18 Oct 2026; src/lib/fitness-tests.js).
@@ -328,6 +330,7 @@ export function FitnessTests({ client, onSignedOut, inTab = false }) {
   const [deleting, setDeleting] = useState(null);
   const [open, setOpen] = useState([]);   // the kinds whose earlier results are open
   const [latestWeight, setLatestWeight] = useState(null);
+  const [{ retestEvery }] = useMySettings();
 
   const fail = useCallback((err) => {
     if (err.status === 401) onSignedOut?.();
@@ -407,6 +410,14 @@ export function FitnessTests({ client, onSignedOut, inTab = false }) {
       {!data ? (!error && <LoadingLine />) : (
         <>
           {list.length === 0 && editing !== "new" && <p className="text-sm" style={{ color: "var(--iron)" }}>None done yet.</p>}
+          {/* Retest every (Settings; 28 Dec 2026): when their newest test is that old, say so here too. */}
+          {(() => {
+            const last = list.reduce((m, t) => (t.takenOn > m ? t.takenOn : m), "");
+            if (!last || !testsDue({ lastTestedOn: last }, retestEvery)) return null;
+            const weeks = Math.floor((Date.now() - Date.parse(`${last}T00:00:00`)) / (7 * 864e5));
+            const on = new Date(`${last}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(last.slice(0, 4) !== String(new Date().getFullYear()) ? { year: "numeric" } : {}) });
+            return <p className="text-sm mb-2" data-retest-due=""><span className="font-semibold" style={{ color: "var(--accent)" }}>Tests due.</span> <span style={{ color: "var(--iron)" }}>Last tested {on}, {weeks} weeks ago; you retest every {retestEvery} weeks.</span></p>;
+          })()}
           {series.map((k, i) => {
             const ofKind = list.filter(t => seriesOf(t) === k);
             const isOpen = open.includes(k);
