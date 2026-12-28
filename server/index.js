@@ -1740,7 +1740,7 @@ app.get("/api/oura/callback", async (req, res) => {
   try {
     const r = await oura.finish({ code: req.query.code, state: req.query.state, error: req.query.error }, coachOrigin(req));
     const to = r.via === "link" ? "/oura" : "/me";
-    res.redirect(302, `${to}?oura=${r.error || "connected"}`);
+    res.redirect(302, `${to}?oura=${r.error || "connected"}${r.said ? `&said=${encodeURIComponent(r.said)}` : ""}`);
   } catch (err) {
     console.error(`Oura callback failed: ${err.message}`);
     res.redirect(302, "/me?oura=oura");

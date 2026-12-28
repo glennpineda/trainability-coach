@@ -6,6 +6,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { scopesOf } from "../server/oura.js";
 import { readinessDays, sessionHeart, utcOf, labelOf, maxHrOf, readinessLine, workoutsOf } from "../src/lib/oura.js";
 import { fakeOura } from "./fake-oura.mjs";
 
@@ -196,7 +197,7 @@ test("refused on Oura's page, or with a kind unticked: not connected, and said",
   ouraSvc.set({ deny: true });
   assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=denied");
   ouraSvc.set({ deny: false, scope: "daily workout" });
-  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=scopes");
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=scopes&said=daily%20workout");
   ouraSvc.set({ scope: "" });
   assert.equal((await call("client", "GET", "/me/oura")).body.connected, false);
   /* An old or made-up state. */
@@ -251,4 +252,18 @@ test("Oura refusing the key: renewed once and read again; refused again, dropped
   await through((await call("client", "POST", "/me/oura/connect")).body.url);
   r = await call("client", "GET", "/me/oura?tz=America%2FDenver");
   assert.equal(r.body.connected, true); assert.equal(r.body.dropped, null);
+});
+
+test("Oura's list of scopes read in any form it may come", async () => {
+  assert.deepEqual(scopesOf("daily heartrate workout"), ["daily", "heartrate", "workout"]);
+  assert.deepEqual(scopesOf("daily,heartrate, workout"), ["daily", "heartrate", "workout"]);
+  assert.deepEqual(scopesOf(["DAILY", "heartrate", "workout"]), ["daily", "heartrate", "workout"]);
+  assert.deepEqual(scopesOf("extapi:daily extapi:heartrate extapi:workout"), ["daily", "heartrate", "workout"]);
+  assert.equal(scopesOf(undefined), null); assert.equal(scopesOf(""), null);
+  for (const scope of [["daily", "heartrate", "workout"], "daily,heartrate,workout", "extapi:daily extapi:heartrate extapi:workout"]) {
+    await call("client", "DELETE", "/me/oura");
+    ouraSvc.set({ scope });
+    assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected", JSON.stringify(scope));
+  }
+  ouraSvc.set({ scope: "" });
 });

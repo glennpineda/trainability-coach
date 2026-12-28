@@ -65,6 +65,17 @@ export async function startUrl(clientId, via, origin) {
   return `${AUTH()}/oauth/authorize?${q.toString().replace(/\+/g, "%20")}`;
 }
 
+/*
+ * The scopes Oura says a key has, as plain names, or null when it doesn't say (then the first read tells). Read
+ * leniently (28 Dec 2026: Glenn switched all three on at Oura and Coach still said one was off): spaces, commas or
+ * "+" between them, or a list; any prefix before ":" or "/" dropped; any case.
+ */
+export function scopesOf(raw) {
+  if (raw === undefined || raw === null || raw === "") return null;
+  const list = Array.isArray(raw) ? raw : String(raw).split(/[\s,+]+/);
+  return list.map(x => String(x).trim().toLowerCase().split(/[:/]/).pop()).filter(Boolean);
+}
+
 /* Asking Oura for keys, by a code or a refresh key: `{ access_token, refresh_token, expires_in, scope }`. */
 async function tokenFor(params) {
   const r = await fetch(`${API()}/oauth/token`, {
@@ -86,6 +97,7 @@ async function tokenFor(params) {
 export async function finish({ code, state, error }, origin) {
   const row = state ? await get(`SELECT client_id, via, expires_at FROM coach_oura_starts WHERE state_hash = ?`, [sha(state)]) : null;
   if (row) await run(`DELETE FROM coach_oura_starts WHERE state_hash = ?`, [sha(state)]);
+  if (row) drops.delete(row.client_id);  // a new try: the last drop's reason no longer stands
   if (!row || row.expires_at < now()) return { error: "expired", via: row?.via || "me" };
   if (error || !code) return { error: "denied", via: row.via };
   let got;
@@ -95,9 +107,12 @@ export async function finish({ code, state, error }, origin) {
     catch { return { error: "oura", via: row.via }; }
   }
   /* Oura lets them untick a kind of data; without these three there is nothing to show. */
-  console.log(`Oura: a key for ${row.client_id}, scopes ${got.scope === undefined ? "not said" : `"${got.scope}"`}`);
-  const scopes = String(got.scope || SCOPES.join(" ")).split(/\s+/);
-  if (!SCOPES.every(s => scopes.includes(s))) { await revoke(got.access_token); return { error: "scopes", via: row.via }; }
+  console.log(`Oura: a key for ${row.client_id}, scopes ${got.scope === undefined ? "not said" : JSON.stringify(got.scope)}`);
+  const scopes = scopesOf(got.scope);
+  if (scopes && !SCOPES.every(s => scopes.includes(s))) {
+    await revoke(got.access_token);
+    return { error: "scopes", via: row.via, said: (Array.isArray(got.scope) ? got.scope.join(" ") : String(got.scope)).slice(0, 120) };
+  }
   await keep(row.client_id, got, row.via);
   /* A link they came by is spent once it worked. */
   if (row.via === "link") await run(`UPDATE coach_oura_links SET used_at = ? WHERE client_id = ? AND used_at IS NULL`, [now(), row.client_id]);

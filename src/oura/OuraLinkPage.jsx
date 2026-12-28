@@ -35,7 +35,7 @@ export function OuraLinkPage() {
           <div className="text-center grid gap-2" data-oura-back={back}>
             {back === "connected" && <Check size={36} className="mx-auto" style={{ color: "var(--moss)" }} aria-hidden="true" />}
             <h1 className="cx-display text-2xl">{back === "connected" ? "Connected" : "Not connected"}</h1>
-            <p className="text-sm" style={muted}>{back === "connected" ? "Your Oura ring is connected to Trainability Coach. You can close this page." : BACK_WORDS[back] || BACK_WORDS.oura}</p>
+            <p className="text-sm" style={muted}>{back === "connected" ? "Your Oura ring is connected to Trainability Coach. You can close this page." : BACK_WORDS[back] || BACK_WORDS.oura}{back === "scopes" && q.get("said") ? ` (Oura said it gave: ${q.get("said")})` : ""}</p>
             {back === "connected" && <p className="text-xs" style={muted}>To disconnect, ask your trainer, or remove Trainability Coach in the Oura app.</p>}
           </div>
         ) : error ? (
