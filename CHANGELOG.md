@@ -8,6 +8,10 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Oura: when a connection stops, it says why.** If Oura refuses Coach's
+  key, Coach gets a new one once and tries again; if that is refused too,
+  the client's page and their record say what Oura answered, so they can
+  connect again.
 - **Privacy and terms.** trainabilitycoach.com/privacy and /terms open
   Trainability's own privacy policy and terms of service (set on the server:
   STUDIO_PRIVACY_URL, STUDIO_TERMS_URL).

@@ -69,7 +69,11 @@ async function tokenFor(params) {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ ...params, client_id: keys().id, client_secret: keys().secret }), signal: AbortSignal.timeout(15000),
   });
-  if (!r.ok) { const e = new Error(`Oura answered ${r.status}`); e.status = r.status; throw e; }
+  if (!r.ok) {
+    const e = new Error(`Oura answered ${r.status}`); e.status = r.status;
+    e.detail = String(await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+    throw e;
+  }
   return r.json();
 }
 
@@ -114,6 +118,7 @@ async function keep(clientId, got, via) {
       [clientId, seal(got.access_token), seal(got.refresh_token || ""), expires, String(got.scope || ""), via || "me", stamp, stamp]);
   }
   forget(clientId);
+  drops.delete(clientId);
 }
 
 async function revoke(access) {
@@ -132,16 +137,36 @@ export async function disconnect(clientId) {
 }
 
 /* A key that works, refreshed when it has run out (Oura's refresh keys are used once). */
-async function accessFor(clientId) {
+/*
+ * Why a connection was dropped, kept in memory so the page can say it (28 Dec 2026: Glenn connected his ring on the
+ * live site and the page said Connect Oura again, with nothing in the log to say why). Logged too, never with a key.
+ */
+const drops = new Map();
+async function drop(clientId, reason) {
+  await run(`DELETE FROM coach_oura WHERE client_id = ?`, [clientId]);
+  forget(clientId);
+  drops.set(clientId, { reason, at: now() });
+  console.warn(`Oura: the connection for ${clientId} was dropped: ${reason}`);
+}
+/** Why their connection was last dropped, while it is not connected again: `{ reason, at }` or null. */
+export const droppedOf = (clientId) => drops.get(clientId) || null;
+
+/* A key that works, refreshed when it has run out or when `force` (Oura refused the one kept); refresh keys are used
+   once. */
+async function accessFor(clientId, force = false) {
   const r = await get(`SELECT access_token, refresh_token, expires_at FROM coach_oura WHERE client_id = ?`, [clientId]);
   if (!r) return null;
-  if (sandbox() || r.expires_at > new Date(Date.now() + 60000).toISOString()) return open(r.access_token);
+  if (sandbox() || (!force && r.expires_at > new Date(Date.now() + 60000).toISOString())) {
+    const access = open(r.access_token);
+    if (!access) { await drop(clientId, "Coach couldn't open the key it kept (COACH_LINK_SECRET changed?)"); return null; }
+    return access;
+  }
   try {
     const got = await tokenFor({ grant_type: "refresh_token", refresh_token: open(r.refresh_token) });
     await keep(clientId, got);
     return got.access_token;
   } catch (err) {
-    if (err.status === 400 || err.status === 401) { await run(`DELETE FROM coach_oura WHERE client_id = ?`, [clientId]); forget(clientId); return null; }
+    if (err.status === 400 || err.status === 401) { await drop(clientId, `Oura refused to renew the key (${err.status}${err.detail ? `: ${err.detail}` : ""})`); return null; }
     throw err;
   }
 }
@@ -154,8 +179,9 @@ async function accessFor(clientId) {
  */
 export async function collection(clientId, name, params) {
   /* The key first: one that is refreshed empties their cache (keep), so a new key always reads afresh. */
-  const access = await accessFor(clientId);
+  let access = await accessFor(clientId);
   if (!access) return null;
+  let renewed = false;
   const key = `${clientId}|${name}|${new URLSearchParams(params)}`;
   const hit = cache.get(key);
   if (hit && hit.at > Date.now() - CACHE_MS) return hit.data;
@@ -166,7 +192,18 @@ export async function collection(clientId, name, params) {
     const r = await fetch(`${API()}/v2/${sandbox() ? "sandbox/" : ""}usercollection/${name}?${q}`, {
       headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(15000),
     });
-    if (r.status === 401) { await run(`DELETE FROM coach_oura WHERE client_id = ?`, [clientId]); forget(clientId); return null; }
+    /* Refused: once, a fresh key and the same page again; refused again, the connection is dropped, saying why. */
+    if (r.status === 401) {
+      const detail = String(await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+      if (!renewed && !sandbox()) {
+        renewed = true;
+        access = await accessFor(clientId, true);
+        if (!access) return null;
+        page--; continue;
+      }
+      await drop(clientId, `Oura refused the key reading ${name} (401${detail ? `: ${detail}` : ""})`);
+      return null;
+    }
     if (r.status === 403) { const e = new Error("Oura membership"); e.code = "oura_membership"; throw e; }
     if (!r.ok) { const e = new Error(`Oura answered ${r.status}`); e.status = 502; throw e; }
     const body = await r.json();

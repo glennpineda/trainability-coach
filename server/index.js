@@ -2085,10 +2085,12 @@ async function loggedSessions(client, workouts) {
 }
 const ouraAnswer = async (clientId, { tz, client, sessions, studioClient }) => {
   const status = await oura.statusOf(clientId);
-  const base = { configured: oura.configured(), connected: !!status, connectedAt: status?.connectedAt || null, via: status?.via || null, studioClient };
+  const base = { configured: oura.configured(), connected: !!status, connectedAt: status?.connectedAt || null, via: status?.via || null, studioClient,
+    dropped: status ? null : oura.droppedOf(clientId) };
   if (!status || !oura.configured()) return base;
   let got = await ouraOf(clientId, { tz, dateOfBirth: client.dateOfBirth, sessions });
-  if (!got) return { ...base, connected: false };
+  /* Oura refused the key: dropped, and why (oura.js drop). */
+  if (!got) return { ...base, connected: false, connectedAt: null, via: null, dropped: oura.droppedOf(clientId) };
   /* A client kept in Coach: their logged sessions, matched to the ring's workouts that day. */
   if (!sessions.length) {
     const logged = await loggedSessions(client, got.workouts);

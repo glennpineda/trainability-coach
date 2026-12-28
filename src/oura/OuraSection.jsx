@@ -50,6 +50,11 @@ export function OuraSection({ client: c, onSignedOut }) {
         </>
       ) : (
         <div className="grid gap-2" data-oura-off="">
+          {data.dropped && (
+            <p className="text-sm" role="alert" style={{ color: "var(--ember)" }} data-oura-dropped="">
+              {first}&apos;s Oura was connected, but stopped Coach reading it: {data.dropped.reason}.
+            </p>
+          )}
           <p className="text-sm" style={muted}>
             When {first} connects an Oura ring, you see their readiness before a session, their heart rate during it, and the
             workouts they do on their own. {data.studioClient ? `Send ${first} a link: they open it on their phone, sign in to Oura and agree.`

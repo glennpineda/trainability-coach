@@ -36,6 +36,8 @@ export function fakeOura(opts = {}) {
     }
     if (u.pathname === "/oauth/revoke") return json(200, {});
     if (!/^Bearer access-[12]$/.test(req.headers.authorization || "")) return json(401, { detail: "Unauthorized" });
+    /* `refuse`: "old" refuses the first key only (a renewed one works), "all" every key. */
+    if (opts.refuse === "all" || (opts.refuse === "old" && req.headers.authorization === "Bearer access-1")) return json(401, { detail: "Token is invalid" });
     if (opts.status) return json(opts.status, { detail: "No membership" });
     const name = u.pathname.replace("/v2/usercollection/", "");
     const from = u.searchParams.get("start_date"), to = u.searchParams.get("end_date");

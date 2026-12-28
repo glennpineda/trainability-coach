@@ -37,7 +37,13 @@ export function MeOura({ me, onSignedOut, back }) {
         <h2 className="cx-display text-xl flex-1">Your Oura ring</h2>
         {data.connected && <span className="text-xs inline-flex items-center gap-1" style={{ color: "var(--moss)" }}><Check size={13} aria-hidden="true" /> Connected</span>}
       </div>
-      {back && <p className="text-sm mb-2" role="status" style={{ color: back === "connected" ? "var(--moss)" : "var(--ember)" }} data-oura-back={back}>{BACK_WORDS[back] || BACK_WORDS.oura}</p>}
+      {/* Back from Oura, said once; "connected" only when it still is (Oura may refuse the key at once: then why). */}
+      {back && !(back === "connected" && !data.connected) && <p className="text-sm mb-2" role="status" style={{ color: back === "connected" ? "var(--moss)" : "var(--ember)" }} data-oura-back={back}>{BACK_WORDS[back] || BACK_WORDS.oura}</p>}
+      {!data.connected && data.dropped && (
+        <p className="text-sm mb-2" role="alert" style={{ color: "var(--ember)" }} data-oura-dropped="">
+          Oura was connected, but stopped Coach reading it: {data.dropped.reason}. Connect it again; if it happens again, tell {trainer === "you" ? "Trainability" : trainer}.
+        </p>
+      )}
       {error && <p className="text-sm mb-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {data.connected ? (
         <>

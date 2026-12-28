@@ -228,3 +228,26 @@ test("/privacy and /terms send people on to Studio's, where set (for Oura's app 
   assert.equal(t.status, 404);
   assert.match(await t.text(), /terms of service isn't set up/);
 });
+
+test("Oura refusing the key: renewed once and read again; refused again, dropped and the reason said", async () => {
+  /* A Coach-kept client connects again from /me. */
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected");
+  ouraSvc.set({ refuse: "old" });
+  let r = await call("client", "GET", "/me/oura?tz=America%2FNew_York");
+  assert.equal(r.body.connected, true, "a renewed key worked");
+  assert.equal(ouraSvc.seen.filter(s => s.path === "/oauth/token").at(-1).form.grant_type, "refresh_token");
+  /* Reconnect for a fresh pair, then every key refused. */
+  await call("client", "DELETE", "/me/oura");
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected");
+  ouraSvc.set({ refuse: "all" });
+  r = await call("client", "GET", "/me/oura?tz=America%2FChicago");
+  ouraSvc.set({ refuse: "" });
+  assert.equal(r.body.connected, false);
+  assert.match(r.body.dropped.reason, /Oura refused the key reading daily_readiness \(401: .*Token is invalid/);
+  const t = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
+  assert.equal(t.body.connected, false); assert.ok(t.body.dropped);
+  /* Connected again: no reason any more. */
+  await through((await call("client", "POST", "/me/oura/connect")).body.url);
+  r = await call("client", "GET", "/me/oura?tz=America%2FDenver");
+  assert.equal(r.body.connected, true); assert.equal(r.body.dropped, null);
+});
