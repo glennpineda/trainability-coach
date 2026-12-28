@@ -22,6 +22,21 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Session numbers and new bests from Studio, read only** (28 Dec 2026; Glenn's brief: "Coach: show a client's session numbers and new bests from Studio, read only. … Studio now also works out a client's new bests: a set that beats every earlier day of that exercise. Studio shows them to the trainer (Say well done) and to the member (/me Progress). They're really for Coach, so Coach should show them too", with the route, the shape, the rule ("The rule is Studio's, so the two apps never disagree. Coach shows `bests` as given and never works them out itself"), what to build, and "Not this time": Say well done stays in Studio, the Home card (option B) waits for him). Build 1.0.221. Copied from Studio: its /me Progress (src/public/MyProgress.jsx, read on origin/main after its PR 4778, "New bests from session numbers (Run 38, I-7)") for each exercise's row (the figure, "▲ 25 lb since …", the little line of each day's best, the gold ring and the New best tag, 30 days), and its src/lib/session-numbers.js for the words (setWords, clockOf, yards under a mile, lb to the half pound, gainWords, bestOf's order).
+
+How it was done:
+- **Server (server/index.js).** Studio's answer is now read once a request by `studioNumbersRaw` (`{ numbers, bests }`, or null when Studio couldn't be asked; a 403 or 404 there is none); the older `studioSessions` (Last time, Next time, the 1RM) reads its rows from it, so the two never ask twice. New `GET /api/clients/:client/session-numbers` (asSignedIn): a client (`isClient`) is refused; the client must be on this account's own list (`ownClient`, else 404); a Coach account, or a client kept in Coach (not in `studioClientsOf`), gets `{ numbers: [], bests: [] }`; Studio not answering gives `{ numbers: [], bests: [], studioDown: true }` with 200, so the section says so and nothing else on the client fails. The answer is cut by `cutAnswer` to the day, the exercise and the figures (no row, appointment, client or trainer ids) and carries the trainer's `units`. Studio's bests are passed on as given; a Studio that doesn't send `bests` gives none, never ones Coach worked out.
+- **Pure (src/lib/session-numbers.js, new).** `cutAnswer`; words in the trainer's units (imperial as Studio shows them; metric in kg to the half and m, then km); `exercisesOf` groups by exercise (Studio's key: the library id, or the typed name), the one done most recently first, each with its days, the line of its best figure, its latest strongest set, how far that figure has come since its first day, and Studio's newest best within 30 days; `forBilly`.
+- **The section (src/clients/SessionNumbers.jsx, new; in src/tabs/ClientsTab.jsx).** On the Tests tab under Fitness tests: **Session numbers · from Studio**, left out when there are none. Four rows, then **All N exercises ›**, which opens the whole list in a dialog ("Kate's session numbers"). Each row: the name, the set ("145 lb × 8"), the day and "▲ 25 lb since Oct 1" (or "the first time"), and the little line on the right. A new best in the last 30 days: the row on `--amber-soft` with an `--amber` edge, the **New best** tag, "was 135 lb × 8 on Nov 26", and an amber ring on that point. The line is `--accent` (cerulean, sky in dark). Only look tokens, so every theme, dark, reduced colour and high contrast follow. Dates are Coach's US way ("Nov 26"), not the brief's "10 Dec", to match the rest of the app. Read only: no edit or delete, and "Written on their Studio sessions. Read only here."
+- **Billy (server/index.js client_progress, server/billy.js).** For a Studio client, `sessionNumbers`: each exercise as the section shows it (latest, on, since, newBest with what it beat), in the trainer's units, and nothing else (no ids); "Studio couldn't be asked just now" when it couldn't.
+- **Not done, as asked:** Say well done (Studio's), and the Home card "New bests · last 7 days" (option B), waiting for Glenn.
+
+Things to know: Studio's main today (after PR 4778) works the bests out for its own screens, but its `GET /api/clients/:id/session-numbers` still sends only `numbers`; until it sends `bests` too, Coach shows the numbers with no gold. The mock named in the brief, docs/coach-new-bests-mock.html, isn't in Studio's repo (main or any branch); its docs/new-bests-mock.html is, and was followed. Never tested against the live Studio: a stand-in Studio in the test and for the pictures.
+
+Tests: test/session-numbers.test.mjs (words in both units; exercises, latest first, with the gain and only Studio's bests within 30 days, none worked out without Studio's; through the server with a stand-in Studio: a Coach-only account empty, a linked trainer's own client with the bests as given and cut, a client not theirs 404, Billy reading exactly the section's rows, Studio down giving `studioDown` while the client's tests still answer). Screenshots at 375 in light and dark, the section and All 6 exercises.
+
+Files: server/index.js, server/billy.js, src/lib/session-numbers.js (new), src/clients/SessionNumbers.jsx (new), src/tabs/ClientsTab.jsx, test/session-numbers.test.mjs (new), MANUAL.md (4.10), CHANGELOG.md.
+
 **How to film it: a guide before every lift check** (28 Dec 2026; Glenn: "When clicking the form check button, let's show a dialog some best practices and how to shoot a video so that it's easier for Billy to read and see. Maybe have an animation, how far the camera should be, how long the video should be etc.. just anything that will help produce the best result as possible."). Build 1.0.220. Studio has no filming guide or how-to animation (its main searched for "how to film", "best practice", "tips for"), so designed for Coach, in its dialog, chips and colours.
 
 How it was done: a new `src/billy/FilmingGuide.jsx`. `LiftCheckDialog` (src/billy/LiftCheck.jsx) now opens on **How to film it** whichever way in (Billy's film button, or Check with Billy in Log a session), until **Don't show this again** is ticked; that is kept on the device (localStorage `cx-lift-guide-hide`), as it is about the trainer's phone. A **How to film it** link beside the filming tip in the form opens it again; from there the × goes back to the form, while on the first opening × and Cancel close the whole check. **Got it** goes on.
@@ -3212,6 +3227,32 @@ result? Its trainers will no longer see it.*; tap **Delete**, or **Keep it**
 to leave it.
 
 To send a result to the client, attach it to a message (7.3).
+
+**Session numbers · from Studio.** Under the fitness tests, for a client of
+your Trainability account, are the numbers their trainers wrote on their
+Trainability Studio sessions: what they lifted, held or covered. It is only
+there when they have some. Coach can't change them: they are written in
+Studio, on the session.
+
+- One row an exercise, the one done most recently first. Each shows its
+  best set, such as *145 lb × 8*, the day, and how far it has come since
+  the first time, such as *▲ 25 lb since Oct 1*. *the first time* means
+  there is nothing yet to compare it with. Beside it, a little line of
+  each day's best.
+- **New best**: an exercise that beat every earlier day in the last 30
+  days is gold, with the tag, the best it beat (*was 135 lb × 8 on Nov
+  26*), and a gold ring on its point on the line. Studio decides what a
+  best is (with a weight, heavier for at least as many reps, or the same
+  weight for more reps; without one, more reps, further, longer or more
+  calories; the first time is never one), so Coach and Studio always agree.
+- Four are shown. **All 6 exercises** opens the rest.
+- Weights and distances are in your units (3.5), times as *1:45*, and *a
+  side* where it was each side.
+
+If Trainability can't be reached, it says *Session numbers from
+Trainability Studio couldn't be read just now. Try again in a minute.*;
+the rest of the client is still there. Billy can read the same rows when
+you ask how a client is doing (chapter 6).
 
 <div style="page-break-after: always;"></div>
 

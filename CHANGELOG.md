@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Session numbers and new bests from Studio.** A client's Tests tab now
+  has **Session numbers · from Studio**: each exercise their trainers wrote
+  on their Studio sessions, its best set, how far it has come, and a little
+  line. One with a new best in the last 30 days is gold, with what it beat.
+  Studio decides the bests; Coach only shows them. Read only. Billy can read
+  them too.
 - **Billy checks a lift.** Film one set and Billy checks the form: the
   phone measures every rep (timing, depth, lean, knees and hips) and makes
   stills with the body's lines drawn on; Billy says what was good and up to

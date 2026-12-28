@@ -41,6 +41,7 @@ const sexOf = (client) => ({ female: "female", male: "male" })[String(client?.ge
 import { seriesOf, titleOf, describe as describeTest, changeOf as changeOfTest } from "../src/lib/fitness-tests.js";
 import { newId, isId } from "./ids.js";
 import * as studioNumbers from "./studio-numbers.js";
+import * as sessionNumbers from "../src/lib/session-numbers.js";
 import { chooseStorage, refreshStorage, storageState, filesDir } from "./durable-home.js";
 import * as health from "./health.js";
 import * as equipmentPhotos from "./equipment-photos.js";
@@ -1179,18 +1180,39 @@ app.get("/api/equipment", asSignedIn("GET /equipment", async (req, res, user) =>
    Coach account or a client kept in Coach has none. null when Studio
    couldn't be asked. */
 const NUMBERS_DAYS = 730;
+/* Studio's answer itself, once a request: { numbers, bests } (bests since Studio's Run 38, I-7; none from a Studio
+   before it), or null when Studio couldn't be asked. */
+function studioNumbersRaw(req, user, clientId) {
+  if (!req || user.coachAccount || isId("client", clientId)) return Promise.resolve({ numbers: [], bests: [] });
+  req._numbersRaw ||= new Map();
+  if (!req._numbersRaw.has(clientId)) {
+    req._numbersRaw.set(clientId, (async () => {
+      const since = new Date(Date.now() - NUMBERS_DAYS * 864e5).toISOString().slice(0, 10);
+      try {
+        const r = await studio(req, `/clients/${encodeURIComponent(clientId)}/session-numbers?since=${since}`);
+        /* Not one of theirs there, or a Studio without numbers yet: none. */
+        if (r.status === 403 || r.status === 404) { r.body?.cancel(); return { numbers: [], bests: [] }; }
+        if (r.status === 409) return null;   // not linked (studio() above)
+        if (!r.ok) throw new Error(`Studio answered ${r.status}`);
+        const body = await r.json();
+        return { numbers: Array.isArray(body?.numbers) ? body.numbers : [], bests: Array.isArray(body?.bests) ? body.bests : [] };
+      } catch (err) {
+        console.error(`Studio session numbers not read: ${err.message}`);
+        return null;
+      }
+    })());
+  }
+  return req._numbersRaw.get(clientId);
+}
 function studioSessions(req, user, clientId) {
   if (!req || user.coachAccount || isId("client", clientId)) return Promise.resolve([]);
   req._numbers ||= new Map();
   if (!req._numbers.has(clientId)) {
     req._numbers.set(clientId, (async () => {
-      const since = new Date(Date.now() - NUMBERS_DAYS * 864e5).toISOString().slice(0, 10);
       try {
-        const r = await studio(req, `/clients/${encodeURIComponent(clientId)}/session-numbers?since=${since}`);
-        /* Not one of theirs there, or a Studio without numbers yet: none. */
-        if (r.status === 403 || r.status === 404) return [];
-        if (!r.ok) throw new Error(`Studio answered ${r.status}`);
-        const rows = (await r.json())?.numbers || [];
+        const raw = await studioNumbersRaw(req, user, clientId);
+        if (!raw) return null;
+        const rows = raw.numbers;
         const ids = new Map();
         for (const name of studioNumbers.typedNames(rows)) ids.set(name, await library.matchName(user.id, name));
         return studioNumbers.sessionsFrom(rows, { units: await trainerSettings.unitsOf(user.id), ids });
@@ -1941,6 +1963,21 @@ async function exerciseAbout(user, id, name) {
   if (own) return { name: own.name, theirOwnExercise: true, family: own.family, primary: own.primary, note: own.note };
   return { name };
 }
+/* A client's session numbers and new bests, as Studio's trainers wrote them on Studio sessions (Studio's Run 38,
+   I-7): read only, shown on the client's Tests tab and read by Billy (src/lib/session-numbers.js). Only for a client
+   on this account's own list; a Coach account, or a client kept in Coach, has none. When Studio can't be asked, the
+   section says so (`studioDown`) and the rest of the client is untouched. Studio's bests are passed on as given. */
+app.get("/api/clients/:client/session-numbers", asSignedIn("GET /clients/session-numbers", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  res.set("Cache-Control", "private, no-store");
+  const units = await trainerSettings.unitsOf(user.id);
+  const theirs = (await studioClientsOf(req, user)).some(c => c.id === req.params.client);
+  if (!theirs) return res.json({ numbers: [], bests: [], units });
+  const raw = await studioNumbersRaw(req, user, req.params.client);
+  if (!raw) return res.json({ numbers: [], bests: [], units, studioDown: true });
+  res.json({ ...sessionNumbers.cutAnswer(raw), units });
+}));
 app.get("/api/clients/:client/lift-checks", asSignedIn("GET /clients/lift-checks", async (req, res, user) => {
   if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
   if (!await ownClient(req, res, user, req.params.client)) return;
@@ -2924,6 +2961,16 @@ app.post("/api/assistant", async (req, res) => {
               ...(c && before ? { change: `${c} since ${before.takenOn}` } : {}), ...(t.note ? { note: t.note } : {}) };
           }),
           progressPhotos: consent ? { agreed: true, takenOn: photoSets.map(x => x.takenOn) } : { agreed: false },
+          /* Their session numbers from Studio, as the Tests tab shows them: each exercise's latest (or its new best in the
+             last 30 days, with the old best), and how far it has come. Studio's bests as given. */
+          ...await (async () => {
+            if (!(await studioClientsOf(req, user)).some(c => c.id === client.id)) return {};
+            const raw = await studioNumbersRaw(req, user, client.id);
+            if (!raw) return { sessionNumbers: "Studio couldn't be asked just now" };
+            const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+            const list = sessionNumbers.forBilly(sessionNumbers.cutAnswer(raw), { units: u, today });
+            return list.length ? { sessionNumbers: list } : {};
+          })(),
           /* Their logged sessions (Run 1, I-14; Glenn: "Billy can read them"), the latest 12. */
           sessions: (await workoutLogs.logsOf(client.id, user.id)).slice(0, 12).map(l => ({
             doneOn: l.doneOn, program: l.programName, day: l.dayName, loggedBy: l.mine ? "the trainer" : l.loggedBy, ...(l.note ? { note: l.note } : {}),

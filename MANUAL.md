@@ -1806,6 +1806,32 @@ to leave it.
 
 To send a result to the client, attach it to a message (7.3).
 
+**Session numbers · from Studio.** Under the fitness tests, for a client of
+your Trainability account, are the numbers their trainers wrote on their
+Trainability Studio sessions: what they lifted, held or covered. It is only
+there when they have some. Coach can't change them: they are written in
+Studio, on the session.
+
+- One row an exercise, the one done most recently first. Each shows its
+  best set, such as *145 lb × 8*, the day, and how far it has come since
+  the first time, such as *▲ 25 lb since Oct 1*. *the first time* means
+  there is nothing yet to compare it with. Beside it, a little line of
+  each day's best.
+- **New best**: an exercise that beat every earlier day in the last 30
+  days is gold, with the tag, the best it beat (*was 135 lb × 8 on Nov
+  26*), and a gold ring on its point on the line. Studio decides what a
+  best is (with a weight, heavier for at least as many reps, or the same
+  weight for more reps; without one, more reps, further, longer or more
+  calories; the first time is never one), so Coach and Studio always agree.
+- Four are shown. **All 6 exercises** opens the rest.
+- Weights and distances are in your units (3.5), times as *1:45*, and *a
+  side* where it was each side.
+
+If Trainability can't be reached, it says *Session numbers from
+Trainability Studio couldn't be read just now. Try again in a minute.*;
+the rest of the client is still there. Billy can read the same rows when
+you ask how a client is doing (chapter 6).
+
 <div style="page-break-after: always;"></div>
 
 ---

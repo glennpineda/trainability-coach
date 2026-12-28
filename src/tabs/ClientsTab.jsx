@@ -7,6 +7,7 @@ import { Limitations } from "../clients/Limitations";
 import { Measurements } from "../clients/Measurements";
 import { ProgressPhotos } from "../clients/ProgressPhotos";
 import { FitnessTests } from "../clients/FitnessTests";
+import { SessionNumbers } from "../clients/SessionNumbers";
 import { ClientPrograms } from "../clients/ClientPrograms";
 import { Timeline } from "../clients/Timeline";
 import { Reach } from "../clients/Reach";
@@ -240,7 +241,11 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
           onTakePhotos={() => { setPhotosNow(n => n + 1); pick("photos"); }}
           sex={{ female: "female", male: "male" }[String(c.gender || "").toLowerCase()] || null} inTab />)}
         {part("photos", <ProgressPhotos client={c} onSignedOut={onSignedOut} start={photosNow} inTab />)}
-        {part("tests", <FitnessTests key={measured} client={c} onSignedOut={onSignedOut} inTab />)}
+        {part("tests", <>
+          <FitnessTests key={measured} client={c} onSignedOut={onSignedOut} inTab />
+          {/* Under Fitness tests: what Studio's trainers wrote on their Studio sessions, and Studio's new bests. */}
+          <SessionNumbers client={c} onSignedOut={onSignedOut} />
+        </>)}
         {part("programs", <ClientPrograms client={c} onSignedOut={onSignedOut} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} />)}
         {part("timeline", <Timeline key={timelineAt} client={c} onSignedOut={onSignedOut} me={me} />)}
       </div>
