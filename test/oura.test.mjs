@@ -120,6 +120,7 @@ test("a client connects their ring from /me; their trainer sees it", async () =>
   assert.equal(u.origin + u.pathname, `${ouraSvc.url}/oauth/authorize`);
   assert.equal(u.searchParams.get("client_id"), "oura-id");
   assert.equal(u.searchParams.get("scope"), "daily heartrate workout");
+  assert.match(start.body.url, /[?&]scope=daily%20heartrate%20workout(&|$)/, "spaces as %20, never +");
   assert.equal(u.searchParams.get("redirect_uri"), `${base}/api/oura/callback`);
   assert.equal(await through(start.body.url), "/me?oura=connected");
   const token = ouraSvc.seen.find(s => s.path === "/oauth/token");

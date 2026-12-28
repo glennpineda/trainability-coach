@@ -59,8 +59,10 @@ const callbackUrl = (origin) => `${origin}/api/oura/callback`;
 export async function startUrl(clientId, via, origin) {
   const state = await newState(clientId, via);
   if (sandbox()) return `${callbackUrl(origin)}?code=sandbox&state=${state}`;
+  /* The scopes joined by %20, not "+": Oura read "daily+heartrate+workout" as no scope it knew and gave a key without
+     them (28 Dec 2026, Glenn's ring on the live site: "Token is not authorized access daily scope."). */
   const q = new URLSearchParams({ response_type: "code", client_id: keys().id, redirect_uri: callbackUrl(origin), scope: SCOPES.join(" "), state });
-  return `${AUTH()}/oauth/authorize?${q}`;
+  return `${AUTH()}/oauth/authorize?${q.toString().replace(/\+/g, "%20")}`;
 }
 
 /* Asking Oura for keys, by a code or a refresh key: `{ access_token, refresh_token, expires_in, scope }`. */
@@ -93,6 +95,7 @@ export async function finish({ code, state, error }, origin) {
     catch { return { error: "oura", via: row.via }; }
   }
   /* Oura lets them untick a kind of data; without these three there is nothing to show. */
+  console.log(`Oura: a key for ${row.client_id}, scopes ${got.scope === undefined ? "not said" : `"${got.scope}"`}`);
   const scopes = String(got.scope || SCOPES.join(" ")).split(/\s+/);
   if (!SCOPES.every(s => scopes.includes(s))) { await revoke(got.access_token); return { error: "scopes", via: row.via }; }
   await keep(row.client_id, got, row.via);
