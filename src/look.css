@@ -106,6 +106,7 @@
   --cerulean: #007BA7; --fill-cerulean: #007BA7; --fill-deep: #0B5C8A;
   --billy-fill: rgba(236, 236, 238, 0.07); --billy-line: rgba(236, 236, 238, 0.18);
   --ember: #FF8F80; --ember-soft: #2E1A17; --moss: #8FCB8A; --moss-soft: #17231A; --amber: #FFD966; --amber-soft: #2B2211;
+  --studio: #E26DBE; --studio-soft: #2A1424;
   --iq-card: #241D0B; --iq-card-line: #4F421A; --iq-ink: #F6DD8A;
   --soft-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --ground: linear-gradient(150deg, #1C1C20 0%, #0B0B0C 45%, #000000 100%);
@@ -132,7 +133,7 @@
   --ink: #141414; --ink-soft: #383838; --paper: #EBEBEB; --chalk: #FAFAFA;
   --iron: #5E5E5E; --iron-line: #C7C7C7; --ghost-fill: #E0E0E0; --badge-open: #FFFFFF;
   --ember: #262626; --ember-soft: #FFFFFF; --fill-ember: #333333;
-  --moss: #333333; --moss-soft: #D1D1D1; --amber: #4D4D4D;
+  --moss: #333333; --moss-soft: #D1D1D1; --amber: #4D4D4D; --studio: #333333; --studio-soft: #E0E0E0;
   --iq-card: #F2F2F2; --iq-card-line: #C7C7C7; --iq-ink: #262626;
   --gold-light: #E6E6E6; --gold: #9E9E9E; --gold-deep: #262626; --gold-pale-light: #FAFAFA; --gold-pale: #D9D9D9;
   --control-line: #7A7A7A;
@@ -147,7 +148,7 @@
   --ink: #DEDEDE; --ink-soft: #BDBDBD; --paper: #121212; --chalk: #1C1C1C;
   --iron: #9C9C9C; --iron-line: #3B3B3B; --ghost-fill: #2B2B2B; --badge-open: #262626;
   --ember: #D6D6D6; --ember-soft: #121212; --fill-ember: #4A4A4A;
-  --moss: #B8B8B8; --moss-soft: #383838; --amber: #C7C7C7;
+  --moss: #B8B8B8; --moss-soft: #383838; --amber: #C7C7C7; --studio: #D6D6D6; --studio-soft: #2B2B2B;
   --iq-card: #262626; --iq-card-line: #3B3B3B; --iq-ink: #E6E6E6;
   --gold-light: #3B3B3B; --gold: #7A7A7A; --gold-deep: #E6E6E6; --gold-pale-light: #262626; --gold-pale: #3B3B3B;
   --control-line: #7A7A7A;
@@ -180,7 +181,7 @@ html:root:root[data-hc][data-scheme="light"] {
   --accent: #00507A; --accent-soft: #E3EEF5; --sky-soft: #FFFFFF;
   --cerulean: #00507A; --sky: #00507A; --fill-cerulean: #00507A; --fill-deep: #00334F;
   --ember: #9B0000; --ember-soft: #FFE3E3; --fill-ember: #A80000;
-  --moss: #1D5620; --moss-soft: #E0F0E0; --amber: #5E4500;
+  --moss: #1D5620; --moss-soft: #E0F0E0; --amber: #5E4500; --studio: #6B0049; --studio-soft: #FFFFFF;
   --iq-card: #FFFFFF; --iq-card-line: #000000; --iq-ink: #000000;
   --ground: #00334F;
   --soft-shadow: none; --accent-glow: transparent; --accent-ring: transparent;
@@ -192,7 +193,7 @@ html:root:root[data-hc][data-scheme="dark"] {
   --accent: #8FD3FF; --accent-soft: #0A2433; --sky-soft: #121212;
   --cerulean: #00507A; --sky: #00507A; --fill-cerulean: #00507A; --fill-deep: #00334F;
   --ember: #FF9A90; --ember-soft: #3D0A06; --fill-ember: #A80000;
-  --moss: #A6E3A1; --moss-soft: #0F2B12; --amber: #FFD966;
+  --moss: #A6E3A1; --moss-soft: #0F2B12; --amber: #FFD966; --studio: #FF9AD9; --studio-soft: #121212;
   --iq-card: #121212; --iq-card-line: #F5F5F5; --iq-ink: #F5F5F5;
   --ground: #00334F;
   --soft-shadow: none; --accent-glow: transparent; --accent-ring: transparent;
@@ -201,10 +202,10 @@ html:root:root[data-hc][data-scheme="dark"] {
 /* Both at once: high contrast's, with its reds, greens and ambers taken out
    and the blue kept as the one color (Studio's HC_REDUCED). */
 html:root:root[data-hc][data-color="reduced"][data-scheme="light"] {
-  --ember: #000000; --ember-soft: #FFFFFF; --fill-ember: #000000; --moss: #000000; --moss-soft: #D9D9D9; --amber: #000000;
+  --ember: #000000; --ember-soft: #FFFFFF; --fill-ember: #000000; --moss: #000000; --moss-soft: #D9D9D9; --amber: #000000; --studio: #000000;
 }
 html:root:root[data-hc][data-color="reduced"][data-scheme="dark"] {
-  --ember: #F5F5F5; --ember-soft: #0A0A0A; --fill-ember: #000000; --moss: #F5F5F5; --moss-soft: #333333; --amber: #F5F5F5;
+  --ember: #F5F5F5; --ember-soft: #0A0A0A; --fill-ember: #000000; --moss: #F5F5F5; --moss-soft: #333333; --amber: #F5F5F5; --studio: #F5F5F5;
 }
 /* The shapes, not the colors: outlines where there were shadows and tints,
    a thicker edge on every surface, solid bars, and nothing that only moves

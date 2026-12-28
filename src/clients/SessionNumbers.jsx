@@ -13,7 +13,7 @@ import { exercisesOf, setWords, dayWords, SHOWN } from "../lib/session-numbers";
  *
  * Studio's /me Progress is the template (its src/public/MyProgress.jsx): the figure, "▲ 25 lb since Oct 1", the line
  * of each day's best with a gold ring on the new best, and the New best tag. In Coach's look tokens only (the accent
- * for the line, amber for gold), so every theme, dark, reduced colour and high contrast follow.
+ * for the line, Studio's magenta for a new best: Glenn, 28 Dec 2026, "Studio's magenta"), so every theme, dark, reduced colour and high contrast follow.
  */
 
 const muted = { color: "var(--iron)" };
@@ -21,7 +21,7 @@ const muted = { color: "var(--iron)" };
 function NewBestTag() {
   return (
     <span className="text-xs font-semibold px-2 rounded-full border whitespace-nowrap" data-new-best=""
-      style={{ color: "var(--amber)", background: "var(--amber-soft)", borderColor: "var(--amber)" }}>New best</span>
+      style={{ color: "var(--studio)", background: "var(--studio-soft)", borderColor: "var(--studio)" }}>New best</span>
   );
 }
 
@@ -37,7 +37,7 @@ function Line({ points, ringed, label }) {
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="flex-none" role="img" aria-label={label}>
       <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={points.map(p => `${x(p)},${y(p)}`).join(" ")} />
       {points.map((p, i) => <circle key={p.day} cx={x(p)} cy={y(p)} r={i === points.length - 1 ? 3.2 : 2.2} fill="var(--accent)" />)}
-      {points.filter(p => p.day === ringed).map(p => <circle key="ring" cx={x(p)} cy={y(p)} r="5.5" fill="none" stroke="var(--amber)" strokeWidth="2" data-best-ring="" />)}
+      {points.filter(p => p.day === ringed).map(p => <circle key="ring" cx={x(p)} cy={y(p)} r="5.5" fill="none" stroke="var(--studio)" strokeWidth="2" data-best-ring="" />)}
     </svg>
   );
 }
@@ -47,7 +47,7 @@ function Row({ e, units, today }) {
   const first = e.line[0], last = e.line[e.line.length - 1];
   return (
     <li className="rounded-lg p-2.5 mt-2 flex items-center gap-3" data-numbers-row="" data-gold={gold ? "" : undefined}
-      style={gold ? { background: "var(--amber-soft)", boxShadow: "inset 3px 0 0 var(--amber)" } : { background: "var(--ghost-fill)" }}>
+      style={gold ? { background: "var(--studio-soft)", boxShadow: "inset 3px 0 0 var(--studio)" } : { background: "var(--ghost-fill)" }}>
       <div className="min-w-0 flex-1">
         <span className="block text-sm font-medium truncate">{e.name}</span>
         <span className="flex items-center gap-2 flex-wrap">
@@ -59,7 +59,7 @@ function Row({ e, units, today }) {
           {e.since && <> · <span style={{ color: e.since.up ? "var(--accent)" : "var(--iron)" }} className="font-medium">{e.since.up ? "▲" : "▼"} {e.since.words}</span> since {dayWords(e.since.day, today)}</>}
           {!e.since && e.firstTime && <> · the first time</>}
         </span>
-        {gold && <span className="block text-xs" style={{ color: "var(--amber)" }}>was {setWords(e.best.was.set, units)} on {dayWords(e.best.was.day, today)}</span>}
+        {gold && <span className="block text-xs" style={{ color: "var(--studio)" }}>was {setWords(e.best.was.set, units)} on {dayWords(e.best.was.day, today)}</span>}
       </div>
       <Line points={e.line} ringed={e.best?.day || null}
         label={`From ${setWords(first.top, units)} on ${dayWords(first.day, today)} to ${setWords(last.top, units)} on ${dayWords(last.day, today)}`} />

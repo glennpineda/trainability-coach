@@ -1818,8 +1818,8 @@ Studio, on the session.
   there is nothing yet to compare it with. Beside it, a little line of
   each day's best.
 - **New best**: an exercise that beat every earlier day in the last 30
-  days is gold, with the tag, the best it beat (*was 135 lb × 8 on Nov
-  26*), and a gold ring on its point on the line. Studio decides what a
+  days is in Studio's magenta (pink), with the tag, the best it beat (*was
+  135 lb × 8 on Nov 26*), and a ring on its point on the line. Studio decides what a
   best is (with a weight, heavier for at least as many reps, or the same
   weight for more reps; without one, more reps, further, longer or more
   calories; the first time is never one), so Coach and Studio always agree.

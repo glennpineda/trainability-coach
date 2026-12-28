@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**New bests in Studio's magenta, not yellow** (28 Dec 2026; Glenn: "Instead of the yellow color card that is transferred from Studio, can we use Studios colors?"; asked which, "Studio's magenta"). Build 1.0.222. The session numbers' new-best rows (build 1.0.221) were amber, the colour Studio's /me Progress uses for its gold; they now use Studio's own magenta, from Studio's src/theme.jsx: light `--magenta` #86005C on `--magenta-soft` #FBE0F1, dark #E26DBE on #3A2033.
+
+How: two new Coach tokens, `--studio` and `--studio-soft` (src/index.css, light and dark; src/look.css for the Black tone #E26DBE on #2A1424, reduced colour as greys #333333/#E0E0E0 and #D6D6D6/#2B2B2B, high contrast #6B0049 on white and #FF9AD9 on near-black, and black or white when both are on), so every theme still follows. src/clients/SessionNumbers.jsx uses them for the row's fill and edge, the New best tag, "was …" and the ring on the line; the line itself stays the accent. Every pair clears 4.5:1 (7.9:1 light, 5.0:1 dark, 5.9:1 Black). Screenshots at 375, light and dark. The manual (4.10) and CHANGELOG say magenta instead of gold.
+
+Files: src/index.css, src/look.css, src/clients/SessionNumbers.jsx, MANUAL.md, CHANGELOG.md.
+
 **Session numbers and new bests from Studio, read only** (28 Dec 2026; Glenn's brief: "Coach: show a client's session numbers and new bests from Studio, read only. … Studio now also works out a client's new bests: a set that beats every earlier day of that exercise. Studio shows them to the trainer (Say well done) and to the member (/me Progress). They're really for Coach, so Coach should show them too", with the route, the shape, the rule ("The rule is Studio's, so the two apps never disagree. Coach shows `bests` as given and never works them out itself"), what to build, and "Not this time": Say well done stays in Studio, the Home card (option B) waits for him). Build 1.0.221. Copied from Studio: its /me Progress (src/public/MyProgress.jsx, read on origin/main after its PR 4778, "New bests from session numbers (Run 38, I-7)") for each exercise's row (the figure, "▲ 25 lb since …", the little line of each day's best, the gold ring and the New best tag, 30 days), and its src/lib/session-numbers.js for the words (setWords, clockOf, yards under a mile, lb to the half pound, gainWords, bestOf's order).
 
 How it was done:
@@ -3240,8 +3246,8 @@ Studio, on the session.
   there is nothing yet to compare it with. Beside it, a little line of
   each day's best.
 - **New best**: an exercise that beat every earlier day in the last 30
-  days is gold, with the tag, the best it beat (*was 135 lb × 8 on Nov
-  26*), and a gold ring on its point on the line. Studio decides what a
+  days is in Studio's magenta (pink), with the tag, the best it beat (*was
+  135 lb × 8 on Nov 26*), and a ring on its point on the line. Studio decides what a
   best is (with a weight, heavier for at least as many reps, or the same
   weight for more reps; without one, more reps, further, longer or more
   calories; the first time is never one), so Coach and Studio always agree.
