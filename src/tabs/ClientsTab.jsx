@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BackRow } from "../chrome/BackRow";
 import { scrollPageTo } from "../lib/scroll";
-import { Search, X, Info, ChevronLeft, ChevronRight, ChevronDown, Mail, Phone, Cake, CalendarCheck, CalendarClock, UserPlus, Users, RefreshCw, Plus, Archive, ArchiveRestore,
+import { Search, X, Info, ChevronRight, ChevronDown, Mail, Phone, Cake, CalendarCheck, CalendarClock, UserPlus, Users, RefreshCw, Plus, Archive, ArchiveRestore,
   UserRound, ClipboardList, Ruler, Camera, Timer, History, Siren } from "lucide-react";
 import { fullName, clientInitials, longDate, birthday, plural } from "../clients/format";
 import { Limitations } from "../clients/Limitations";
@@ -164,10 +165,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
   const contact = [c.email, c.phone && formatPhone(c.phone)].filter(Boolean).join(" · ");
   return (
     <div className="max-w-5xl mx-auto px-4">
-      <div className="flex items-center gap-1 pt-4 pb-2">
-        <button type="button" className="cx-icon-btn cx-icon-bare flex-none" aria-label="All clients" onClick={onBack}><ChevronLeft size={22} aria-hidden="true" /></button>
-        <span className="text-sm" style={{ color: "var(--iron)" }}>Clients</span>
-      </div>
+      <div className="pb-1"><BackRow to="Clients" label="All clients" onBack={onBack} /></div>
       {/* Who they are, on the card that opens their details to change. */}
       <div className="cx-card cx-panel cx-frost-behind mb-3 flex items-center gap-3 p-3 sm:p-4" data-client-card="">
         {c.photoUrl ? (

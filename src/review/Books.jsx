@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { BackRow } from "../chrome/BackRow";
 import { BookOpen, Check, ChevronLeft, ChevronRight, Loader2, RotateCcw, Archive, Pencil, X, Upload } from "lucide-react";
 import { API, apiRequest } from "../lib/api";
 import { Prose } from "./Prose";
@@ -214,7 +215,7 @@ function BookView({ id, onBack, onSignedOut, onAccepted }) {
 
   return (
     <div className="grid gap-4">
-      <button type="button" className="text-sm cx-link justify-self-start" onClick={onBack}><ChevronLeft size={16} aria-hidden="true" /> All books</button>
+      <BackRow to="Books" label="All books" onBack={onBack} />
       {!book ? (error ? <Problems error={error} /> : <LoadingLine />) : (
         <>
           <section className="cx-card p-4">

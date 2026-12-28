@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { BackRow } from "../chrome/BackRow";
 import { BodyMap, scaleOf } from "./BodyMap";
 import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
@@ -365,7 +366,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
 
   return (
     <div className="grid gap-4">
-      <button type="button" className="text-sm cx-link justify-self-start" onClick={onBack}><ChevronLeft size={16} aria-hidden="true" /> All programs</button>
+      <BackRow to="Programs" label="All programs" onBack={onBack} />
       {/* Its client no longer on the trainer's list (Run 1, B-2; Glenn: "Freeze them"). */}
       {p.frozen && (
         <p className="cx-note text-sm p-3 flex items-start gap-2">

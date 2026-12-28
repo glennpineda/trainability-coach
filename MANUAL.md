@@ -2089,7 +2089,8 @@ program** opens the shorter way, with no exercises filled in:
 
 Your programs are listed on the Programs page, newest change first, with who
 each is for and when it was last changed. On a computer they sit two across.
-Tap one to open it; **All programs** takes you back. The page's heading, with
+Tap one to open it; the arrow **‹** at the top left, beside *Programs*, takes
+you back. The page's heading, with
 **New program**, stays at the top as you scroll. To change the client, name,
 goal, level, place, focus, session length, how long it runs or notes later,
 tap **Edit the details**: they open in a box. Under the program's name, the

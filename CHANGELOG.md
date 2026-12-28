@@ -8,6 +8,9 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **One way back, Studio's.** A client's record, a program and a book go back
+  to their list with Studio's square arrow and the list's name beside it,
+  with room under the header.
 - **The sign-in shows what Coach does.** Four small scenes take turns at the
   top of the sign-in, as on Studio's: a program designed and sent, a client's
   measurements coming down, a squat's form checked, and Coach IQ planning
