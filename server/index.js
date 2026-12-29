@@ -3061,6 +3061,17 @@ app.delete("/api/program-days/:id", asSignedIn("DELETE /program-days", async (re
 }));
 
 /* What could come next on a day, from Coach IQ. */
+/* Coach IQ's Next exercise helper (programs.helperFor): the trainer's muscle groups, parts and equipment, and the
+   superset switch, each a comma-separated list. */
+app.get("/api/program-days/:id/helper", asSignedIn("GET /program-days/helper", async (req, res, user) => {
+  const program = await programs.programOfDay(user.id, req.params.id);
+  if (!program) return notFound(res);
+  if (!await changeable(req, res, user, program)) return;
+  res.set("Cache-Control", "private, no-store");
+  const list = (k) => String(req.query[k] || "").split(",").map(v => v.trim()).filter(Boolean).slice(0, 24);
+  res.json(await programs.helperFor(user.id, program, req.params.id, { groups: list("groups"), parts: list("parts"), equipment: list("equipment"), superset: req.query.superset === "1" }));
+}));
+
 app.get("/api/program-days/:id/suggestions", asSignedIn("GET /program-days/suggestions", async (req, res, user) => {
   const program = await programs.programOfDay(user.id, req.params.id);
   if (!program) return notFound(res);

@@ -2205,7 +2205,7 @@ folded under **What Day A works** (tap it to open), and **Log this
 session** at the foot. To change the day, tap **Edit** at its top right.
 **Details**, **Swap** and the bin come back under each exercise, the
 buttons below (**Add an exercise**, **Add a warm-up**, **Add a
-cool-down**), Coach IQ's **Could come next**, the day's pencil and bin, and
+cool-down**), Coach IQ's **Next exercise** helper, the day's pencil and bin, and
 **Add a day** under it. Tap **Done** to go back to the clean view. A day
 with no exercises yet opens ready to edit.
 
@@ -2253,16 +2253,51 @@ with no exercises yet opens ready to edit.
    you filled in, and lights it pale blue for a moment. If something can't be saved (a rest written oddly, say), the box stays
    open and says why in red.
 
-**From a suggestion.** Under each day, **Could come next** lists exercises
-Coach IQ suggests for what that day trains (*Could come next on an upper body
-day*), one for each kind of movement the day doesn't have yet (a squat, a
-hinge, a push, a row …), taking turns with what you chose to focus on (*A
-focus of this program: core.*). Every one already fits the place's
-equipment, the client's level and their limitations, and says where to
-start, such as *Start with 1–3 × 8–12 · rest 90 s*. A line in orange says
-what to make easier for the client. Tap **Add**: the same box opens at step
-4, with that exercise and its starting point. When the day holds about as
-much as your session length allows, it says so. To change what a day trains,
+**Coach IQ · Next exercise.** While you edit a day, a yellow card helps
+you choose what comes next. On a phone it sits under the day; on a wider
+screen (a computer or a tablet turned sideways) it sits beside the day and
+stays in view as you scroll.
+
+1. Tap **Muscle** and tick the muscle group you are thinking of next, such
+   as **Chest**. The day's own groups come first (on an upper body day:
+   **Chest**, **Shoulders**, **Back** and **Arms**); the others are under
+   **More**. A green dot marks a group the day already works. You can tick
+   more than one. Tap away from the list to close it.
+2. Tap **Which part** to narrow it, if you like. For the chest that is
+   **Upper**, **Mid** and **Lower**; for the other groups, their muscles,
+   such as **glutes**. A part the day already works says *done today*.
+   Leave it on **Any** for the whole group.
+3. Tap **Equipment** to choose what it is done with, such as **Cable** or
+   **Bodyweight**. Leave it on **Any** for everything the place has.
+4. Under the dropdowns, *Already today for that:* names what the day
+   already has for those muscles. Below it, Coach IQ's suggestions: each
+   says what it works, the movement and the equipment (*Lower chest · chest
+   press · barbell*), why it fits (*Lower chest isn't worked yet today.*)
+   and where to start (*Starts at 3–4 ⓢ × 6–12 ⓡ · rest 75 s.*). The parts
+   not yet worked come first, taking turns. Every one fits the place's
+   equipment, the client's level and their limitations; a line in orange
+   says what to make easier for the client.
+5. Tap **Add** on one. It goes straight onto the day with that starting
+   point, lit pale blue for a moment, and *(name) added.* shows at the foot.
+   The card stays, with new suggestions, ready for the next one. To change
+   its sets, reps or rest, tap **Details** on the exercise.
+
+**Superset with (the exercise above).** Turn this on before you tap **Add**
+and the new exercise is joined to the last one on the day as a superset
+(5.5). With no muscle chosen, Coach IQ suggests ones for the opposite
+muscles (a press after a row, say). It turns itself off after each add.
+
+At the foot, a line counts the week for that muscle, such as *Chest this
+week: 3 sets so far. For size, about 10 to 20 a week (Principles: Sets).*
+If nothing fits, it says so, such as *Nothing for that with cable. Try other
+equipment, or any.* **Clear** at the card's top empties all three. Your
+choices are kept on this phone or computer for the next day you edit.
+
+**What's this day missing?** With no muscle chosen, the card suggests
+nothing, but this link lists what the day doesn't have yet, one for each
+kind of movement (a squat, a hinge, a push, a row …); **Add** works the
+same way. When the day holds about as much as your session length allows,
+it says so. To change what a day trains,
 tap its pencil (**Edit Day A**) and choose under **What this day trains**,
 then **Save changes**.
 

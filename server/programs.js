@@ -1837,3 +1837,172 @@ export const FROM = {
   reps: "Reps", sets: "Sets", rest: "Rest", tempo: "Tempo", "starting-out": "Starting out", "frequency-and-variety": "How often, and keeping it varied",
   technique: "Advanced sets", "warm-up-sets": "Warm-up sets", "session-time": "The session's length",
 };
+
+/*
+ * Coach IQ's Next exercise helper (Glenn, 29 Dec 2026: "When designing a program, i want a coach iq helper that helps
+ * the trainer add exercises by suggesting that next exercise based on what specific musclen group they are currently
+ * thinking about for the next exercise. Apart from the muscle group, the trainer should be able to add th modality and
+ * maybe toggle on/off if it's a superset (second exercise)… lets say we already did upper chest, let coach iq suggest
+ * lower chest or mid chest etc. Coach iq should dig into its memory to really suggest great exercises or at least
+ * movements to compliment it"; then "The current helper gives a random muscle group, i want the trainer to focus it
+ * more"; the groups shown are the day's, the rest under More; muscle, part and equipment as dropdowns on one line;
+ * "modality" named Equipment; Add puts it on the day at once; the day's gaps kept as a link).
+ *
+ * The trainer chooses; nothing is suggested until a muscle group is (or the superset switch, which then looks for the
+ * opposite muscles of the exercise above). Each suggestion is ranked first as suggestFor ranks (the place, the level,
+ * the limitations, the goal, the client's history, the trainer's way), then by how it complements what the day
+ * already has for those muscles: a part not yet worked, a movement not yet on the day, a single-joint move after a
+ * compound one, other equipment. It says why.
+ */
+
+/* Which part of the chest an exercise works most, from what it is: an incline, a low-to-high fly or a landmine press
+   the upper chest; a decline, a dip or a high-to-low fly the lower; any other the middle (a push-up the other way round). The rest of the body is
+   divided by its own muscles (front, side and rear delts; lats and upper back …), so only the chest, one muscle in the
+   library, is split further. */
+export const CHEST_PARTS = [
+  { key: "chest:upper", label: "Upper chest", short: "Upper" },
+  { key: "chest:mid", label: "Mid chest", short: "Mid" },
+  { key: "chest:lower", label: "Lower chest", short: "Lower" },
+];
+export function chestPart(x) {
+  const name = String(x.name || "").toLowerCase(), support = String(x.attributes?.support || "").toLowerCase();
+  /* A push-up the other way round: feet up (decline) works the upper chest, hands up (incline) the lower. */
+  if (/push-?up/.test(name)) return /decline|feet[- ]elevated/.test(name) || support.includes("feet") ? "chest:upper" : /incline/.test(name) || support === "incline" ? "chest:lower" : "chest:mid";
+  if (/incline|low[- ]to[- ]high|landmine press|reverse[- ]grip bench/.test(name) || support.includes("incline")) return "chest:upper";
+  if (/decline|\bdips?\b|high[- ]to[- ]low/.test(name) || support.includes("decline") || support.includes("parallel bars")) return "chest:lower";
+  return "chest:mid";
+}
+
+/* The groups a day is about, shown first; the rest go under More. */
+const DAY_GROUPS = {
+  upper: ["chest", "shoulders", "back", "arms"], push: ["chest", "shoulders", "arms"], pull: ["back", "arms", "shoulders"],
+  lower: ["legs", "core"], legs: ["legs", "core"],
+};
+/* The opposite muscles, for a superset with nothing chosen. */
+const OPPOSITE = {
+  chest: ["upper back", "lats"], "front delts": ["rear delts", "upper back"], "side delts": ["lats"], "rear delts": ["front delts", "chest"],
+  lats: ["chest", "front delts"], "upper back": ["chest"], traps: ["chest"], biceps: ["triceps"], triceps: ["biceps"], forearms: ["triceps"],
+  quads: ["hamstrings"], hamstrings: ["quads"], glutes: ["hip flexors", "quads"], adductors: ["abductors"], abductors: ["adductors"],
+  core: ["lower back"], obliques: ["core"], "lower back": ["core"], calves: ["tibialis"], tibialis: ["calves"], "hip flexors": ["glutes"],
+};
+/* Equipment as the trainer names it, from the library's implement. */
+const EQUIPMENT = [
+  { key: "barbell", label: "Barbell", of: ["Barbell", "Trap Bar", "Landmine"] },
+  { key: "dumbbell", label: "Dumbbell", of: ["Dumbbell"] },
+  { key: "kettlebell", label: "Kettlebell", of: ["Kettlebell"] },
+  { key: "cable", label: "Cable", of: ["Cable"] },
+  { key: "machine", label: "Machine", of: ["Machine", "Smith Machine"] },
+  { key: "band", label: "Band", of: ["Band"] },
+  { key: "bodyweight", label: "Bodyweight", of: ["Bodyweight", "Suspension Trainer"] },
+];
+const equipmentOf = (x) => EQUIPMENT.find(e => e.of.includes(x.attributes?.implement))?.key || "other";
+const equipmentLabel = (k) => EQUIPMENT.find(e => e.key === k)?.label || "Other";
+/* The parts an exercise works as its main work: the chest split as above, every other muscle as itself. */
+const partsOf = (x) => (x.primary || []).map(m => (m === "chest" ? chestPart(x) : m));
+const partLabel = (k) => CHEST_PARTS.find(p => p.key === k)?.label || k;
+const groupOfPart = (k) => (k.startsWith("chest") ? "chest" : MUSCLE_GROUPS.find(g => g.muscles.includes(k))?.key);
+const lowerSets = (s) => { const n = parseInt(String(s || ""), 10); return Number.isFinite(n) ? n : 0; };
+
+export async function helperFor(trainerId, program, dayId, { groups = [], parts = [], equipment: kit = [], superset = false } = {}, limit = 5) {
+  const ctx = await context(trainerId, program);
+  const day = await get(`SELECT kind FROM coach_program_days WHERE id = ?`, [dayId]);
+  const dayKind = DAY_KINDS[day?.kind] ? day.kind : "full";
+  const dayGoal = goalOfDay(dayKind, program.goal);
+  const goal = GOALS[dayGoal];
+  const rows = await all(`SELECT day_id, exercise_id, sets, superset FROM coach_program_exercises WHERE program_id = ? AND part = '' ORDER BY pos, id`, [program.id]);
+  const today = rows.filter(r => r.day_id === dayId).map(r => ({ ...r, x: library.exerciseById(r.exercise_id) })).filter(r => r.x);
+  const doneParts = new Set(today.flatMap(r => partsOf(r.x)));
+  const doneGroups = new Set([...doneParts].map(groupOfPart).filter(Boolean));
+  const shownByDay = DAY_GROUPS[dayKind] || MUSCLE_GROUPS.map(g => g.key);
+
+  const wantGroups = groups.filter(k => MUSCLE_GROUPS.some(g => g.key === k));
+  const groupList = MUSCLE_GROUPS.map(g => ({ key: g.key, label: g.label, shown: shownByDay.includes(g.key) || doneGroups.has(g.key), done: doneGroups.has(g.key) }));
+  /* Which part: for each chosen group, its parts (the chest in three). */
+  const partList = MUSCLE_GROUPS.filter(g => wantGroups.includes(g.key)).flatMap(g => (g.key === "chest" ? CHEST_PARTS.map(p => ({ key: p.key, label: p.short })) : g.muscles.map(m => ({ key: m, label: m[0].toUpperCase() + m.slice(1) })))
+    .map(p => ({ ...p, group: g.label, done: doneParts.has(p.key) })));
+  const wantParts = parts.filter(k => partList.some(p => p.key === k));
+  const last = today.at(-1);
+  const supersetWith = last ? { name: library.exerciseById(last.exercise_id)?.name } : null;
+  /* What is aimed at: the parts picked, else every part of the groups picked, else (a superset) the opposite of the
+     exercise above. */
+  let aim = wantParts.length ? wantParts : partList.map(p => p.key);
+  let opposite = false;
+  if (!aim.length && superset && last) {
+    aim = [...new Set(partsOf(last.x).map(p => (p.startsWith("chest") ? "chest" : p)).flatMap(m => OPPOSITE[m] || []))];
+    opposite = aim.length > 0;
+  }
+  const out = { groups: groupList, parts: partList, equipment: [], already: [], suggestions: [], dayLabel: DAY_KINDS[dayKind].label,
+    ...(supersetWith ? { supersetWith } : {}), ...(ctx.place ? { place: ctx.place.name } : {}) };
+  if (!aim.length) return out;
+
+  const aimSet = new Set(aim);
+  const hits = (x) => {
+    const main = partsOf(x).filter(p => aimSet.has(p) || (p.startsWith("chest") && aimSet.has("chest")));
+    const other = (x.secondary || []).filter(m => aimSet.has(m));
+    return { main, other, score: main.length ? 3 : other.length ? 1 : 0 };
+  };
+  /* Already today for these muscles, and what it is. */
+  const sameToday = today.filter(r => hits(r.x).score > 0);
+  out.already = sameToday.map(r => ({ name: r.x.name, about: [...new Set(hits(r.x).main.map(p => partLabel(p).toLowerCase()))].concat([String(library.familyOf(r.x)?.label || "").toLowerCase(), equipmentLabel(equipmentOf(r.x)).toLowerCase()]).filter(Boolean).join(", ") }));
+  const familiesToday = new Set(today.map(r => r.x.movement));
+  const kitToday = new Set(sameToday.map(r => equipmentOf(r.x)));
+  const compoundToday = sameToday.some(r => library.familyOf(r.x)?.pattern !== "isolation");
+  const usedIds = new Set(today.map(r => r.x.id));
+
+  const stretches = dayKind === "mobility" || dayGoal === "mobility";
+  /* The same movement at another angle is welcome (a flat press after an incline one); the same exercise isn't. */
+  const pool = candidates(ctx, program.level).filter(x => !usedIds.has(x.id) && hits(x).score >= (opposite ? 3 : 1)
+    && (stretches || !["mobility", "breathing"].includes(library.familyOf(x)?.pattern)));
+  /* Equipment: only what these muscles have at the place. */
+  const kits = [...new Set(pool.map(equipmentOf))];
+  out.equipment = EQUIPMENT.filter(e => kits.includes(e.key)).map(e => ({ key: e.key, label: e.label })).concat(kits.includes("other") ? [{ key: "other", label: "Other" }] : []);
+  const wantKit = kit.filter(k => k === "other" || EQUIPMENT.some(e => e.key === k));
+  const narrowed = wantKit.length ? pool.filter(x => wantKit.includes(equipmentOf(x))) : pool;
+  const base = rank(narrowed, ctx, { level: program.level, purpose: goal.purpose, role: compoundToday ? null : "main" });
+  const fit = (x) => {
+    const h = hits(x), f = library.familyOf(x);
+    const fresh = h.main.filter(p => !doneParts.has(p));
+    let s = h.score + (fresh.length ? 2 : 0);
+    /* For what the day is for (a chest pass is for power, not size), and not the same movement at the same part. */
+    s += (f.purposes || []).includes(goal.purpose) ? 1 : -1.5;
+    if (familiesToday.has(x.movement) && !fresh.length) s -= 2;
+    if (compoundToday && f.pattern === "isolation") s += 1.5;
+    if (!compoundToday && (f.roles || []).includes("main")) s += 1;
+    if (sameToday.length && !kitToday.has(equipmentOf(x))) s += 1;
+    return { s, fresh, f, h };
+  };
+  const scored = base.map((x, i) => ({ x, i, ...fit(x) })).sort((a, b) => b.s - a.s || a.i - b.i);
+  /* One of a movement before a second, so the list shows different movements. */
+  const seen = new Set();
+  const firsts = scored.filter(o => (seen.has(o.x.movement) ? false : seen.add(o.x.movement)));
+  const ordered = [...firsts, ...scored.filter(o => !firsts.includes(o))];
+  /* The parts not yet worked take turns, so "the chest" offers the mid and the lower chest, not five for one of them. */
+  const turns = new Map();
+  for (const o of ordered) { const k = o.fresh[0] || o.h.main[0] || ""; if (!turns.has(k)) turns.set(k, []); turns.get(k).push(o); }
+  const lanes = [...turns.entries()].filter(([k]) => !doneParts.has(k)).map(([, l]) => l);
+  const picked = [];
+  for (let i = 0; picked.length < limit && lanes.some(l => l[i]); i++) for (const l of lanes) if (l[i] && picked.length < limit) picked.push(l[i]);
+  /* Then more for the parts already worked today. */
+  for (const o of ordered) if (picked.length < limit && !picked.includes(o)) picked.push(o);
+  out.suggestions = picked.map(({ x, fresh, f, h }) => {
+    const why = [];
+    if (opposite) why.push(`Works the ${h.main.map(p => partLabel(p).toLowerCase()).join(" and ")}, opposite to ${supersetWith.name}: one rests while the other works.`);
+    else if (fresh.length) why.push(`${partLabel(fresh[0])} isn't worked yet today.`);
+    else if (h.main.length) why.push(`More for the ${partLabel(h.main[0]).toLowerCase()}.`);
+    if (compoundToday && f.pattern === "isolation") why.push(`A single-joint move after ${sameToday.length === 1 ? sameToday[0].x.name : "the bigger lifts"}: more for the muscle without as much load.`);
+    if (sameToday.length && !kitToday.has(equipmentOf(x)) && equipmentOf(x) !== "other") why.push(`${equipmentLabel(equipmentOf(x))} for variety: today's work for it so far uses ${[...kitToday].map(k => equipmentLabel(k).toLowerCase()).join(" and ")}.`);
+    const accessory = !(f.roles || []).includes("main");
+    return {
+      ...suggestion(x, ctx, why.join(" ") || `Works the ${h.main.map(p => partLabel(p).toLowerCase()).join(" and ")}.`, doseFor(dayGoal, program.level, { accessory, measure: firstMeasure(x) })),
+      tags: [...new Set(h.main.map(partLabel))].slice(0, 1).map(t => t[0].toUpperCase() + t.slice(1)).concat([String(f.label || "").toLowerCase(), equipmentOf(x) === "other" ? "" : equipmentLabel(equipmentOf(x)).toLowerCase()]).filter(Boolean),
+    };
+  });
+  if (!out.suggestions.length) out.none = wantKit.length && pool.length ? `Nothing for that with ${wantKit.map(k => equipmentLabel(k).toLowerCase()).join(" or ")}. Try other equipment, or any.` : "Nothing in the library passes the place, the level and the limitations for that. Try another part or other equipment.";
+  /* The week's sets so far for the muscle chosen (one group), against the principles. */
+  if (wantGroups.length === 1) {
+    const g = MUSCLE_GROUPS.find(m => m.key === wantGroups[0]);
+    const sets = rows.map(r => ({ r, x: library.exerciseById(r.exercise_id) })).filter(o => o.x && (o.x.primary || []).some(m => g.muscles.includes(m))).reduce((n, o) => n + lowerSets(o.r.sets), 0);
+    out.weekly = `${g.label} this week: ${sets} ${sets === 1 ? "set" : "sets"} so far.${dayGoal === "muscle" ? " For size, about 10 to 20 a week (Principles: Sets)." : ""}`;
+  }
+  return out;
+}

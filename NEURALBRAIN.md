@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach IQ's Next exercise helper** (29 Dec 2026; Glenn: "When designing a program, i want a coach iq helper that helps the trainer add exercises by suggesting that next exercise based on what specific musclen group they are currently thinking about for the next exercise. Apart from the muscle group, the trainer should be able to add th modality and maybe toggle on/off if it's a superset (second exercise). Not sure how we design it on the phone, but side by side on a larger screen would be good. Other helpful things it can do, lets say we already did upper chest, let coach iq suggest lower chest or mid chest etc. Coach iq should dig into its memory to really suggest great exercises or at least movements to compliment it."; then "The current helper gives a random muscle group, i want the trainer to focus it more, to be more precise and I n turn more helpful"; "On the muscle groups, lets just show the muscle groups based on what that program is about, hide the rest in a “more” button. So if we are doing upper body, don't show legs groups etc."; "Can we have muscle, which part and modality in one line? Maybe a multi select drop down is better here. To save space"; "Yes. Change the name to equipment since that's what we are using here"; asked, he chose "Add straight away" and to keep the day's gaps "as a small link"; then "Build it").
+
+Build 1.0.257. Studio has no program designer, so this was designed fresh, from mock-ups Glenn saw first (one line of three dropdowns, the superset switch, the suggestion cards).
+
+- **Server** (`server/programs.js`, `helperFor`; route `GET /api/program-days/:id/helper?groups=&parts=&equipment=&superset=1` in `server/index.js`, signed in and only for a program the trainer may change, `no-store`). Returns the muscle groups (`DAY_GROUPS`: upper → chest, shoulders, back, arms with core and legs under More; push → chest, shoulders, arms; pull → back, arms, shoulders; lower/legs → legs, core; full, circuit and mobility → all; a group the day already works is shown too, and marked `done`), the parts of the chosen groups (`partsOf`: the chest is Upper, Mid and Lower; other groups list their muscles from `MUSCLE_GROUPS`; each marked `done` if the day works it), the equipment the client's place has (`EQUIPMENT`/`equipmentOf`: barbell, dumbbell, kettlebell, cable, machine, band, bodyweight, other), what the day already has for those muscles (`already`), up to 5 suggestions, the exercise above (`supersetWith`) and a weekly line ("Chest this week: N sets so far. For size, about 10 to 20 a week (Principles: Sets)." from the lower ends of the sets on the program's days).
+- **Scoring.** Candidates are `candidates(ctx, level)` (the place's equipment, the level, the limitations), never an exercise already on the day. A chosen part as primary muscle scores 3, as secondary 1; a part not yet worked today +2; a single-joint move after a compound for that muscle +1.5; a main lift when there is no compound yet +1; equipment the day doesn't use for it yet +1; a movement whose purposes include the day's goal +1, else −1.5 (so a medicine-ball chest pass doesn't come up on a size day); the same movement family at a part already worked −2. Then one of each movement first, and **the parts not yet worked take turns** (first build offered five mid-chest moves and no lower chest when the whole chest was chosen); after them, more for the parts already worked. Each card's tags are part · movement · equipment, the why sentences are built from those reasons ("Lower chest isn't worked yet today.", "A single-joint move after Incline dumbbell press: more for the muscle without as much load.", "Cable for variety: today's work for it so far uses dumbbell."), and the rest comes from `suggestion()` (dose, askFirst, modifyFor). With superset on and no muscle chosen, it suggests main work (score ≥ 3) for the muscles opposite the exercise above (`OPPOSITE`). Nothing chosen and superset off: no suggestions at all, as Glenn asked. When equipment narrows it to nothing: "Nothing for that with cable. Try other equipment, or any."
+- **Deviation, said to Glenn:** I had told him the library's upper/mid/lower chest would come as drafts on Review Coach IQ. The library has only "chest", so instead the part is worked out by rule from each exercise's name and support (`chestPart`): incline, low-to-high, landmine press and reverse-grip bench → upper; decline, dips, high-to-low, parallel bars → lower; the rest mid. Push-ups go the other way round: decline or feet-elevated → upper, incline (hands up) → lower (the first try had them backwards).
+- **Screen** (`src/programs/NextHelper.jsx`, in `Designer.jsx` in place of the old `Next` "Could come next" list, which is gone). A yellow Coach IQ card, "Coach IQ · Next exercise", with **Muscle**, **Which part** and **Equipment** on one line as `MultiPicker`s, a new tick-several dropdown in `src/chrome/Picker.jsx` (section headings such as "More", tick boxes, a green dot for "on the day already", a hint such as "done today"; stays open while ticking, Escape or a tap away closes it). The **Superset with {exercise above}** switch (off again after each add). **Add** POSTs `/program-days/:id/exercises` with Coach IQ's sets, reps and rest (and `superset: true` when on), lights the new row, shows "{name} added." and the card refreshes. **Clear** empties the choices; they are kept in localStorage (`coach-next-helper`). With nothing chosen, a "What's this day missing?" link shows the old day's-gaps suggestions, with the same Add.
+- **Layout** (`index.css`, `.cx-day-and-iq`): under the day on a phone (inline rather than the bottom sheet in the mock-up: a sheet would cover the day being built); from 1024px a second column 380px wide, sticky under the header and the stuck day tabs (first try at `top: 5rem` slid under the tabs).
+- **Tests:** `test/next-helper.test.mjs` through the real server: nothing until a muscle; Upper day groups and More; chest parts Upper done, Mid and Lower first and taking turns; lower-chest picks are decline presses, not incline or decline push-ups; upper picks; barbell narrowing; cable → the "Nothing for that" line; superset opposite suggestions and the added one joined as a superset. Browser checks at 375 light and dark and 1280 light: dropdowns, ticking, Add, the switch, the gaps link; no page errors.
+- Manual 5.2 rewritten for it (**Coach IQ · Next exercise**, **Superset with**, **What's this day missing?**).
+
 **Circled s and r after sets and reps** (29 Dec 2026; Glenn, with a screenshot of a program day, "3–5 × 3–6 · rest 2 min" circled: "Can we mark what numbers are sets and reps? I was thinking a circle with r and circle with s after the number would be good.")
 
 Build 1.0.255. src/programs/Designer.jsx: `DoseMark` (a span `.cx-dose-mark` holding the letter, `role="img"`, `aria-label` " sets" or " reps" so a screen reader says "3–4 sets × 8–12 reps"), `SetsReps` and `DoseLine`. `DoseLine` draws the sets and reps with their marks, then the rest of `doseLine()` (load, effort, tempo, rest, technique) as before; `doseLine()` itself still returns plain text, as Coach IQ's suggestions ("Start with …") and other text uses need. A time in the reps (45 s, 1 min) says what it is, so it gets no r. Used on the day (view and edit) and in the part list, and on /me (src/me/MePage.jsx `Exercise`, through `SetsReps`). Sets alone show "3 (s)"; reps alone "10–15 (r)", which used to read "10–15 reps". The mark: `src/index.css` `.cx-dose-mark`, a 1px circle in `--iron`, 1.4em across, the letter at 0.7em, raised to sit on the numbers' middle. Not changed: the printed program and the gym-floor log, which say sets and reps in words or columns already. Checked in the browser, light and dark: "3–4 (s) × 8–12 (r) · rest 75 s", "3 (s) × 45 s · rest 75 s", "10–15 (r) · rest 75 s".
@@ -4014,7 +4026,7 @@ folded under **What Day A works** (tap it to open), and **Log this
 session** at the foot. To change the day, tap **Edit** at its top right.
 **Details**, **Swap** and the bin come back under each exercise, the
 buttons below (**Add an exercise**, **Add a warm-up**, **Add a
-cool-down**), Coach IQ's **Could come next**, the day's pencil and bin, and
+cool-down**), Coach IQ's **Next exercise** helper, the day's pencil and bin, and
 **Add a day** under it. Tap **Done** to go back to the clean view. A day
 with no exercises yet opens ready to edit.
 
@@ -4062,16 +4074,51 @@ with no exercises yet opens ready to edit.
    you filled in, and lights it pale blue for a moment. If something can't be saved (a rest written oddly, say), the box stays
    open and says why in red.
 
-**From a suggestion.** Under each day, **Could come next** lists exercises
-Coach IQ suggests for what that day trains (*Could come next on an upper body
-day*), one for each kind of movement the day doesn't have yet (a squat, a
-hinge, a push, a row …), taking turns with what you chose to focus on (*A
-focus of this program: core.*). Every one already fits the place's
-equipment, the client's level and their limitations, and says where to
-start, such as *Start with 1–3 × 8–12 · rest 90 s*. A line in orange says
-what to make easier for the client. Tap **Add**: the same box opens at step
-4, with that exercise and its starting point. When the day holds about as
-much as your session length allows, it says so. To change what a day trains,
+**Coach IQ · Next exercise.** While you edit a day, a yellow card helps
+you choose what comes next. On a phone it sits under the day; on a wider
+screen (a computer or a tablet turned sideways) it sits beside the day and
+stays in view as you scroll.
+
+1. Tap **Muscle** and tick the muscle group you are thinking of next, such
+   as **Chest**. The day's own groups come first (on an upper body day:
+   **Chest**, **Shoulders**, **Back** and **Arms**); the others are under
+   **More**. A green dot marks a group the day already works. You can tick
+   more than one. Tap away from the list to close it.
+2. Tap **Which part** to narrow it, if you like. For the chest that is
+   **Upper**, **Mid** and **Lower**; for the other groups, their muscles,
+   such as **glutes**. A part the day already works says *done today*.
+   Leave it on **Any** for the whole group.
+3. Tap **Equipment** to choose what it is done with, such as **Cable** or
+   **Bodyweight**. Leave it on **Any** for everything the place has.
+4. Under the dropdowns, *Already today for that:* names what the day
+   already has for those muscles. Below it, Coach IQ's suggestions: each
+   says what it works, the movement and the equipment (*Lower chest · chest
+   press · barbell*), why it fits (*Lower chest isn't worked yet today.*)
+   and where to start (*Starts at 3–4 ⓢ × 6–12 ⓡ · rest 75 s.*). The parts
+   not yet worked come first, taking turns. Every one fits the place's
+   equipment, the client's level and their limitations; a line in orange
+   says what to make easier for the client.
+5. Tap **Add** on one. It goes straight onto the day with that starting
+   point, lit pale blue for a moment, and *(name) added.* shows at the foot.
+   The card stays, with new suggestions, ready for the next one. To change
+   its sets, reps or rest, tap **Details** on the exercise.
+
+**Superset with (the exercise above).** Turn this on before you tap **Add**
+and the new exercise is joined to the last one on the day as a superset
+(5.5). With no muscle chosen, Coach IQ suggests ones for the opposite
+muscles (a press after a row, say). It turns itself off after each add.
+
+At the foot, a line counts the week for that muscle, such as *Chest this
+week: 3 sets so far. For size, about 10 to 20 a week (Principles: Sets).*
+If nothing fits, it says so, such as *Nothing for that with cable. Try other
+equipment, or any.* **Clear** at the card's top empties all three. Your
+choices are kept on this phone or computer for the next day you edit.
+
+**What's this day missing?** With no muscle chosen, the card suggests
+nothing, but this link lists what the day doesn't have yet, one for each
+kind of movement (a squat, a hinge, a push, a row …); **Add** works the
+same way. When the day holds about as much as your session length allows,
+it says so. To change what a day trains,
 tap its pencil (**Edit Day A**) and choose under **What this day trains**,
 then **Save changes**.
 

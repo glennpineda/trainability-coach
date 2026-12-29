@@ -156,3 +156,54 @@ export function Select({ value, defaultValue, onChange, children, className = ""
       buttonClass={classes.filter(c => TEXT.test(c)).join(" ")} buttonStyle={look} ariaLabel={ariaLabel} buttonProps={rest} />
   );
 }
+
+/**
+ * The same list, where several can be ticked (Glenn, 29 Dec 2026, of Coach IQ's Next exercise helper: "Maybe a multi
+ * select drop down is better here. To save space"). Options are `{ value, label, hint?, section?, dot? }`: a change of
+ * `section` starts a heading (the day's muscle groups, then "More"); `hint` sits at the row's end ("done today"); `dot`
+ * marks one already on the day. The list stays open while ticking; the box says what is ticked, or `placeholder`.
+ */
+export function MultiPicker({ options, values = [], onChange, placeholder = "Any", label, ariaLabel, disabled = false, className = "" }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const listRef = useRef(null);
+  const listId = useId();
+  const box = useFloatingList(open && !disabled, ref);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (ref.current?.contains(e.target) || listRef.current?.contains(e.target)) return; setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); setOpen(false); } };
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc, true);
+    return () => { document.removeEventListener("pointerdown", away); window.removeEventListener("keydown", esc, true); };
+  }, [open]);
+  const chosen = options.filter(o => values.includes(o.value));
+  const toggle = (v) => onChange(values.includes(v) ? values.filter(x => x !== v) : [...values, v]);
+  return (
+    <div className={`relative min-w-0 ${className}`} ref={ref}>
+      {label && <div className="text-xs font-semibold mb-1">{label}</div>}
+      <button type="button" disabled={disabled} onClick={() => setOpen(v => !v)} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
+        aria-label={`${ariaLabel || label}: ${chosen.length ? chosen.map(o => o.label).join(", ") : placeholder}`}
+        className="cx-input w-full flex items-center gap-1 text-left" style={{ color: "var(--ink)", paddingLeft: ".625rem", paddingRight: ".5rem", ...(disabled ? { opacity: 0.55, cursor: "not-allowed" } : null) }}>
+        <span className="flex-1 truncate" style={chosen.length ? undefined : { color: "var(--iron)" }}>{chosen.length ? chosen.map(o => o.label).join(", ") : placeholder}</span>
+        <ChevronDown size={15} aria-hidden="true" style={{ color: "var(--iron)", flexShrink: 0, transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
+      </button>
+      {open && !disabled && box && createPortal(
+        <div ref={listRef} id={listId} role="listbox" aria-multiselectable="true" aria-label={ariaLabel || label} className="cx-picker-list overflow-y-auto" style={{ ...box, minWidth: Math.max(box.minWidth, 190) }}>
+          {options.map((o, i) => (
+            <React.Fragment key={String(o.value)}>
+              {o.section && o.section !== options[i - 1]?.section && i > 0 && <div className="cx-picker-section">{o.section}</div>}
+              <button type="button" role="option" aria-selected={values.includes(o.value)} onClick={() => toggle(o.value)}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-base" style={values.includes(o.value) ? { background: "var(--accent-soft)" } : undefined}>
+                <span className={`cx-tick${values.includes(o.value) ? " cx-tick-on" : ""}`} aria-hidden="true">{values.includes(o.value) && <Check size={13} strokeWidth={3} />}</span>
+                <span className="flex-1 truncate">{o.label}</span>
+                {o.hint && <span className="text-xs" style={{ color: "var(--iron)" }}>{o.hint}</span>}
+                {o.dot && <span className="cx-on-day-dot" title="On the day already" aria-label="on the day already" />}
+              </button>
+            </React.Fragment>
+          ))}
+          {options.length === 0 && <div className="px-3 py-2 text-sm" style={{ color: "var(--iron)" }}>Nothing to choose.</div>}
+        </div>, document.body)}
+    </div>
+  );
+}

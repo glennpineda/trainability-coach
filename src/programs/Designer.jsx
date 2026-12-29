@@ -21,6 +21,7 @@ import { LogSession } from "./LogSession";
 import { PrintDialog } from "./PrintProgram";
 import { entryText, changeText, painText } from "../lib/workout-log";
 import { NextTime } from "./NextTime";
+import { NextHelper } from "./NextHelper";
 import { Toast } from "../chrome/Toast";
 import { minutesWords } from "../lib/session-time";
 import { runsWords } from "../lib/program-end";
@@ -207,38 +208,6 @@ function Swaps({ peId, onPick, onCancel, busy, placeName }) {
 }
 
 /* What could come next on a day. */
-function Next({ dayId, version, busy, onTake, units, placeName }) {
-  const [out, setOut] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    apiRequest("GET", `/program-days/${dayId}/suggestions`).then(o => alive && setOut(o)).catch(() => alive && setOut({ suggestions: [] }));
-    return () => { alive = false; };
-  }, [dayId, version]);
-  if (!out) return <p className="text-xs mt-3" style={muted}>Coach IQ is looking at what could come next…</p>;
-  if (!out.suggestions.length) return null;
-  return (
-    <div className="mt-3 pt-3 border-t" style={line}>
-      <div className="text-xs font-medium mb-1.5 inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
-        <CoachIQIcon size={13} aria-hidden="true" /> Could come next{out.day ? ` on ${aOrAn(out.day)} ${out.day.toLowerCase()} day` : ""}{out.place ? `, for “${out.place}”` : ""}
-      </div>
-      {out.full && <p className="text-xs mb-1.5" style={muted}>{out.full}</p>}
-      <ul className="grid gap-2">
-        {out.suggestions.map(s => (
-          <li key={s.id} className="flex items-start justify-between gap-2">
-            <span className="min-w-0 text-sm">
-              <span className="font-medium">{s.name}</span> <span className="text-xs" style={muted}>· {s.level}</span>
-              <span className="block text-xs" style={muted}>{s.why} {doseLine({ ...s.dose }, units) ? `Start with ${doseLine({ ...s.dose }, units)}.` : ""}</span>
-              {s.askFirst && <span className="block text-xs" style={muted}>{checkWords(placeName, s.askFirst)}</span>}
-              {s.modifyFor && <span className="block text-xs" style={{ color: "#B7791F" }}>Make easier for: {s.modifyFor.join(", ")}</span>}
-            </span>
-            <button type="button" className="cx-btn-row flex-none" disabled={busy} onClick={() => onTake(s)}><Plus size={14} aria-hidden="true" /> Add</button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /* A day's warm-up or cool-down (Glenn, 20 Oct 2026, asked how they should
    show: "Own parts of the day"): apart from the session's numbered
    exercises, each with its dose, Coach IQ's points and the same changes. */
@@ -584,7 +553,8 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
         const editing = !p.frozen && (editMode || d.exercises.length === 0);
         const fixed = !editing;
         return (
-          <section key={d.id} id="day-panel" role={p.days.length > 1 ? "tabpanel" : undefined} aria-labelledby={p.days.length > 1 ? `day-tab-${d.id}` : undefined} className="cx-card p-4">
+          <div key={d.id} className={editing ? "cx-day-and-iq" : undefined}>
+          <section id="day-panel" role={p.days.length > 1 ? "tabpanel" : undefined} aria-labelledby={p.days.length > 1 ? `day-tab-${d.id}` : undefined} className="cx-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-semibold text-lg">{d.name}{!d.name.toLowerCase().startsWith(d.kindLabel.split(" ")[0].toLowerCase()) && <span className="text-xs font-normal ml-2" style={muted}>{d.kindLabel}</span>}</h3>
               <div className="flex items-center gap-1">
@@ -719,8 +689,6 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                   )}
                 </div>
             </div>}
-            {editing && <Next dayId={d.id} version={version} busy={busy} units={units} placeName={p.placeName}
-              onTake={(s) => openDialog({ day: d, suggested: s, first: d.exercises.length === 0 })} />}
             {/* Log this session, clear at the foot, editing or not. */}
             {!p.frozen && d.exercises.length > 0 && p.clientId && (
               <button type="button" className="cx-btn-primary w-full mt-3 min-h-[48px] inline-flex items-center justify-center gap-2" onClick={() => setLogging(d)} data-log-day="">
@@ -728,6 +696,16 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               </button>
             )}
           </section>
+          {/* Coach IQ's Next exercise helper: beside the day on a wide screen, under it on a phone (NextHelper.jsx). */}
+          {editing && <NextHelper day={d} version={version} units={units} placeName={p.placeName} busy={busy}
+            onError={(err) => (err.status === 401 ? onSignedOut?.() : setError(err.message))}
+            onAdded={(out, s) => {
+              const before = new Set(d.exercises.map(e => e.id));
+              const now = out.days.find(x => x.id === d.id);
+              setFlash(now?.exercises.find(e => !before.has(e.id))?.id || null);
+              setP(out); setVersion(v => v + 1); setToast({ message: `${s.name} added.`, id: Date.now() });
+            }} />}
+          </div>
         );
       })}
 

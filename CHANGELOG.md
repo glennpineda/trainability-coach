@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Coach IQ's Next exercise helper beside a day being edited (under it on a phone): choose the muscle, which part (the chest's upper, mid and lower) and the equipment from one line of dropdowns, and it suggests what goes well with what the day has, parts not yet worked first; Add puts one on the day at once, and a switch makes it a superset with the exercise above. The day's gaps are behind "What's this day missing?". Build 1.0.257.
 - Build 1.0.255: a program's sets and reps are marked with a small circled s and r, in Coach and on the client's page; tapped, a number says itself in words (\"A range of 8 to 12 repetitions\").
 - Build 1.0.253: Sets and Reps in Add an exercise have a button of common choices (times for a timed exercise, such as a plank); a drop set takes up to 5 drops (was 3); and every dropdown in the app is Coach's own list, not the phone's, with a find box on long lists.
 - A program's "The client's level" is now "Fitness level".
