@@ -1,6 +1,6 @@
 # Rest
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
 
 ## By goal
 
@@ -12,6 +12,11 @@ _Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
 | Skill and explosive work | full rest, however long it takes |
 
 The heavier the work, and the bigger the person, the longer the rest.
+
+**Shorter rests cost little strength**: in the studies, under a minute
+between sets built strength as well as longer. Rest long enough for the next
+set to be a hard one; the ranges above are a guide, not a need. From the ACSM
+position stand (2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
 
 ## Too little rest
 

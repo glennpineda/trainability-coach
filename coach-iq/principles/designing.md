@@ -1,6 +1,11 @@
 # Designing a program
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
+
+**The best program is the one this person will keep doing**: fit it to
+them (their goals, experience, likes and time) before fitting it to any
+number. Many kinds of training work; keeping at it matters most. From the
+ACSM position stand (2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
 
 ## Before the first session
 
@@ -29,6 +34,9 @@ doctor's go-ahead before starting (see the conditions table).
    Beginners gain a lot from testing themselves often.
 9. **Come back carefully** after injury or illness, with a program for coming
    back, not the old one.
+10. **Put what they most want to get stronger at early in the session**, and
+    train it through a full range of motion: strength gains more that way
+    (ACSM position stand, 2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
 
 ## Energy: what the goal or sport needs
 

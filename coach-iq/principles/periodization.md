@@ -1,11 +1,16 @@
 # Planning over time (periodization)
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
 
 Training is planned in phases that change volume, intensity and exercise
 choice on purpose, so progress keeps coming and fatigue is managed. It works
 the same way for an athlete's season, a general client's year, and
 rehabilitation.
+
+**Steady progression matters more than which plan is used.** With the
+load or the work rising over time, planned phases did no better than
+unplanned training in the studies (ACSM position stand, 2026). Phases still
+help organise a year, manage fatigue and peak for an event. (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
 
 ## A year in phases
 

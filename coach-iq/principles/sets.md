@@ -1,6 +1,6 @@
 # Sets
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
 
 ## Reps and sets go opposite ways
 
@@ -15,6 +15,9 @@ sets; sets of 15 and up rarely need more than 2–4.
 - **Once a base is built**, 3–6 sets with set rests beat a single set for
   most goals. Increase step by step.
 - **As a person becomes more trained**, they need more sets to keep improving.
+- **Past the first weeks, do at least 2 sets of each exercise**: two beat one.
+  Past about 2–3 sets an exercise, each further set adds less, above all for
+  strength.
 
 ## Which muscles
 
@@ -22,6 +25,15 @@ sets; sets of 15 and up rarely need more than 2–4.
   sets: 1–3.
 - Smaller muscles (the triceps) recover faster than big ones (the thighs);
   big ones need more total work to improve.
+
+## Per muscle, per week
+
+For size, about **10 hard sets a muscle a week** or more, counted across
+every exercise that works it, with little more to gain past about 20. A
+trained person may need more, added in steps. The Progress card looks for 10
+to 20. Strength needs fewer: about 2–3 sets an exercise. Hard means near
+failure (see [reps.md](reps.md)). From the ACSM position stand (2026), which
+found size rising with weekly sets and levelling off around 18–20. (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
 
 ## Per session
 

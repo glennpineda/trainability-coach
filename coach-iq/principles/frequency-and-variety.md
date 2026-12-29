@@ -1,6 +1,6 @@
 # How often, and keeping it varied
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
 
 ## How often
 
@@ -10,6 +10,11 @@ _Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
   the muscles** trained (big muscles need more recovery than small ones), and
   how well they **recover**; bigger, heavier people tend to recover more
   slowly.
+- **Train at least twice a week**, covering the major muscle groups (upper
+  and lower body, pushing and pulling). For strength, two or more sessions a
+  week help. For size, how the weekly sets are spread doesn't matter: with
+  the same sets, once a week does as well as more often. From the ACSM
+  position stand (2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
 - **Do the least that still works.** Add sets or sessions only when progress
   has clearly stalled, and then gradually.
 

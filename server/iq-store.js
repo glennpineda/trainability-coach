@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { all, get, run } from "./db.js";
 import { insertWithNewId } from "./ids.js";
 import { checkLibrary } from "./iq-check.js";
@@ -123,6 +124,34 @@ export async function load() {
   }
   fromDatabase = true;
   replace(assemble(rows));
+  await readAcsm2026();
+}
+
+/* The ACSM position stand (2026) read into the principles from their files (Glenn, 29 Dec 2026: "Yes to all, edit the
+   principles here"), once, as one change that can be undone. A topic still as the files had it before is replaced by
+   the file's new text, a draft for the Primary Master to approve again; one edited in the app since is left alone and
+   named in the change's summary, to be copied over by hand. The hashes are of the topics' old text. */
+const ACSM_2026 = "Read the ACSM position stand (2026) into the principles";
+const BEFORE_ACSM = {
+  sets: "0d6beebd6ddd0fef", load: "b87c9acca3b437be", reps: "5ea824fe2dbcd0a5", "frequency-and-variety": "18f3651ee51cba02",
+  designing: "3a001e6d4e366b98", rest: "6b7c5cdcd5ce1c64", tempo: "85f019fa05769f6a", periodization: "df26f853487406de",
+};
+const hashOf = (text) => createHash("sha256").update(String(text || "")).digest("hex").slice(0, 16);
+async function readAcsm2026() {
+  if (await get(`SELECT id FROM coach_iq_history WHERE summary LIKE ?`, [`${ACSM_2026}%`])) return;
+  const files = new Map(readPrinciples().map(p => [p.key, p]));
+  const changes = [], kept = [];
+  for (const key of Object.keys(BEFORE_ACSM)) {
+    const now = state.principles.find(p => p.key === key), file = files.get(key);
+    if (!now || !file || now.body.trim() === file.body.trim()) continue;
+    if (hashOf(now.body) !== BEFORE_ACSM[key]) { kept.push(now.title); continue; }
+    changes.push({ kind: "principle", id: key, after: { ...now, body: file.body, status: "draft", reviewed: null, sources: file.sources } });
+  }
+  if (!changes.length && !kept.length) return;
+  const said = `${ACSM_2026}: ${changes.map(c => c.after.title).join(", ") || "none"}, as drafts to approve again.`
+    + (kept.length ? ` Not changed, edited in the app since: ${kept.join(", ")}; copy from coach-iq/principles by hand.` : "");
+  try { await change(changes, { id: "", name: "Coach" }, said); }
+  catch (err) { console.error(`Coach IQ: ${ACSM_2026} wasn't saved: ${err.message}`); }
 }
 
 const insertDoc = (kind, id, data, pos, stamp) =>

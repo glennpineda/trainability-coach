@@ -1,6 +1,6 @@
 # Tempo
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
 
 ## Writing it
 
@@ -19,10 +19,14 @@ write four"). Whatever Coach IQ writes, it writes in four.
 How long a muscle works in a set (**time under tension**) matters as well as
 how heavy the load is. Tempo is how that time is controlled.
 
-- **Varying tempos** builds strength faster than always lifting at one speed.
-- **Slow tempos** (about 3–10 seconds a direction) take momentum out, keep
-  tension on the muscle and favour size, strength and control. They suit the
-  first year of training.
+- **Tempo is a tool for control and technique.** The studies found no speed
+  better for size or strength: fast reps (under 2 seconds) and slow ones,
+  even half a second against eight, built the same, and time under tension
+  made no difference (ACSM position stand, 2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
+- **Varying tempos** may help strength more than always lifting at one speed.
+- **Slow tempos** (about 3–10 seconds a direction) take momentum out and keep
+  tension on the muscle; they may help size, strength and control, and suit
+  the first year of training, when control is being learned.
 - **Keep a strength set under about 60 seconds** of work. Past that the work
   turns into endurance, and the muscle tires out of the range that builds
   strength.

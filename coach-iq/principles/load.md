@@ -1,6 +1,6 @@
 # Load
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
 
 Load sets how much tension the working muscle has to make, and that tension
 drives both strength and size. It also sets how hard the nervous system has
@@ -11,6 +11,19 @@ to work.
 Loads of about 85–100% (1–5 reps) mainly improve how the nervous system runs
 the muscle: a stronger signal, more of the muscle switched on together,
 faster firing, and less of the muscle's own protective braking.
+
+## For strength, for size, for power
+
+From the ACSM position stand (2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
+
+- **For strength**: about **80% of the 1RM or more** (about 8 reps or
+  fewer), 2–3 sets an exercise, works for most people. Heavier builds more
+  strength; go toward 85–100% as they advance.
+- **For size**: any load, from light (about 30%) to heavy, works if the sets
+  are hard (near failure). Load matters far less for size than for strength.
+- **For power**: lighter loads, **about 30–70% of the 1RM**, moved as fast as
+  they can with good form, and no more than about 24 reps across all the sets
+  of an exercise.
 
 ## Ways to progress
 

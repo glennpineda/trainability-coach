@@ -1,6 +1,6 @@
 # Reps
 
-_Status: reviewed, 17 Oct 2026. From: Program Design (Paul Chek, 2011)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
 
 **Reps are the most important choice in a program**: the number of reps
 largely decides what the set develops. Total reps is volume, and more volume
@@ -24,6 +24,14 @@ can recover from.
   varies by person, by muscle and by exercise (a leg curl allows far fewer
   reps at a given percentage than a deadlift). Set reps first, then find the
   load that fits them.
+
+## Failure is not needed
+
+Sets need not go to failure: stopping **2–3 reps short** (2–3 reps in
+reserve) builds strength, size and power as well, with less fatigue and less
+risk. Avoid failure with older clients, and with anybody whose form breaks
+down near the end of a set. From the ACSM position stand (2026), which found
+training to failure added nothing. (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
 
 ## Very heavy sets (1–3 reps)
 

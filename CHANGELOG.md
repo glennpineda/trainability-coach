@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Coach IQ's principles take in the American College of Sports Medicine's 2026 position stand on resistance training: weekly sets for size, loads for strength and power, how often, not training to failure, rest, tempo, planning and the order of the work. The eight topics changed are drafts until the Primary Master approves them again on Review Coach IQ.
 - Coach IQ has its own icon: a lightbulb with a dumbbell for its filament, in place of the plain lightbulb.
 - A program's day opens as a clean view, with **Log this session** as one wide button at its foot; **Edit** brings back Details, Swap, the + buttons and Coach IQ's suggestions, and the muscle drawing is folded until tapped.
 - Programs list: each row has **Log a session**, which opens the log for that program (asking which day when it has more than one), and says when the program was last logged instead of when it was changed; that moved to the program itself.

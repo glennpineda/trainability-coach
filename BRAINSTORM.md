@@ -47,7 +47,7 @@ _Things actually ready to do._
 
 - **Ideas scout, 28 Dec 2026, to walk one at a time** (Glenn, 29 Dec 2026, pasting the
   scout's batch: "Add this to up next"). The scout couldn't push, so this came pasted.
-  The order and the way, from the batch: start with 5 (done 29 Dec 2026, build 1.0.238; then 2, done, build 1.0.239; then 1, done, build 1.0.240; then 3, done, build 1.0.241; then 4, done, build 1.0.242; 6 built earlier and hidden; 7 waits on the paper in Books; then 8, done, build 1.0.244: re-read Oura's API agreement,
+  The order and the way, from the batch: start with 5 (done 29 Dec 2026, build 1.0.238; then 2, done, build 1.0.239; then 1, done, build 1.0.240; then 3, done, build 1.0.241; then 4, done, build 1.0.242; 6 built earlier and hidden; 7, done, build 1.0.248; then 8, done, build 1.0.244: re-read Oura's API agreement,
   section 4(d), and show what Billy sends today), then 2, then the rest in order. For
   each: check whether Studio already has it to copy; show a mock-up (for 5 and 7, the
   exact wording or changes instead); then wait for Glenn's rulings. Build only on "build
@@ -65,19 +65,6 @@ _Things actually ready to do._
      assessment of about $500 to $4,500
      (https://developers.google.com/health/app-verification). Glenn's to do: a
      Google Cloud project.
-  **Staying relevant**
-  7. *Coach IQ against the 2026 guidelines* (Coach IQ, the principles). Read
-     the American College of Sports Medicine's new position stand (137
-     reviews, over 30,000 people) through **Books**, and settle each
-     difference: about 10 sets a muscle a week for size, heavier loads (about
-     80%) for strength, each muscle at least twice a week, and training to
-     failure not needed
-     (https://acsm.org/resistance-training-guidelines-update-2026/). Today:
-     nearly every principle comes from one 2011 book; sets.md counts sets by
-     exercise and session, never by week, while the Progress card already
-     judges 10 to 20 a week with no principle behind it
-     (src/lib/progress.js). Size S. Ruling needed: Glenn's word on each
-     difference, as with any book.
 
 ## Found in testing
 
