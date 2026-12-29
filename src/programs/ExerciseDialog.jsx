@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, Info, Lightbulb, OctagonAlert, Search, Sparkles, TriangleAlert, X } from "lucide-react";
+import { ChevronLeft, Info, OctagonAlert, Search, Sparkles, TriangleAlert, X } from "lucide-react";
+import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { percentOf, kgAt, weightText, oneRmText, unreadPercent } from "../lib/one-rm";
 import { convertText } from "../lib/units";
@@ -180,7 +181,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                   <div className="text-sm font-medium">How it's done <span className="font-normal" style={muted}>(all optional)</span></div>
                   {info?.dose && (info.dose.sets || info.dose.reps) && (
                     <button type="button" className="text-sm cx-link" onClick={startingPoint}>
-                      <Lightbulb size={14} aria-hidden="true" /> Coach IQ's starting point
+                      <CoachIQIcon size={14} aria-hidden="true" /> Coach IQ's starting point
                     </button>
                   )}
                 </div>
@@ -320,7 +321,7 @@ function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, re
       {/* Not for a warm-up or a cool-down: what it is for is already said. */}
       {vocab?.workOn && !part && (
         <section className="grid gap-1.5 rounded-xl p-3 border" aria-label="Coach IQ" style={{ background: "var(--iq-card)", borderColor: "var(--iq-card-line)", color: "var(--iq-ink)" }}>
-          <div className="text-sm font-semibold inline-flex items-center gap-1.5"><Lightbulb size={15} aria-hidden="true" /> Coach IQ</div>
+          <div className="text-sm font-semibold inline-flex items-center gap-1.5"><CoachIQIcon size={15} aria-hidden="true" /> Coach IQ</div>
           <div className="text-sm font-medium">What are we working on?</div>
           <Chips iq label="What are we working on" options={vocab.workOn.map(w => [w.key, w.label])} value={workOn} onChange={setWorkOn} />
           <div className="text-sm font-medium mt-1">Muscle groups</div>
@@ -350,7 +351,7 @@ function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, re
       )) : !next ? <p className="text-xs" style={muted}>Coach IQ is looking…</p> : (
         <div className="grid gap-1.5">
           <div className="text-xs font-medium inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
-            <Lightbulb size={13} aria-hidden="true" /> Coach IQ suggests{next.part ? ` for the ${next.part.toLowerCase()}` : narrowed ? `: ${[workOnLabel, musclesWords].filter(Boolean).join(" · ")}` : next.day ? ` for ${aOrAn(next.day)} ${next.day.toLowerCase()} day` : ""}
+            <CoachIQIcon size={13} aria-hidden="true" /> Coach IQ suggests{next.part ? ` for the ${next.part.toLowerCase()}` : narrowed ? `: ${[workOnLabel, musclesWords].filter(Boolean).join(" · ")}` : next.day ? ` for ${aOrAn(next.day)} ${next.day.toLowerCase()} day` : ""}
           </div>
           {next.suggestions.length > 0 ? (
             <ul className="rounded-lg overflow-hidden border" style={line}>

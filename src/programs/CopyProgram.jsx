@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Lightbulb } from "lucide-react";
+import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { DialogShell } from "../chrome/DialogShell";
 import { PersonPicker } from "../chrome/PersonPicker";
@@ -90,7 +90,7 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
           )}
           {plan.notes.map((n, i) => (
             <p key={i} className="cx-note cx-note-amber text-sm px-3 py-2.5">
-              <Lightbulb size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
+              <CoachIQIcon size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
               <strong>Coach IQ: </strong>{n}
             </p>
           ))}

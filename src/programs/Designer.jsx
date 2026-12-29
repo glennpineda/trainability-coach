@@ -4,9 +4,10 @@ import { BodyMap, scaleOf } from "./BodyMap";
 import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
-  ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
+  ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
   Copy,
 } from "lucide-react";
+import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { useMySettings, useUnits } from "../hooks/useUnits";
 import { fmtDay } from "../lib/date";
@@ -159,7 +160,7 @@ function Next({ dayId, version, busy, onTake, units, placeName }) {
   return (
     <div className="mt-3 pt-3 border-t" style={line}>
       <div className="text-xs font-medium mb-1.5 inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
-        <Lightbulb size={13} aria-hidden="true" /> Could come next{out.day ? ` on ${aOrAn(out.day)} ${out.day.toLowerCase()} day` : ""}{out.place ? `, for “${out.place}”` : ""}
+        <CoachIQIcon size={13} aria-hidden="true" /> Could come next{out.day ? ` on ${aOrAn(out.day)} ${out.day.toLowerCase()} day` : ""}{out.place ? `, for “${out.place}”` : ""}
       </div>
       {out.full && <p className="text-xs mb-1.5" style={muted}>{out.full}</p>}
       <ul className="grid gap-2">
@@ -460,14 +461,14 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
       {/* A lighter week, when the client looks worn down (next-time.js lighterWeek). */}
       {p.lighterWeek && !p.frozen && (
         <p className="cx-note cx-note-amber text-sm px-3 py-2.5">
-          <Lightbulb size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
+          <CoachIQIcon size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
           <strong>Coach IQ: </strong>{p.lighterWeek.why}
         </p>
       )}
       {/* Most main lifts stalled: the next block (Glenn, 26 Dec 2026: "Note + Next block"). */}
       {p.nextBlock && !p.frozen && !putBy(`cx-block:${p.id}:${p.nextBlock.stalled.join("|")}`) && (
         <div className="cx-note cx-note-amber text-sm px-3 py-2.5" data-next-block="">
-          <Lightbulb size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
+          <CoachIQIcon size={14} className="inline mr-1.5 align-[-2px]" style={{ color: "#B7791F" }} aria-hidden="true" />
           <strong>Coach IQ: </strong>{p.nextBlock.why}
           <span className="flex flex-wrap items-center gap-3 mt-2">
             <button type="button" className="cx-btn-row" disabled={busy} onClick={() => setBlockAsk(true)}>Start the next block</button>

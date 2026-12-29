@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach IQ's own icon: a lightbulb with a dumbbell filament** (29 Dec 2026; Glenn: "Let's create our own icon for coach iq rather than just a light bulb, I'm thinking a combination of a bicep flex and light bulb somehow, give me a few ideas to choose from", then "Go with the dumbbell filament")
+
+Build 1.0.247. Studio has no icon of its own for an assistant to copy, so it was drawn fresh.
+
+- Four ideas were drawn on lucide's grid and shown at 72, 32, 24, 20 and 14 px beside a *Coach IQ:* line, light and dark: A Lit bicep (a flexed arm giving off light), B Bright fist (a flexed arm whose fist is a bulb), C Dumbbell filament, D Strong bulb (a bulb flexing both arms). Two earlier drafts were dropped before showing: a flexed arm drawn inside the bulb read as a question mark, and a bicep-shaped glass read as a heart. The arm took three tries to stop reading as a box or a paw. C was recommended for being the clearest at 14 px, the size of the *Coach IQ:* lines, and chosen.
+- `src/chrome/CoachIQIcon.jsx` (new): lucide's Lightbulb (glass, two base lines) plus a dumbbell (a bar at y 9 from x 9.5 to 14.5, plates at each end from y 7.5 to 10.5), round 2 px strokes, the same props as a lucide icon (size, strokeWidth, className, style, aria-*), classes `lucide lucide-coach-iq`.
+- Every Lightbulb in the app was Coach IQ's, and each is now `CoachIQIcon`: `src/programs/Designer.jsx` (Could come next, the next-block and other amber Coach IQ notes), `src/programs/NextTime.jsx` (the *Coach IQ:* next-time line), `src/programs/ExerciseDialog.jsx` (the Coach IQ card, Coach IQ suggests, Coach IQ's starting point), `src/programs/CopyProgram.jsx`. No Lightbulb is left.
+- Checked in the browser (375 wide, light and dark): the icon on the program's *Coach IQ:* lines, Could come next and the Add an exercise box, no lightbulb left and no page errors. The manual never named the bulb, so it is unchanged.
+
 **A program's day as a clean view, with Edit** (29 Dec 2026; Glenn, with a screenshot of the day's foot: "I feel like we need to clean this page up. Maybe click an 'edit' button before showing all the + buttons and recommendations at the bottom. So the log button comes out clear", then "Build it" on the mock-up, which also offered folding the muscle drawing)
 
 Build 1.0.246. Studio has no program designer, so nothing was copied from it.

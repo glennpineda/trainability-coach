@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Lightbulb, OctagonAlert, Repeat } from "lucide-react";
+import { OctagonAlert, Repeat } from "lucide-react";
+import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { weightText } from "../lib/one-rm";
 import { shownWeight, jointWords } from "../lib/workout-log";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
@@ -54,7 +55,7 @@ export function NextTime({ e, units, busy, first, onUse, onLimit }) {
       )}
       {n && !gone && (
         <div className="text-xs" style={{ color: n.action === "stall" ? "#B7791F" : "var(--accent)" }}>
-          <Lightbulb size={12} className="inline mr-1 align-[-1px]" aria-hidden="true" />
+          <CoachIQIcon size={12} className="inline mr-1 align-[-1px]" aria-hidden="true" />
           {what ? <><strong>Next time: {what}.</strong> </> : <strong>Coach IQ: </strong>}
           <span style={{ color: "var(--iron)" }}>{n.why}</span>
           {body && (
