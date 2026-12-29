@@ -267,7 +267,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       const out = self ? await apiRequest("POST", "/me/sessions", body)
         : existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
       dropDraft(keyOf);
-      onSaved?.(out);
+      onSaved?.(out, day);
     } catch (err) {
       if (err.status === 401 && onSignedOut) onSignedOut();
       else setError(err.message || "That didn't save. Try again.");

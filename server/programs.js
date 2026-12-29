@@ -303,6 +303,17 @@ export async function programOfExercise(trainerId, peId) {
 }
 
 /** This trainer's programs; with `putAway`, the ones put away instead (Run 1, U-5). */
+/* Each program's latest logged session, by anyone (the trainer, another trainer or the client): { doneOn, dayName }
+   (Glenn, 29 Dec 2026: "And when it was last logged as well"). */
+export async function lastLogged(ids) {
+  if (!ids.length) return new Map();
+  const rows = await all(`SELECT program_id, day_name, done_on FROM coach_workout_logs WHERE program_id IN (${ids.map(() => "?").join(", ")})
+    ORDER BY done_on DESC, created_at DESC`, ids);
+  const out = new Map();
+  for (const r of rows) if (!out.has(r.program_id)) out.set(r.program_id, { doneOn: r.done_on, dayName: r.day_name });
+  return out;
+}
+
 export async function list(trainerId, { putAway = false } = {}) {
   const rows = await all(`SELECT * FROM coach_programs WHERE trainer_id = ? AND archived = ? ORDER BY updated_at DESC`, [trainerId, putAway ? 1 : 0]);
   /* Days and exercises counted for all of them at once, not two questions a
@@ -312,8 +323,10 @@ export async function list(trainerId, { putAway = false } = {}) {
   const [days, ex] = await Promise.all([counts("coach_program_days"), counts("coach_program_exercises")]);
   /* Put away, how many logged sessions use each: those can't be deleted for good. */
   const logged = putAway ? await counts("coach_workout_logs") : new Map();
+  const last = await lastLogged(rows.map(r => r.id));
   return rows.map(r => ({ id: r.id, name: r.name, clientId: r.client_id, clientName: r.client_name, goal: r.goal, goalLabel: GOALS[r.goal]?.label || r.goal, kindLabel: (KINDS[r.kind] || KINDS.full).label,
-    level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, weeks: r.weeks == null ? null : Number(r.weeks), createdAt: r.created_at, updatedAt: r.updated_at, ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
+    level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, weeks: r.weeks == null ? null : Number(r.weeks), createdAt: r.created_at, updatedAt: r.updated_at,
+    ...(last.get(r.id) ? { lastLogged: last.get(r.id) } : {}), ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
 }
 
 /** What makes a program's details worth keeping, or the reason not. */
@@ -844,6 +857,8 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     places: ctx.places.map(p => ({ id: p.id, name: p.name, ...(p.fromStudio ? { fromStudio: true } : {}) })),
     /* The client's latest 1RM for each exercise, for the exercise dialog. */
     oneRms: Object.fromEntries(ctx.oneRms),
+    /* Its latest logged session, under its lines with when it changed. */
+    lastLogged: (await lastLogged([program.id])).get(program.id) || null,
   };
   /* About how long each day takes, all of it (src/lib/session-time.js). */
   const restDefault = ctx.taste?.usualRest(program.goal) ?? REST_DEFAULT;

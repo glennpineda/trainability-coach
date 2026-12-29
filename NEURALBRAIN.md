@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Log a session from the Programs list, and when each was last logged** (29 Dec 2026; Glenn: "Maybe we should have a log button here somewhere on the program row for quick logging", "And when it was last logged as well", "The 'changed' date can be dropped there and just moved to the dialog when you click it", "Yes keep the chevron, build it", "Have the log button on its own row at the bottom")
+
+Build 1.0.245. Studio has no programs list, so nothing was copied from it; the log itself is Coach's own (5.7).
+
+- The row (`src/tabs/ProgramsTab.jsx`, `ProgramRow`): the open button keeps its chevron and the archive icon stays at the top right (it still asks first: *Archive "…"? It goes under Archived, where you can put it back.*, Archive / Keep it). Under the words, on its own row, a **Log a session** button (`cx-btn-row`, 44 px, ClipboardCheck, `data-quick-log`), shown unless the program is read only (its client gone) or has no exercises. The mock-up first had a small **Log** under the archive icon, with the chevron dropped; Glenn asked for the chevron back and the button on its own row.
+- The row's last line (`data-last-logged`) is now *Last logged Dec 22 · Day A* or *Not logged yet* (`loggedWords`), instead of *Changed …*.
+- Tapping it reads the whole program (`GET /programs/:id`) and opens `LogSession` over the list: with one day with exercises, that day's box straight away; with more, the log's own **Which day was it?** picker. On save the list reloads (so the row's last-logged line moves on) and says *Lower logged.*; `LogSession` now passes the day it logged as `onSaved`'s second argument, since a day chosen in its picker isn't known to the caller.
+- Server (`server/programs.js`): `lastLogged(ids)` reads each program's latest `coach_workout_logs` row (by `done_on`, then `created_at`), from anyone who logged it: the trainer, another trainer or the client on /me. `list()` adds `lastLogged: { doneOn, dayName }` where there is one; `full()` adds `lastLogged` (or null).
+- The program page (`src/programs/Designer.jsx`): a new line under its details, *Changed Dec 28, 2026 · last logged Dec 22* (or *· not logged yet*), `data-program-changed`.
+- Checked in the browser on a scratch server (375 wide, light): both rows' lines, two Log buttons, the chevrons kept, a two-day program asks which day (Upper / Lower), Lower saved with *Lower logged.* and its row moved to *Last logged Dec 28 · Lower* (the browser was on Los Angeles time), a one-day program opens *Log Day A* straight away, and the program page's line. Not checked: a Studio-linked client's program.
+- Docs: MANUAL 5.7 step 2, CHANGELOG.
+
 **The session log, made for the gym floor, with Plates and the rest bar (Ideas scout, 28 Dec 2026, idea 8)** (29 Dec 2026; Glenn, shown the mock-up: "Can we add a weight calculator with this dialog as well standard weight for a barbell (with no plates), +1/2.5/5/10/15/25/35/45/55 lb plates (and kg equivalent)", then "With the rest timer, can we have multiple buttons to click 30s, 1min, 1.5min, 2min, 3min to start the rest quickly", then "Can we have an option for a chime when the timer ends?", then "Build it"; build 1.0.244).
 
 Today, before: Log this session (src/programs/LogSession.jsx) had 1 to 10 buttons of 28 px 3 px apart, chips about 26 px, 32 px icon buttons and boxes; exercises done together unmarked (/me marks them 3a, 3b); last time shown only in the designer; no timer. From Studio: nothing to copy (no set log, no timer, no calculator in Studio's main); its kiosk rule (few steps, big buttons) is the spirit. The scout's ruling question (start the countdown by itself or on a tap) answered itself with Glenn's five buttons: one tap starts it, so nothing starts on a mistyped number.
@@ -4183,7 +4195,12 @@ it.
 
 1. Open the program (5.1) and find the day you trained.
 2. Under its exercises, tap **Log this session**. The **Log Day A** box
-   opens. **Day of the session** starts on today; change it if it was
+   opens. (From the **Programs** list it is quicker: tap **Log a session**
+   on the program's row. A program with one day opens that day's box
+   straight away; with more, **Which day was it?** asks first: tap the day.
+   Each row also says when the program was last logged, such as *Last
+   logged Dec 22 · Day A*, or *Not logged yet*; when it was last changed is
+   on the program itself, under its details.) **Day of the session** starts on today; change it if it was
    another day. Under it, **Started** and **Finished** are the times of the
    session. With both, it says how long it took beside the plan, such as *Took 64 min ·
    the plan is about 60 min*.

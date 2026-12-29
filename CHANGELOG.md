@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Programs list: each row has **Log a session**, which opens the log for that program (asking which day when it has more than one), and says when the program was last logged instead of when it was changed; that moved to the program itself.
 - **The session log, for the gym floor.** Buttons and boxes at 44 px,
   exercises done together marked 3a and 3b, last time's sets under each
   exercise and greyed in its empty boxes, **Plates** (the plates for a

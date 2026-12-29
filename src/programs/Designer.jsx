@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { useMySettings, useUnits } from "../hooks/useUnits";
+import { fmtDay } from "../lib/date";
 import { ExerciseDialog } from "./ExerciseDialog";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
 import { DialogShell } from "../chrome/DialogShell";
@@ -388,6 +389,11 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
             </div>
             <div className="text-sm" style={muted}>
               {[p.kindLabel, p.minutes ? `${p.minutes}-minute sessions` : null, runsWords(p, programEvery), p.focusLabels.length ? `focus: ${p.focusLabels.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
+            </div>
+            {/* Moved here from the Programs list, whose row now says when it was last logged (Glenn, 29 Dec 2026). */}
+            <div className="text-sm" style={muted} data-program-changed="">
+              Changed {fmtDay(p.updatedAt)}
+              {p.lastLogged ? ` · last logged ${new Date(`${p.lastLogged.doneOn}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : " · not logged yet"}
             </div>
             {/* Progress towards the goal (workout logging, phase 2's rest; Glenn, 26 Dec 2026: "Line in the designer"). */}
             {p.progressLine && (

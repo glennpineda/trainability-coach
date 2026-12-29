@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardList, Plus, Archive, ArchiveRestore, Trash2, ChevronRight } from "lucide-react";
+import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { Designer, DetailsForm, KindForm } from "../programs/Designer";
 import { ProgramSteps } from "../programs/ProgramSteps";
 import { Toast } from "../chrome/Toast";
+import { LogSession } from "../programs/LogSession";
+import { useUnits } from "../hooks/useUnits";
 import { SegRow } from "../chrome/SegRow";
 import { NoticeDialog } from "../chrome/NoticeDialog";
 import { SearchBox, PickBar, BulkConfirm, useStuck } from "../chrome/ListParts";
-import { fmtDay } from "../lib/date";
 import { plural } from "../clients/format";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
@@ -29,14 +30,19 @@ const muted = { color: "var(--iron)" };
 /* One program's line in the list: what it is, and its archive icon (Studio's
    "Taking something out of a list": 14px, iron, at the row's top right), or,
    picking several, a tick box. */
-function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive }) {
+/* "Last logged Dec 22 · Day A" (Glenn, 29 Dec 2026: "when it was last logged as well … The 'changed' date can be dropped
+   there and just moved to the dialog when you click it"). */
+const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+export const loggedWords = (last) => (last ? `Last logged ${shortDay(last.doneOn)}${last.dayName ? ` · ${last.dayName}` : ""}` : "Not logged yet");
+
+function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive, onLog }) {
   const line = (
     <>
       <span className="block font-semibold truncate">{p.name}</span>
       <span className="block text-xs" style={muted}>
         For {p.forYou ? "you" : p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}
       </span>
-      <span className="block text-xs" style={muted}>{p.frozen ? `${p.clientName} is no longer on your list · read only` : `Changed ${fmtDay(p.updatedAt)}`}</span>
+      <span className="block text-xs" style={muted} data-last-logged="">{p.frozen ? `${p.clientName} is no longer on your list · read only` : loggedWords(p.lastLogged)}</span>
     </>
   );
   if (picking) {
@@ -50,16 +56,28 @@ function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive }) {
       </li>
     );
   }
+  const canLog = onLog && !p.frozen && p.exercises > 0;
   return (
-    <li className="cx-client-row flex items-start">
-      <button type="button" className="min-w-0 flex-1 flex items-center gap-3 pl-4 pr-1 py-3 text-left hover:bg-[var(--ghost-fill)] transition-colors self-stretch" onClick={onOpen}>
-        <ClipboardList size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
-        <span className="min-w-0 flex-1">{line}</span>
-        <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
-      </button>
-      <button type="button" className="cx-icon-btn cx-icon-bare flex-none mt-2 mr-2" onClick={onArchive} aria-label={`Archive ${p.name}`} title="Archive">
-        <Archive size={14} style={muted} aria-hidden="true" />
-      </button>
+    <li className="cx-client-row">
+      <div className="flex items-start">
+        <button type="button" className="min-w-0 flex-1 flex items-center gap-3 pl-4 pr-1 py-3 text-left hover:bg-[var(--ghost-fill)] transition-colors self-stretch" onClick={onOpen}>
+          <ClipboardList size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+          <span className="min-w-0 flex-1">{line}</span>
+          <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+        </button>
+        <button type="button" className="cx-icon-btn cx-icon-bare flex-none mt-2 mr-2" onClick={onArchive} aria-label={`Archive ${p.name}`} title="Archive">
+          <Archive size={14} style={muted} aria-hidden="true" />
+        </button>
+      </div>
+      {/* Log, on its own row at the foot, for quick logging (Glenn, 29 Dec 2026: "a log button here somewhere on the
+          program row for quick logging"; "Have the log button on its own row at the bottom"), under the words. */}
+      {canLog && (
+        <div className="pl-12 pr-4 pb-3 -mt-1">
+          <button type="button" className="cx-btn-row min-h-[44px] px-4 text-sm" onClick={onLog} aria-label={`Log a session of ${p.name}`} data-quick-log="">
+            <ClipboardCheck size={15} aria-hidden="true" /> Log a session
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -94,6 +112,17 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
   const toastGone = useCallback(() => setToast(null), []);
+  /* Log a session from the list: the whole program read first; one day opens its log, more ask which. */
+  const [units] = useUnits();
+  const [logging, setLogging] = useState(null);   // { program, day }
+  const quickLog = async (p) => {
+    setError("");
+    try {
+      const full = await apiRequest("GET", `/programs/${p.id}`);
+      const days = full.days.filter(d => d.exercises.length > 0);
+      setLogging({ program: full, day: days.length === 1 ? days[0] : null });
+    } catch (err) { fail(err); }
+  };
 
   useEffect(() => { try { openId ? sessionStorage.setItem("coach-program", openId) : sessionStorage.removeItem("coach-program"); } catch { /* not kept */ } }, [openId]);
 
@@ -155,6 +184,15 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   return (
     <div className="max-w-5xl mx-auto px-4">
       <Toast toast={toast} onGone={toastGone} />
+      {logging && (
+        <LogSession program={logging.program} day={logging.day} units={units} onSignedOut={onSignedOut} onClose={() => setLogging(null)}
+          onSaved={(out, day) => {
+            const name = day?.name || logging.day?.name;
+            setLogging(null);
+            setToast({ message: name ? `${name} logged.` : "Session logged.", id: Date.now() });
+            load();
+          }} />
+      )}
       {/* Putting away asked in a dialog: the quiet icon on the card only asks,
           the weighty button lives here (Studio's "Quiet on the row, weighty in
           the dialog"), in place of a red strip inside the card. */}
@@ -275,7 +313,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
                       ) : (
                         <ProgramRow key={p.id} p={p} picking={picking} picked={picked.includes(p.id)}
                           onPick={() => setPicked(x => (x.includes(p.id) ? x.filter(i => i !== p.id) : [...x, p.id]))}
-                          onOpen={() => setOpenId(p.id)} onArchive={() => setAsking(p)} />
+                          onOpen={() => setOpenId(p.id)} onArchive={() => setAsking(p)} onLog={() => quickLog(p)} />
                       ))}
                     </ul>
                   </>

@@ -2491,7 +2491,12 @@ it.
 
 1. Open the program (5.1) and find the day you trained.
 2. Under its exercises, tap **Log this session**. The **Log Day A** box
-   opens. **Day of the session** starts on today; change it if it was
+   opens. (From the **Programs** list it is quicker: tap **Log a session**
+   on the program's row. A program with one day opens that day's box
+   straight away; with more, **Which day was it?** asks first: tap the day.
+   Each row also says when the program was last logged, such as *Last
+   logged Dec 22 · Day A*, or *Not logged yet*; when it was last changed is
+   on the program itself, under its details.) **Day of the session** starts on today; change it if it was
    another day. Under it, **Started** and **Finished** are the times of the
    session. With both, it says how long it took beside the plan, such as *Took 64 min ·
    the plan is about 60 min*.
