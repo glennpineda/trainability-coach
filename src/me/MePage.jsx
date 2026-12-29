@@ -21,6 +21,7 @@ import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText } from "../lib/workout-log";
 import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
 import { MeOura } from "../oura/MeOura";
+import { MeNutrition } from "./MeNutrition";
 import { HowToLink, HowToSheet } from "./HowTo";
 import { MeFaceIdDialog, MeMenu, MeMessages, MeNotifications, MePasskeyAsk, MessagesButton, MeWelcome, OfflineBar, useMePush } from "./MeParts";
 
@@ -402,6 +403,8 @@ export function MePage() {
                   : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
               </p>
             </div>
+            {/* Their habits and daily targets (MeNutrition.jsx; 29 Dec 2026), when their trainer has set any. */}
+            <MeNutrition trainerName={me.self ? null : me.trainerName} onSignedOut={signedOut} />
             {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}
             {me.progress && <Progress self progress={me.progress} units={me.units} />}
             {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}

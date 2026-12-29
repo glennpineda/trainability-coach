@@ -38,6 +38,12 @@ export async function latestWeight(clientId) {
   return r ? Number(r.weight) : null;
 }
 
+/** Their latest height in cm, or null: for Coach IQ's nutrition targets (nutrition.js). */
+export async function latestHeight(clientId) {
+  const r = await get(`SELECT height FROM coach_measurements WHERE client_id = ? AND height IS NOT NULL ORDER BY taken_on DESC, created_at DESC LIMIT 1`, [clientId]);
+  return r ? Number(r.height) : null;
+}
+
 export const measurementById = (id) => get(`SELECT * FROM coach_measurements WHERE id = ?`, [id]);
 export const shapeOf = shape;
 

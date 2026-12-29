@@ -22,6 +22,19 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Nutrition: daily targets and habits** (29 Dec 2026; Glenn: "It would be good to add the nutrition component soon, but not sure where to start with that"; of the four parts offered (targets, habits, food logging, meal plans): "I would start with 1, 2 and 4. I don't want to reinvent the wheel with the food logging so that something we should integrate"; then "Actually mock up 1 and 2 for now", and of the mock-ups: "Build it").
+
+Build 1.0.258. Studio has no nutrition to copy (checked its origin/main: only timeclock "meal" breaks), so this was designed fresh from mock-ups Glenn saw first (the trainer's tab, the targets box, adding a habit, the client's page light and dark, the wide view). It follows Coach's measurements: every trainer of the client sees it and may change it, with who set it.
+
+- **Server** (`server/nutrition.js`; tables `coach_nutrition`, one row a client: mode `full` or `protein`, kcal, protein, carbs, fat, water_ml, note, `basis` JSON (what Coach IQ worked from, and `fromCoachIQ`), `habits` JSON, set_on; and `coach_habit_ticks` (client, habit key, day)). **No new id prefix**: a habit lives in the client's row with a key of its own (h1, h2 …), so no record id of a new kind was needed (ids need Glenn's three letters). Routes: `GET /api/clients/:client/nutrition?today=` (with `known`, what Coach IQ starts from: sex from their gender, age from their birthday, height and weight from their latest measurements (`measurements.latestHeight`, new), days a week and goal from their latest program), `POST …/nutrition/suggest`, `PUT|DELETE …/nutrition/targets`, `POST /api/clients/:client/habits`, `PUT|DELETE …/habits/:key` (taken off is kept, archived, so past weeks still read right); for the client `GET /api/me/nutrition?today=` and `POST /api/me/habits/:key/tick { day, on }` (their device's date, today back to two days ago by the server's clock, as it can't know theirs). Days are the trainer's or client's own device date (`?today=`).
+- **Coach IQ's suggestion** (`suggest`): Mifflin-St Jeor at rest × activity from training days (1.2 none, 1.375 for 1–2, 1.55 for 3–5, 1.725 for 6–7), rounded to 50; 20% less to lose fat, 10% more to build; protein 1.6 g/kg to keep, 1.8 to build, 2.0 to lose (ISSN 1.4–2.0), to the nearest 5 g; fat a quarter of the calories; carbs the rest; water 2.0 L women, 2.5 L men (EFSA) plus 0.5 L with training. Its source is a new principle, **Nutrition** (`coach-iq/principles/nutrition.md`, in the README's table), a **draft** for Glenn to review on Review Coach IQ → Principles (it loads into the live app on start like strength-levels did); it says targets are a guide, and to refer medical conditions, pregnancy and eating disorders to a doctor or registered dietitian. The mock-up said protein 2.0 g/kg and 2,150 kcal for the same client; built, it is 1.8 g/kg (to build) and 2,250 (10% over 2,050).
+- **Habits**: up to 8 at once, not the same twice; every day or on chosen weekdays (the mock-up's "Training days" was dropped: Coach programs aren't on weekdays). Ideas offered: Protein at every meal, Vegetables at two meals, Fruit once a day, No sugary drinks, Eat slowly, 20 minutes a meal, Stop at 80% full, Plan tomorrow's food, A protein snack after training, and "Water: {target}" once targets are set. Per habit: the last 7 days (due, kept), kept of due, the streak of due days back from today (today not yet ticked doesn't break it), and **slipping** when the last two due days before today were both missed and fewer than half kept, with the weekday it started.
+- **Trainer's screen** (`src/clients/Nutrition.jsx`, a **Nutrition** tab after Programs with lucide's Apple icon, in `ClientsTab.jsx`): Daily targets as tiles (calories wide; protein with g per kg; water in L, or fl oz for imperial trainers), the note, "Set {date} by {trainer}, from Coach IQ's suggestion.", and "Her weight has changed 1.5 kg since: See a new suggestion" when the latest weight moved 1 kg or more (targets never change on their own). The targets box: Calories and macros / Protein and water; "About Priya, for Coach IQ" (Aiming to, Numbers for Women/Men, weight, height (ft and in for imperial), age, training days), Coach IQ's yellow card with its working and **Use these**, the boxes, "Protein, carbs and fat add up to …", a note, and the guide-not-a-diet line. Habits with their week squares, the line in green, grey or amber, pencil and bin (Take it off). Two columns from 1024px.
+- **Client's page** (`src/me/MeNutrition.jsx` in `MePage.jsx` under the greeting): **Today's habits** to tick (at once on screen, put back if it fails), the best streak, "1 of 3 today · tick them any time before midnight", the last 7 days with a bar; **Your daily targets** with the trainer's note and "A guide from {trainer}, not a diet." Shown only once the trainer has set targets or a habit.
+- **Found while testing**: the answer to a tick had no `units`, so the client's water turned to fl oz after ticking; fixed, and the test checks it. Number boxes overflowed the dialog (inputs without `w-0`), and habit names were squeezed by the week squares; both re-laid out.
+- **Not done, said to Glenn**: a Studio-kept client uses Studio's own page, which doesn't show nutrition (that would be a Studio change, to ask about first); a slipping habit isn't on Home's Follow up yet; meal plans (part 4) and food logging from other apps are still to come.
+- Tests: `test/nutrition.test.mjs` (the suggestion's numbers and checks; through the real server: known from details, measurements and program, saved targets, habits added, refused twice, weekdays, taken off, the client signed in with a code ticking today, refused a week ago or a taken-off habit, the trainer seeing the tick and streak, another's client 404). Browser checks at 375 light and dark and 1280. Manual 4.3, new 4.12, 5.8, with two pictures (`07-nutrition.png`, `07-nutrition-me.png`).
+
 **Coach IQ's Next exercise helper** (29 Dec 2026; Glenn: "When designing a program, i want a coach iq helper that helps the trainer add exercises by suggesting that next exercise based on what specific musclen group they are currently thinking about for the next exercise. Apart from the muscle group, the trainer should be able to add th modality and maybe toggle on/off if it's a superset (second exercise). Not sure how we design it on the phone, but side by side on a larger screen would be good. Other helpful things it can do, lets say we already did upper chest, let coach iq suggest lower chest or mid chest etc. Coach iq should dig into its memory to really suggest great exercises or at least movements to compliment it."; then "The current helper gives a random muscle group, i want the trainer to focus it more, to be more precise and I n turn more helpful"; "On the muscle groups, lets just show the muscle groups based on what that program is about, hide the rest in a “more” button. So if we are doing upper body, don't show legs groups etc."; "Can we have muscle, which part and modality in one line? Maybe a multi select drop down is better here. To save space"; "Yes. Change the name to equipment since that's what we are using here"; asked, he chose "Add straight away" and to keep the day's gaps "as a small link"; then "Build it").
 
 Build 1.0.257. Studio has no program designer, so this was designed fresh, from mock-ups Glenn saw first (one line of three dropdowns, the superset switch, the suggestion cards).
@@ -1869,6 +1882,7 @@ own chapter here as it arrives.
    - [4.9 A client's progress photos](#49-a-clients-progress-photos)
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
    - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
+   - [4.12 A client's nutrition](#412-a-clients-nutrition)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -3202,12 +3216,13 @@ To archive several clients at once, or put several back:
    - Tap the card to change their details (4.6).
    - Tap their photo to see it big. (Tap **×** to close it.)
    - Tap the paper plane to reach them (4.2).
-3. Under it, a card with six tabs along its top, each with a picture:
+3. Under it, a card with seven tabs along its top, each with a picture:
    - **Details**: who they are (below), their limitations (4.7), their
      **Reminders**, and **Archive** at the foot (4.5).
    - **Programs**: your programs for them, each opening in the designer (5),
      and **New program for Avery**, which starts a new program (5.1) with
      them already chosen; then their **Logged sessions** (5.7).
+   - **Nutrition**: their daily targets and habits (4.12).
    - **Measurements** (4.8).
    - **Photos**: their progress photos (4.9).
    - **Tests**: their fitness tests (4.10).
@@ -3759,6 +3774,75 @@ read it: Oura's terms don't allow its data to be sent to an assistant.
 Coach deletes the key Oura gave it, for every trainer of theirs. They can
 also disconnect on their own page, or remove Trainability Coach in the Oura
 app.
+
+#### 4.12 A client's nutrition
+
+On a client's **Nutrition** tab you set their **Daily targets** (how much to
+eat and drink each day) and a few **Habits** for them to keep. They see
+both on their own page (5.8) and tick their habits there each day. Every
+trainer who trains them sees the same, and may change it.
+
+![A client's Nutrition tab](docs/images/07-nutrition.png)
+
+*Daily targets, and habits with their last seven days*
+
+**Setting their daily targets.**
+
+1. Tap **Set daily targets** (or **Edit** once they have some). A box opens:
+   *Daily targets for Priya*.
+2. At the top, choose what to set: **Calories and macros** (calories,
+   protein, carbs, fat and water), or **Protein and water** only.
+3. Under **About Priya, for Coach IQ**, check what Coach IQ knows about
+   them: **Aiming to** (**Lose fat**, **Keep** or **Build muscle**),
+   **Numbers for** (**Women** or **Men**), their **Weight** and **Height**
+   (from their latest measurements, 4.8), their **Age** (from their
+   birthday) and **Training days a week** (from their latest program).
+   Fill in anything missing. Tap the heading to fold it away.
+4. The yellow card, **Coach IQ suggests**, shows its numbers, such as
+   *2,250 kcal · protein 110 g · carbs 305 g · fat 65 g · water 2.5 L*,
+   and how it worked them out: the calories to stay the same, 20% less to
+   lose fat or 10% more to build muscle, protein for each kg they weigh,
+   fat a quarter of the calories, carbs the rest. It changes as you change
+   step 3.
+5. Tap **Use these** to fill the boxes with Coach IQ's numbers, or type
+   your own. Under the boxes, Coach shows what protein, carbs and fat add
+   up to, such as *Protein, carbs and fat add up to 2,245 kcal.*
+6. Write **A note for Priya** if you like, such as *Protein first; the
+   rest can move day to day.* They see it under their targets.
+7. Tap **Save targets**.
+
+The tab then shows the targets, the note, and who set them and when
+(*Set Dec 29 by Casey Lane, from Coach IQ's suggestion.*). When their
+weight has changed by 1 kg (about 2 lb) or more since, it says so, with **See a
+new suggestion**: the targets never change on their own.
+
+Targets are a guide, not a diet. If a client has a medical condition, is
+pregnant or has had an eating disorder, ask their doctor or a registered
+dietitian first.
+
+**Adding a habit.**
+
+1. Tap **Add a habit**. A box opens: *Add a habit for Priya*.
+2. Under **Choose one**, tap one of Coach's habits, such as **Protein at
+   every meal**, **Vegetables at two meals** or, once they have targets,
+   **Water: 2.5 L**. Or type your own under **Or write your own**.
+3. Under **How often**, choose **Every day**, or **Days I choose** and tap
+   the days.
+4. Tap **Add habit**.
+
+Start with one to three; a client may have up to eight at once.
+
+**Reading their habits.** Each habit shows its last seven days as small
+squares, oldest first: green for a day they ticked it, grey for a day they
+didn't, a dashed outline for a day it wasn't due, and today ringed in blue.
+Under its name: how many of the days they kept it (*5 of 7 days*), their
+streak when it is two days or more (*9-day streak*), or in amber when it is
+slipping, with since when (*3 of 7 days · slipping since Saturday*). At the
+top, *last 7 days: 11 of 21 kept* counts them all.
+
+To change a habit, tap its pencil. To take it off, tap its bin, then **Take
+it off**: they no longer see it, and its past days still count in the
+week.
 
 <div style="page-break-after: always;"></div>
 
@@ -4638,8 +4722,15 @@ designed for them and log the sessions they train on their own, in the
 same box you use (5.7). A client a Trainability trainer keeps in Studio
 uses Studio's own page instead.
 
+![Habits and daily targets on a client's own page](docs/images/07-nutrition-me.png)
+
 **What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
-session when you train on your own, and Casey sees how it went.* Then
+session when you train on your own, and Casey sees how it went.* Then,
+once you have set any (4.12), **Today's habits**: each habit due today with
+a box to tick (tap it again to untick), their streak, *1 of 3 today · tick
+them any time before midnight*, and how many they kept in the last 7 days;
+and **Your daily targets**, with your note and *A guide from Casey, not a
+diet.* Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
 once there is something to show. Then each program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each

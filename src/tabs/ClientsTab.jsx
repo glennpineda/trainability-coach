@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { BackRow } from "../chrome/BackRow";
 import { scrollPageTo } from "../lib/scroll";
 import { Search, X, Info, ChevronRight, ChevronDown, Mail, Phone, Cake, CalendarCheck, CalendarClock, UserPlus, Users, RefreshCw, Plus, Archive, ArchiveRestore,
-  UserRound, ClipboardList, Ruler, Camera, Timer, History, Siren } from "lucide-react";
+  UserRound, ClipboardList, Ruler, Camera, Timer, History, Siren, Apple } from "lucide-react";
 import { fullName, clientInitials, longDate, birthday, plural } from "../clients/format";
 import { Limitations } from "../clients/Limitations";
 import { Measurements } from "../clients/Measurements";
+import { Nutrition } from "../clients/Nutrition";
 import { ProgressPhotos } from "../clients/ProgressPhotos";
 import { FitnessTests } from "../clients/FitnessTests";
 import { Reminders } from "../clients/Reminders";
@@ -130,6 +131,8 @@ const CLIENT_TABS = [
   /* Their programs (Run 1, U-9; Glenn, 19 Oct 2026: "Fifth tab: Programs",
      then "Programs should be ordered right after details"). */
   { key: "programs", label: "Programs", icon: ClipboardList },
+  /* Daily targets and habits (Nutrition.jsx; Glenn, 29 Dec 2026: "Build it"), after Programs, as the mock-up had it. */
+  { key: "nutrition", label: "Nutrition", icon: Apple },
   { key: "measurements", label: "Measurements", icon: Ruler },
   { key: "photos", label: "Photos", icon: Camera },
   { key: "tests", label: "Tests", icon: Timer },
@@ -254,6 +257,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
           {!c.archived && <OuraSection client={c} onSignedOut={onSignedOut} />}
         </>)}
         {part("programs", <ClientPrograms client={c} onSignedOut={onSignedOut} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} />)}
+        {part("nutrition", <Nutrition client={c} onSignedOut={onSignedOut} />)}
         {part("timeline", <Timeline key={timelineAt} client={c} onSignedOut={onSignedOut} me={me} />)}
       </div>
       </div>

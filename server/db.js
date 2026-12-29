@@ -676,6 +676,29 @@ const SCHEMA = [
     connected_at VARCHAR(32) NOT NULL,
     updated_at VARCHAR(32) NOT NULL
   )`,
+  /* A client's nutrition (server/nutrition.js; Glenn, 29 Dec 2026: "Build it"): one row a client, its daily targets
+     (kcal and grams, water in ml), what Coach IQ worked them out from (`basis`, JSON) and its habits (JSON, keys h1…);
+     each habit's ticks, one row a day the client ticked it. */
+  `CREATE TABLE IF NOT EXISTS coach_nutrition (
+    client_id VARCHAR(64) PRIMARY KEY,
+    trainer_id VARCHAR(64) NOT NULL,
+    trainer_name VARCHAR(120) NOT NULL DEFAULT '',
+    mode VARCHAR(10) NOT NULL DEFAULT 'full',
+    kcal INT NULL, protein INT NULL, carbs INT NULL, fat INT NULL, water_ml INT NULL,
+    note VARCHAR(500) NOT NULL DEFAULT '',
+    basis TEXT NULL,
+    habits TEXT NULL,
+    set_on VARCHAR(10) NULL,
+    created_at VARCHAR(32) NOT NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS coach_habit_ticks (
+    client_id VARCHAR(64) NOT NULL,
+    habit_key VARCHAR(10) NOT NULL,
+    day VARCHAR(10) NOT NULL,
+    ticked_at VARCHAR(32) NOT NULL,
+    PRIMARY KEY (client_id, habit_key, day)
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_tracker_starts (
     state_hash VARCHAR(64) PRIMARY KEY,
     client_id VARCHAR(64) NOT NULL,

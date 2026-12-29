@@ -48,6 +48,7 @@ own chapter here as it arrives.
    - [4.9 A client's progress photos](#49-a-clients-progress-photos)
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
    - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
+   - [4.12 A client's nutrition](#412-a-clients-nutrition)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -1381,12 +1382,13 @@ To archive several clients at once, or put several back:
    - Tap the card to change their details (4.6).
    - Tap their photo to see it big. (Tap **×** to close it.)
    - Tap the paper plane to reach them (4.2).
-3. Under it, a card with six tabs along its top, each with a picture:
+3. Under it, a card with seven tabs along its top, each with a picture:
    - **Details**: who they are (below), their limitations (4.7), their
      **Reminders**, and **Archive** at the foot (4.5).
    - **Programs**: your programs for them, each opening in the designer (5),
      and **New program for Avery**, which starts a new program (5.1) with
      them already chosen; then their **Logged sessions** (5.7).
+   - **Nutrition**: their daily targets and habits (4.12).
    - **Measurements** (4.8).
    - **Photos**: their progress photos (4.9).
    - **Tests**: their fitness tests (4.10).
@@ -1938,6 +1940,75 @@ read it: Oura's terms don't allow its data to be sent to an assistant.
 Coach deletes the key Oura gave it, for every trainer of theirs. They can
 also disconnect on their own page, or remove Trainability Coach in the Oura
 app.
+
+### 4.12 A client's nutrition
+
+On a client's **Nutrition** tab you set their **Daily targets** (how much to
+eat and drink each day) and a few **Habits** for them to keep. They see
+both on their own page (5.8) and tick their habits there each day. Every
+trainer who trains them sees the same, and may change it.
+
+![A client's Nutrition tab](docs/images/07-nutrition.png)
+
+*Daily targets, and habits with their last seven days*
+
+**Setting their daily targets.**
+
+1. Tap **Set daily targets** (or **Edit** once they have some). A box opens:
+   *Daily targets for Priya*.
+2. At the top, choose what to set: **Calories and macros** (calories,
+   protein, carbs, fat and water), or **Protein and water** only.
+3. Under **About Priya, for Coach IQ**, check what Coach IQ knows about
+   them: **Aiming to** (**Lose fat**, **Keep** or **Build muscle**),
+   **Numbers for** (**Women** or **Men**), their **Weight** and **Height**
+   (from their latest measurements, 4.8), their **Age** (from their
+   birthday) and **Training days a week** (from their latest program).
+   Fill in anything missing. Tap the heading to fold it away.
+4. The yellow card, **Coach IQ suggests**, shows its numbers, such as
+   *2,250 kcal · protein 110 g · carbs 305 g · fat 65 g · water 2.5 L*,
+   and how it worked them out: the calories to stay the same, 20% less to
+   lose fat or 10% more to build muscle, protein for each kg they weigh,
+   fat a quarter of the calories, carbs the rest. It changes as you change
+   step 3.
+5. Tap **Use these** to fill the boxes with Coach IQ's numbers, or type
+   your own. Under the boxes, Coach shows what protein, carbs and fat add
+   up to, such as *Protein, carbs and fat add up to 2,245 kcal.*
+6. Write **A note for Priya** if you like, such as *Protein first; the
+   rest can move day to day.* They see it under their targets.
+7. Tap **Save targets**.
+
+The tab then shows the targets, the note, and who set them and when
+(*Set Dec 29 by Casey Lane, from Coach IQ's suggestion.*). When their
+weight has changed by 1 kg (about 2 lb) or more since, it says so, with **See a
+new suggestion**: the targets never change on their own.
+
+Targets are a guide, not a diet. If a client has a medical condition, is
+pregnant or has had an eating disorder, ask their doctor or a registered
+dietitian first.
+
+**Adding a habit.**
+
+1. Tap **Add a habit**. A box opens: *Add a habit for Priya*.
+2. Under **Choose one**, tap one of Coach's habits, such as **Protein at
+   every meal**, **Vegetables at two meals** or, once they have targets,
+   **Water: 2.5 L**. Or type your own under **Or write your own**.
+3. Under **How often**, choose **Every day**, or **Days I choose** and tap
+   the days.
+4. Tap **Add habit**.
+
+Start with one to three; a client may have up to eight at once.
+
+**Reading their habits.** Each habit shows its last seven days as small
+squares, oldest first: green for a day they ticked it, grey for a day they
+didn't, a dashed outline for a day it wasn't due, and today ringed in blue.
+Under its name: how many of the days they kept it (*5 of 7 days*), their
+streak when it is two days or more (*9-day streak*), or in amber when it is
+slipping, with since when (*3 of 7 days · slipping since Saturday*). At the
+top, *last 7 days: 11 of 21 kept* counts them all.
+
+To change a habit, tap its pencil. To take it off, tap its bin, then **Take
+it off**: they no longer see it, and its past days still count in the
+week.
 
 <div style="page-break-after: always;"></div>
 
@@ -2817,8 +2888,15 @@ designed for them and log the sessions they train on their own, in the
 same box you use (5.7). A client a Trainability trainer keeps in Studio
 uses Studio's own page instead.
 
+![Habits and daily targets on a client's own page](docs/images/07-nutrition-me.png)
+
 **What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
-session when you train on your own, and Casey sees how it went.* Then
+session when you train on your own, and Casey sees how it went.* Then,
+once you have set any (4.12), **Today's habits**: each habit due today with
+a box to tick (tap it again to untick), their streak, *1 of 3 today · tick
+them any time before midnight*, and how many they kept in the last 7 days;
+and **Your daily targets**, with your note and *A guide from Casey, not a
+diet.* Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
 once there is something to show. Then each program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each

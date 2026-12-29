@@ -27,6 +27,7 @@ import * as messages from "./messages.js";
 import * as billyQuestions from "./billy-questions.js";
 import * as push from "./push.js";
 import * as measurements from "./measurements.js";
+import * as nutrition from "./nutrition.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
 import * as progressOf from "./progress.js";
@@ -1457,6 +1458,68 @@ app.delete("/api/measurements/:id", asSignedIn("DELETE /measurements", async (re
   res.json(await measurementsAnswer(row.client_id, user));
 }));
 
+/*
+ * A client's nutrition (server/nutrition.js; Glenn, 29 Dec 2026: "Build it", of the mock-ups of daily targets and
+ * habits): read and changed by any of their trainers, to the trainer's own `today` (their device's date). With what
+ * Coach IQ knows of the client for its suggestion (their sex and age from their details, their latest weight, the days
+ * a week and goal of their latest program), and their latest weight, for "Her weight has changed since".
+ */
+const dayOf = (req) => (/^\d{4}-\d{2}-\d{2}$/.test(String(req.query?.today || req.body?.today || "")) ? String(req.query?.today || req.body?.today) : new Date().toISOString().slice(0, 10));
+const nutritionAnswer = async (req, user, clientId) => {
+  const client = (await myClients(req, user)).find(c => c.id === clientId) || { id: clientId };
+  const latest = await measurements.latestWeight(clientId);
+  const prog = await db.get(`SELECT days_per_week, goal FROM coach_programs WHERE client_id = ? AND archived = 0 ORDER BY updated_at DESC LIMIT 1`, [clientId]);
+  return { ...await nutrition.nutritionOf(clientId, dayOf(req)), latestWeightKg: latest, units: await trainerSettings.unitsOf(user.id),
+    known: await nutrition.knownOf(client, { latestWeight: latest, latestHeight: await measurements.latestHeight(clientId), daysPerWeek: prog?.days_per_week ?? null, goal: prog?.goal, today: dayOf(req) }), goals: nutrition.GOALS };
+};
+const trainerOf = (user) => ({ id: user.id, name: user.name || user.email || "" });
+app.get("/api/clients/:client/nutrition", asSignedIn("GET /clients/nutrition", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  res.set("Cache-Control", "private, no-store");
+  res.json(await nutritionAnswer(req, user, req.params.client));
+}));
+app.post("/api/clients/:client/nutrition/suggest", asSignedIn("POST /clients/nutrition/suggest", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const b = req.body || {};
+  const out = nutrition.suggest({ sex: b.sex, age: Number(b.age), heightCm: Number(b.heightCm), weightKg: Number(b.weightKg), days: Number(b.days), goal: b.goal });
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  res.json(out);
+}));
+app.put("/api/clients/:client/nutrition/targets", asSignedIn("PUT /clients/nutrition/targets", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const checked = nutrition.checkTargets(req.body);
+  if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  await nutrition.setTargets(req.params.client, trainerOf(user), checked.change, dayOf(req));
+  res.json(await nutritionAnswer(req, user, req.params.client));
+}));
+app.delete("/api/clients/:client/nutrition/targets", asSignedIn("DELETE /clients/nutrition/targets", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  await nutrition.clearTargets(req.params.client, trainerOf(user));
+  res.json(await nutritionAnswer(req, user, req.params.client));
+}));
+app.post("/api/clients/:client/habits", asSignedIn("POST /clients/habits", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const h = nutrition.checkHabit(req.body);
+  if (h.error) return res.status(400).json({ error: h.error, code: "invalid" });
+  const out = await nutrition.addHabit(req.params.client, trainerOf(user), h, dayOf(req));
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  res.json(await nutritionAnswer(req, user, req.params.client));
+}));
+app.put("/api/clients/:client/habits/:key", asSignedIn("PUT /clients/habits", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const h = nutrition.checkHabit(req.body);
+  if (h.error) return res.status(400).json({ error: h.error, code: "invalid" });
+  const out = await nutrition.changeHabit(req.params.client, trainerOf(user), req.params.key, h);
+  if (out.notFound) return notFound(res);
+  res.json(await nutritionAnswer(req, user, req.params.client));
+}));
+app.delete("/api/clients/:client/habits/:key", asSignedIn("DELETE /clients/habits", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const out = await nutrition.removeHabit(req.params.client, trainerOf(user), req.params.key);
+  if (out.notFound) return notFound(res);
+  res.json(await nutritionAnswer(req, user, req.params.client));
+}));
+
 /* A client's logged sessions (server/workout-logs.js; Run 1, I-14): only for
    a client on the trainer's list, seen by all their trainers, changed and
    deleted only by the one who logged them. A session is logged from one of
@@ -1725,6 +1788,17 @@ app.delete("/api/me/sessions/:id", asClient("DELETE /me/sessions", async (req, r
 }));
 
 /* The welcome, once (Studio's POST /api/me/welcomed; Glenn, 26 Dec 2026: "Welcome note once"). */
+/* The client's own nutrition (server/nutrition.js): their targets and today's habits, to their device's date; and a tick. */
+app.get("/api/me/nutrition", asClient("GET /me/nutrition", async (req, res, me) => {
+  const n = await nutrition.nutritionOf(me.client.id, dayOf(req));
+  res.json({ ...n, ideas: undefined, setBy: undefined, units: await trainerSettings.unitsOf(me.client.trainer_id) });
+}));
+app.post("/api/me/habits/:key/tick", asClient("POST /me/habits/tick", async (req, res, me) => {
+  const out = await nutrition.tick(me.client.id, req.params.key, String(req.body?.day || ""), req.body?.on !== false);
+  if (out.notFound) return res.status(404).json({ error: "That habit is no longer one of yours.", code: "not_found" });
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  res.json({ ...await nutrition.nutritionOf(me.client.id, String(req.body?.day || "")), ideas: undefined, units: await trainerSettings.unitsOf(me.client.trainer_id) });
+}));
 app.post("/api/me/welcomed", asClient("POST /me/welcomed", async (req, res, me) => {
   await db.run(`UPDATE coach_clients SET welcomed_at = ? WHERE id = ? AND welcomed_at IS NULL`, [new Date().toISOString(), me.client.id]);
   res.json({ ok: true });
