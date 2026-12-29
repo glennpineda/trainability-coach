@@ -320,7 +320,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
     body = (
       <>
         <Ask hint={why}>How hard should it be?</Ask>
-        <Cards label="The client's level" value={a.level} onPick={(k) => set("level", k)} options={LEVELS} />
+        <Cards label="Fitness level" value={a.level} onPick={(k) => set("level", k)} options={LEVELS} />
       </>
     );
   } else {

@@ -125,7 +125,7 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
         </div>
         {lab("Name", <input className="cx-input" value={f.name} maxLength={120} required onChange={e => setF(d => ({ ...d, name: e.target.value }))} style={{ color: "var(--ink)" }} />)}
         <div className="grid sm:grid-cols-2 gap-3">
-          {lab("The client's level", (
+          {lab("Fitness level", (
             <select className="cx-input" value={f.level} onChange={e => setF(d => ({ ...d, level: e.target.value }))} style={{ color: "var(--ink)" }}>
               {LEVELS.map(l => <option key={l} value={l}>{l[0].toUpperCase() + l.slice(1)}</option>)}
             </select>

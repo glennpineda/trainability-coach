@@ -22,6 +22,11 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**"Fitness level", not "The client's level"** (29 Dec 2026; Glenn, with a screenshot of a program's details for himself, *The client's level* reading *Choose…*: "Let's call “the clients level” to “What fitness level”", then, asked about question marks: "Well you didn't have a question mark on the other fields, should we put question mark in them?", "Does “which fitness level” work?", and "Yes, make it Fitness level and push"). Build 1.0.252.
+
+- The label renamed wherever a program asks for the level: the program's details (Designer.jsx `DetailsForm`, both Start from blank's and editing a program's), Copy to a new draft (CopyProgram.jsx), and the level question's cards in Build it with Coach IQ (ProgramSteps.jsx, the cards' label under *How hard should it be?*). First "What fitness level", Glenn's words; then, since the form's labels name the box (Name, What it's for, Where they train, Runs for) and none has a question mark, while "What" or "Which fitness level" reads as a question missing its "?", **Fitness level**, Studio's short labels (CONTRIBUTING, "Short labels, one word if possible"). No question marks added: the questions belong to Build it with Coach IQ's steps. The hint under it is unchanged (*No programs for Glenn yet. What's their fitness level?*). Manual 5.1 (step 8 of Starting from blank) and the copy steps say **Fitness level**. Comments that speak of "the client's level" in prose are left.
+- Files: src/programs/Designer.jsx, src/programs/CopyProgram.jsx, src/programs/ProgramSteps.jsx, MANUAL.md, CHANGELOG.
+
 **A new program: two ways to start, and it opens on its first day, editing** (29 Dec 2026; Glenn: "After first creating a program, go directly to day 1 on edit page rather than the overview of day 1", then, with a screenshot of A new program's first question on his Duo: "Instead of going to this screen right away when creating a program. Let's have two big buttons to choose from if they want to create one using Coach IQ or start from blank"). Build 1.0.251.
 
 - **Studio first**: Studio has no program-making, nor a two-way start anywhere to copy (searched its main for a choice of start, from scratch or blank); designed fresh in Coach's levels: two `cx-btn-row` buttons made big (`.cx-way` in index.css: an icon over a title and a line, left-aligned, 9rem tall, the accent's border on hover), side by side from a tablet up, one over the other on a phone, with **Cancel** (quiet) under them. check-ui passes.
@@ -3844,7 +3849,7 @@ exercises filled in:
 8. **What it's for** is chosen to suit the kind (**Muscle size** for upper and
    lower, say); change it if you like (**Strength**, **Power**, **Muscle
    size**, **Strength endurance**, **Fat loss and conditioning**, **General
-   fitness** or **Mobility**). **The client's level** (**Beginner**,
+   fitness** or **Mobility**). **Fitness level** (**Beginner**,
    **Intermediate** or **Advanced**) is filled in from the programs you have
    made for them before, with Coach IQ's reason underneath: the level of the
    last one, or the next level up once they have been on programs at one
@@ -3896,7 +3901,7 @@ first client's program stays as it is.
 2. A box opens, *Use Avery's strength for another client*. Choose the client
    in **Client**. The name follows them: *Avery's strength* becomes *Jordan's
    strength*. Change it if you like.
-3. **The client's level** and **Where they train** start as a new program's
+3. **Fitness level** and **Where they train** start as a new program's
    would (from their earlier programs or lifts, and their gym in Studio), with
    Coach IQ's reason under them. Change either if you know better.
 4. Tap **Next**. *What changes for Jordan* lists every change before anything

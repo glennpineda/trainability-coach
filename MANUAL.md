@@ -2082,7 +2082,7 @@ exercises filled in:
 8. **What it's for** is chosen to suit the kind (**Muscle size** for upper and
    lower, say); change it if you like (**Strength**, **Power**, **Muscle
    size**, **Strength endurance**, **Fat loss and conditioning**, **General
-   fitness** or **Mobility**). **The client's level** (**Beginner**,
+   fitness** or **Mobility**). **Fitness level** (**Beginner**,
    **Intermediate** or **Advanced**) is filled in from the programs you have
    made for them before, with Coach IQ's reason underneath: the level of the
    last one, or the next level up once they have been on programs at one
@@ -2134,7 +2134,7 @@ first client's program stays as it is.
 2. A box opens, *Use Avery's strength for another client*. Choose the client
    in **Client**. The name follows them: *Avery's strength* becomes *Jordan's
    strength*. Change it if you like.
-3. **The client's level** and **Where they train** start as a new program's
+3. **Fitness level** and **Where they train** start as a new program's
    would (from their earlier programs or lifts, and their gym in Studio), with
    Coach IQ's reason under them. Change either if you know better.
 4. Tap **Next**. *What changes for Jordan* lists every change before anything

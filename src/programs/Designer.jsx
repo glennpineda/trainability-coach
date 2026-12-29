@@ -946,7 +946,7 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
       {lab("Name", <input className="cx-input" value={f.name} maxLength={120} required onChange={set("name")} style={{ color: "var(--ink)" }} />)}
       <div className="grid sm:grid-cols-3 gap-3">
         {lab("What it's for", <select className="cx-input" value={f.goal} onChange={set("goal")} style={{ color: "var(--ink)" }}>{goals.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}</select>)}
-        {lab("The client's level", <select className="cx-input" value={f.level} required onChange={set("level")} style={{ color: "var(--ink)" }}>
+        {lab("Fitness level", <select className="cx-input" value={f.level} required onChange={set("level")} style={{ color: "var(--ink)" }}>
           {!f.level && <option value="">Choose…</option>}
           {["beginner", "intermediate", "advanced"].map(l => <option key={l} value={l}>{l[0].toUpperCase() + l.slice(1)}</option>)}
         </select>)}
