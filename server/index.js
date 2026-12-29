@@ -52,7 +52,7 @@ import * as ouraWords from "../src/lib/oura.js";
 import * as liftChecks from "./lift-checks.js";
 import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
 import { SMS_CONFIGURED } from "./sms.js";
-import { FLAGS, JOINTS } from "./coach-iq.js";
+import { FLAGS, JOINTS, LEVELS } from "./coach-iq.js";
 import { jsonGzip } from "./json-gzip.js";
 
 /**
@@ -2966,6 +2966,22 @@ app.post("/api/programs/:id/next-block", asSignedIn("POST /programs/next-block",
   const id = await programs.nextBlock(user.id, program, { studio: (await studioSessions(req, user, program.client_id)) || [] });
   if (!id) return res.status(409).json({ error: "Its lifts haven't stalled, so there is no next block to make yet.", code: "no_stall" });
   res.json({ id, programs: await programs.list(user.id) });
+}));
+
+/* One program used for another client (programs.copyFor; Ideas scout idea 1, 29 Dec 2026): `make` false says what
+   Coach IQ would change for them, true makes it. Theirs: a client of this trainer and one of their places. */
+app.post("/api/programs/:id/copy", asSignedIn("POST /programs/copy", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  const body = req.body || {};
+  if (!String(body.name || "").trim()) return res.status(400).json({ error: "Give it a name.", code: "invalid" });
+  if (!LEVELS.includes(body.level)) return res.status(400).json({ error: "Choose the client's level.", code: "invalid" });
+  const world = await programWorld(req, user, { clientId: body.clientId ?? "", placeId: body.placeId ?? "" });
+  if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
+  const studio = (await studioSessions(req, user, world.client.id)) || [];
+  const out = await programs.copyFor(user.id, program, world.client, world.placeId, { name: body.name, level: body.level }, { studio, make: !!body.make });
+  if (out.id) tellNewProgram(user, world.client, body.name);
+  res.json({ ...out, ...(out.id ? { programs: await programs.list(user.id) } : {}) });
 }));
 
 /* A put-away program back on the list (Run 1, U-5), as a client comes back from Archived. */

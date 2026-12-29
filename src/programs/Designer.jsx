@@ -5,6 +5,7 @@ import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
   ArrowUpDown, ChartLine, ChevronLeft, ClipboardCheck, Clock, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
+  Copy,
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { useMySettings, useUnits } from "../hooks/useUnits";
@@ -23,6 +24,7 @@ import { minutesWords } from "../lib/session-time";
 import { runsWords } from "../lib/program-end";
 import { SegRow } from "../chrome/SegRow";
 import { PersonPicker } from "../chrome/PersonPicker";
+import { CopyProgram } from "./CopyProgram";
 import { clientInitials, personOptions } from "../clients/format";
 
 /**
@@ -239,7 +241,9 @@ function sendIssues(p) {
 const putBy = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const putAside = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* not kept: shown again */ } };
 
-export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice }) {
+export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice, clients }) {
+  /* Use for another client (CopyProgram.jsx; Ideas scout idea 1, 29 Dec 2026). */
+  const [copying, setCopying] = useState(false);
   const [p, setP] = useState(null);
   const [{ programEvery }] = useMySettings();
   const [error, setError] = useState("");
@@ -401,6 +405,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
               {!p.frozen && <button type="button" className="cx-btn-row" onClick={() => setEditing({ kind: "details" })}><Pencil size={15} aria-hidden="true" /> Edit the details</button>}
               <button type="button" className="text-sm cx-link" onClick={() => setPrinting(true)}><Printer size={15} aria-hidden="true" /> Print for the client</button>
+              {clients && <button type="button" className="text-sm cx-link" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> Use for another client</button>}
               {/* Straight to the client's conversation with it attached (Run 1,
                   U-8; Glenn: "Send button + check"); a client kept in Coach
                   reads it on /me (review phase 6). */}
@@ -458,6 +463,10 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
             <button type="button" className="cx-quiet text-xs" onClick={() => { putAside(`cx-block:${p.id}:${p.nextBlock.stalled.join("|")}`); setAside(n => n + 1); }}>Not now</button>
           </span>
         </div>
+      )}
+      {copying && (
+        <CopyProgram program={p} clients={clients} places={p.places} onSignedOut={onSignedOut} onClose={() => setCopying(false)}
+          onMade={(next, words) => { setCopying(false); onOpen?.(next, words); }} />
       )}
       {blockAsk && p.nextBlock && (
         <ConfirmDialog title="Start the next block?" yes="Make it" no="Cancel" danger={false} busy={busy} onNo={() => setBlockAsk(false)}

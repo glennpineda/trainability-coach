@@ -199,7 +199,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
         </div>
       )}
       {openId && data ? (
-        <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); load(); }}
+        <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} clients={active} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); load(); }}
           notice={made} onOpen={(next, words) => { setMade(words); setOpenId(next); load(); }} />
       ) : (
         <>

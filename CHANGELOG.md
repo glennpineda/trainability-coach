@@ -8,6 +8,11 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A program used for another client.** **Use for another client**, at the
+  top of a program, copies it for someone else: Coach IQ swaps what their
+  level, place or limitations rule out, works the weights out again from
+  their own 1RMs, and lists every change (and what it couldn't do) before
+  **Make it for Jordan** makes it. The first program stays as it is.
 - **A session log can't be lost.** What is typed in **Log this session** is
   kept on the phone until it is saved, for a day; if the app closes first,
   opening the day again offers **Carry on with Day A**. Logging out

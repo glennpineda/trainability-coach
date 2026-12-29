@@ -2098,6 +2098,33 @@ second line says how long it runs and to when, such as *runs 6 weeks (your
 setting), to Feb 7*, or once it is over *ran 8 weeks, ended Dec 20*. Tap **Save changes**, or **Cancel**. Closing it
 with something changed asks *Discard what you've changed?* first.
 
+**Using a program for another client.** A program that works for one client
+can be the start of another's. Coach IQ copies it into their world, and the
+first client's program stays as it is.
+
+1. Open the program and tap **Use for another client**, at the top beside
+   **Print for the client**.
+2. A box opens, *Use Avery's strength for another client*. Choose the client
+   in **Client**. The name follows them: *Avery's strength* becomes *Jordan's
+   strength*. Change it if you like.
+3. **The client's level** and **Where they train** start as a new program's
+   would (from their earlier programs or lifts, and their gym in Studio), with
+   Coach IQ's reason under them. Change either if you know better.
+4. Tap **Next**. *What changes for Jordan* lists every change before anything
+   is made: an exercise their level, place or limitations rule out becomes
+   the nearest one in the library that suits them, such as *Push-up → Wall
+   push-up*, with its day and why (*Day A · intermediate, above Jordan's level
+   (beginner)*). A weight written for the first client is worked out again
+   from the new client's own 1RM at the same reps, such as *Barbell back
+   squat: 100 kg → 65 kg, 80% of Jordan's 1RM (80 kg) for 5 reps*. A
+   percentage of the 1RM stays as it is.
+5. What it couldn't do is in an amber note under the list, such as *Coach IQ:
+   Box squat (Day A): Jordan has no 1RM for it, so Avery's 135 lb is left out.
+   Test it, or set it after their first session.*
+6. Tap **Make it for Jordan**. The new program opens, and a note says
+   *Jordan's strength made for Jordan.* **Back** goes back to the first step;
+   **Cancel** or the **×** leaves everything as it was.
+
 **Finding a program.** Type in **Search by program or client** above the
 list: part of the program's name or the client's. The **×** in the box clears
 it. With nothing found it says *No program matches “…”.*

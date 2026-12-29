@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A program used for another client (Ideas scout, 28 Dec 2026, idea 1)** (29 Dec 2026; Glenn, shown the mock-up of the link beside Print, the first step and the list of changes: "Yes, mock up idea 1", then "Yeah" to building it as mocked up; build 1.0.240).
+
+Today, before: the only copy of a program was **Start the next block** (`nextBlock` in server/programs.js), for the same client and only after a stall. A program that worked for one client was rebuilt question by question for the next. Checked first.
+
+From Studio: Studio has no programs. Its nearest is a campaign's **Copy to a new draft** (a quiet button with a copy icon), so the link here is a `cx-link` with lucide's Copy icon beside **Print for the client**. The client picker is Studio's searchable PersonPicker, as in New program; the client's level and place start as DetailsForm starts them (`/clients/:id/level`, `/clients/:id/place`), with Coach IQ's reason under them.
+
+How it works:
+- `copyFor(trainerId, program, client, placeId, {name, level}, {studio, make})` in server/programs.js. It builds the program as the new client would have it (their id, name, place and level) and asks `context()` for their place, limitation rules and 1RMs, exactly as the program check would. For each row with a library exercise it gathers reasons: `library.placeCheck` says "no" (needs equipment the place doesn't have), `library.limitsCheck` says "no" (their limitations say to avoid it), or its level is above the chosen level (LEVELS order). With a reason, it takes `library.alternativesFor(id, {place, level, rules})`, as Swap offers them, preferring one with no "ask first", and never one the day already has (first try picked Box squat twice on one day: the test caught it). With none, an amber note says so and the exercise stays.
+- Weights: a row (not a warm-up or cool-down part) with a written weight, not a percentage, is the first client's. With the new client's 1RM for the (possibly swapped) exercise it is worked out again, `percentForReps(topReps(reps))` of the 1RM, rounded to the trainer's step (`toStep`) and written in their units (`weightText`), and the change is listed with why ("80% of Jordan's 1RM (80 kg) for 5 reps"). Without one, the weight is left out and a note says so ("Jordan has no 1RM for it, so Avery's 135 lb is left out. Test it, or set it after their first session."). A percentage stays a percentage.
+- Nothing is made until `make`: the copy is inserted as nextBlock does (new program, days and rows, `insertWithNewId`), with the new client, place, level and name. The first program is not touched.
+- Route `POST /api/programs/:id/copy` (server/index.js), body `{clientId, placeId, name, level, make}`: the program must be the trainer's; a name and one of LEVELS are needed (400 otherwise); `programWorld` checks the client and place are theirs (400 otherwise); Studio sessions for the new client are read as a program's check reads them. On make it tells the client of a new program (`tellNewProgram`) and returns the id and the list. LEVELS is now imported from coach-iq.js in index.js.
+- Screen: src/programs/CopyProgram.jsx. Step one, *Use {program} for another client*: the words from the mock-up, **Client** (choosing one turns "Avery's strength" into "Jordan's strength"), **Name**, **The client's level**, **Where they train**, then **Next** / **Cancel**. Step two, *What changes for Jordan*: "{name}, N days, M exercises. Coach IQ's changes (the other K stay as they are):", each "From → To" with "Day A · why", then the amber Coach IQ notes, then **Make it for Jordan** / **Back**. Making it opens the new program with "Jordan's strength made for Jordan." Designer takes `clients` (ProgramsTab passes the active ones) and shows the link only when it has them.
+- Different from the mock-up: the level is on step one (the mock-up had only client, place and name), since level is one of the three things Coach IQ swaps for and the trainer may know better than Coach. The count line said "0 stay as they are" when everything changed; it now leaves that out.
+
+Tested: test/program-copy.test.mjs (new) through the real server: an advanced two-day program of Avery's with 100 kg on two lifts and a 1RM for Jordan on only one. As advanced, the only change is that lift's weight from Jordan's 80 kg, and one note for the other; as a beginner, every swap says "above Jordan's level (beginner)"; a wrong level or someone else's client is 400; looking makes nothing; making it gives Jordan's program with the same days and exercise count, no exercise twice in a day, and Avery's untouched. A browser run at 375 wide, light and dark: the link, choosing Jordan renames it, the list of changes, Make it opens Jordan's program with the note. check-ui, check-docs and the build pass. Not tested: a client from Studio (needs Studio's fixture), and limitations and a place with too little equipment by hand (they go through the same checks the program check uses).
+
+Files: server/programs.js, server/index.js, src/programs/CopyProgram.jsx (new), src/programs/Designer.jsx, src/tabs/ProgramsTab.jsx, test/program-copy.test.mjs (new), MANUAL.md (5.1, Using a program for another client), CHANGELOG.md, BRAINSTORM.md (idea 1 out).
+
 **A session log that can't be lost (Ideas scout, 28 Dec 2026, idea 2)** (29 Dec 2026; Glenn, shown the mock-up on the real log screen and asked how long to keep it, a day or until midnight, and whether to show a line by Save: "Yes" to a day and the line, then "Build it"; build 1.0.239).
 
 Today, before: Log this session (src/programs/LogSession.jsx) held everything in memory until **Save the session**; a reload, a call or a closed app lost it. Checked first.
@@ -3717,6 +3735,33 @@ tap **Edit the details**: they open in a box. Under the program's name, the
 second line says how long it runs and to when, such as *runs 6 weeks (your
 setting), to Feb 7*, or once it is over *ran 8 weeks, ended Dec 20*. Tap **Save changes**, or **Cancel**. Closing it
 with something changed asks *Discard what you've changed?* first.
+
+**Using a program for another client.** A program that works for one client
+can be the start of another's. Coach IQ copies it into their world, and the
+first client's program stays as it is.
+
+1. Open the program and tap **Use for another client**, at the top beside
+   **Print for the client**.
+2. A box opens, *Use Avery's strength for another client*. Choose the client
+   in **Client**. The name follows them: *Avery's strength* becomes *Jordan's
+   strength*. Change it if you like.
+3. **The client's level** and **Where they train** start as a new program's
+   would (from their earlier programs or lifts, and their gym in Studio), with
+   Coach IQ's reason under them. Change either if you know better.
+4. Tap **Next**. *What changes for Jordan* lists every change before anything
+   is made: an exercise their level, place or limitations rule out becomes
+   the nearest one in the library that suits them, such as *Push-up → Wall
+   push-up*, with its day and why (*Day A · intermediate, above Jordan's level
+   (beginner)*). A weight written for the first client is worked out again
+   from the new client's own 1RM at the same reps, such as *Barbell back
+   squat: 100 kg → 65 kg, 80% of Jordan's 1RM (80 kg) for 5 reps*. A
+   percentage of the 1RM stays as it is.
+5. What it couldn't do is in an amber note under the list, such as *Coach IQ:
+   Box squat (Day A): Jordan has no 1RM for it, so Avery's 135 lb is left out.
+   Test it, or set it after their first session.*
+6. Tap **Make it for Jordan**. The new program opens, and a note says
+   *Jordan's strength made for Jordan.* **Back** goes back to the first step;
+   **Cancel** or the **×** leaves everything as it was.
 
 **Finding a program.** Type in **Search by program or client** above the
 list: part of the program's name or the client's. The **×** in the box clears

@@ -985,6 +985,72 @@ export async function nextBlock(trainerId, program, { studio = [] } = {}) {
   return id;
 }
 
+/*
+ * One program used for another client (Ideas scout, 28 Dec 2026, idea 1; Glenn, 29 Dec 2026, shown the mock-up:
+ * "Yeah"). Coach IQ copies it into their world: an exercise their place, level or limitations rule out is swapped for
+ * the library's nearest that suits them (library.alternativesFor, as Swap offers it); a weight written for the first
+ * client is worked out again from the new client's own 1RM at the same reps (a percentage stays a percentage), or left
+ * blank when they have none. Every change is said with its day and why. Nothing is made until `make`; the program
+ * copied is left as it is. `{ total, changes: [{ day, from, to, why }], notes: [..], id? }`.
+ */
+export async function copyFor(trainerId, program, client, placeId, { name, level }, { studio = [], make = false } = {}) {
+  const target = { ...program, client_id: client.id, client_name: `${client.firstName} ${client.lastName}`.trim(), place_id: placeId || "", level };
+  const ctx = await context(trainerId, target, { studio });
+  const first = ctx.clientFirst, units = await trainerSettings.unitsOf(trainerId), names = await theirNames(trainerId);
+  const nameOf = (id) => names.get(id) || library.exerciseById(id)?.name || "Your own exercise";
+  const days = await all(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [program.id]);
+  const rows = await all(`SELECT * FROM coach_program_exercises WHERE program_id = ? ORDER BY pos, id`, [program.id]);
+  const changes = [], notes = [], planned = [];
+  for (const d of days) {
+    for (const r of rows.filter(x => x.day_id === d.id)) {
+      const row = { ...r };
+      const x = library.exerciseById(r.exercise_id);
+      const why = [];
+      if (x) {
+        if (ctx.place && library.placeCheck(x, ctx.place) === "no") why.push(`needs equipment ${ctx.place.name} doesn't have`);
+        if (ctx.hasLimitations && library.limitsCheck(x, ctx.rules) === "no") why.push(`${first}'s limitations say to avoid it`);
+        if (LEVELS.indexOf(x.level) > LEVELS.indexOf(level)) why.push(`${x.level}, above ${first}'s level (${level})`);
+      }
+      if (why.length) {
+        const alts = library.alternativesFor(x.id, { place: ctx.place, level, rules: ctx.hasLimitations ? ctx.rules : null }).alternatives || [];
+        /* Not one the day already has, original or swapped in. */
+        const taken = new Set([...rows.filter(y => y.day_id === d.id).map(y => y.exercise_id), ...planned.filter(q => q.d.id === d.id).map(q => q.row.exercise_id)]);
+        const fresh = alts.filter(a => !taken.has(a.id));
+        const alt = fresh.find(a => !a.askFirst) || fresh[0];
+        if (alt) {
+          row.exercise_id = alt.id;
+          changes.push({ day: d.name, from: nameOf(x.id), to: nameOf(alt.id), why: why.join("; ") });
+        } else notes.push(`${nameOf(x.id)} (${d.name}): ${why.join("; ")}, and the library has nothing near it that suits ${first}. Left in: change it yourself.`);
+      }
+      /* A weight was the first client's: worked out again from theirs, or left for the trainer. */
+      if (!partOf(r.part) && r.load_text && /\d/.test(r.load_text) && percentOf(r.load_text) == null && !/%/.test(r.load_text)) {
+        const oneRm = ctx.oneRms.get(row.exercise_id)?.kg;
+        const pct = percentForReps(topReps(r.reps));
+        const label = nameOf(row.exercise_id);
+        if (oneRm && pct) {
+          row.load_text = weightText(toStep(kgAt(oneRm, pct), units), units);
+          if (row.load_text !== r.load_text) changes.push({ day: d.name, from: `${label}: ${r.load_text}`, to: row.load_text, why: `${pct}% of ${first}'s 1RM (${weightText(toStep(oneRm, units), units)}) for ${r.reps || "its"} reps` });
+        } else {
+          row.load_text = "";
+          notes.push(`${label} (${d.name}): ${first} has no 1RM for it, so ${program.client_name.split(" ")[0] || "the first client"}'s ${r.load_text} is left out. Test it, or set it after their first session.`);
+        }
+      }
+      planned.push({ d, row });
+    }
+  }
+  const out = { total: rows.length, changes, notes };
+  if (!make) return out;
+  const stamp = now();
+  const id = await insertWithNewId("program", (newId) => insertRow("coach_programs", {
+    ...program, id: newId, client_id: target.client_id, client_name: target.client_name, place_id: target.place_id,
+    name: text(name, 120) || program.name, level, archived: 0, created_at: stamp, updated_at: stamp,
+  }));
+  const dayIds = new Map();
+  for (const d of days) dayIds.set(d.id, await insertWithNewId("programDay", (newId) => insertRow("coach_program_days", { ...d, id: newId, program_id: id })));
+  for (const { d, row } of planned) await insertWithNewId("programExercise", (newId) => insertRow("coach_program_exercises", { ...row, id: newId, program_id: id, day_id: dayIds.get(d.id) }));
+  return { ...out, id };
+}
+
 /* ------------------------------------------------------------ the check */
 
 /*
