@@ -93,6 +93,38 @@ _Not thought through yet._
     Studio.
   - Heart rate for the session: from Oura, built (NEURALBRAIN, build
     1.0.225); from Whoop, the health trackers idea below.
+- **Apple Health, the Apple Watch and the Hume Band.** (29 Dec 2026; Glenn:
+  "Another device we can connect with is Hume band, get values like we get
+  from th Oura? Is that possible?", then "What about connection to apple
+  health or apple watch?", and "Yes, add them to Ideas".) None has a web API
+  like Oura's. Hume Health has no public API or SDK (its app's own export is
+  "Coming Soon"; the "Hume" API online is Hume AI, another company); the
+  Hume app only copies steps, heart rate, sleep and active energy to Apple
+  Health or Health Connect, not its own scores. Apple keeps Apple Health on
+  the iPhone, readable only by an installed app, never by a web page. The
+  ways in:
+  1. **A Coach phone app**: the client's page (/me) wrapped in an app shell
+     (Capacitor) with a reader for Apple Health on iPhone and Health Connect
+     on Android, sending readings to Coach's server as Oura's arrive. One app
+     opens every device that writes to them (Apple Watch, Hume, Garmin,
+     Withings, Samsung, Pixel Watch). Costs: an Apple developer account
+     (about $99 a year), Google Play ($25 once), App Store review (strict on
+     health data: a privacy policy, data used only as stated), upkeep as the
+     stores' rules change. The shell and reader can be built in this repo;
+     publishing needs Glenn's Mac with Xcode and his store accounts.
+  2. **An iPhone Shortcut**: no app; a Shortcut from Coach that each morning
+     reads last night's sleep, resting heart rate, HRV and workouts from
+     Apple Health and sends them to Coach. Works today, but each client sets
+     it up, iOS may ask before it runs, and it stops quietly if turned off. A
+     trial, with Glenn as the client, to see which numbers earn their place.
+  3. **Uploading the Health app's export**: history once, not daily; little
+     use for readiness.
+  Suggested: try 2 with Glenn, then decide on 1 by how many clients wear a
+  watch or band. Hume alone becomes Oura-like only if Hume publishes an API.
+  Sources: sahha.ai/integrations/hume-health, humehealth.com (Apple Health
+  article), sensorbio.com (Hume comparison), wearableindex.com/devices/hume-band,
+  datareportcard.com/companies/hume-health, longspan.health/support/health-data.
+
 - **Add-ons, starting with Programs.** (20 Oct 2026; Glenn: "I want to offer a paid
   subscription service to our members on Studio (members that goes to our
   gym). This monthly subscription allows them to receive up to 2 programs a
