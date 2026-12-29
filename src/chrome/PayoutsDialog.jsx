@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowRightLeft, ExternalLink, Loader2, RefreshCw, ShieldCheck, ListChecks, FileSignature, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { countryList, countryName, guessCountry } from "../lib/countries";
+import { Select } from "./Picker";
 
 /*
  * Payouts, from the account menu (server/payouts.js; Glenn, 9 Nov 2026:
@@ -108,10 +109,10 @@ export function PayoutsDialog({ onClose, welcome = false, back = null, onChanged
                 {needsCountry && (
                   <label className="grid gap-1 text-sm">
                     <span className="font-medium">Country of residence</span>
-                    <select className="cx-input" value={country} onChange={e => setCountry(e.target.value)} style={{ color: "var(--ink)" }}>
+                    <Select className="cx-input" value={country} onChange={e => setCountry(e.target.value)} style={{ color: "var(--ink)" }}>
                       <option value="">Choose…</option>
                       {countryList().map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-                    </select>
+                    </Select>
                     <span className="text-xs" style={muted}>Where you live and pay tax. It decides how you are paid.</span>
                   </label>
                 )}
@@ -202,10 +203,10 @@ function W8Form({ onCancel, onSigned }) {
   const setIn = (k, sub, v) => setF(d => ({ ...d, [k]: { ...d[k], [sub]: v } }));
   const countries = countryList();
   const pick = (value, onChange, label) => (
-    <select className="cx-input" value={value} onChange={e => onChange(e.target.value)} aria-label={label} style={{ color: "var(--ink)" }}>
+    <Select className="cx-input" value={value} onChange={e => onChange(e.target.value)} aria-label={label} style={{ color: "var(--ink)" }}>
       <option value="">Choose…</option>
       {countries.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-    </select>
+    </Select>
   );
   const field = (label, el, hint) => <label className="grid gap-1 text-sm"><span className="font-medium">{label}</span>{el}{hint && <span className="text-xs" style={muted}>{hint}</span>}</label>;
   const address = (k) => (

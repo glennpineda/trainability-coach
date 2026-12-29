@@ -6,6 +6,7 @@ import { TabHeading } from "./TabHeading";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { Labelled, programsLine } from "./ExercisesTab";
 import { EquipmentFromPhotos } from "./EquipmentFromPhotos";
+import { Select } from "../chrome/Picker";
 
 /* Yes and No side by side; the chosen one filled. Tapping the chosen one
    again takes the answer back. */
@@ -284,10 +285,10 @@ export function EquipmentTab({ onSignedOut }) {
                   </p>
                 ) : (
                   <Labelled label="What kind is it?">
-                    <select className="cx-input" value={draft.category} onChange={e => setDraft(d => ({ ...d, category: e.target.value }))}>
+                    <Select className="cx-input" value={draft.category} onChange={e => setDraft(d => ({ ...d, category: e.target.value }))}>
                       <option value="">Choose one</option>
                       {place.categories.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
-                    </select>
+                    </Select>
                   </Labelled>
                 )}
                 <Labelled label="Note (optional)">

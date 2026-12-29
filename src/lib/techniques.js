@@ -15,7 +15,8 @@ export const TECHNIQUES = [
   { key: "pyramid-double", label: "Double pyramid", how: "Up, then back down, such as 12, 10, 8, 10, 12." },
 ];
 export const TECHNIQUE_KEYS = TECHNIQUES.map(t => t.key);
-export const MAX_DROPS = 3;
+/* Up to 5 (Glenn, 29 Dec 2026: "for drop sets, lets be able to add more than 3"; was 3). */
+export const MAX_DROPS = 5;
 export const isPyramid = (key) => String(key || "").startsWith("pyramid");
 
 /** "drop set, 2 drops", "pyramid, going up", or "" for straight sets. */

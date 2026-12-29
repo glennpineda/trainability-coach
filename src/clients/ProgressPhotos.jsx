@@ -7,6 +7,7 @@ import { PhotoSession } from "./PhotoSession";
 import { PhotoCompare } from "./PhotoCompare";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { rowsOf } from "../lib/measures";
+import { Select } from "../chrome/Picker";
 
 /* The client's measurements between two photo days, beside Compare two days
    (Run 1, I-5): the latest set taken on or before each day, and how each
@@ -199,10 +200,10 @@ export function ProgressPhotos({ client, onSignedOut, inTab = false, start = 0 }
               <div className="grid sm:grid-cols-2 gap-2 mb-2">
                 {[0, 1].map(n => (
                   <label key={n} className="grid gap-1 text-xs" style={muted}>{n ? "Later" : "Earlier"}
-                    <select className="cx-input text-sm" style={{ color: "var(--ink)" }} value={(n ? later : earlier).id}
+                    <Select className="cx-input text-sm" style={{ color: "var(--ink)" }} value={(n ? later : earlier).id}
                       onChange={e => setPair(p => (n ? [earlier.id, e.target.value] : [e.target.value, later.id]))}>
                       {sets.map(s => <option key={s.id} value={s.id}>{dateText(s.takenOn)}</option>)}
-                    </select>
+                    </Select>
                   </label>
                 ))}
               </div>

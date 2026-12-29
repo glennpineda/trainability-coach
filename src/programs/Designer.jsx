@@ -28,6 +28,7 @@ import { SegRow } from "../chrome/SegRow";
 import { PersonPicker } from "../chrome/PersonPicker";
 import { CopyProgram } from "./CopyProgram";
 import { clientInitials, personOptions } from "../clients/format";
+import { Select } from "../chrome/Picker";
 
 /**
  * The program designer (Glenn, 17 Oct 2026: "Go"): one program, day by day,
@@ -787,9 +788,9 @@ function DayForm({ day, dayKinds, minutes, muscleGroups, busy, onSave, onCancel,
       </label>
       {dayKinds && (
         <label className="grid gap-1 text-xs" style={muted}>What this day trains (Coach IQ suggests from it)
-          <select className="cx-input" value={f.kind} onChange={e => setF(d => ({ ...d, kind: e.target.value }))} style={{ color: "var(--ink)" }}>
+          <Select className="cx-input" value={f.kind} onChange={e => setF(d => ({ ...d, kind: e.target.value }))} style={{ color: "var(--ink)" }}>
             {dayKinds.map(k => <option key={k.key} value={k.key}>{k.label}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       {minutes && (
@@ -945,11 +946,11 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
       )}
       {lab("Name", <input className="cx-input" value={f.name} maxLength={120} required onChange={set("name")} style={{ color: "var(--ink)" }} />)}
       <div className="grid sm:grid-cols-3 gap-3">
-        {lab("What it's for", <select className="cx-input" value={f.goal} onChange={set("goal")} style={{ color: "var(--ink)" }}>{goals.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}</select>)}
-        {lab("Fitness level", <select className="cx-input" value={f.level} required onChange={set("level")} style={{ color: "var(--ink)" }}>
+        {lab("What it's for", <Select className="cx-input" value={f.goal} onChange={set("goal")} style={{ color: "var(--ink)" }}>{goals.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}</Select>)}
+        {lab("Fitness level", <Select className="cx-input" value={f.level} required onChange={set("level")} style={{ color: "var(--ink)" }}>
           {!f.level && <option value="">Choose…</option>}
           {["beginner", "intermediate", "advanced"].map(l => <option key={l} value={l}>{l[0].toUpperCase() + l.slice(1)}</option>)}
-        </select>)}
+        </Select>)}
         {clients && f.clientId && known && (
           <p className="text-xs sm:col-span-3 sm:order-last" style={muted}>
             {known.level ? <>Coach IQ: {known.why}</> : known.fromTests ? null : <>No programs for {firstName || "them"} yet. What's their fitness level?</>}
@@ -957,10 +958,10 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
           </p>
         )}
         {lab("Where they train", (
-          <select className="cx-input" value={f.placeId} onChange={set("placeId")} style={{ color: "var(--ink)" }}>
+          <Select className="cx-input" value={f.placeId} onChange={set("placeId")} style={{ color: "var(--ink)" }}>
             <option value="">Not chosen</option>
             {placeList.map(pl => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
-          </select>
+          </Select>
         ))}
         {clients && gym && f.placeId === gym.id && (
           <p className="text-xs sm:col-span-3 sm:order-last" style={muted}>{firstName ? `${firstName}'s` : "Their"} gym in Studio.</p>
@@ -975,11 +976,11 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
       {/* How long it runs (Glenn, 27 Dec 2026, "Program length, as you recommended"): the trainer's New program every
           unless chosen; At a glance says a new one is needed once it has run that long. */}
       {lab("Runs for", (
-        <select className="cx-input text-sm" style={{ color: "var(--ink)" }} aria-label="Runs for"
+        <Select className="cx-input text-sm" style={{ color: "var(--ink)" }} aria-label="Runs for"
           value={f.weeks ?? ""} onChange={e => setF(d => ({ ...d, weeks: e.target.value === "" ? null : Number(e.target.value) }))}>
           <option value="">{programEvery ? `Your setting (${programEvery === 1 ? "1 week" : `${programEvery} weeks`})` : "Your setting (no end)"}</option>
           {Array.from({ length: 16 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n === 1 ? "1 week" : `${n} weeks`}</option>)}
-        </select>
+        </Select>
       ))}
       {lab("Notes (optional)", <textarea className="cx-input text-sm" rows={2} maxLength={2000} value={f.notes} onChange={set("notes")} style={{ color: "var(--ink)" }} />)}
       {!formId && (

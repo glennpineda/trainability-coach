@@ -20,6 +20,7 @@
  *      corner (rounded-xl and up) or a gradient on a cx-btn-*. Every button
  *      has the controls' 8px corner and no gradient, pill or glow (Studio's
  *      calm look, 14 Nov 2026).
+ *   7. A native <select>: lists to pick from are the app's own (Select or Picker, src/chrome/Picker.jsx).
  *   6. The levels themselves drifting back (src/index.css): a primary, ember,
  *      quiet or row button with a gradient, a 999px corner or a glow.
  *
@@ -64,6 +65,12 @@ const classesOf = (attrs) => [...attrs.matchAll(/className=(?:"([^"]*)"|\{`([^`]
 
 const problems = [], exceptions = [];
 for await (const file of glob("src/**/*.jsx")) {
+  /* 7. No phone's own dropdown: every list to pick from is the app's Select or Picker (src/chrome/Picker.jsx; Glenn,
+     29 Dec 2026: "Lets not use the native submenu style and use our own", and "make sure we use these in the future"). */
+  if (!file.endsWith("Picker.jsx")) {
+    const src = await readFile(file, "utf8");
+    src.split("\n").forEach((l, i) => { if (/<select[\s>]/.test(l)) problems.push(`${file}:${i + 1}: a native <select>; use Select from src/chrome/Picker.jsx`); });
+  }
   const src = await readFile(file, "utf8");
   for (const t of tags(src)) {
     const line = lineOf(src, t.at);

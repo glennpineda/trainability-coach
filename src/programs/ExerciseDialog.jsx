@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, Info, OctagonAlert, Search, Sparkles, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Info, OctagonAlert, Search, Sparkles, TriangleAlert, X } from "lucide-react";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { percentOf, kgAt, weightText, oneRmText, unreadPercent } from "../lib/one-rm";
@@ -11,6 +11,7 @@ import { LoadingLine } from "../chrome/LoadingLine";
 import { DiscardDialog } from "../chrome/ConfirmDialog";
 import { SearchBox } from "../chrome/ListParts";
 import { Fold } from "../chrome/Fold";
+import { Select } from "../chrome/Picker";
 
 /**
  * Adding an exercise to a day, or changing one, in a dialog of its own (Glenn,
@@ -56,7 +57,11 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
   const [asking, setAsking] = useState(false);
   const tryClose = () => { if (dirty) setAsking(true); else onClose(); };
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape" && !asking) { if (dirty) setAsking(true); else onClose(); } };
+    const onKey = (e) => {
+      if (e.key !== "Escape" || asking) return;
+      if (document.querySelector("[data-picks-wrap] [aria-expanded='true']")) { e.preventDefault(); document.querySelector("[data-picks-wrap] [aria-expanded='true']").click(); return; }
+      if (dirty) setAsking(true); else onClose();
+    };
     /* On the window, as the question's own: a question opened by this
        Escape then doesn't hear the same key and close at once. */
     window.addEventListener("keydown", onKey);
@@ -92,10 +97,40 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
   };
   const startingPoint = () => { if (info?.dose) setDirty(true); if (info?.dose) setF(d => ({ ...d, sets: info.dose.sets || "", reps: info.dose.reps || "", rest: info.dose.restText || "" })); };
 
+  /* Quick picks for sets and reps (Glenn, 29 Dec 2026: "For sets and reps, lets have a button with shortcuts to
+     standard number or ranges of sets and same thing with reps. To make it quick to input rather than typing it. If we
+     have a timed exercise lets have some standard time as well"): a button at the end of the box opens the common ones;
+     one tap fills the box, which can still be typed in. Times where the exercise is held for time, or the box already
+     says a time. */
+  const [picking, setPicking] = useState("");
+  /* Closed by a tap anywhere else. */
+  useEffect(() => {
+    if (!picking) return undefined;
+    const away = (e) => { if (!e.target.closest?.("[data-picks-wrap]")) setPicking(""); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [picking]);
+  const pickInto = (k, v) => { setTouched(true); setDirty(true); setF(d => ({ ...d, [k]: v })); setPicking(""); };
+  const timed = !!info?.exercise?.timed || /\d\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(f.reps || "");
+  const PICKS = {
+    sets: ["1", "2", "3", "4", "5", "2–3", "3–4", "3–5"],
+    reps: timed ? ["15 s", "20 s", "30 s", "45 s", "1 min", "90 s", "2 min", "3 min", "5 min"]
+      : ["5", "6", "8", "10", "12", "15", "20", "3–5", "6–8", "8–10", "8–12", "10–15", "12–15"],
+  };
   const field = (k, label, placeholder, hint, max = 60) => (
     <label className="grid gap-1 text-sm">
       <span className="font-medium">{label}</span>
-      <input className="cx-input" value={f[k]} maxLength={max} placeholder={placeholder} onChange={set(k)} />
+      {PICKS[k] && !(k === "reps" && isPyramid(f.technique)) ? (
+        <span className="relative block" data-picks-wrap="">
+          <input className="cx-input w-full" style={{ paddingRight: "2.75rem" }} value={f[k]} maxLength={max} placeholder={placeholder} onChange={set(k)} />
+          {/* A chevron inside the box, as a select's. */}
+          <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-md"
+            style={{ color: "var(--ink-soft)" }} aria-label={`Common ${label.toLowerCase()}`} aria-expanded={picking === k} data-picks={k}
+            onClick={(e) => { e.preventDefault(); setPicking(p => (p === k ? "" : k)); }}>
+            <ChevronDown size={18} aria-hidden="true" style={{ transform: picking === k ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
+          </button>
+        </span>
+      ) : <input className="cx-input" value={f[k]} maxLength={max} placeholder={placeholder} onChange={set(k)} />}
       {hint && (typeof hint === "string" ? <span className="text-xs" style={muted}>{hint}</span>
         : hint.warn ? <span className="text-xs flex items-start gap-1" style={{ color: "var(--ink)" }}><TriangleAlert size={13} className="flex-none mt-px" style={{ color: COLOR.warn }} aria-label="Take care" />{hint.text}</span>
         : <span className="text-xs" style={muted}>{hint.text}</span>)}
@@ -188,6 +223,17 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                 <div className="grid grid-cols-2 gap-3">
                   {field("sets", "Sets", "3", "Or a range, such as 1–3.", 20)}
                   {field("reps", "Reps", isPyramid(f.technique) ? "12, 10, 8, 6" : "8–12, or 30 s", isPyramid(f.technique) ? "Each set's, in order." : "Or a time, or each side.", 40)}
+                  {/* The open quick picks, across the row under Sets and Reps, so they are never squeezed or cut off. */}
+                  {picking && PICKS[picking] && (
+                    <div className="col-span-2 flex flex-wrap gap-1.5 p-2 rounded-lg border" role="group" aria-label={`Common ${picking}`} data-picks-wrap=""
+                      style={{ background: "var(--chalk)", borderColor: "var(--iron-line)" }}>
+                      {PICKS[picking].map(v => (
+                        <button key={v} type="button" className="cx-btn-row min-h-[40px] px-3" aria-pressed={f[picking] === v} data-pick={v}
+                          style={f[picking] === v ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
+                          onClick={() => pickInto(picking, v)}>{v}</button>
+                      ))}
+                    </div>
+                  )}
                   {field("load", "Load", orm ? "45 lb, or 75%" : "45 lb", loadHint)}
                 </div>
                 {/* Used now and then, folded (Studio's FoldGroup; review phase
@@ -201,17 +247,17 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                         straight, a drop set (with its drops) or a pyramid. */}
                     <label className="grid gap-1 text-sm">
                       <span className="font-medium">How the sets go</span>
-                      <select className="cx-input" value={f.technique} onChange={e => { setTouched(true); setDirty(true); setF(d => ({ ...d, technique: e.target.value })); }}>
+                      <Select className="cx-input" value={f.technique} onChange={e => { setTouched(true); setDirty(true); setF(d => ({ ...d, technique: e.target.value })); }}>
                         {TECHNIQUES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
-                      </select>
+                      </Select>
                     </label>
                     {f.technique === "drop" && (
                       <label className="grid gap-1 text-sm">
                         <span className="font-medium">Drops</span>
-                        <select className="cx-input" value={f.drops} onChange={e => { setTouched(true); setDirty(true); setF(d => ({ ...d, drops: e.target.value })); }}>
+                        <Select className="cx-input" value={f.drops} onChange={e => { setTouched(true); setDirty(true); setF(d => ({ ...d, drops: e.target.value })); }}>
                           <option value="">Not said</option>
                           {Array.from({ length: MAX_DROPS }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
-                        </select>
+                        </Select>
                       </label>
                     )}
                     <span className="col-span-2 text-xs -mt-2" style={muted}>{TECHNIQUES.find(t => t.key === f.technique)?.how}</span>

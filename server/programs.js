@@ -1502,7 +1502,7 @@ export async function preview(trainerId, program, exerciseId, part = "") {
   if (LEVELS.indexOf(x.level) > LEVELS.indexOf(program.level)) points.push({ level: "warn", text: `${x.level[0].toUpperCase() + x.level.slice(1)}, above ${program.client_name}'s level (${program.level}).` });
   const accessory = !(library.familyOf(x)?.roles || []).includes("main");
   return {
-    exercise: { ...b, name: names.get(x.id) || x.name, libraryName: x.name, secondary: x.secondary || [] },
+    exercise: { ...b, name: names.get(x.id) || x.name, libraryName: x.name, secondary: x.secondary || [], timed: firstMeasure(x) === "time" },
     points,
     dose: partOf(part) ? partDose(x, part) : doseFor(program.goal, program.level, { accessory, measure: firstMeasure(x) }),
   };

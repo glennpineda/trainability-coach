@@ -5,6 +5,7 @@ import { MEASURES, toShown, unitOf, rowsOf, previousOf, waistToHip, exactIfSame,
 import { Trend } from "./Trend";
 import { todayIso } from "../lib/date";
 import { LoadingLine } from "../chrome/LoadingLine";
+import { Select } from "../chrome/Picker";
 
 /*
  * A client's body measurements (Glenn, 18 Oct 2026): weight, body fat, and
@@ -206,12 +207,12 @@ export function Measurements({ clientId, onSignedOut, onChanged, onTakePhotos, s
               the trainer's own until chosen; what differs says what the trainer's is. */}
           <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mb-1" data-client-every="">
             <span className="font-medium">Measurements every</span>
-            <select className="cx-input text-sm py-1" style={{ color: "var(--ink)", width: "auto" }} disabled={busy}
+            <Select className="cx-input text-sm py-1" style={{ color: "var(--ink)", width: "auto" }} disabled={busy}
               value={data.measureEvery ?? ""} onChange={e => send("PUT", `/clients/${clientId}/measure-every`, { weeks: e.target.value === "" ? null : Number(e.target.value) })}>
               <option value="">{data.trainerEvery ? `Your setting (${data.trainerEvery === 1 ? "1 week" : `${data.trainerEvery} weeks`})` : "Your setting (off)"}</option>
               {Array.from({ length: 12 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n === 1 ? "1 week" : `${n} weeks`}</option>)}
               <option value={0}>Off for this client</option>
-            </select>
+            </Select>
             {data.measureEvery != null && (
               <span className="text-xs" style={{ color: "var(--iron)" }}>
                 {data.measureEvery === 0 ? "Never shown as due." : `Yours is ${data.trainerEvery ? `${data.trainerEvery} ${data.trainerEvery === 1 ? "week" : "weeks"}` : "off"}.`}

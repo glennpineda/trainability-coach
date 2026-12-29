@@ -5,6 +5,7 @@ import { DialogShell } from "../chrome/DialogShell";
 import { PersonPicker } from "../chrome/PersonPicker";
 import { BusyWords } from "../chrome/BusyWords";
 import { personOptions } from "../clients/format";
+import { Select } from "../chrome/Picker";
 
 /*
  * **Use for another client** (Ideas scout, 28 Dec 2026, idea 1; Glenn, 29 Dec 2026, shown the mock-up: "Yeah"):
@@ -126,15 +127,15 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
         {lab("Name", <input className="cx-input" value={f.name} maxLength={120} required onChange={e => setF(d => ({ ...d, name: e.target.value }))} style={{ color: "var(--ink)" }} />)}
         <div className="grid sm:grid-cols-2 gap-3">
           {lab("Fitness level", (
-            <select className="cx-input" value={f.level} onChange={e => setF(d => ({ ...d, level: e.target.value }))} style={{ color: "var(--ink)" }}>
+            <Select className="cx-input" value={f.level} onChange={e => setF(d => ({ ...d, level: e.target.value }))} style={{ color: "var(--ink)" }}>
               {LEVELS.map(l => <option key={l} value={l}>{l[0].toUpperCase() + l.slice(1)}</option>)}
-            </select>
+            </Select>
           ))}
           {lab("Where they train", (
-            <select className="cx-input" value={f.placeId} onChange={e => setF(d => ({ ...d, placeId: e.target.value }))} style={{ color: "var(--ink)" }}>
+            <Select className="cx-input" value={f.placeId} onChange={e => setF(d => ({ ...d, placeId: e.target.value }))} style={{ color: "var(--ink)" }}>
               <option value="">Not chosen</option>
               {placeList.map(pl => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
-            </select>
+            </Select>
           ))}
         </div>
         {known?.level && <p className="text-xs" style={muted}>Coach IQ: {known.why}</p>}

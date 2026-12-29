@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Quick picks for sets and reps, drops up to 5, and Coach's own dropdowns everywhere** (29 Dec 2026; Glenn, with a screenshot of Add an exercise: "For sets and reps, lets have a button with shortcuts to standard number or ranges of sets and same thing with reps. To make it quick to input rather than typing it. If we have a timed exercise lets have some standard time as well (like 30 secs, 45 secs, 1 minute, 2 minutes etc)"; then, with a screenshot of the phone's own Drops menu: "Lets not use the native submenu style and use our own. Also for drop sets, lets be able to add more than 3."; then: "Check other drop-down throughout the app while we are there and make sure we use these in the future.")
+
+Build 1.0.253.
+
+- **Quick picks** (src/programs/ExerciseDialog.jsx): the Sets and Reps boxes keep their typing, with a chevron button at the box's right end (`data-picks`, `aria-label="Common sets"` / `"Common reps"`, `aria-expanded`). It opens a row of `cx-btn-row` chips across the full width under the Sets and Reps row (first built as a panel under each box; the screenshot showed it squeezed to half the width and running past the dialog's foot, so it moved under the row, `col-span-2`). Sets: 1, 2, 3, 4, 5, 2–3, 3–4, 3–5. Reps: 5, 6, 8, 10, 12, 15, 20, 3–5, 6–8, 8–10, 8–12, 10–15, 12–15. A timed exercise gets times instead: 15 s, 20 s, 30 s, 45 s, 1 min, 90 s, 2 min, 3 min, 5 min. "Timed" is the library's own word: server/programs.js `preview()` now returns `exercise.timed` (`firstMeasure(x) === "time"`), or the reps box already holds a time. A tap fills the box and closes the row; the chosen chip is marked (accent border, `aria-pressed`). Escape, or a tap outside, closes the row and not the dialog. A pyramid's reps (a list) have no picks.
+- **Drops up to 5** (src/lib/techniques.js `MAX_DROPS` 3 → 5). The server's check ("A drop set has 1 to 5 drops.", server/programs.js) and the Drops list read the same constant, so nothing else changed. 5 was my choice; Glenn said only "more than 3".
+- **Coach's own dropdown** (src/chrome/Picker.jsx, new), copied from Studio's origin/main src/components/primitives.jsx (`useFloatingList`, `Picker`, `Select`, `optionsOf`; its "sweep" of 30 Nov 2026): the list floats over the page in a portal (fixed, z-index 80, above the dialogs' 50), follows the box as the page scrolls, opens upward when there is more room above; arrows, Home, End, Enter, Space; a tap outside closes it; Escape closes the list only (a capturing keydown on the window that stops the dialog's own Escape). The chosen row has `--accent-soft` and a Check in `--accent`. `Select` takes a native select's `<option>` children, `value` and `onChange` and hands onChange `{ target: { value } }`, so each call site changed only its tag; it keeps the select's layout classes on the wrapper and its text size on the button, and a `required` select still stops its form (a hidden required input). Coach's addition: a list of more than 12 has a "Type to find" box at its top (accents ignored), as the 140 movement families and the country list need one. The list's look is `.cx-picker-list` in src/index.css.
+- **Every native select swapped** (27 in 12 files): CopyProgram, Designer, ExerciseDialog, LoginScreen (country), LibraryEditor, ExercisesTab, ReviewTab, EquipmentTab, PayoutsDialog, SettingsDialog, ProgressPhotos, Measurements. None used a select's DOM (refs, FormData, selectedIndex), checked before the swap.
+- **For the future**: `npm run check-ui` (scripts/check-ui.mjs, rule 7) fails on any native `<select>` outside Picker.jsx (tried with a probe file: it named the file and line), and CLAUDE.md now says every dropdown is `Select` or `Picker`.
+- Checked in the browser (scratch server, light and dark, 375 wide): picks fill 3–4 and 8–12; Escape closes the picks, not the dialog; a plank offers the times; "How the sets go" and Drops are the app's lists with no native select left in the dialog; Drops lists Not said, 1 to 5; 5 saves as "drop set, 5 drops"; Escape closes the Drops list and leaves the dialog open. My exercises' family list: 140 rows, "lunge" finds Lunge, ArrowDown and Enter choose it. Not checked in the browser: the sign-up country list (sign-up needs Studio to answer the email first, which a cloud session can't run), Settings, Payouts, Review and Measurements' lists (the same part, by build only).
+
 **"Fitness level", not "The client's level"** (29 Dec 2026; Glenn, with a screenshot of a program's details for himself, *The client's level* reading *Choose…*: "Let's call “the clients level” to “What fitness level”", then, asked about question marks: "Well you didn't have a question mark on the other fields, should we put question mark in them?", "Does “which fitness level” work?", and "Yes, make it Fitness level and push"). Build 1.0.252.
 
 - The label renamed wherever a program asks for the level: the program's details (Designer.jsx `DetailsForm`, both Start from blank's and editing a program's), Copy to a new draft (CopyProgram.jsx), and the level question's cards in Build it with Coach IQ (ProgramSteps.jsx, the cards' label under *How hard should it be?*). First "What fitness level", Glenn's words; then, since the form's labels name the box (Name, What it's for, Where they train, Runs for) and none has a question mark, while "What" or "Which fitness level" reads as a question missing its "?", **Fitness level**, Studio's short labels (CONTRIBUTING, "Short labels, one word if possible"). No question marks added: the questions belong to Build it with Coach IQ's steps. The hint under it is unchanged (*No programs for Glenn yet. What's their fitness level?*). Manual 5.1 (step 8 of Starting from blank) and the copy steps say **Fitness level**. Comments that speak of "the client's level" in prose are left.
@@ -4046,6 +4057,18 @@ what you want:
 | **Rest** | 90 s, or 2 min | Between sets. |
 | **Note** | A cue to remember | |
 
+To fill **Sets** or **Reps** without typing, tap the arrow at the end of the
+box. A row of common choices opens under the two boxes: for sets *1* to *5*
+and ranges such as *3–4*; for reps *5* to *20* and ranges such as *8–12*.
+Tap one to fill the box and close the row. For an exercise held for a time
+(such as a plank), the reps choices are times instead: *15 s* to *5 min*.
+You can still type anything else in the box.
+
+Every list to choose from in Coach (such as **How the sets go**, or a
+client's **Fitness level**) opens Coach's own list, not the phone's. Tap
+the choice you want; the one chosen has a tick. A long list (such as the
+countries) has a box at its top: type part of a name to find it.
+
 The rarer ones are folded under **More**: tap it to open it. Its line says
 what is filled in, or *Effort, tempo, how the sets go: not given*.
 
@@ -4181,7 +4204,7 @@ of your own, such as a client's home, is never questioned.
 - **A drop set or a pyramid**: in its box, open **More** and choose **How the sets go**:
   **Straight sets** (the same each set), **Drop set** (to failure, then about
   20–30% lighter at once and on to failure again; choose how many **Drops**,
-  1 to 3), **Pyramid, going up** (heavier each set with fewer reps),
+  1 to 5), **Pyramid, going up** (heavier each set with fewer reps),
   **Pyramid, coming down** (lighter, more reps) or **Double pyramid** (up,
   then down). For a pyramid, write each set's reps in **Reps**, in order, such
   as *12, 10, 8, 6*. The day shows it after the rest, such as *3 × 10 · drop

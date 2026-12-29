@@ -8,6 +8,7 @@ import { apiRequest, STUDIO_URL } from "../lib/api";
 import { CodeStep } from "./CodeStep";
 import { InstallBanner } from "./InstallBanner";
 import { countryList, guessCountry } from "../lib/countries";
+import { Select } from "../chrome/Picker";
 
 /* As on Studio's screen: a name typed without an @ is taken as a studio
    address, since on a phone the @ is a keyboard switch away. */
@@ -261,10 +262,10 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
               </Field>
               <p className="text-xs -mt-2" style={{ color: "var(--iron)" }}>At least 8 characters.</p>
               <Field label="Country of residence">
-                <select className="cx-input" value={country} onChange={e => setCountry(e.target.value)} autoComplete="country" style={{ color: "var(--ink)" }}>
+                <Select className="cx-input" value={country} onChange={e => setCountry(e.target.value)} autoComplete="country" style={{ color: "var(--ink)" }}>
                   <option value="">Choose…</option>
                   {countryList().map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-                </select>
+                </Select>
               </Field>
               <p className="text-xs -mt-2" style={{ color: "var(--iron)" }}>Where you live and pay tax. It decides how you are paid.</p>
               <label className="flex items-center gap-2 text-sm select-none" style={{ color: "var(--iron)" }}>

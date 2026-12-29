@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Loader2, Plus, Undo2, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { LoadingLine } from "../chrome/LoadingLine";
+import { Select } from "../chrome/Picker";
 
 /**
  * The pieces of the library's editor on Review Coach IQ (the library lives in
@@ -160,26 +161,26 @@ export function VersionForm({ initial = {}, families, onSave, onCancel, busy, er
       </Field>
       {families && (
         <Field name="Family">
-          <select className="cx-input" value={f.movement} required onChange={e => set("movement", e.target.value)}>
+          <Select className="cx-input" value={f.movement} required onChange={e => set("movement", e.target.value)}>
             <option value="">Choose a family…</option>
             {families.map(fm => <option key={fm.id} value={fm.id}>{fm.label}</option>)}
-          </select>
+          </Select>
         </Field>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {v.order.map(key => (
           <Field key={key} name={key === "implement" ? "Equipment (needed)" : key[0].toUpperCase() + key.slice(1)}>
-            <select className="cx-input text-sm" value={f.attributes[key] || ""} onChange={e => set("attributes", { ...f.attributes, [key]: e.target.value })}>
+            <Select className="cx-input text-sm" value={f.attributes[key] || ""} onChange={e => set("attributes", { ...f.attributes, [key]: e.target.value })}>
               <option value="">{key === "implement" ? "Choose…" : "Usual"}</option>
               {v.words[key].map(w => <option key={w} value={w}>{w}</option>)}
-            </select>
+            </Select>
           </Field>
         ))}
       </div>
       <Field name="Level: the skill and strength it needs">
-        <select className="cx-input" value={f.level} onChange={e => set("level", e.target.value)}>
+        <Select className="cx-input" value={f.level} onChange={e => set("level", e.target.value)}>
           {v.levels.map(l => <option key={l} value={l}>{l}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field name="Works"><Chips name="Works" options={pairs(v.muscles)} value={f.primary} onChange={x => set("primary", x)} /></Field>
       <Field name="Also works"><Chips name="Also works" options={pairs(v.muscles)} value={f.secondary} onChange={x => set("secondary", x)} /></Field>
@@ -187,15 +188,15 @@ export function VersionForm({ initial = {}, families, onSave, onCancel, busy, er
       <Field name="Involves"><Chips name="Involves" options={entries(v.facts)} value={f.facts} onChange={x => set("facts", x)} /></Field>
       <div className="grid gap-2 sm:grid-cols-2">
         <Field name="A particular piece it needs">
-          <select className="cx-input text-sm" value={f.piece} onChange={e => set("piece", e.target.value)}>
+          <Select className="cx-input text-sm" value={f.piece} onChange={e => set("piece", e.target.value)}>
             <option value="">None</option>
             {v.pieces.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field name="Counted each side">
-          <select className="cx-input text-sm" value={f.perSide} onChange={e => set("perSide", e.target.value)}>
+          <Select className="cx-input text-sm" value={f.perSide} onChange={e => set("perSide", e.target.value)}>
             <option value="">As usual for it</option><option value="true">Yes</option><option value="false">No</option>
-          </select>
+          </Select>
         </Field>
       </div>
       <Field name="Counted in (none chosen: as the family is)"><Chips name="Counted in" options={pairs(v.measures)} value={f.measure} onChange={x => set("measure", x)} /></Field>
@@ -235,10 +236,10 @@ export function FamilyForm({ initial = {}, onSave, onCancel, busy, error, childr
     <form className="grid gap-3 mt-2" onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
       <Field name="Family name"><input className="cx-input" value={f.label} maxLength={80} required onChange={e => set("label", e.target.value)} /></Field>
       <Field name="Movement pattern">
-        <select className="cx-input" value={f.pattern} required onChange={e => set("pattern", e.target.value)}>
+        <Select className="cx-input" value={f.pattern} required onChange={e => set("pattern", e.target.value)}>
           <option value="">Choose…</option>
           {entries(v.patterns).map(([k, w]) => <option key={k} value={k}>{w}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field name="What it is for"><Chips name="What it is for" options={entries(v.purposes)} value={f.purposes} onChange={x => set("purposes", x)} /></Field>
       <Field name="Where it sits in a session"><Chips name="Where it sits" options={entries(v.roles)} value={f.roles} onChange={x => set("roles", x)} /></Field>
@@ -247,9 +248,9 @@ export function FamilyForm({ initial = {}, onSave, onCancel, busy, error, childr
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.perSide} onChange={e => set("perSide", e.target.checked)} /> Always counted each side</label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.implementInName} onChange={e => set("implementInName", e.target.checked)} /> Its name already says the equipment (Leg Press, Box Jump)</label>
       <Field name="Discipline">
-        <select className="cx-input text-sm" value={f.discipline} onChange={e => set("discipline", e.target.value)}>
+        <Select className="cx-input text-sm" value={f.discipline} onChange={e => set("discipline", e.target.value)}>
           <option value="">None</option>{v.disciplines.map(d => <option key={d} value={d}>{d}</option>)}
-        </select>
+        </Select>
       </Field>
       {children}
       <Problems error={error} />

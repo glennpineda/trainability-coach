@@ -2279,6 +2279,18 @@ what you want:
 | **Rest** | 90 s, or 2 min | Between sets. |
 | **Note** | A cue to remember | |
 
+To fill **Sets** or **Reps** without typing, tap the arrow at the end of the
+box. A row of common choices opens under the two boxes: for sets *1* to *5*
+and ranges such as *3–4*; for reps *5* to *20* and ranges such as *8–12*.
+Tap one to fill the box and close the row. For an exercise held for a time
+(such as a plank), the reps choices are times instead: *15 s* to *5 min*.
+You can still type anything else in the box.
+
+Every list to choose from in Coach (such as **How the sets go**, or a
+client's **Fitness level**) opens Coach's own list, not the phone's. Tap
+the choice you want; the one chosen has a tick. A long list (such as the
+countries) has a box at its top: type part of a name to find it.
+
 The rarer ones are folded under **More**: tap it to open it. Its line says
 what is filled in, or *Effort, tempo, how the sets go: not given*.
 
@@ -2414,7 +2426,7 @@ of your own, such as a client's home, is never questioned.
 - **A drop set or a pyramid**: in its box, open **More** and choose **How the sets go**:
   **Straight sets** (the same each set), **Drop set** (to failure, then about
   20–30% lighter at once and on to failure again; choose how many **Drops**,
-  1 to 3), **Pyramid, going up** (heavier each set with fewer reps),
+  1 to 5), **Pyramid, going up** (heavier each set with fewer reps),
   **Pyramid, coming down** (lighter, more reps) or **Double pyramid** (up,
   then down). For a pyramid, write each set's reps in **Reps**, in order, such
   as *12, 10, 8, 6*. The day shows it after the rest, such as *3 × 10 · drop

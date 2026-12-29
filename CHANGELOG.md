@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Build 1.0.253: Sets and Reps in Add an exercise have a button of common choices (times for a timed exercise, such as a plank); a drop set takes up to 5 drops (was 3); and every dropdown in the app is Coach's own list, not the phone's, with a find box on long lists.
 - A program's "The client's level" is now "Fitness level".
 - New program offers two big buttons, Build it with Coach IQ or Start from blank, and the new program opens on its first day, ready to edit.
 - On the iPhone Duo, the black patch behind the clock shows only when the app is drawn under the status bar, so it no longer sits on the header beside the account button.

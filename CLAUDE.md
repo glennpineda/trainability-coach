@@ -33,7 +33,9 @@ described in `README.md`.
   in for the logo's licensed Katahdin Round; no other fonts), all imported
   once at the top of `src/index.css`; Studio's heading sizes, and its button
   levels in Coach's colors (`src/index.css`, "buttons"; Studio's
-  CONTRIBUTING.md, "Buttons and links"). `npm run check-ui` checks them. The color tokens use Studio's names in `src/index.css`: Cerulean
+  CONTRIBUTING.md, "Buttons and links"). `npm run check-ui` checks them. Every dropdown is the app's own, never the phone's
+  (Glenn, 29 Dec 2026): `Select` or `Picker` from `src/chrome/Picker.jsx` (Studio's), never a native `<select>`;
+  check-ui fails on one. The color tokens use Studio's names in `src/index.css`: Cerulean
   `#007BA7` (main), Sky `#4FA8DC`, Navy `#172A3A`. The wordmark is
   TRAINABILITY® (not ™).
 

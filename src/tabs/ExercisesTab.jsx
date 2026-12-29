@@ -6,6 +6,7 @@ import { SearchBox } from "../chrome/ListParts";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { AssistantMark } from "../billy/AssistantMark";
 import { fmtDay } from "../lib/date";
+import { Select } from "../chrome/Picker";
 
 const ByBilly = () => (
   <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: "rgba(201,162,220,0.22)", color: "var(--ink)" }}>
@@ -128,10 +129,10 @@ function OwnForm({ initial, data, busy, billy = false, onSave, onCancel, onSigne
       {message && <p className="text-sm" role="status" style={{ color: "var(--moss)" }}>{message}</p>}
       {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       <Labelled label="The movement it is closest to (optional)">
-        <select className="cx-input" value={f.familyId} onChange={e => setF(d => ({ ...d, familyId: e.target.value }))}>
+        <Select className="cx-input" value={f.familyId} onChange={e => setF(d => ({ ...d, familyId: e.target.value }))}>
           <option value="">None chosen</option>
           {data.families.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-        </select>
+        </Select>
       </Labelled>
       <div className="text-xs font-medium" style={{ color: "var(--ink-soft)" }}>What it needs</div>
       <div className="flex flex-wrap gap-1.5">

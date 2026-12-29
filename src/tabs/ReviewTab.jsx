@@ -9,6 +9,7 @@ import { BooksSection } from "../review/Books";
 import { SegRow } from "../chrome/SegRow";
 import { fmtDay } from "../lib/date";
 import { LoadingLine } from "../chrome/LoadingLine";
+import { Select } from "../chrome/Picker";
 
 const muted = { color: "var(--iron)" };
 const line = { borderColor: "var(--iron-line)" };
@@ -256,7 +257,7 @@ export function ReviewTab({ onSignedOut }) {
           {section === "exercises" && (
             <>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-                <select className="cx-input" style={{ maxWidth: 360 }} value={familyId || ""} aria-label="Family"
+                <Select className="cx-input" style={{ maxWidth: 360 }} value={familyId || ""} aria-label="Family"
                   onChange={e => { setFamilyId(e.target.value || null); open(null); }}>
                   <option value="">Choose a family…</option>
                   {summary.families.map(f => (
@@ -264,7 +265,7 @@ export function ReviewTab({ onSignedOut }) {
                       {f.label} — {f.approved} of {f.versions}{f.flagged ? `, ${f.flagged} flagged` : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <button type="button" className="text-sm cx-link" onClick={next}>
                   {familyId ? "Next family" : "Start with the first not done"} <ChevronRight size={16} aria-hidden="true" />
                 </button>

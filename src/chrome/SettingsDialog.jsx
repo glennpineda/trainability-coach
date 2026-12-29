@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useMySettings } from "../hooks/useUnits";
+import { Select } from "./Picker";
 
 /*
  * The trainer's own settings (Glenn, 19 Oct 2026: "For units and
@@ -52,11 +53,11 @@ export function SettingsDialog({ onClose }) {
 
         <div role="group" aria-label="Measurements every">
           <label className="text-sm font-semibold mb-1.5 block" htmlFor="measure-every">Measurements every</label>
-          <select id="measure-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
+          <Select id="measure-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
             value={s.measureEvery} onChange={e => change({ measureEvery: Number(e.target.value) })}>
             {WEEKS.map(n => <option key={n} value={n}>{n === 1 ? "1 week" : `${n} weeks`}</option>)}
             <option value={0}>Off</option>
-          </select>
+          </Select>
           <div className="text-sm mt-2" style={{ color: "var(--iron)" }}>
             {s.measureEvery
               ? `When a client's last measurements are ${s.measureEvery === 1 ? "a week" : `${s.measureEvery} weeks`} old, or they have none, the Clients list says Measurements due.`
@@ -66,11 +67,11 @@ export function SettingsDialog({ onClose }) {
 
         <div role="group" aria-label="New program every">
           <label className="text-sm font-semibold mb-1.5 block" htmlFor="program-every">New program every</label>
-          <select id="program-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
+          <Select id="program-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
             value={s.programEvery} onChange={e => change({ programEvery: Number(e.target.value) })}>
             {WEEKS.map(n => <option key={n} value={n}>{n === 1 ? "1 week" : `${n} weeks`}</option>)}
             <option value={0}>Off</option>
-          </select>
+          </Select>
           <div className="text-sm mt-2" style={{ color: "var(--iron)" }}>
             {s.programEvery
               ? `When a client's newest program is ${s.programEvery === 1 ? "a week" : `${s.programEvery} weeks`} old, or they have none, At a glance says they need a new program.`
@@ -80,11 +81,11 @@ export function SettingsDialog({ onClose }) {
 
         <div role="group" aria-label="Retest every">
           <label className="text-sm font-semibold mb-1.5 block" htmlFor="retest-every">Retest every</label>
-          <select id="retest-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
+          <Select id="retest-every" className="cx-input text-sm" style={{ color: "var(--ink)" }}
             value={s.retestEvery || 0} onChange={e => change({ retestEvery: Number(e.target.value) })}>
             <option value={0}>Off</option>
             {RETEST_WEEKS.map(n => <option key={n} value={n}>{n} weeks</option>)}
-          </select>
+          </Select>
           <div className="text-sm mt-2" style={{ color: "var(--iron)" }}>
             {s.retestEvery
               ? `When a client's last fitness test is ${s.retestEvery} weeks old, or they have none, the Clients list says Tests due, and Coach IQ notes a load worked out from a 1RM older than that.`
