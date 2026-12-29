@@ -2194,7 +2194,17 @@ stays archived.
 
 ### 5.2 Adding exercises
 
-1. Under a day, tap **Add an exercise**. A box opens: *Add an exercise to
+**Edit and Done.** A day with exercises opens as a clean view: each
+exercise with its sets, *Last time* and Coach IQ's next step, the drawing
+folded under **What Day A works** (tap it to open), and **Log this
+session** at the foot. To change the day, tap **Edit** at its top right.
+**Details**, **Swap** and the bin come back under each exercise, the
+buttons below (**Add an exercise**, **Add a warm-up**, **Add a
+cool-down**), Coach IQ's **Could come next**, the day's pencil and bin, and
+**Add a day** under it. Tap **Done** to go back to the clean view. A day
+with no exercises yet opens ready to edit.
+
+1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
    Day A*.
 2. At the top is a yellow card headed **Coach IQ**, with two questions you
    can answer or leave. **What are we working on?** Tap the kind of training:
@@ -2443,7 +2453,7 @@ program, so a lighter day looks fainter. The pelvic floor is in the list but
 not drawn. A day with no exercises has no
 drawing.
 
-**Adding an exercise from the drawing.** Tap a muscle on the drawing, or a
+**Adding an exercise from the drawing.** In **Edit**, tap a muscle on the drawing, or a
 line in the list beside it, to add an exercise for it: the **Add an
 exercise** box opens with Coach IQ already narrowed to that muscle (its
 group chosen and the muscle picked), such as *Coach IQ suggests: hamstrings*,
@@ -2490,7 +2500,7 @@ who logged it. Only the trainer who logged a session can change or delete
 it.
 
 1. Open the program (5.1) and find the day you trained.
-2. Under its exercises, tap **Log this session**. The **Log Day A** box
+2. At the foot of the day, tap **Log this session**. The **Log Day A** box
    opens. (From the **Programs** list it is quicker: tap **Log a session**
    on the program's row. A program with one day opens that day's box
    straight away; with more, **Which day was it?** asks first: tap the day.

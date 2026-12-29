@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A program's day opens as a clean view, with **Log this session** as one wide button at its foot; **Edit** brings back Details, Swap, the + buttons and Coach IQ's suggestions, and the muscle drawing is folded until tapped.
 - Programs list: each row has **Log a session**, which opens the log for that program (asking which day when it has more than one), and says when the program was last logged instead of when it was changed; that moved to the program itself.
 - **The session log, for the gym floor.** Buttons and boxes at 44 px,
   exercises done together marked 3a and 3b, last time's sets under each

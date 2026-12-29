@@ -22,6 +22,19 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A program's day as a clean view, with Edit** (29 Dec 2026; Glenn, with a screenshot of the day's foot: "I feel like we need to clean this page up. Maybe click an 'edit' button before showing all the + buttons and recommendations at the bottom. So the log button comes out clear", then "Build it" on the mock-up, which also offered folding the muscle drawing)
+
+Build 1.0.246. Studio has no program designer, so nothing was copied from it.
+
+- `src/programs/Designer.jsx`: new state `editMode` (one for the program, kept across its day tabs) and `mapOpen`. Per day, `editing = !p.frozen && (editMode || no exercises)`: a day with no exercises always opens ready to edit, so a new program or day is never an empty view. `fixed = !editing` stands where `p.frozen` stood for the day's parts.
+- Out of the clean view, back with **Edit**: the day's reorder, pencil and bin icons; each exercise's Details / Swap / bin row; the drag handles (`DragList disabled`); the warm-up and cool-down's Add, Swap and bin (`PartList frozen`); the add row (Add an exercise, Add a warm-up, Add a cool-down, Ask Billy about the day); Coach IQ's **Could come next** (`Next`); and **Add a day** under the card (it stays when no day has exercises).
+- Kept in the clean view: each exercise's sets, note, *Last time* and Coach IQ's next step (NextTime, with its Use), Coach IQ's points, and tapping an exercise's name still opens its box.
+- **Edit** / **Done** (`data-day-edit`, `cx-btn-row`, Pencil / Check, `aria-pressed`) at the day's top right, shown when the day has exercises and the program isn't read only.
+- The muscle drawing: shown while editing (a muscle tapped adds an exercise); in the clean view folded under **What Day A works** (`data-day-map`, a chevron that turns), opening the drawing without the tap hint.
+- **Log this session** moved out of the add row to the day's foot, after the suggestions when editing: a full-width `cx-btn-primary`, 48 px, ClipboardCheck (`data-log-day`). `check-ui` passes (it is the only primary in the card).
+- Checked in the browser on a scratch server (375 wide, light and dark): the clean view has no Details, Add an exercise, Could come next, bins or Add a day, one Log, no drawing; the fold opens the drawing; Edit brings them all back and reads Done, Done hides them again; an empty Day B opens editing with no Edit or Log; Log opens *Log Day A*.
+- Docs: MANUAL 5.2 (**Edit and Done**), the drawing paragraph, 5.7 step 2; CHANGELOG.
+
 **Log a session from the Programs list, and when each was last logged** (29 Dec 2026; Glenn: "Maybe we should have a log button here somewhere on the program row for quick logging", "And when it was last logged as well", "The 'changed' date can be dropped there and just moved to the dialog when you click it", "Yes keep the chevron, build it", "Have the log button on its own row at the bottom")
 
 Build 1.0.245. Studio has no programs list, so nothing was copied from it; the log itself is Coach's own (5.7).
@@ -3898,7 +3911,17 @@ stays archived.
 
 #### 5.2 Adding exercises
 
-1. Under a day, tap **Add an exercise**. A box opens: *Add an exercise to
+**Edit and Done.** A day with exercises opens as a clean view: each
+exercise with its sets, *Last time* and Coach IQ's next step, the drawing
+folded under **What Day A works** (tap it to open), and **Log this
+session** at the foot. To change the day, tap **Edit** at its top right.
+**Details**, **Swap** and the bin come back under each exercise, the
+buttons below (**Add an exercise**, **Add a warm-up**, **Add a
+cool-down**), Coach IQ's **Could come next**, the day's pencil and bin, and
+**Add a day** under it. Tap **Done** to go back to the clean view. A day
+with no exercises yet opens ready to edit.
+
+1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
    Day A*.
 2. At the top is a yellow card headed **Coach IQ**, with two questions you
    can answer or leave. **What are we working on?** Tap the kind of training:
@@ -4147,7 +4170,7 @@ program, so a lighter day looks fainter. The pelvic floor is in the list but
 not drawn. A day with no exercises has no
 drawing.
 
-**Adding an exercise from the drawing.** Tap a muscle on the drawing, or a
+**Adding an exercise from the drawing.** In **Edit**, tap a muscle on the drawing, or a
 line in the list beside it, to add an exercise for it: the **Add an
 exercise** box opens with Coach IQ already narrowed to that muscle (its
 group chosen and the muscle picked), such as *Coach IQ suggests: hamstrings*,
@@ -4194,7 +4217,7 @@ who logged it. Only the trainer who logged a session can change or delete
 it.
 
 1. Open the program (5.1) and find the day you trained.
-2. Under its exercises, tap **Log this session**. The **Log Day A** box
+2. At the foot of the day, tap **Log this session**. The **Log Day A** box
    opens. (From the **Programs** list it is quicker: tap **Log a session**
    on the program's row. A program with one day opens that day's box
    straight away; with more, **Which day was it?** asks first: tap the day.

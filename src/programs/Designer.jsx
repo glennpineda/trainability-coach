@@ -4,7 +4,7 @@ import { BodyMap, scaleOf } from "./BodyMap";
 import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
-  ArrowUpDown, ChartLine, ChevronLeft, ClipboardCheck, Clock, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
+  ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, Lightbulb, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
   Copy,
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
@@ -272,6 +272,11 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
   const [dialog, setDialog] = useState(null);
   /* A day being logged (Run 1, I-14), and the line said once it is. */
   const [logging, setLogging] = useState(null);
+  /* The day opens as a clean view, with Log this session clear; Edit brings back the buttons and Coach IQ's
+     suggestions (Glenn, 29 Dec 2026: "click an 'edit' button before showing all the + buttons and recommendations
+     at the bottom. So the log button comes out clear"). A day with no exercises opens editing. */
+  const [editMode, setEditMode] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [blockAsk, setBlockAsk] = useState(false);
   /* Said once, when this program was just made from another (the next block). */
@@ -507,16 +512,23 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
         const bodyScale = scaleOf(days);
         const dayPoints = points(c => c.day === d.id && !c.exercise);
         const labels = labelsFor(d.exercises);
+        const editing = !p.frozen && (editMode || d.exercises.length === 0);
+        const fixed = !editing;
         return (
           <section key={d.id} id="day-panel" role={p.days.length > 1 ? "tabpanel" : undefined} aria-labelledby={p.days.length > 1 ? `day-tab-${d.id}` : undefined} className="cx-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-semibold text-lg">{d.name}{!d.name.toLowerCase().startsWith(d.kindLabel.split(" ")[0].toLowerCase()) && <span className="text-xs font-normal ml-2" style={muted}>{d.kindLabel}</span>}</h3>
               <div className="flex items-center gap-1">
-                {p.days.length > 1 && <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setOrdering(true)} aria-label="Change the order of the days" title="Order of the days"><ArrowUpDown size={16} aria-hidden="true" /></button>}
-                <button type="button" className="cx-icon-btn" onClick={() => setEditing({ kind: "day", day: d })} aria-label={`Edit ${d.name}`} title="Edit the day"><Pencil size={16} aria-hidden="true" /></button>
-                <button type="button" className="cx-icon-btn" disabled={busy}
+                {editing && p.days.length > 1 && <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setOrdering(true)} aria-label="Change the order of the days" title="Order of the days"><ArrowUpDown size={16} aria-hidden="true" /></button>}
+                {editing && <button type="button" className="cx-icon-btn" onClick={() => setEditing({ kind: "day", day: d })} aria-label={`Edit ${d.name}`} title="Edit the day"><Pencil size={16} aria-hidden="true" /></button>}
+                {editing && <button type="button" className="cx-icon-btn" disabled={busy}
                   onClick={() => (d.exercises.length + (d.warmup?.length || 0) + (d.cooldown?.length || 0) === 0 ? call("DELETE", `/program-days/${d.id}`) : setTaking({ day: d }))}
-                  aria-label={`Take ${d.name} out`} title="Take the day out"><Trash2 size={16} aria-hidden="true" /></button>
+                  aria-label={`Take ${d.name} out`} title="Take the day out"><Trash2 size={16} aria-hidden="true" /></button>}
+                {!p.frozen && d.exercises.length > 0 && (
+                  <button type="button" className="cx-btn-row min-h-[40px] ml-1" onClick={() => { setEditMode(m => !m); setOpen(null); }} aria-pressed={editMode} data-day-edit="">
+                    {editMode ? <><Check size={15} aria-hidden="true" /> Done</> : <><Pencil size={14} aria-hidden="true" /> Edit</>}
+                  </button>
+                )}
               </div>
             </div>
             {(d.minutes || p.minutes || d.plannedSeconds > 0 || d.muscleLabels?.length > 0) && (
@@ -545,16 +557,25 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
             )}
             {dayPoints.length > 0 && <ul className="grid gap-1 mt-2">{dayPoints.map((c, i) => <Point key={i} p={c} />)}</ul>}
             {/* What the day works (Glenn, 19 Oct 2026), shaded by its exercises. */}
-            {d.exercises.length > 0 && <BodyMap exercises={d.exercises} top={bodyScale}
-              onPickMuscle={p.frozen ? null : (m) => openDialog({ day: d, first: d.exercises.length === 0, muscle: m })} />}
+            {/* Shown while editing (a muscle tapped adds an exercise for it); folded in the clean view. */}
+            {d.exercises.length > 0 && (editing ? (
+              <BodyMap exercises={d.exercises} top={bodyScale} onPickMuscle={(m) => openDialog({ day: d, first: d.exercises.length === 0, muscle: m })} />
+            ) : (
+              <>
+                <button type="button" className="cx-link text-sm mt-2 inline-flex items-center gap-1" aria-expanded={mapOpen} onClick={() => setMapOpen(o => !o)} data-day-map="">
+                  <ChevronDown size={15} className={`transition-transform${mapOpen ? " rotate-180" : ""}`} aria-hidden="true" /> What {d.name} works
+                </button>
+                {mapOpen && <BodyMap exercises={d.exercises} top={bodyScale} />}
+              </>
+            ))}
 
             {(d.warmup?.length > 0 || d.cooldown?.length > 0) && (
-              <PartList part="warmup" day={d} list={d.warmup} points={points} busy={busy} frozen={p.frozen} units={units} placeName={p.placeName}
+              <PartList part="warmup" day={d} list={d.warmup} points={points} busy={busy} frozen={fixed} units={units} placeName={p.placeName}
                 onOpen={openDialog} onCall={call} onTake={setTaking} swapOpen={open?.kind === "swap" ? open.id : null}
                 onSwap={(id) => setOpen(id ? { kind: "swap", id } : null)} />
             )}
             {d.exercises.length === 0 && <p className="text-sm mt-2" style={muted}>No exercises yet. Add one, or take one of Coach IQ's suggestions below.</p>}
-            <DragList as="ol" className="mt-2" items={d.exercises} disabled={!!p.frozen || busy} label={(e) => e.name}
+            <DragList as="ol" className="mt-2" items={d.exercises} disabled={fixed || busy} label={(e) => e.name}
               onMove={(id, to) => call("PATCH", `/program-exercises/${id}`, { to }, true)}
               renderItem={(e, i) => {
                 const { label, inPair } = labels[i];
@@ -596,24 +617,24 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                         )}
                         {mine.length > 0 && <Points list={mine} />}
                         {is("swap", e.id) && <Swaps peId={e.id} busy={busy} placeName={p.placeName} onCancel={() => setOpen(null)} onPick={(a) => call("PATCH", `/program-exercises/${e.id}`, { exerciseId: a.id })} />}
-                        <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                        {editing && <div className="flex flex-wrap items-center gap-1 mt-1.5">
                             <button type="button" className="cx-btn-row" onClick={() => openDialog({ day: d, editing: e, first: i === 0 })}><Pencil size={14} aria-hidden="true" /> Details</button>
                             <button type="button" className="text-xs cx-link ml-2" onClick={() => setOpen(is("swap", e.id) ? null : { kind: "swap", id: e.id })}><Repeat size={13} aria-hidden="true" /> Swap</button>
                             <span className="flex-1" />
                             <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setTaking({ day: d, exercise: e })} aria-label={`Take ${e.name} out`} title="Take it out"><Trash2 size={15} aria-hidden="true" /></button>
-                        </div>
+                        </div>}
                       </div>
                     </div>
                   </div>
                 );
               }} />
             {(d.warmup?.length > 0 || d.cooldown?.length > 0) && (
-              <PartList part="cooldown" day={d} list={d.cooldown} points={points} busy={busy} frozen={p.frozen} units={units} placeName={p.placeName}
+              <PartList part="cooldown" day={d} list={d.cooldown} points={points} busy={busy} frozen={fixed} units={units} placeName={p.placeName}
                 onOpen={openDialog} onCall={call} onTake={setTaking} swapOpen={open?.kind === "swap" ? open.id : null}
                 onSwap={(id) => setOpen(id ? { kind: "swap", id } : null)} />
             )}
 
-            {!p.frozen && <div className="mt-2">
+            {editing && <div className="mt-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <button type="button" className="cx-btn-row" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
                   {!d.warmup?.length && !d.cooldown?.length && (
@@ -622,9 +643,6 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                       <button type="button" className="text-sm cx-link" onClick={() => openDialog({ day: d, part: "cooldown" })}><Plus size={15} aria-hidden="true" /> Add a cool-down</button>
                     </>
                   )}
-                  {d.exercises.length > 0 && p.clientId && (
-                    <button type="button" className="cx-btn-row" onClick={() => setLogging(d)}><ClipboardCheck size={15} aria-hidden="true" /> Log this session</button>
-                  )}
                   {billy?.available && (
                     <button type="button" className="text-sm cx-link" onClick={() => askBilly(`In my program “${p.name}” for ${p.clientName} (${p.id}), what should come next on ${d.name}?`)}>
                       <Sparkles size={15} aria-hidden="true" /> Ask Billy about {d.name}
@@ -632,13 +650,19 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                   )}
                 </div>
             </div>}
-            {!p.frozen && <Next dayId={d.id} version={version} busy={busy} units={units} placeName={p.placeName}
+            {editing && <Next dayId={d.id} version={version} busy={busy} units={units} placeName={p.placeName}
               onTake={(s) => openDialog({ day: d, suggested: s, first: d.exercises.length === 0 })} />}
+            {/* Log this session, clear at the foot, editing or not. */}
+            {!p.frozen && d.exercises.length > 0 && p.clientId && (
+              <button type="button" className="cx-btn-primary w-full mt-3 min-h-[48px] inline-flex items-center justify-center gap-2" onClick={() => setLogging(d)} data-log-day="">
+                <ClipboardCheck size={18} aria-hidden="true" /> Log this session
+              </button>
+            )}
           </section>
         );
       })}
 
-      {!p.frozen && (
+      {!p.frozen && (editMode || !p.days.some(x => x.exercises.length)) && (
         <button type="button" className="cx-btn-quiet w-full py-2 text-sm" disabled={busy}
           onClick={async () => { const out = await call("POST", `/programs/${p.id}/days`, {}); if (out?.days?.length) setDayId(out.days[out.days.length - 1].id); }}>
           <Plus size={15} className="inline" aria-hidden="true" /> Add a day
