@@ -8,6 +8,12 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **The session log, for the gym floor.** Buttons and boxes at 44 px,
+  exercises done together marked 3a and 3b, last time's sets under each
+  exercise and greyed in its empty boxes, **Plates** (the plates for a
+  weight, or the weight of the plates, in lb and kg) on barbell lifts, and a
+  rest bar: 0:30 to 3:00 in one tap, the program's ringed, +15 s, Skip and a
+  chime that can be turned off.
 - **Gone quiet.** A fourth line in **Your clients** on At a glance: clients
   with a program and no session for 2 weeks, logged in Coach or in Studio,
   red from 4 (Studio's Stopped training rule), each with a button to message

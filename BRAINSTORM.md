@@ -47,7 +47,7 @@ _Things actually ready to do._
 
 - **Ideas scout, 28 Dec 2026, to walk one at a time** (Glenn, 29 Dec 2026, pasting the
   scout's batch: "Add this to up next"). The scout couldn't push, so this came pasted.
-  The order and the way, from the batch: start with 5 (done 29 Dec 2026, build 1.0.238; then 2, done, build 1.0.239; then 1, done, build 1.0.240; then 3, done, build 1.0.241; then 4, done, build 1.0.242: re-read Oura's API agreement,
+  The order and the way, from the batch: start with 5 (done 29 Dec 2026, build 1.0.238; then 2, done, build 1.0.239; then 1, done, build 1.0.240; then 3, done, build 1.0.241; then 4, done, build 1.0.242; 6 built earlier and hidden; 7 waits on the paper in Books; then 8, done, build 1.0.244: re-read Oura's API agreement,
   section 4(d), and show what Billy sends today), then 2, then the rest in order. For
   each: check whether Studio already has it to copy; show a mock-up (for 5 and 7, the
   exact wording or changes instead); then wait for Glenn's rulings. Build only on "build
@@ -78,19 +78,6 @@ _Things actually ready to do._
      judges 10 to 20 a week with no principle behind it
      (src/lib/progress.js). Size S. Ruling needed: Glenn's word on each
      difference, as with any book.
-  8. *The log, made for the gym floor* (Log this session,
-     src/programs/LogSession.jsx). What is wrong today: the 1 to 10 buttons
-     are 28 px with 3 px between them, and the chips and set buttons are
-     small too, without the 44 px touch area Coach gives its links and tabs;
-     exercises done together aren't marked (3a, 3b), as they are on /me; last
-     time's sets aren't shown where new ones are typed; and there is no rest
-     countdown, though the program holds each rest. Fix those four, keeping
-     the form's shape. Why: 24 px is the accessibility minimum and 44 px the
-     enhanced size
-     (https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html),
-     and not seeing last week's weights is among the complaints in idea 2's
-     source. Size M. Ruling needed: should the countdown start by itself when
-     a set is filled in, or on a tap?
 
 ## Found in testing
 

@@ -2499,18 +2499,29 @@ it.
    **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
    none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
    take it off. Folded, its line shows what you tapped.
-4. Each exercise starts ticked, done as planned, with the plan under its
-   name, such as *As planned: 3 × 8 at 135 lb*. For an exercise that wasn't
-   done, tap the tick to take it off; it shows *Not done*.
+4. Each exercise starts ticked, done as planned, with its number from the
+   program before its name and the plan under it, such as *As planned: 3 × 8
+   at 135 lb*. Where it was logged before, the line under that says what
+   was done last time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. For an
+   exercise that wasn't done, tap the tick to take it off; it shows *Not
+   done*.
+   - Exercises done together have a blue line down their side and share a
+     number (**3a**, **3b**), with a line above them such as *3a and 3b:
+     done together, one after the other, then 90 s rest*.
 5. To write what was actually done, tap the exercise's name. It opens set
    by set, each filled in from the plan: change any set's **reps** or
    weight, tap **Another set** for one more, or the **X** to take one off.
    An exercise written as a time (such as *30–45 s*) asks for each set's
    seconds, and one written as a distance (such as *500 m*) its distance.
+   A box left empty shows last time's number for that set in grey; it is
+   only a reminder, and isn't saved unless you type it.
    - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
+   - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
+     machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
+     button with a small plate on it. Tap it for **Plates**, below.
 6. Under each exercise:
    - **Something was changed**: tap what (**Swapped for another**, **Made
      easier**, **Made harder**, **Less range**, **Different tempo** or
@@ -2531,6 +2542,43 @@ it.
 8. Tap **Save the session**. It says *Saving…*, then *Day A logged.*
    **Cancel** (or the **×**, or Escape) leaves without saving; with
    something changed it asks *Discard what you've changed?* first.
+
+**Plates.** Works out the plates for a weight, or the weight of the plates
+you load:
+
+1. Tap the **lb** in a set's weight box. **Plates** opens with the
+   exercise and the set at the top, such as *Back squat · set 3*.
+2. Under **The bar**, tap the bar you're using: **45 lb**, **35 lb**,
+   **15 lb** or **No bar** (in kg, **20 kg**, **15 kg**, **7 kg**). The phone
+   remembers it.
+3. Either type the weight in **Or type the weight you want**, and it shows
+   the plates for each side, such as *Each side: 45 + 25*; or tap the
+   plates under **Plates on each side** and the total adds up. Each tap
+   puts one plate on each side, and a small number shows how many are on.
+   Hold a plate to take one off; **Clear** takes them all off.
+   - The plates are 55, 45, 35, 25, 15, 10, 5, 2.5 and 1 lb, each with the kg
+     plate gyms have under it (25, 20, 15, 10, 7.5, 5, 2.5, 1.25 and 0.5 kg).
+   - Typed, it uses the fewest plates, and the usual ones (45, 25, 10, 5,
+     2.5, 1) where it can. A weight the plates can't make says so, such as
+     *46 lb can't be made with these plates: 45 lb is the nearest under
+     it.*, and shows the nearest.
+4. The total is at the top, such as **185 lb**, with the kg under it and how
+   much is on each side. Tap **lb** or **kg** at the top right to work in
+   the other.
+5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
+
+**Resting between sets.** At the foot of the box, above **Save the session**,
+is the rest bar (not when changing a session already saved):
+
+1. Tap **0:30**, **1:00**, **1:30**, **2:00** or **3:00** to start a rest.
+   The one with a ring around it is the program's rest for the exercise you
+   last wrote in (or the nearest of the five to it).
+2. The bar turns blue and counts down, with what comes next, such as
+   *Rest · next: 3a, set 3*. **+15 s** adds 15 seconds; **Skip** stops it.
+   While it counts, the screen stays on.
+3. At 0:00 it chimes, and goes back to the five. The **bell** at the start
+   of the bar turns the chime on (blue) or off (crossed out); the phone
+   remembers it. Some phones don't sound it with the ring switch on silent.
 
 **If the phone closes before you save.** What you type is kept on the
 phone as you type it (it says *Kept on this phone as you type, until you

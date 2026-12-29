@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The session log, made for the gym floor, with Plates and the rest bar (Ideas scout, 28 Dec 2026, idea 8)** (29 Dec 2026; Glenn, shown the mock-up: "Can we add a weight calculator with this dialog as well standard weight for a barbell (with no plates), +1/2.5/5/10/15/25/35/45/55 lb plates (and kg equivalent)", then "With the rest timer, can we have multiple buttons to click 30s, 1min, 1.5min, 2min, 3min to start the rest quickly", then "Can we have an option for a chime when the timer ends?", then "Build it"; build 1.0.244).
+
+Today, before: Log this session (src/programs/LogSession.jsx) had 1 to 10 buttons of 28 px 3 px apart, chips about 26 px, 32 px icon buttons and boxes; exercises done together unmarked (/me marks them 3a, 3b); last time shown only in the designer; no timer. From Studio: nothing to copy (no set log, no timer, no calculator in Studio's main); its kiosk rule (few steps, big buttons) is the spirit. The scout's ruling question (start the countdown by itself or on a tap) answered itself with Glenn's five buttons: one tap starts it, so nothing starts on a mistyped number.
+
+How it works:
+- 44 px (WCAG's enhanced target): Scale (1 to 10 in two rows of five, grid of 44 px; the 1 to 5 readiness in a row), Chips (min-height 44, text-sm), each set's reps and weight boxes (min-height 44, 15 px text), its form and take-off buttons (44), the done tick (a 28 px box in a 44 px button).
+- Pairs: labelsFor (Designer.jsx, /me's numbering) before each name; a group (superset) has a 3 px accent line down its side and a line before its first: "2a and 2b: done together, one after the other, then 90 s rest" (the last exercise's restText).
+- Last time: the program already carries `lastTime` per exercise (programs.js, workoutLogs.lastByExercise; /me's copy without the note). Under the name "Last time, Dec 22: 5, 5, 4 at 175 lb" (entryText); its working sets as placeholders in empty boxes, by working-set number, so a grey number is only a reminder and is never saved.
+- Plates (src/lib/plates.js, src/programs/Plates.jsx, a DialogShell over the log): Glenn's lb plates 55, 45, 35, 25, 15, 10, 5, 2.5, 1, each with the kg plate gyms have (25, 20, 15, 10, 7.5, 5, 2.5, 1.25, 0.5), not a conversion (a 45 lb plate is 20.4 kg), so a kg total is real. Bars 45, 35, 15 lb or none (20, 15, 7 kg), kept per unit on the phone (coach-plates-bar-lb/kg). Typed weight → plates by a small dynamic programme in half-pound (quarter-kilo) steps: fewest plates, the usual ones on a tie (cost 100 a usual plate, 101 an odd one: 185 is 45 + 25 a side, not 55 + 15; 155 is one 55), the nearest under when it can't be made ("46 lb can't be made with these plates: 45 lb is the nearest under it."). Tapping plates adds a pair; holding (500 ms) or Backspace takes one off; Clear. lb/kg switches, converting the total and re-picking. "Use 185 lb for set 3" puts it in the set's box (converted to the log's units through shownWeight when the sheet is in the other unit). Opened by the unit in the weight box, a button with a lucide Disc, only on lifts whose plates go on a bar: server/library.js `isBarbell`, the implement Barbell, Trap Bar, Smith Machine or Landmine and not an inverted row (the library calls Inverted row's implement Barbell: found in the browser run, where it came up as a barbell lift), or a trainer's own exercise needing barbells; programs.js marks `barbell` on the exercise, /me's copy passes it on.
+- The rest bar (src/programs/RestBar.jsx), between the exercises and the footer, on a new log only (not changing a saved one): a bell, then 0:30, 1:00, 1:30, 2:00, 3:00; the program's rest for the group of the set last written in (or the first exercise) ringed, or the nearest of the five. A tap starts it: blue bar, a conic ring, the clock (from an end time, so a phone asleep comes back right), "Rest · next: 3a, set 3" (another round of the group, or the next done exercise), +15 s, Skip. At 0:00 a chime if the bell is on (two sine notes, 880 and 1318.5 Hz, from one AudioContext made on the tap, as phones allow sound only after one; none if the page comes back more than 5 s after the end), navigator.vibrate where it exists (not iPhones: why the mock-up's "buzz" became the chime), then back to the five. The screen is kept on with the Wake Lock while it runs (a locked phone can't play a sound), taken again when the page is seen. The bell's choice kept on the phone (coach-rest-chime), on to start. On an iPhone with the ring switch on silent the chime may not sound (the manual says so); navigator.audioSession was left alone, as "playback" would stop the gym's music.
+- Escape while Plates is open closes Plates only, not the log.
+
+Tested: test/plates.test.mjs (new, 5): Glenn's plates and their kg matches; 185 is 45 + 25; the fewest plates (225, 155, 47, 100 kg, 62.5 kg); the bar alone, the nearest under, nothing under the bar; totals. A browser run against the real server at 375 wide, light and dark (a strength program, Smith machine squat as the plate lift, a pair made with superset, a session logged on Dec 22): the pair marked, last time under each, the rest bar with 2:00 ringed (the program's), 175 greyed in the squat's empty weight box, boxes 44 px; Plates: 185 typed → 45 + 25 a side, a tap of 10 → 205, kg → 92.5 kg, 46 → the nearest-under words, Use → 185 in the set; 1:30 started → 1:29 counting, "next: Smith machine squat, set 2", Skip; the bell off kept as "off"; with the browser's clock moved on 31 s, the chime's two notes at 0:00 and none with the bell off; the 1 to 10 buttons 44 px. The whole test folder: 145 pass, the 2 known studio-numbers failures (Found in testing). Found in the run and fixed: an empty kept bar read as 0, "No bar" (now the 45 lb bar until one is picked). Not tested: a real phone's sound, silent switch, wake lock and holding a plate by touch (Chromium on a desktop); /me's copy of the form for a client (the same component, its data passes `barbell` and lastTime).
+
+Files: src/programs/LogSession.jsx, src/programs/Plates.jsx (new), src/programs/RestBar.jsx (new), src/lib/plates.js (new), server/library.js (isBarbell), server/programs.js (barbell), server/index.js (/me's copy), test/plates.test.mjs (new), MANUAL.md (5.x Logging a session: numbers and last time, grey boxes, Plates, Resting between sets), CHANGELOG.md, BRAINSTORM.md (idea 8 out).
+
 **The At a glance spinner centred in the panel** (29 Dec 2026; Glenn, an iPad screenshot of "Getting your day ready" sitting just under the greeting: "Can you center our loading spinner vertically on that panel?"; build 1.0.243).
 
 LoadingRings (src/chrome/LoadingRings.jsx) takes `fill`; with it, `.cx-loading-fill` (src/index.css) gives it the rest of the screen, `min-height: calc(100dvh - 15rem)` (the top bar, the page heading and the greeting), and centres the rings and words in it. Only At a glance uses it (src/tabs/HomeTab.jsx); the other spinners stay as they were, inside cards. Checked in Chromium with the programs answer held so the spinner stays up: phone 375×812 and iPad 704×1000, dark, the rings and words midway between the greeting and the bottom bar.
@@ -4175,18 +4191,29 @@ it.
    **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
    none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
    take it off. Folded, its line shows what you tapped.
-4. Each exercise starts ticked, done as planned, with the plan under its
-   name, such as *As planned: 3 × 8 at 135 lb*. For an exercise that wasn't
-   done, tap the tick to take it off; it shows *Not done*.
+4. Each exercise starts ticked, done as planned, with its number from the
+   program before its name and the plan under it, such as *As planned: 3 × 8
+   at 135 lb*. Where it was logged before, the line under that says what
+   was done last time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. For an
+   exercise that wasn't done, tap the tick to take it off; it shows *Not
+   done*.
+   - Exercises done together have a blue line down their side and share a
+     number (**3a**, **3b**), with a line above them such as *3a and 3b:
+     done together, one after the other, then 90 s rest*.
 5. To write what was actually done, tap the exercise's name. It opens set
    by set, each filled in from the plan: change any set's **reps** or
    weight, tap **Another set** for one more, or the **X** to take one off.
    An exercise written as a time (such as *30–45 s*) asks for each set's
    seconds, and one written as a distance (such as *500 m*) its distance.
+   A box left empty shows last time's number for that set in grey; it is
+   only a reminder, and isn't saved unless you type it.
    - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
+   - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
+     machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
+     button with a small plate on it. Tap it for **Plates**, below.
 6. Under each exercise:
    - **Something was changed**: tap what (**Swapped for another**, **Made
      easier**, **Made harder**, **Less range**, **Different tempo** or
@@ -4207,6 +4234,43 @@ it.
 8. Tap **Save the session**. It says *Saving…*, then *Day A logged.*
    **Cancel** (or the **×**, or Escape) leaves without saving; with
    something changed it asks *Discard what you've changed?* first.
+
+**Plates.** Works out the plates for a weight, or the weight of the plates
+you load:
+
+1. Tap the **lb** in a set's weight box. **Plates** opens with the
+   exercise and the set at the top, such as *Back squat · set 3*.
+2. Under **The bar**, tap the bar you're using: **45 lb**, **35 lb**,
+   **15 lb** or **No bar** (in kg, **20 kg**, **15 kg**, **7 kg**). The phone
+   remembers it.
+3. Either type the weight in **Or type the weight you want**, and it shows
+   the plates for each side, such as *Each side: 45 + 25*; or tap the
+   plates under **Plates on each side** and the total adds up. Each tap
+   puts one plate on each side, and a small number shows how many are on.
+   Hold a plate to take one off; **Clear** takes them all off.
+   - The plates are 55, 45, 35, 25, 15, 10, 5, 2.5 and 1 lb, each with the kg
+     plate gyms have under it (25, 20, 15, 10, 7.5, 5, 2.5, 1.25 and 0.5 kg).
+   - Typed, it uses the fewest plates, and the usual ones (45, 25, 10, 5,
+     2.5, 1) where it can. A weight the plates can't make says so, such as
+     *46 lb can't be made with these plates: 45 lb is the nearest under
+     it.*, and shows the nearest.
+4. The total is at the top, such as **185 lb**, with the kg under it and how
+   much is on each side. Tap **lb** or **kg** at the top right to work in
+   the other.
+5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
+
+**Resting between sets.** At the foot of the box, above **Save the session**,
+is the rest bar (not when changing a session already saved):
+
+1. Tap **0:30**, **1:00**, **1:30**, **2:00** or **3:00** to start a rest.
+   The one with a ring around it is the program's rest for the exercise you
+   last wrote in (or the nearest of the five to it).
+2. The bar turns blue and counts down, with what comes next, such as
+   *Rest · next: 3a, set 3*. **+15 s** adds 15 seconds; **Skip** stops it.
+   While it counts, the screen stays on.
+3. At 0:00 it chimes, and goes back to the five. The **bell** at the start
+   of the bar turns the chime on (blue) or off (crossed out); the phone
+   remembers it. Some phones don't sound it with the ring switch on silent.
 
 **If the phone closes before you save.** What you type is kept on the
 phone as you type it (it says *Kept on this phone as you type, until you

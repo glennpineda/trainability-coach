@@ -1567,7 +1567,7 @@ const sessionForClient = (log) => (log.byClient ? log : { ...log, note: "", deta
 const programForClient = (full) => {
   const ex = (e) => ({ id: e.id, exerciseId: e.exerciseId, name: e.name, superset: !!e.superset, technique: e.technique || "", drops: e.drops ?? null,
     sets: e.sets, reps: e.reps, load: e.load, loadKg: e.loadKg ?? null, effort: e.effort, tempo: e.tempo, restText: e.restText, rest: e.rest ?? null,
-    note: e.note, primary: e.primary || [], secondary: e.secondary || [],
+    note: e.note, primary: e.primary || [], secondary: e.secondary || [], ...(e.barbell ? { barbell: true } : {}),
     /* How to do it, once Glenn has reviewed the family's words (Ideas scout idea 3). */
     ...(library.clientHowTo(e.exerciseId) ? { howTo: library.clientHowTo(e.exerciseId) } : {}),
     /* Last time without the note written on it, which may be the trainer's (Glenn, 26 Dec 2026: "Keep it private"). */

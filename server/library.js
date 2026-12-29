@@ -100,6 +100,11 @@ const LOADED = { barbells: 0, dumbbells: 1, kettlebells: 1, machines: 1, cables:
 const loadRank = (x) => (x.attributes?.implement === "Barbell" ? -1
   : Math.min(2, ...equipmentFor(x, FAMILIES[x.movement]).needs.map(k => LOADED[k] ?? 2)));
 
+/* Whether a version is lifted on a bar that takes plates (Ideas scout idea 8, Plates in the session log).
+   Plates go on a barbell, a trap bar, a Smith machine or a landmine; an inverted row hangs from a bar and takes none. */
+const PLATED = new Set(["Barbell", "Trap Bar", "Smith Machine", "Landmine"]);
+export const isBarbell = (x) => !!x && PLATED.has(x.attributes?.implement) && !/inverted/i.test(`${x.name} ${FAMILIES[x.movement]?.name || ""}`);
+
 /** Whether a version is loaded (a barbell, dumbbells, kettlebells, a machine, cables or a sled). */
 export const isLoaded = (x) => loadRank(x) < 2;
 

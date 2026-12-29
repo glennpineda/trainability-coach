@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, Film, Plus, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Disc, Film, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { DiscardDialog } from "../chrome/ConfirmDialog";
@@ -12,6 +12,9 @@ import {
 } from "../lib/workout-log";
 import { sessionSeconds, partSeconds } from "../lib/session-time";
 import { LiftCheckDialog } from "../billy/LiftCheck";
+import { labelsFor } from "./Designer";
+import { Plates } from "./Plates";
+import { RestBar } from "./RestBar";
 import { draftKey, readDraft, writeDraft, dropDraft, dropDrafts, draftSummary, sinceWords } from "../lib/log-drafts";
 
 /**
@@ -82,7 +85,7 @@ function Chips({ options, value, onChange, label, many = false }) {
   return (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
       {options.map(([k, words]) => (
-        <button key={k} type="button" aria-pressed={on(k)} className="px-3 py-1.5 rounded-full text-xs" style={on(k) ? onStyle : offStyle}
+        <button key={k} type="button" aria-pressed={on(k)} className="min-h-[44px] px-4 rounded-full text-sm" style={on(k) ? onStyle : offStyle}
           onClick={() => onChange(many ? (on(k) ? value.filter(v => v !== k) : [...(value || []), k]) : (on(k) ? null : k))}>
           {words}
         </button>
@@ -91,13 +94,14 @@ function Chips({ options, value, onChange, label, many = false }) {
   );
 }
 
-/* 1 to n as round buttons, the picked one filled; tapped again, taken off. */
+/* 1 to n as round buttons, the picked one filled; tapped again, taken off. 44 px, the touch size Coach gives its links
+   (Ideas scout idea 8: they were 28 px, 3 px apart); 1 to 10 in two rows of five. */
 function Scale({ n, value, onChange, label, words = null }) {
   return (
-    <div className={`flex flex-wrap ${n > 5 ? "gap-[3px]" : "gap-1"}`} role="group" aria-label={label}>
+    <div className={n > 5 ? "grid grid-cols-[repeat(5,44px)] gap-2" : "flex gap-1"} role="group" aria-label={label}>
       {Array.from({ length: n }, (_, i) => i + 1).map(v => (
         <button key={v} type="button" aria-pressed={value === v} aria-label={words ? `${v}, ${words(v)}` : String(v)}
-          className={`${n > 5 ? "w-7 h-7" : "w-8 h-8"} rounded-full text-xs font-medium flex items-center justify-center`} style={value === v ? onStyle : offStyle}
+          className="w-11 h-11 rounded-full text-sm font-medium flex items-center justify-center" style={value === v ? onStyle : offStyle}
           onClick={() => onChange(value === v ? null : v)}>{v}</button>
       ))}
     </div>
@@ -188,6 +192,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /* Pairs as /me numbers them (3a, 3b), the set last written in (for the rest bar) and the set Plates is open for. */
+  const labels = labelsFor(day.exercises);
+  const [touched, setTouched] = useState(null);
+  const [plating, setPlating] = useState(null);
   /* Check with Billy (billy/LiftCheck.jsx; Glenn, 28 Dec 2026: "Billy, and the session log"): trainers only, where
      Billy is set up. `checking` the row being checked. */
   const [canCheck, setCanCheck] = useState(false);
@@ -199,7 +207,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return () => { alive = false; };
   }, [self]);
   const set = (i, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const setSet = (i, k, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, sets: r.sets.map((s, n) => (n === k ? { ...s, ...patch } : s)) } : r)));
+  const setSet = (i, k, patch) => { setTouched({ i, k }); writeSet(i, k, patch); };
+  const writeSet = (i, k, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, sets: r.sets.map((s, n) => (n === k ? { ...s, ...patch } : s)) } : r)));
   const unit = units === "metric" ? "kg" : "lb";
   const took = minutesBetween(details.start, details.end);
   const plannedMins = day.minutes || Math.round((sessionSeconds(day.exercises) + partSeconds(day.warmup) + partSeconds(day.cooldown)) / 60);
@@ -235,7 +244,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   };
   const startAgain = () => { dropDraft(keyOf); setOffer(null); };
   useEffect(() => {
-    const key = (e) => { if (e.key === "Escape") tryClose(); };
+    const key = (e) => { if (e.key === "Escape" && plating == null) tryClose(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
@@ -267,6 +276,35 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     }
   }
 
+  /* Last time, from the program (Ideas scout idea 8): its working sets, to show greyed in the boxes left empty. */
+  const lastSets = (r) => (r.e.lastTime?.entry?.sets || []).filter(x => !x.warmup);
+  const lastOf = (r, k) => {
+    const working = r.sets.slice(0, k + 1).filter(x => !x.warmup).length;
+    return r.sets[k]?.warmup ? null : lastSets(r)[working - 1] || null;
+  };
+  /* The exercises done together with row i: its first and last (a pair or giant set rests after the last). */
+  const groupOf = (i) => {
+    let a = i, b = i;
+    while (a > 0 && rows[a].e.superset) a--;
+    while (b + 1 < rows.length && rows[b + 1].e.superset) b++;
+    return [a, b];
+  };
+  /* The rest bar: the program's rest after the set last written in, and what comes next. */
+  const restInfo = (() => {
+    const at = touched || { i: 0, k: -1 };
+    const [a, b] = groupOf(at.i);
+    const planned = rows[b]?.e.rest ?? null;
+    const working = (r, k) => r.sets.slice(0, k + 1).filter(x => !x.warmup).length;
+    const setNo = at.k < 0 ? 0 : working(rows[at.i], at.k);
+    /* Another round of the group, or the next exercise. */
+    const more = rows.slice(a, b + 1).find(r => r.done && r.sets.filter(x => !x.warmup).length > setNo);
+    const nextRow = more || rows.slice(b + 1).find(r => r.done);
+    const label = (r) => { const j = rows.indexOf(r); return labels[j]?.inPair ? labels[j].label : r.e.name; };
+    const next = !touched ? "" : more ? `${label(more)}, set ${setNo + 1}` : nextRow ? `${label(nextRow)}, set 1` : "";
+    return { planned, next };
+  })();
+  const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
   /* The boxes of one set: reps, a time or a distance, as the exercise is written, and the weight. */
   const amountBox = (r, i, s, k, label) => {
     const m = r.planned.measure;
@@ -275,8 +313,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const words = m === "time" ? "seconds" : m === "distance" ? `distance in ${r.planned.unit || "units"}` : "reps";
     return (
       <label className="relative min-w-0">
-        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-sm w-full min-w-0" style={{ color: "var(--ink)", paddingRight: "2.6rem" }}
-          value={s[key]} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
+        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: "2.6rem" }}
+          value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : undefined} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
         <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{tail}</span>
       </label>
@@ -330,7 +368,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             said={READINESS.filter(([k]) => details.readiness[k]).map(([k, label]) => `${label} ${details.readiness[k]}`).join(" · ") || "Sleep, energy, soreness, stress: not given"}>
             <div className="grid gap-2">
               {READINESS.map(([k, label, lo, hi]) => (
-                <div key={k} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
+                <div key={k} className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
                   <span className="text-xs" style={muted}>
                     <span className="block font-medium" style={{ color: "var(--ink)" }}>{label}</span>
                     {details.readiness[k] ? (details.readiness[k] <= 2 ? lo : details.readiness[k] >= 4 ? hi : "In between") : `1 ${lo.toLowerCase()} · 5 ${hi.toLowerCase()}`}
@@ -346,41 +384,68 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           <ul className="grid gap-2">
             {rows.map((r, i) => {
               let num = 0;
-              const labels = r.sets.map(s => (s.warmup ? "Warm-up" : `Set ${++num}`));
+              const setLabels = r.sets.map(s => (s.warmup ? "Warm-up" : `Set ${++num}`));
               const summary = !r.done ? "Not done" : r.open ? "Set by set" : entryText({ done: true, planned: r.planned, sets: null }, units);
+              /* Done together (Ideas scout idea 8, as /me marks them): a line down their side, and a line before the first. */
+              const [ga, gb] = groupOf(i);
+              const together = gb > ga;
+              const restWords = rows[gb].e.restText ? `, then ${rows[gb].e.restText} rest` : "";
+              const last = r.e.lastTime;
               return (
-                <li key={r.e.id} className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
-                  <div className="flex items-start gap-2.5">
+                <React.Fragment key={r.e.id}>
+                  {together && i === ga && (
+                    <li className="text-xs pl-3 -mb-1 border-l-[3px]" style={{ ...muted, borderColor: "var(--accent)" }} data-log-together="">
+                      {rows.slice(ga, gb + 1).map((_, j) => labels[ga + j].label).join(gb - ga === 1 ? " and " : ", ")}: done together, one after the other{restWords}
+                    </li>
+                  )}
+                <li className={together ? "pl-3 border-l-[3px]" : undefined} style={together ? { borderColor: "var(--accent)" } : undefined}>
+                <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-exercise={labels[i]?.label}>
+                  <div className="flex items-start gap-1.5">
                     <button type="button" role="checkbox" aria-checked={r.done} aria-label={`${r.e.name}: done`} onClick={() => set(i, { done: !r.done })}
-                      className="flex-none mt-0.5 w-6 h-6 rounded-md flex items-center justify-center border"
-                      style={r.done ? { background: "var(--fill-cerulean)", borderColor: "var(--fill-cerulean)" } : { background: "var(--chalk)", borderColor: "var(--iron)" }}>
-                      {r.done && <Check size={15} strokeWidth={3} style={{ color: "#fff" }} aria-hidden="true" />}
+                      className="flex-none -m-2 w-11 h-11 flex items-center justify-center">
+                      <span className="w-7 h-7 rounded-md flex items-center justify-center border"
+                        style={r.done ? { background: "var(--fill-cerulean)", borderColor: "var(--fill-cerulean)" } : { background: "var(--chalk)", borderColor: "var(--iron)" }}>
+                        {r.done && <Check size={16} strokeWidth={3} style={{ color: "#fff" }} aria-hidden="true" />}
+                      </span>
                     </button>
-                    <button type="button" className="flex-1 min-w-0 text-left" aria-expanded={r.open} disabled={!r.done}
+                    <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: "var(--accent)" }} aria-hidden="true">{labels[i]?.label}</span>
+                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open} disabled={!r.done}
                       onClick={() => set(i, { open: !r.open })}>
                       <span className="block text-sm font-medium" style={r.done ? undefined : { color: "var(--iron)", textDecoration: "line-through" }}>{r.e.name}</span>
                       <span className="block text-xs" style={muted}>{summary}</span>
+                      {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                     </button>
                     {r.done && <ChevronDown size={16} className="flex-none mt-1" style={{ ...muted, transform: r.open ? "rotate(180deg)" : undefined }} aria-hidden="true" />}
                   </div>
                   {r.done && r.open && (
                     <div className="mt-2 grid gap-1.5">
-                      {r.sets.map((s, k) => (
-                        <div key={k} className="grid grid-cols-[3.2rem_minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-1 text-xs" style={muted}>
-                          <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{labels[k]}</span>
-                          {amountBox(r, i, s, k, labels[k].toLowerCase())}
+                      {r.sets.map((s, k) => {
+                        const was = lastOf(r, k);
+                        return (
+                        <div key={k} className={`grid ${r.e.barbell ? "grid-cols-[2.8rem_minmax(0,.8fr)_minmax(0,1.25fr)_44px_44px]" : "grid-cols-[3.2rem_minmax(0,1fr)_minmax(0,1fr)_44px_44px]"} items-center gap-1 text-xs`} style={muted}>
+                          <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{setLabels[k]}</span>
+                          {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
                           <label className="relative min-w-0">
-                            <input type="text" inputMode="decimal" className="cx-input text-sm w-full min-w-0" style={{ color: "var(--ink)", paddingRight: "2rem" }}
-                              value={s.weight} onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${labels[k].toLowerCase()}, weight in ${unit}`} />
-                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{unit}</span>
+                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: r.e.barbell ? "3.4rem" : "2rem" }}
+                              value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : undefined}
+                              onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, weight in ${unit}`} />
+                            {r.e.barbell ? (
+                              /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
+                              <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
+                                style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${setLabels[k].toLowerCase()}`} title="Plates"
+                                onClick={() => setPlating({ i, k })} data-plates-open="">
+                                <Disc size={13} aria-hidden="true" />{unit}
+                              </button>
+                            ) : <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{unit}</span>}
                           </label>
-                          <button type="button" className="cx-icon-btn" aria-pressed={s.form} aria-label={`${r.e.name}, ${labels[k].toLowerCase()}: form broke down`} title="Form broke down"
+                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-pressed={s.form} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}: form broke down`} title="Form broke down"
                             style={s.form ? { color: "#B7791F", background: "rgba(183,121,31,0.14)" } : undefined}
-                            onClick={() => setSet(i, k, { form: !s.form })}><AlertTriangle size={14} aria-hidden="true" /></button>
-                          <button type="button" className="cx-icon-btn" aria-label={`Take off ${labels[k].toLowerCase()}`} title="Take off" disabled={r.sets.filter(x => !x.warmup).length === 1 && !s.warmup}
-                            onClick={() => set(i, { sets: r.sets.filter((_, x) => x !== k) })}><X size={14} aria-hidden="true" /></button>
+                            onClick={() => setSet(i, k, { form: !s.form })}><AlertTriangle size={16} aria-hidden="true" /></button>
+                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-label={`Take off ${setLabels[k].toLowerCase()}`} title="Take off" disabled={r.sets.filter(x => !x.warmup).length === 1 && !s.warmup}
+                            onClick={() => set(i, { sets: r.sets.filter((_, x) => x !== k) })}><X size={16} aria-hidden="true" /></button>
                         </div>
-                      ))}
+                        );
+                      })}
                       <div className="flex flex-wrap gap-x-4">
                         {r.sets.length < MAX_SETS && (
                           <button type="button" className="cx-link text-xs" onClick={() => set(i, { sets: [...r.sets, { ...r.sets[r.sets.length - 1], warmup: false, form: false }] })}>
@@ -450,7 +515,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       </button>
                     )}
                   </div>
+                </div>
                 </li>
+                </React.Fragment>
               );
             })}
           </ul>
@@ -467,7 +534,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               placeholder="Such as: tired today, slept badly" onChange={e => setNote(e.target.value)} />
           </label>
         </div>
-        <div className="p-4 grid gap-2 border-t flex-none" style={{ borderColor: "var(--iron-line)" }}>
+        {/* The rest between sets, while logging as it happens (Ideas scout idea 8); not when changing a past session. */}
+        {!existing && <div className="border-t flex-none" style={{ borderColor: "var(--iron-line)" }}><RestBar planned={restInfo.planned} next={restInfo.next} /></div>}
+        <div className={`p-4 grid gap-2 flex-none${existing ? " border-t" : ""}`} style={{ borderColor: "var(--iron-line)" }}>
           {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
           <p className="text-xs" style={muted}>Kept on this phone as you type, until you save it. Not saved within a day, it&apos;s forgotten.</p>
           {/* The action first, then its way out, sharing one row (Studio's footer). */}
@@ -477,6 +546,11 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           </div>
         </div>
       </form>
+      {plating && rows[plating.i] && (
+        <Plates units={units} start={rows[plating.i].sets[plating.k]?.weight || ""}
+          label={`${rows[plating.i].e.name} · ${(() => { let m = 0; return rows[plating.i].sets.map(x => (x.warmup ? "warm-up" : `set ${++m}`))[plating.k]; })()}`}
+          onUse={(w) => { setSet(plating.i, plating.k, { weight: w }); setPlating(null); }} onClose={() => setPlating(null)} />
+      )}
       {asking && <DiscardDialog onDiscard={() => { dropDraft(keyOf); setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
       {checking != null && rows[checking] && (() => {
         const r = rows[checking];
