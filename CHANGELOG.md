@@ -8,6 +8,10 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **A session log can't be lost.** What is typed in **Log this session** is
+  kept on the phone until it is saved, for a day; if the app closes first,
+  opening the day again offers **Carry on with Day A**. Logging out
+  forgets it.
 - **Billy no longer reads a client's Oura ring.** Oura's terms don't allow
   its data to be sent to an assistant. Trainers still see it on the client's
   Tests tab.

@@ -2483,6 +2483,21 @@ it.
    **Cancel** (or the **×**, or Escape) leaves without saving; with
    something changed it asks *Discard what you've changed?* first.
 
+**If the phone closes before you save.** What you type is kept on the
+phone as you type it (it says *Kept on this phone as you type, until you
+save it. Not saved within a day, it's forgotten.*), so a reload, a call or
+a closed app loses nothing:
+
+1. Open the same day's log again (**Log this session**).
+2. At the top it says *You were logging Avery's Day A*, when you started
+   and what you had written, such as *Started at 9:42 AM on this phone and
+   not saved: 3 of 6 exercises written, and a note about pain.*
+3. Tap **Carry on with Day A** to have it all back, or **Start again** to
+   forget it.
+
+It is kept only on that phone, for a day. Saving, **Discard** and logging
+out forget it, since it can hold pain and notes on a shared phone.
+
 **What it is used for.**
 
 - In the program, under each exercise, the last time it was logged, such
@@ -2727,6 +2742,9 @@ back to signing in.
    (5.7), with their words: *How you came in* and *For you, the session
    was*.
 2. They tap **Save the session**. It says *Day A logged.*
+   What they type is kept on their phone until they save, for a day; if
+   the page closes first, opening the day again offers **Carry on with Day
+   A** (5.7).
 3. On their page it shows under **Your sessions**, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
    it**). They can't change or delete one you logged.

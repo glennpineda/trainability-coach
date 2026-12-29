@@ -12,6 +12,7 @@ import {
 } from "../lib/workout-log";
 import { sessionSeconds, partSeconds } from "../lib/session-time";
 import { LiftCheckDialog } from "../billy/LiftCheck";
+import { draftKey, readDraft, writeDraft, dropDraft, dropDrafts, draftSummary, sinceWords } from "../lib/log-drafts";
 
 /**
  * Logging a session (Run 1, I-14; Glenn, 19 Oct 2026: "Tick, open for
@@ -209,6 +210,30 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const [opened] = useState(now);
   const [asking, setAsking] = useState(false);
   const tryClose = () => { if (busy || asking) return; if (now !== opened) setAsking(true); else onClose(); };
+
+  /* Kept on the phone as it is typed (lib/log-drafts.js; Glenn, 29 Dec 2026: a day, "Build it"): reopening a log that
+     wasn't saved offers it back. While the offer is up nothing is written over it. */
+  const keyOf = draftKey({ programId: program.id, dayId: day.id, existingId: existing?.id, self });
+  const snapshot = () => ({ doneOn, note, details, rows: rows.map(({ e, ...r }) => ({ ...r, peId: e.id })) });
+  const [offer, setOffer] = useState(() => {
+    dropDrafts({ oldOnly: true });
+    const kept = readDraft(keyOf);
+    if (!kept) return null;
+    const fresh = snapshot();
+    if (JSON.stringify(kept.data) === JSON.stringify(fresh)) { dropDraft(keyOf); return null; }
+    return { ...kept, summary: draftSummary(kept.data, fresh) };
+  });
+  useEffect(() => {
+    if (offer) return;
+    if (now === opened) dropDraft(keyOf); else writeDraft(keyOf, snapshot());
+  }, [now, offer]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const carryOn = () => {
+    const k = offer.data, byId = new Map(k.rows.map(({ peId, ...r }) => [peId, r]));
+    setDoneOn(k.doneOn || doneOn); setNote(k.note || ""); setDetails(d => ({ ...d, ...(k.details || {}) }));
+    setRows(rs => rs.map(r => (byId.has(r.e.id) ? { ...r, ...byId.get(r.e.id), e: r.e } : r)));
+    setOffer(null);
+  };
+  const startAgain = () => { dropDraft(keyOf); setOffer(null); };
   useEffect(() => {
     const key = (e) => { if (e.key === "Escape") tryClose(); };
     window.addEventListener("keydown", key);
@@ -232,6 +257,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       const body = { programId: program.id, dayId: day.id, doneOn, note, units, entries, details, ...(appointmentId ? { appointmentId } : {}) };
       const out = self ? await apiRequest("POST", "/me/sessions", body)
         : existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
+      dropDraft(keyOf);
       onSaved?.(out);
     } catch (err) {
       if (err.status === 401 && onSignedOut) onSignedOut();
@@ -268,6 +294,16 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
         </div>
         <div className="overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0">
+          {offer && (
+            <div className="cx-note p-3 grid gap-2" data-log-kept="">
+              <p className="text-sm font-semibold">{self ? "You were logging" : `You were logging ${first}'s`} {day.name}</p>
+              <p className="text-sm" style={muted}>Started {sinceWords(offer.since)} on this phone and not saved: {offer.summary}.</p>
+              <div className="flex gap-2 flex-wrap">
+                <button type="button" className="cx-btn-primary py-2 px-4 text-sm" onClick={carryOn}>Carry on with {day.name}</button>
+                <button type="button" className="cx-btn-quiet py-2 px-4 text-sm" onClick={startAgain}>Start again</button>
+              </div>
+            </div>
+          )}
           <p className="text-sm" style={muted}>
             {program.name}{self ? "" : ` · ${first}`}. Each exercise is ticked as done as planned; untick one that wasn&apos;t done, or tap it to write each set as it went. Everything else is optional.
           </p>
@@ -433,6 +469,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         </div>
         <div className="p-4 grid gap-2 border-t flex-none" style={{ borderColor: "var(--iron-line)" }}>
           {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+          <p className="text-xs" style={muted}>Kept on this phone as you type, until you save it. Not saved within a day, it&apos;s forgotten.</p>
           {/* The action first, then its way out, sharing one row (Studio's footer). */}
           <div className="cx-btn-share">
             <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? <BusyWords>Saving…</BusyWords> : "Save the session"}</button>
@@ -440,7 +477,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           </div>
         </div>
       </form>
-      {asking && <DiscardDialog onDiscard={() => { setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
+      {asking && <DiscardDialog onDiscard={() => { dropDraft(keyOf); setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
       {checking != null && rows[checking] && (() => {
         const r = rows[checking];
         let k = 0;

@@ -47,7 +47,7 @@ _Things actually ready to do._
 
 - **Ideas scout, 28 Dec 2026, to walk one at a time** (Glenn, 29 Dec 2026, pasting the
   scout's batch: "Add this to up next"). The scout couldn't push, so this came pasted.
-  The order and the way, from the batch: start with 5 (done 29 Dec 2026, build 1.0.238: re-read Oura's API agreement,
+  The order and the way, from the batch: start with 5 (done 29 Dec 2026, build 1.0.238; then 2, done, build 1.0.239: re-read Oura's API agreement,
   section 4(d), and show what Billy sends today), then 2, then the rest in order. For
   each: check whether Studio already has it to copy; show a mock-up (for 5 and 7, the
   exact wording or changes instead); then wait for Glenn's rulings. Build only on "build
@@ -64,15 +64,6 @@ _Things actually ready to do._
      the next block**, for the same client and only after a stall
      (`nextBlock` in server/programs.js), so the copying is half built.
      Size M. Ruling needed: none.
-  2. *A session log that can't be lost* (trainers and clients). What is typed
-     is kept on the phone as it is typed; reopening the day offers **Carry on
-     with Day A**. Why: crashes and lost work were the top complaint, 35% of
-     164 critical reviews of ten coaching apps (a rival app's own count, not
-     a fair sample: https://coachway.io/articles/what-clients-say-about-coaching-apps/).
-     Today: src/programs/LogSession.jsx holds everything in memory until
-     **Save the session**; a reload or closed app loses it. Size S. Ruling
-     needed: how long an unfinished log is kept (a day?), since it can hold
-     pain and notes on a shared phone.
   3. *How to do it, on /me* (clients training alone). Tap an exercise for
      three or four plain cues and what to feel, one set per family in Coach
      IQ, with the trainer's own note first. Why: in a 10-week trial, 81% of

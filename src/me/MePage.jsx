@@ -11,6 +11,7 @@ import badgeMarkDark from "../assets/coach-badge-dark.svg";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
+import { dropDrafts } from "../lib/log-drafts";
 import { labelsFor } from "../programs/Designer";
 import { convertText } from "../lib/units";
 import { Progress } from "../clients/Progress";
@@ -344,7 +345,7 @@ export function MePage() {
   }, []);
   const { push, state: pushState, setState: setPushState } = useMePush(me?.client?.id || null);
   const signedOut = () => { setLogging(null); setMe(null); };
-  const signOut = async () => { try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ } signedOut(); };
+  const signOut = async () => { try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ } dropDrafts(); signedOut(); };
 
   if (down && !me) {
     return (

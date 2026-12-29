@@ -22,6 +22,39 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A session log that can't be lost (Ideas scout, 28 Dec 2026, idea 2)** (29 Dec 2026; Glenn, shown the mock-up on the real log screen and asked how long to keep it, a day or until midnight, and whether to show a line by Save: "Yes" to a day and the line, then "Build it"; build 1.0.239).
+
+Today, before: Log this session (src/programs/LogSession.jsx) held everything in memory until **Save the session**; a reload, a call or a closed app lost it. Checked first.
+
+From Studio: Studio's desk chat keeps a half-typed message for the one signed in (`desk/DeskChat.jsx`, `KEPT_KEY` in sessionStorage, keyed by who). Copied: one kept draft a log, never shown to another. Different: localStorage, not sessionStorage, because a phone closing the app (or iOS killing a home-screen app) ends sessionStorage, which is the very case.
+
+How. `src/lib/log-drafts.js` (new): `draftKey` (the program, the day, the saved log being changed or a new one, and whether the client is logging their own on /me or a trainer theirs, so the two never meet), `readDraft` (a day old: forgotten on reading), `writeDraft` (keeps `since`, when the log was first kept), `dropDraft`, `dropDrafts` (all, at logging out; or only the old ones, swept on each opening), `draftSummary` ("3 of 6 exercises written, a note on the session, and a note about pain"; an exercise counts when it differs from how the form opened; none touched isn't said) and `sinceWords` ("at 9:42 AM", "yesterday at 9:42 AM"). In the form: every change is written as it is typed; going back to how it opened forgets it; while the offer is up nothing is written over the kept one. Opening a log with one kept shows a note (cx-note) at the top: **You were logging Day A** (a trainer: **You were logging Avery's Day A**), *Started at 9:42 AM on this phone and not saved: …*, with **Carry on with Day A** (primary; puts back the day, times, how they came in, every exercise by its id, and the note) and **Start again** (quiet; forgets it). A line by Save, always: *Kept on this phone as you type, until you save it. Not saved within a day, it's forgotten.* Forgotten on saving, on **Discard** in the close-without-saving dialog, and on logging out (useAuth's `logout` for trainers, /me's **Log out** for clients; not on a session simply running out, so signing in again keeps it).
+
+What turned out differently. The first try said "0 of 8 exercises written" when only the note was typed; now only what was written is said, and "the day or a time changed" when that is all.
+
+Tested: test/log-drafts.test.mjs (new, 3 tests): the keys kept apart (client and trainer, new and changing), kept since the first keep, forgotten after a day, dropped one by one, all at logging out without touching anything else, only the old ones, and the summary and times in words. In the browser, as a client on /me at phone width: typing a note, reloading, the offer, **Carry on** putting the note back, saving leaving nothing kept and nothing offered; and **Start again** forgetting it. Not tested: a real phone closing the app (the browser reload is the same storage).
+
+Files: src/lib/log-drafts.js (new), src/programs/LogSession.jsx, src/hooks/useAuth.js, src/me/MePage.jsx, test/log-drafts.test.mjs (new), MANUAL.md 5.7 and 5.8, CHANGELOG.md, BRAINSTORM.md.
+
+The idea as the scout wrote it, with the ruling:
+
+  2. *A session log that can't be lost* (trainers and clients). What is typed
+     is kept on the phone as it is typed; reopening the day offers **Carry on
+     with Day A**. Why: crashes and lost work were the top complaint, 35% of
+     164 critical reviews of ten coaching apps (a rival app's own count, not
+     a fair sample: https://coachway.io/articles/what-clients-say-about-coaching-apps/).
+     Today: src/programs/LogSession.jsx holds everything in memory until
+     **Save the session**; a reload or closed app loses it. Size S. Ruling
+     needed: how long an unfinished log is kept (a day?), since it can hold
+     pain and notes on a shared phone.
+     **Ruled 29 Dec 2026** (Glenn, shown the mock-up: "Yes"): kept a day (24
+     hours), for each person signed in (Studio's desk-chat drafts, kept per
+     person, are the model), deleted on save, on Discard and on logging out;
+     reopening offers **You were logging Day A** with **Carry on with Day A**
+     and **Start again**; the line by Save is shown ("Kept on this phone as
+     you type, until you save it. Not saved within a day, it's forgotten.").
+     Waiting for "build it".
+
 **Oura out of Billy (Ideas scout, 28 Dec 2026, idea 5)** (29 Dec 2026; Glenn, shown Oura's agreement and what Billy sent: "Yes take Oura out of Billy"; build 1.0.238).
 
 How it was checked. Studio's Billy reads no tracker, so nothing to copy. Oura's "API and MCP Agreement" (cloud.ouraring.com/legal/api-agreement, effective 8 June 2026) was re-read: 4(d) says Oura data may be used with a large language model only through Oura's own MCP server, and the Oura API may not be used to "develop, train, fine-tune, evaluate, prompt, or otherwise provide input" to any AI model; 4(c) makes the prohibited uses apply even with the user's consent; 2(a)(i), the looser line, allows AI use with consent but through the MCP server; 2(b) wants any third-party AI bound by terms no less protective; 5(f) wants a user's data deleted within 72 hours of asking. Coach reads Oura through the API and was putting the ring's mornings, session heart rate and workouts into Billy's client_progress answer to Claude: the "prompt" case. WHOOP's API terms (developer.whoop.com/api-terms-of-use, 6 Oct 2026) were read too, for later: 4.2 wants explicit opt-in before WHOOP data is exposed to a third party, bars training any AI model on it, and 3.1 bars giving medical or professional advice; opt-in is needed but not said to be enough, so WHOOP's written OK (apisupport@whoop.com) is the safe path. Shown to Glenn: the exact lines Billy received (for example "Readiness 58 · Pay attention · HRV balance, last night's sleep low · slept 6h 40m", "Avg 128 · peak 164 · 18 min hard"), and the wording for either ruling.
@@ -4070,6 +4103,21 @@ it.
    **Cancel** (or the **×**, or Escape) leaves without saving; with
    something changed it asks *Discard what you've changed?* first.
 
+**If the phone closes before you save.** What you type is kept on the
+phone as you type it (it says *Kept on this phone as you type, until you
+save it. Not saved within a day, it's forgotten.*), so a reload, a call or
+a closed app loses nothing:
+
+1. Open the same day's log again (**Log this session**).
+2. At the top it says *You were logging Avery's Day A*, when you started
+   and what you had written, such as *Started at 9:42 AM on this phone and
+   not saved: 3 of 6 exercises written, and a note about pain.*
+3. Tap **Carry on with Day A** to have it all back, or **Start again** to
+   forget it.
+
+It is kept only on that phone, for a day. Saving, **Discard** and logging
+out forget it, since it can hold pain and notes on a shared phone.
+
 **What it is used for.**
 
 - In the program, under each exercise, the last time it was logged, such
@@ -4314,6 +4362,9 @@ back to signing in.
    (5.7), with their words: *How you came in* and *For you, the session
    was*.
 2. They tap **Save the session**. It says *Day A logged.*
+   What they type is kept on their phone until they save, for a day; if
+   the page closes first, opening the day again offers **Carry on with Day
+   A** (5.7).
 3. On their page it shows under **Your sessions**, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
    it**). They can't change or delete one you logged.

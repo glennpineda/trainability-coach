@@ -1,3 +1,4 @@
+import { dropDrafts } from "../lib/log-drafts";
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../lib/api";
 import { ROUTE, CHOICES } from "../lib/look";
@@ -70,6 +71,7 @@ export function useAuth() {
       /* Where they were (the tab, the program, the client, the conversation)
          goes with them, so the next person on this tab starts at Home (Run 1, B-3). */
       try { for (const k of ["coach-tab", "coach-program", "coach-client", "coach-thread"]) sessionStorage.removeItem(k); } catch { /* not kept */ }
+      dropDrafts(); /* and any session log kept unsaved on this phone (lib/log-drafts.js) */
       setExpired(false); setUser(null);
     }
   }, []);
