@@ -85,6 +85,12 @@ export function familyFrom(body = {}, existing = null) {
   return doc;
 }
 
+/** How to do it, from the page: { steps: [..], feel }. Saved words are a draft until approved again. */
+export function howToFrom(body = {}) {
+  const steps = (Array.isArray(body.steps) ? body.steps : []).map(x => text(x, 400)).filter(Boolean);
+  return { steps, feel: text(body.feel, 400), status: "draft", reviewed: null };
+}
+
 /** A condition's key, from its label: lowercase words joined by hyphens. */
 export const conditionKey = (label) => text(label, 80).toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 

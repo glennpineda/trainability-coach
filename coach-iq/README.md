@@ -342,3 +342,13 @@ From the ideas audit (Glenn, 16 Oct 2026, all to build):
 
 Not to be confused with `NEURALBRAIN.md`, which is the project's own memory
 of how Coach was built.
+
+## How to do it (`how-to.json`; Ideas scout idea 3, built 29 Dec 2026)
+
+For clients on /me: three or four plain steps and what to feel, one set a
+family, keyed by the family's exf… id. Coach IQ's first drafts, all 139, are
+here. Once the Primary Master edits or approves a family's words on Review
+Coach IQ they are kept on the family itself (`howTo`, with `status` and
+`reviewed`), and the file's draft is no longer read for it. A client sees a
+family's words only once they are approved. `iq-check.js` checks them (2 to 5
+steps, what to feel, each at most 160 characters).

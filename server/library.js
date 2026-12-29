@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { all, get, run } from "./db.js";
 import { insertWithNewId } from "./ids.js";
 import {
@@ -50,6 +51,28 @@ function rebuild({ movements, exercises }) {
 }
 rebuild(store.current());
 store.onChange(rebuild);
+
+/*
+ * How to do it (Ideas scout, 28 Dec 2026, idea 3; Glenn, 29 Dec 2026, shown the mock-up: "Build it", words only and
+ * shown only once he has reviewed them). One set a family, kept on the family itself once edited or approved; until
+ * then Coach IQ's draft in coach-iq/how-to.json. A client sees it only when reviewed.
+ */
+let DRAFTS = {};
+try { DRAFTS = JSON.parse(fs.readFileSync(new URL("../coach-iq/how-to.json", import.meta.url), "utf8")); } catch { DRAFTS = {}; }
+export function howToOf(familyId) {
+  const f = FAMILIES[familyId];
+  if (!f) return null;
+  if (f.howTo) return f.howTo;
+  const d = DRAFTS[familyId];
+  return d ? { steps: d.steps, feel: d.feel, status: "draft", reviewed: null } : null;
+}
+/** What a client sees for one exercise: the family's reviewed words, and the joints it loads. Null until reviewed. */
+export function clientHowTo(exerciseId) {
+  const x = BY_ID.get(exerciseId);
+  const h = x && howToOf(x.movement);
+  if (!h || h.status !== "reviewed") return null;
+  return { steps: h.steps, feel: h.feel, joints: x.cautions?.joints || [] };
+}
 
 export const isExercise = (id) => BY_ID.has(id);
 
@@ -491,6 +514,7 @@ export function reviewFamily(id) {
     id, label: f.label, pattern: f.pattern,
     purposes: words(f.purposes, PURPOSES), roles: words(f.roles, ROLES),
     raw: f,
+    howTo: howToOf(id) && { ...howToOf(id), mark: reviews.markOf("howto", id) },
     /* Retired versions too, last, so one can be brought back. */
     versions: [...LIVE, ...ALL.filter(x => x.status === "retired")].filter(x => x.movement === id).map(x => {
       const eq = equipmentFor(x, f);

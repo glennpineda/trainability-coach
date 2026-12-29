@@ -20,6 +20,7 @@ import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText } from "../lib/workout-log";
 import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
 import { MeOura } from "../oura/MeOura";
+import { HowToLink, HowToSheet } from "./HowTo";
 import { MeFaceIdDialog, MeMenu, MeMessages, MeNotifications, MePasskeyAsk, MessagesButton, MeWelcome, OfflineBar, useMePush } from "./MeParts";
 
 /**
@@ -200,7 +201,8 @@ function Choose({ choices, onIn, onOut }) {
 }
 
 /* One exercise as the client reads it: what to do, and how it went last time. */
-function Exercise({ e, label, units }) {
+function Exercise({ e, label, units, trainerFirst }) {
+  const [how, setHow] = useState(false);
   const dose = [e.sets && e.reps ? `${e.sets} × ${e.reps}` : e.reps || e.sets, clientLoad(e, units), e.effort, e.tempo ? `tempo ${e.tempo}` : "",
     e.restText ? `rest ${e.restText}` : "", e.technique ? techniqueText(e) : ""].filter(Boolean).join(" · ");
   return (
@@ -210,6 +212,8 @@ function Exercise({ e, label, units }) {
         <span className="block font-medium">{e.name}</span>
         {dose && <span className="block text-sm">{dose}</span>}
         {e.note && <span className="block text-xs cx-wrap" style={muted}>{e.note}</span>}
+        {e.howTo && <HowToLink onOpen={() => setHow(true)} />}
+        {how && <HowToSheet e={e} dose={dose} trainerFirst={trainerFirst} onClose={() => setHow(false)} />}
         {e.lastTime && (
           <span className="block text-xs mt-0.5" style={muted}>
             <History size={12} className="inline mr-1 align-[-1px]" aria-hidden="true" />
@@ -224,7 +228,7 @@ function Exercise({ e, label, units }) {
 }
 const partLine = (list) => list.map(e => `${e.name}${e.sets && e.reps ? `, ${e.sets} × ${e.reps}` : e.reps ? `, ${e.reps}` : ""}`).join("; ");
 
-function Program({ p, units, onLog }) {
+function Program({ p, units, onLog, trainerFirst }) {
   const days = p.days.filter(d => d.exercises.length > 0);
   const [at, setAt] = useState(0);
   const d = days[Math.min(at, days.length - 1)];
@@ -254,7 +258,7 @@ function Program({ p, units, onLog }) {
         </div>
         {d.notes && <p className="text-sm cx-wrap mt-1" style={muted}>{d.notes}</p>}
         {d.warmup?.length > 0 && <p className="text-sm mt-2"><span className="font-medium">Warm-up: </span>{partLine(d.warmup)}</p>}
-        <ul className="mt-2">{d.exercises.map((e, i) => <Exercise key={e.id} e={e} label={labels[i].label} units={units} />)}</ul>
+        <ul className="mt-2">{d.exercises.map((e, i) => <Exercise key={e.id} e={e} label={labels[i].label} units={units} trainerFirst={trainerFirst} />)}</ul>
         {d.cooldown?.length > 0 && <p className="text-sm mt-2"><span className="font-medium">Cool-down: </span>{partLine(d.cooldown)}</p>}
         {labels.some(l => l.inPair) && <p className="text-xs mt-2" style={muted}>Exercises sharing a number (3a, 3b) are done together, one after the other, before resting.</p>}
       </div>
@@ -400,7 +404,7 @@ export function MePage() {
             {me.progress && <Progress self progress={me.progress} units={me.units} />}
             {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}
             <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} backKind={ouraKind} />
-            {me.programs.map(p => <Program key={p.id} p={p} units={me.units} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
+            {me.programs.map(p => <Program key={p.id} p={p} units={me.units} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             <Sessions sessions={me.sessions} trainerName={me.trainerName}
               onDelete={async (log) => {
                 try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }

@@ -3,7 +3,7 @@ import { scrollPageTo } from "../lib/scroll";
 import { Check, Flag, Undo2, Download, ChevronRight, Pencil, History, Archive, Plus } from "lucide-react";
 import { API, apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
-import { VersionForm, FamilyForm, ConditionForm, PrincipleForm, ChangeList, AddButton } from "../review/LibraryEditor";
+import { VersionForm, FamilyForm, HowToForm, ConditionForm, PrincipleForm, ChangeList, AddButton } from "../review/LibraryEditor";
 import { Prose, Standing } from "../review/Prose";
 import { BooksSection } from "../review/Books";
 import { SegRow } from "../chrome/SegRow";
@@ -154,7 +154,8 @@ export function ReviewTab({ onSignedOut }) {
     setBusy(true); setError("");
     try {
       const { mark: m } = await apiRequest("PUT", `/coach-iq/review/${kind}/${target}`, body);
-      if (kind === "exercise") setFamily(f => ({ ...f, versions: f.versions.map(v => (v.id === target ? { ...v, mark: m } : v)) }));
+      if (kind === "howto") setFamily(f => ({ ...f, howTo: { ...f.howTo, mark: m, status: m?.mark === "approve" ? "reviewed" : "draft" } }));
+      else if (kind === "exercise") setFamily(f => ({ ...f, versions: f.versions.map(v => (v.id === target ? { ...v, mark: m } : v)) }));
       else if (kind === "principle") loadPrinciples();
       else setConditions(list => list.map(c => (c.key === target ? { ...c, mark: m } : c)));
       loadSummary();
@@ -293,6 +294,31 @@ export function ReviewTab({ onSignedOut }) {
                         <button type="button" className="cx-btn-row" onClick={() => open("family", family.id)}><Pencil size={15} aria-hidden="true" /> Edit the family</button>
                       </CardActions>
                     </>
+                  )}
+                  {/* How to do it, as clients see it on /me once approved (Ideas scout idea 3). */}
+                  {family.howTo && (
+                    <article className="cx-card p-4 mt-4" data-review-how-to="">
+                      {is("howTo", family.id) ? (
+                        <>
+                          <div className="font-semibold">Change how to do {family.label}</div>
+                          <HowToForm initial={family.howTo} busy={busy} error={formError} onCancel={() => open(null)}
+                            onSave={(body) => save("PUT", `/coach-iq/library/families/${family.id}/how-to`, body, (out) => setFamily(out))} />
+                        </>
+                      ) : (
+                        <>
+                          <div className="font-semibold">How to do it</div>
+                          <div className="text-sm mb-2" style={muted}>Clients see this on their page once it is approved, under every exercise in {family.label}.</div>
+                          <ol className="grid gap-1 text-sm" style={{ listStyle: "decimal", paddingLeft: "1.25rem" }}>
+                            {family.howTo.steps.map((x, i) => <li key={i}>{x}</li>)}
+                          </ol>
+                          <div className="mt-2"><Fact label="What they should feel">{family.howTo.feel}</Fact></div>
+                          <CardActions>
+                            <button type="button" className="cx-btn-row" onClick={() => open("howTo", family.id)}><Pencil size={15} aria-hidden="true" /> Edit</button>
+                          </CardActions>
+                          <Marker key={family.howTo.mark?.at || "none"} mark={family.howTo.mark} busy={busy} onMark={(body) => mark("howto", family.id, body)} />
+                        </>
+                      )}
+                    </article>
                   )}
                   <div className="grid gap-4 lg:grid-cols-2 items-start mt-4">
                     {family.versions.map(v => (

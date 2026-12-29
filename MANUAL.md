@@ -1069,6 +1069,19 @@ page.
 5. When the family is done, tap **Next family**. It goes to the next family
    with anything still to pass.
 
+**How to do it.** Above a family's exercises is its **How to do it** card:
+three or four plain steps and *What they should feel*, written by Coach IQ for
+every exercise in the family. Clients see it on their own page (5.8) under each
+of those exercises, but only once it is approved here; until then they don't
+see the link at all.
+
+- If the words are right, tap **Approve**, as for an exercise. To hide them
+  again, tap **Take back**; **Flag** with a comment keeps them hidden and
+  notes what is wrong.
+- To change them, tap **Edit**: a step a line (2 to 5 of them) and **What they
+  should feel**, then **Save**. Changed words are hidden from clients again
+  until you tap **Approve**.
+
 **Changing an exercise.** Tap **Edit** on its card. Change what needs
 changing: its everyday name, other names, family, its details (equipment,
 position and so on; **Usual** leaves one out of its full name), level, what it
@@ -2687,6 +2700,16 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
+
+**How to do it.** Under an exercise there may be a link, **How to do it**.
+Tapping it opens a box with the exercise's name and today's sets and reps, your
+note on it first (*From Casey: Use the grey chair by the window.*), then *How
+to do it* in three or four numbered steps, *What you should feel*, and *Stop
+and tell Casey if*, such as *Your knees hurt (a sharp pain, not just effort).*
+At the foot: *Coach IQ's words, checked by Trainability. Not sure? Ask Casey
+before you try it.* **Got it** closes it. The link is there only once the
+Primary Master has approved the words for that kind of exercise (3.9), so some
+exercises have none yet.
 
 **Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
 and who sees it, then **Connect Oura**, which takes them to Oura to sign in

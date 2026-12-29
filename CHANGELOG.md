@@ -8,6 +8,11 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **How to do it, on the client's page.** Under an exercise, **How to do it**
+  opens the trainer's note first, then three or four plain steps, what to
+  feel, and when to stop. Coach IQ has drafted the words for every family of
+  exercises; each family's are shown only once the Primary Master approves
+  them on Review Coach IQ, where they can also be changed.
 - **A program used for another client.** **Use for another client**, at the
   top of a program, copies it for someone else: Coach IQ swaps what their
   level, place or limitations rule out, works the weights out again from

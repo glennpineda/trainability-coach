@@ -23,6 +23,7 @@ export const DISCIPLINES = ["yoga", "pilates"];
 export const CONDITION_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const PRINCIPLE_MAX = 40_000;
+export const HOW_TO_MAX = 160;
 
 export function checkLibrary({ movements, exercises: list, conditions = [], principles = [] }) {
   const problems = [];
@@ -39,6 +40,15 @@ export function checkLibrary({ movements, exercises: list, conditions = [], prin
     for (const x of f.purposes || []) if (!PURPOSES[x]) wrong(`unknown purpose "${x}"`);
     if (!f.roles?.length) wrong("it has no usual place in a session");
     for (const x of f.roles || []) if (!ROLES[x]) wrong(`unknown role "${x}"`);
+    /* How to do it, for clients on /me (Ideas scout idea 3; Glenn, 29 Dec 2026: "Build it"). */
+    if (f.howTo !== undefined) {
+      const h = f.howTo || {};
+      const steps = Array.isArray(h.steps) ? h.steps : [];
+      if (steps.length < 2 || steps.length > 5) wrong("how to do it needs 2 to 5 steps");
+      if (steps.some(x => typeof x !== "string" || !x.trim() || x.length > HOW_TO_MAX)) wrong(`each step of how to do it needs words, at most ${HOW_TO_MAX} characters`);
+      if (typeof h.feel !== "string" || !h.feel.trim() || h.feel.length > HOW_TO_MAX) wrong(`how to do it needs what they should feel, at most ${HOW_TO_MAX} characters`);
+      if (!["draft", "reviewed"].includes(h.status)) wrong(`how to do it has an unknown status "${h.status}"`);
+    }
   }
 
   const bwOnly = bodyweightFamilies(list);

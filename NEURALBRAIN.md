@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**How to do it, on /me (Ideas scout, 28 Dec 2026, idea 3)** (29 Dec 2026; Glenn, shown the mock-up on the client's real page (the link under each exercise and the sheet it opens) and asked words only or pictures or his clips too, whether to hide a family until he has reviewed it, and the line "checked by Trainability": "Build it", taken as the recommendations, words only and hidden until reviewed; build 1.0.241).
+
+Today, before: /me showed each exercise's name, dose, the trainer's note and last time (`Exercise` in src/me/MePage.jsx); the library held no instructions. Checked first.
+
+From Studio: nothing. Studio's exercise list (`src/lib/coach-exercises.js`, written from Coach's library) is names, families and measures only. The review is Coach's own: the same Approve / Flag / Take back card (`Marker`) every exercise, condition and principle has on Review Coach IQ.
+
+How it works:
+- Words: coach-iq/how-to.json, one set a family (139), keyed by the exf… id: 3 or 4 steps and what to feel, written to suit every version in the family. Drafted by a helper agent from the family list with rules (plain words, second person, no reps or percentages, no medical claims, no stop lines since the app adds those). Families it was unsure of, for Glenn's review: Squat (jump squat not covered), Split Squat (jumping lunge, the hold), Lunge (forward, back or side in one), Carry (overhead and front-rack hold the weight differently), Pigeon Stretch and Leg Curl (two set-ups, either/or wording), Calf Raise (general), Turkish Get-Up, Clean, Snatch (too technical to learn from four lines), Nordic Curl (needs someone or something to hold the heels), Pelvic Floor Contraction (the "stop passing urine" cue), Foam Rolling (its feel line says "never sharp pain"), Handstand Push-Up (assumes they can kick up to a wall).
+- Stored: `library.howToOf(familyId)` gives the family's own `howTo` (kept on the family doc in coach_iq_docs, as edits and approvals are) or else the file's draft. `library.clientHowTo(exerciseId)` gives `{steps, feel, joints}` only when the family's is `status: "reviewed"`; joints are the version's `cautions.joints`. `iq-check.js` checks a family's howTo (2 to 5 steps, a feel, each at most HOW_TO_MAX 160, status draft or reviewed).
+- Review: `reviewFamily` adds `howTo` (with its mark). Marks have a new kind "howto" (reviews.KINDS), target the family id. PUT /api/coach-iq/review/howto/:family writes the status into the family's howTo (the draft written in) as an exercise's approval is written into the exercise. PUT /api/coach-iq/library/families/:id/how-to (`iq-edit.howToFrom`) saves changed words as a draft and takes back an approval ("The words changed."), so changed words are hidden until approved again.
+- Review Coach IQ (src/tabs/ReviewTab.jsx): a **How to do it** card above a family's exercises: "Clients see this on their page once it is approved, under every exercise in {family}.", the steps, *What they should feel*, **Edit** (`HowToForm` in src/review/LibraryEditor.jsx: a step a line, then what they should feel, **Save**), and Approve / Flag.
+- /me: `programForClient` adds `howTo` to an exercise when there is one. `Exercise` shows **How to do it** (CircleHelp icon, cx-link) under the note; it opens `HowToSheet` (src/me/HowTo.jsx, DialogShell): the name, "Today: {dose}", the trainer's note first in a cx-note ("From Ria: …"), How to do it (numbered), What you should feel, "Stop and tell Ria if" with `stopWords(joints)` (src/lib/how-to.js: "Your knees hurt (a sharp pain, not just effort).", "Your lower back hurts …", "Anything hurts …" with none), then "Coach IQ's words, checked by Trainability. Not sure? Ask Ria before you try it." and **Got it**. On a trainer's own page: "Stop if", and no "Ask …".
+- Different from the mock-up: the steps in the mock-up were mine; the built ones are the drafts.
+
+Tested: test/how-to.test.mjs (new): every family has a draft within the limits; the stop words; through the real server, nothing on /me before approval, a trainer can't approve (404), a flag needs words, an unknown family is 404, approved shows under that family's exercises only with the steps, feel and joints, too few steps is refused with the library's reason, changed words hide it until approved again, Take back hides it. check-iq passes; me-flow and program-copy still pass. A browser run at 375 wide, light and dark: the card on Review Coach IQ, Approve, then the link on the client's page (only under the approved family) and the sheet. Not tested: a client of a Studio-linked trainer (needs Studio's fixture).
+
+Files: coach-iq/how-to.json (new), coach-iq/README.md, server/library.js, server/iq-check.js, server/iq-edit.js, server/reviews.js, server/index.js, src/me/HowTo.jsx (new), src/lib/how-to.js (new), src/me/MePage.jsx, src/tabs/ReviewTab.jsx, src/review/LibraryEditor.jsx, test/how-to.test.mjs (new), MANUAL.md (3.9 How to do it; 5.8 How to do it), CHANGELOG.md, BRAINSTORM.md (idea 3 out).
+
 **A program used for another client (Ideas scout, 28 Dec 2026, idea 1)** (29 Dec 2026; Glenn, shown the mock-up of the link beside Print, the first step and the list of changes: "Yes, mock up idea 1", then "Yeah" to building it as mocked up; build 1.0.240).
 
 Today, before: the only copy of a program was **Start the next block** (`nextBlock` in server/programs.js), for the same client and only after a stall. A program that worked for one client was rebuilt question by question for the next. Checked first.
@@ -2707,6 +2725,19 @@ page.
 5. When the family is done, tap **Next family**. It goes to the next family
    with anything still to pass.
 
+**How to do it.** Above a family's exercises is its **How to do it** card:
+three or four plain steps and *What they should feel*, written by Coach IQ for
+every exercise in the family. Clients see it on their own page (5.8) under each
+of those exercises, but only once it is approved here; until then they don't
+see the link at all.
+
+- If the words are right, tap **Approve**, as for an exercise. To hide them
+  again, tap **Take back**; **Flag** with a comment keeps them hidden and
+  notes what is wrong.
+- To change them, tap **Edit**: a step a line (2 to 5 of them) and **What they
+  should feel**, then **Save**. Changed words are hidden from clients again
+  until you tap **Approve**.
+
 **Changing an exercise.** Tap **Edit** on its card. Change what needs
 changing: its everyday name, other names, family, its details (equipment,
 position and so on; **Usual** leaves one out of its full name), level, what it
@@ -4325,6 +4356,16 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
+
+**How to do it.** Under an exercise there may be a link, **How to do it**.
+Tapping it opens a box with the exercise's name and today's sets and reps, your
+note on it first (*From Casey: Use the grey chair by the window.*), then *How
+to do it* in three or four numbered steps, *What you should feel*, and *Stop
+and tell Casey if*, such as *Your knees hurt (a sharp pain, not just effort).*
+At the foot: *Coach IQ's words, checked by Trainability. Not sure? Ask Casey
+before you try it.* **Got it** closes it. The link is there only once the
+Primary Master has approved the words for that kind of exercise (3.9), so some
+exercises have none yet.
 
 **Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
 and who sees it, then **Connect Oura**, which takes them to Oura to sign in

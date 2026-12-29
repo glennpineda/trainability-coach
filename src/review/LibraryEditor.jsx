@@ -208,6 +208,20 @@ export function VersionForm({ initial = {}, families, onSave, onCancel, busy, er
 }
 
 /* A family: its name, what it is for, where it sits in a session. */
+/* How to do it, for a family (Ideas scout idea 3): a step a line, and what they should feel. Saved, it waits to be approved again. */
+export function HowToForm({ initial = {}, onSave, onCancel, busy, error }) {
+  const [steps, setSteps] = useState((initial.steps || []).join("\n"));
+  const [feel, setFeel] = useState(initial.feel || "");
+  return (
+    <form className="grid gap-3 mt-2" onSubmit={(e) => { e.preventDefault(); onSave({ steps: steps.split("\n").map(x => x.trim()).filter(Boolean), feel }); }}>
+      <Field name="How to do it, a step a line (2 to 5)"><textarea className="cx-input text-sm" rows={5} value={steps} required onChange={e => setSteps(e.target.value)} /></Field>
+      <Field name="What they should feel"><input className="cx-input text-sm" value={feel} maxLength={160} required onChange={e => setFeel(e.target.value)} /></Field>
+      <Problems error={error} />
+      <SaveRow busy={busy} onCancel={onCancel} />
+    </form>
+  );
+}
+
 export function FamilyForm({ initial = {}, onSave, onCancel, busy, error, children, word }) {
   const v = useVocabulary();
   const [f, setF] = useState(() => ({

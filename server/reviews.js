@@ -18,7 +18,7 @@ import { insertWithNewId } from "./ids.js";
  * costs nothing. Every mark stays in the table as its history.
  */
 
-export const KINDS = ["exercise", "condition", "principle"];
+export const KINDS = ["exercise", "condition", "principle", "howto"];
 export const MARKS = ["approve", "flag", "clear"];
 
 let latest = new Map();

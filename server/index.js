@@ -1565,6 +1565,8 @@ const programForClient = (full) => {
   const ex = (e) => ({ id: e.id, exerciseId: e.exerciseId, name: e.name, superset: !!e.superset, technique: e.technique || "", drops: e.drops ?? null,
     sets: e.sets, reps: e.reps, load: e.load, loadKg: e.loadKg ?? null, effort: e.effort, tempo: e.tempo, restText: e.restText, rest: e.rest ?? null,
     note: e.note, primary: e.primary || [], secondary: e.secondary || [],
+    /* How to do it, once Glenn has reviewed the family's words (Ideas scout idea 3). */
+    ...(library.clientHowTo(e.exerciseId) ? { howTo: library.clientHowTo(e.exerciseId) } : {}),
     /* Last time without the note written on it, which may be the trainer's (Glenn, 26 Dec 2026: "Keep it private"). */
     ...(e.lastTime ? { lastTime: { ...e.lastTime, entry: { ...e.lastTime.entry, note: "" } } } : {}) });
   const brief = (list) => (list || []).map(e => ({ id: e.id, name: e.name, sets: e.sets, reps: e.reps, note: e.note }));
@@ -2565,7 +2567,7 @@ app.get("/api/coach-iq/review/principles", asPrimary("GET /coach-iq/review/princ
 app.put("/api/coach-iq/review/:kind/:target", asPrimary("PUT /coach-iq/review", async (req, res, user) => {
   const { kind, target } = req.params;
   const known = kind === "exercise" ? library.isExercise(target) : kind === "condition" ? limitations.isCondition(target)
-    : kind === "principle" ? principles.isPrinciple(target) : false;
+    : kind === "principle" ? principles.isPrinciple(target) : kind === "howto" ? !!library.howToOf(target) : false;
   if (!known) return res.status(404).json({ error: "Not found", code: "not_found" });
   const { mark, comment = "" } = req.body || {};
   if (!reviews.MARKS.includes(mark)) return res.status(400).json({ error: "Approve, flag, or take it back.", code: "invalid" });
@@ -2574,6 +2576,21 @@ app.put("/api/coach-iq/review/:kind/:target", asPrimary("PUT /coach-iq/review", 
   /* The mark goes into the library itself now it lives in the app: an
      approval makes it reviewed, dated today; a flag, or taking an approval
      back, makes it a draft again. */
+  /* How to do it lives on its family: the status goes into the family's howTo (the draft written in, if need be). */
+  if (kind === "howto") {
+    const family = library.familyById(target), howTo = library.howToOf(target);
+    const had = reviews.markOf(kind, target);
+    const status = mark === "approve" ? { status: "reviewed", reviewed: new Date().toISOString().slice(0, 10) }
+      : mark === "flag" || had?.mark === "approve" ? { status: "draft", reviewed: null } : null;
+    if (status && (howTo.status !== status.status || howTo.reviewed !== status.reviewed || !family.howTo)) {
+      const words = { approve: "Approved", flag: "Flagged", clear: "Took back the approval of" }[mark];
+      try {
+        await store.change([{ kind: "family", id: target, after: { ...family, howTo: { ...howTo, ...status } } }], user, `${words} how to do ${family.label}`);
+      } catch (err) { return refused(res, err); }
+    }
+    await reviews.setMark(kind, target, { mark, comment }, user);
+    return res.json({ mark: reviews.markOf(kind, target) });
+  }
   const doc = kind === "exercise" ? library.exerciseById(target) : kind === "principle" ? principles.principleByKey(target)
     : store.current().conditions.find(c => c.key === target);
   const had = reviews.markOf(kind, target);
@@ -2653,6 +2670,18 @@ app.put("/api/coach-iq/library/families/:id", asPrimary("PUT /coach-iq/library/f
   try {
     await store.change([{ kind: "family", id: req.params.id, after }], user, `Changed the family ${after.label}`);
   } catch (err) { return refused(res, err); }
+  res.json(library.reviewFamily(req.params.id));
+}));
+
+/* How to do it for a family (library.howToOf; Ideas scout idea 3): the words changed are a draft until approved. */
+app.put("/api/coach-iq/library/families/:id/how-to", asPrimary("PUT /coach-iq/library/families/how-to", async (req, res, user) => {
+  const had = library.familyById(req.params.id);
+  if (!had) return res.status(404).json({ error: "Not found", code: "not_found" });
+  const howTo = edit.howToFrom(req.body);
+  try {
+    await store.change([{ kind: "family", id: req.params.id, after: { ...had, howTo } }], user, `Changed how to do ${had.label}`);
+  } catch (err) { return refused(res, err); }
+  if (reviews.markOf("howto", req.params.id)?.mark === "approve") await reviews.setMark("howto", req.params.id, { mark: "clear", comment: "The words changed." }, user);
   res.json(library.reviewFamily(req.params.id));
 }));
 
