@@ -256,7 +256,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
             <button type="button" className="cx-icon-btn" aria-label="Dismiss" onClick={() => setLinked(false)}><X size={16} aria-hidden="true" /></button>
           </div>
         )}
-        {!ready && <LoadingRings words="Getting your day ready" />}
+        {!ready && <LoadingRings fill words="Getting your day ready" />}
         {ready && (needs.length ? (
           <section className="cx-needs" aria-label="Needs you now" data-needs-card="">
             <div className="text-sm font-semibold flex items-center gap-1.5 pb-1" style={{ color: "var(--amber)" }}>

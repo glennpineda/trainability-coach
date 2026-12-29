@@ -22,6 +22,10 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The At a glance spinner centred in the panel** (29 Dec 2026; Glenn, an iPad screenshot of "Getting your day ready" sitting just under the greeting: "Can you center our loading spinner vertically on that panel?"; build 1.0.243).
+
+LoadingRings (src/chrome/LoadingRings.jsx) takes `fill`; with it, `.cx-loading-fill` (src/index.css) gives it the rest of the screen, `min-height: calc(100dvh - 15rem)` (the top bar, the page heading and the greeting), and centres the rings and words in it. Only At a glance uses it (src/tabs/HomeTab.jsx); the other spinners stay as they were, inside cards. Checked in Chromium with the programs answer held so the spinner stays up: phone 375×812 and iPad 704×1000, dark, the rings and words midway between the greeting and the bottom bar.
+
 **Gone quiet on At a glance (Ideas scout, 28 Dec 2026, idea 4)** (29 Dec 2026; Glenn, shown the mock-up on the real At a glance (a fourth line of Your clients, closed and open) with the rulings asked: 2 weeks, red at 4, a Studio session counting, only clients with a program: "Build it"; build 1.0.242).
 
 Today, before: At a glance's Your clients had New program, Measurements and Fitness tests; the Clients list's "Nothing booked" is the schedule, not training. Checked first.
