@@ -552,7 +552,7 @@ when your program ends or your measurements are due.
 
 #### Your clients
 
-Two lines (three with **Retest every** on), each with how many clients it is
+Three lines (four with **Retest every** on), each with how many clients it is
 about in a blue circle (or **None**):
 
 - **New program**: clients with no program yet, and clients whose newest
@@ -564,11 +564,20 @@ about in a blue circle (or **None**):
   **Measurements every** (4.8), or yours (3.5).
 - **Fitness tests**: only when your **Retest every** (3.5) is on. Clients
   whose last fitness test (4.10) is that many weeks old, or who have none.
+- **Gone quiet**: clients with a program and no session for 2 weeks: none
+  logged in Coach, by you or them, and none in Trainability Studio. The 2
+  weeks count from the latest of their last session, the day their newest
+  program was made and the day they became your client, so a new program or
+  a new client has 2 weeks before they show here.
 
 1. Tap a line to open it. It lists the clients, one each, with why on the
    right: *No program yet*, *Ended 1 week ago* or *Ends this week*; *Never measured*, *Last
    measured 6 weeks ago* or *Due this week*; *Never tested* or *Last tested
-   10 weeks ago*. What is overdue is in red, and comes first.
+   10 weeks ago*. What is overdue is in red, and comes first. Under **Gone
+   quiet**, the words are under the name: how long, and their last session,
+   such as *3 weeks · last Dec 8*, or *2 weeks · nothing logged yet*; red from
+   4 weeks, longest first. Its rows also have a **speech bubble**, which
+   opens your conversation with them in Messages (7).
 2. Tap a client to open their details on the Clients page.
 3. To stop being reminded about one client, tap the **bell with a line
    through it** at the end of their line. That reminder is muted for them
@@ -1431,8 +1440,8 @@ tests show here as they happen.* If the schedule can't be read, it says
 *Sessions from Trainability's schedule couldn't be read just now, so they
 aren't here.* under the rest.
 
-**Reminders.** On the **Details** tab, three tick boxes: **New program**,
-**Measurements** and **Fitness tests**. Ticked, Coach reminds you about them
+**Reminders.** On the **Details** tab, four tick boxes: **New program**,
+**Measurements**, **Fitness tests** and **Gone quiet**. Ticked, Coach reminds you about them
 for this client (At a glance, 3.4, and the Clients list, 4.2). Unticked, that
 reminder is muted for them only, and it says *· muted*. Tap one to change it;
 it is saved at once. A reminder muted with the bell on At a glance shows

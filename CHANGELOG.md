@@ -8,6 +8,10 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Gone quiet.** A fourth line in **Your clients** on At a glance: clients
+  with a program and no session for 2 weeks, logged in Coach or in Studio,
+  red from 4 (Studio's Stopped training rule), each with a button to message
+  them and the bell to mute it.
 - **How to do it, on the client's page.** Under an exercise, **How to do it**
   opens the trainer's note first, then three or four plain steps, what to
   feel, and when to stop. Coach IQ has drafted the words for every family of

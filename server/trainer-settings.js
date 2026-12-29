@@ -101,7 +101,7 @@ export async function setClientMeasureEvery(trainerId, clientId, weeks) {
  * and tests due, and enable it back on the client settings again"): New program, Measurements and Fitness tests,
  * each on its own. Kept as the trainer's setting `muted:<client id>`, the kinds joined by commas.
  */
-export const MUTE_KINDS = ["program", "measure", "retest"];
+export const MUTE_KINDS = ["program", "measure", "retest", "quiet"];
 const muteKey = (clientId) => `muted:${clientId}`;
 const kindsOf = (value) => String(value || "").split(",").filter(k => MUTE_KINDS.includes(k));
 export async function clientMutedOf(trainerId, clientId) {

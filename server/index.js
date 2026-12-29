@@ -311,7 +311,10 @@ async function withLastMeasured(clients) {
   /* And their last fitness test, for Tests due (Retest every; 28 Dec 2026). */
   const tested = new Map((await db.all(`SELECT client_id, MAX(taken_on) AS last FROM coach_fitness_tests WHERE client_id IN (${clients.map(() => "?").join(",")}) GROUP BY client_id`,
     clients.map(c => c.id))).map(r => [r.client_id, r.last]));
-  return clients.map(c => ({ ...c, lastMeasuredOn: last.get(c.id) || null, lastTestedOn: tested.get(c.id) || null }));
+  /* And their last session logged in Coach, by anyone, for Gone quiet on At a glance (Ideas scout idea 4). */
+  const logged = new Map((await db.all(`SELECT client_id, MAX(done_on) AS last FROM coach_workout_logs WHERE client_id IN (${clients.map(() => "?").join(",")}) GROUP BY client_id`,
+    clients.map(c => c.id))).map(r => [r.client_id, r.last]));
+  return clients.map(c => ({ ...c, lastMeasuredOn: last.get(c.id) || null, lastTestedOn: tested.get(c.id) || null, lastLoggedOn: logged.get(c.id) || null }));
 }
 
 /* Asked of Studio once per request (Run 1, O-3): adding a client asked six
@@ -1411,7 +1414,7 @@ app.put("/api/clients/:client/measure-every", asSignedIn("PUT /clients/measure-e
   req._clients = null;
   res.json(await measurementsAnswer(req.params.client, user));
 }));
-/* A client's reminders muted or back on (28 Dec 2026): `{ kind: "program"|"measure"|"retest", muted: true|false }`. */
+/* A client's reminders muted or back on (28 Dec 2026): `{ kind: "program"|"measure"|"retest"|"quiet", muted: true|false }`. */
 app.put("/api/clients/:client/reminders", asSignedIn("PUT /clients/reminders", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;
   if (!await trainerSettings.setClientMuted(user.id, req.params.client, req.body?.kind, req.body?.muted)) {

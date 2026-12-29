@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BellOff, Check, ChevronDown, ChevronRight, ClipboardList, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
+import { AlertCircle, BellOff, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
 import { everyFor, measurementsDue, testsDue, isMuted } from "../lib/measures";
 import { endNote, runsWords } from "../lib/program-end";
+import { goneQuiet } from "../lib/gone-quiet";
 import { apiRequest } from "../lib/api";
 import { LoadingRings } from "../chrome/LoadingRings";
 import { useMySettings } from "../hooks/useUnits";
@@ -57,7 +58,7 @@ const weeksWords = (n) => (n < 1 ? "this week" : n === 1 ? "1 week ago" : `${n} 
  * One line of Your clients: what, how many, and a chevron; open, who, each a line that opens them. Studio's Fold
  * (chrome/Fold.jsx) in the card's own rows. Nobody: "None", and nothing to open.
  */
-function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenClient, kind, onMute }) {
+function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenClient, kind, onMute, onMessage, footnote }) {
   const n = people.length;
   return (
     <div className={first ? "" : "border-t"} style={{ borderColor: "var(--iron-line)" }} data-clients-fold={kind}>
@@ -78,10 +79,27 @@ function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenC
             <li key={client.id} className="flex items-center border-t" style={{ borderColor: "var(--iron-line)" }}>
               <button type="button" className="flex-1 min-w-0 flex items-center gap-2 py-2 pl-7 text-left text-sm"
                 onClick={() => onOpenClient(client.id)}>
-                <span className="flex-1 min-w-0 truncate font-medium" style={{ color: "var(--ink)" }}>{client.self ? "You" : fullName(client)}</span>
-                <span className="text-xs flex-none" style={{ color: late ? "var(--ember)" : "var(--iron)" }}>{note}</span>
+                {/* Gone quiet has two buttons on the row, so its note goes under the name (a phone has no room beside it). */}
+                {onMessage ? (
+                  <span className="flex-1 min-w-0">
+                    <span className="block truncate font-medium" style={{ color: "var(--ink)" }}>{fullName(client)}</span>
+                    <span className="block text-xs" style={{ color: late ? "var(--ember)" : "var(--iron)" }}>{note}</span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="flex-1 min-w-0 truncate font-medium" style={{ color: "var(--ink)" }}>{client.self ? "You" : fullName(client)}</span>
+                    <span className="text-xs flex-none" style={{ color: late ? "var(--ember)" : "var(--iron)" }}>{note}</span>
+                  </>
+                )}
                 <ChevronRight size={15} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)" }} />
               </button>
+              {/* Gone quiet: write to them from here (Ideas scout idea 4). */}
+              {onMessage && !client.self && (
+                <button type="button" className="cx-icon-btn flex-none ml-1 p-2 rounded-lg" data-message={kind}
+                  aria-label={`Message ${fullName(client)}`} title="Message them" onClick={() => onMessage(client)}>
+                  <MessageCircle size={15} aria-hidden="true" style={{ color: "var(--accent)" }} />
+                </button>
+              )}
               {/* Mute this reminder for them (28 Dec 2026); it comes back on from their Details. */}
               {onMute && (
                 <button type="button" className="cx-icon-btn flex-none ml-1 p-2 rounded-lg" data-mute={kind}
@@ -92,6 +110,7 @@ function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenC
               )}
             </li>
           ))}
+          {footnote && <li className="pl-7 pt-2 text-xs border-t" style={{ borderColor: "var(--iron-line)", color: "var(--iron)" }}>{footnote}</li>}
           {onMute && <li className="pl-7 pt-2 text-xs border-t" style={{ borderColor: "var(--iron-line)", color: "var(--iron)" }}>
             <BellOff size={12} aria-hidden="true" className="inline -mt-0.5" /> mutes it for that client. Turn it back on in their Details, under Reminders.
           </li>}
@@ -114,7 +133,7 @@ function Line({ icon: Icon, words, onClick, tone, first }) {
   );
 }
 
-export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSignedOut, onClientsChanged }) {
+export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSignedOut, onClientsChanged, onMessage }) {
   const [linked, setLinked] = useState(() => { try { const v = sessionStorage.getItem("cx-linked"); sessionStorage.removeItem("cx-linked"); return !!v; } catch { return false; } });
   const [asking, setAsking] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -176,6 +195,12 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
   const testNeeds = retestEvery ? active.filter(c => testsDue(c, retestEvery)).map(c => ({ client: c, late: true,
     note: c.lastTestedOn ? `Last tested ${weeksWords(weeksSince(`${c.lastTestedOn}T00:00:00`))}` : "Never tested",
     order: c.lastTestedOn ? weeksSince(`${c.lastTestedOn}T00:00:00`) : Infinity })).sort((a, b) => b.order - a.order) : [];
+  /* Gone quiet (Ideas scout idea 4; lib/gone-quiet.js, Studio's Stopped training): longest first. */
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const quietNeeds = programs ? active.map(c => {
+    const q = goneQuiet(c, newest.get(c.id), todayIso);
+    return q ? { client: c, note: q.note, late: q.late, order: q.days } : null;
+  }).filter(Boolean).sort((a, b) => b.order - a.order || fullName(a.client).localeCompare(fullName(b.client))) : [];
   /* One reminder muted for one client (28 Dec 2026): the list asked again, and it is gone from here. */
   const mute = async (client, kind) => {
     try { await apiRequest("PUT", `/clients/${client.id}/reminders`, { kind, muted: true }); onClientsChanged?.(); }
@@ -280,6 +305,9 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
                 open={opened === "measure"} onToggle={() => setOpened(o => (o === "measure" ? null : "measure"))} onOpenClient={onOpenClient} />
               {retestEvery > 0 && <ClientsFold kind="retest" icon={HeartPulse} title="Fitness tests" people={testNeeds} onMute={mute}
                 open={opened === "retest"} onToggle={() => setOpened(o => (o === "retest" ? null : "retest"))} onOpenClient={onOpenClient} />}
+              <ClientsFold kind="quiet" icon={Moon} title="Gone quiet" people={quietNeeds} onMute={mute} onMessage={onMessage}
+                footnote="A current program and no session logged, by you or them, for 2 weeks. A Studio session counts."
+                open={opened === "quiet"} onToggle={() => setOpened(o => (o === "quiet" ? null : "quiet"))} onOpenClient={onOpenClient} />
             </div>
           </section>
         )}

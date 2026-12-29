@@ -12,6 +12,7 @@ const KINDS = [
   { kind: "program", label: "New program", detail: "When their program is old, or they have none" },
   { kind: "measure", label: "Measurements", detail: "By Measurements every" },
   { kind: "retest", label: "Fitness tests", detail: "By Retest every" },
+  { kind: "quiet", label: "Gone quiet", detail: "No session logged for 2 weeks" },
 ];
 
 export function Reminders({ client: c, onChanged, onSignedOut }) {

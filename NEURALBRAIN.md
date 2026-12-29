@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Gone quiet on At a glance (Ideas scout, 28 Dec 2026, idea 4)** (29 Dec 2026; Glenn, shown the mock-up on the real At a glance (a fourth line of Your clients, closed and open) with the rulings asked: 2 weeks, red at 4, a Studio session counting, only clients with a program: "Build it"; build 1.0.242).
+
+Today, before: At a glance's Your clients had New program, Measurements and Fitness tests; the Clients list's "Nothing booked" is the schedule, not training. Checked first.
+
+From Studio: its masters' Follow up › **Stopped training** (server/stopped-training.js, 8 Dec 2026): no session with a trainer for `DAYS` 14, red at `RED_DAYS` 28, counted from the latest of the last session, the day put on the trainer's list and the day the membership began, so a new link gets its two weeks. Copied: the 14 and 28, and the "latest of" start. Its **At risk** Away is the same 14 days. Not copied: Studio stretches the days by a trainer's time off (`offDays`); Coach has no time off to read.
+
+How it works:
+- src/lib/gone-quiet.js `goneQuiet(client, newestProgram, today)`: none for no program, archived, the trainer's own record or muted "quiet". Trained = the later of `lastLoggedOn` (Coach) and `lastSessionOn` (Studio's client list, any session, numbers written or not: so a Studio session counts at no extra call). Since = the latest of trained, the program's createdAt and the client's `since`. Listed at 14 days; red at 28; note "N weeks · last Mon D" or "N weeks · nothing logged yet".
+- server/index.js `withLastMeasured` also reads each client's last `done_on` in coach_workout_logs (one grouped query) as `lastLoggedOn`. trainer-settings `MUTE_KINDS` adds "quiet"; Reminders (src/clients/Reminders.jsx) has a fourth tick box, **Gone quiet**, "No session logged for 2 weeks".
+- At a glance (src/tabs/HomeTab.jsx): `ClientsFold` kind "quiet", Moon icon, title **Gone quiet**, longest first; its rows add a message button (MessageCircle, Shell's `messageClient`, which opens their conversation) before the mute bell, and a footnote "A current program and no session logged, by you or them, for 2 weeks. A Studio session counts."
+- Different from the mock-up: with two buttons and the chevron the name was cut short on a phone ("Le…"), so this list puts the note under the name.
+
+Tested: test/gone-quiet.test.mjs (new, 5): Studio's numbers; never for no program, archived, self or muted; 13 days not, 14 listed, 28 red with the words; a Studio session counts; a new program or client gets its two weeks, and never logged says so. A browser run against the real server at 375 wide, light and dark, with dates moved back in the scratch database: lastLoggedOn on /api/clients; three listed in order (5 weeks red, 3 weeks, never logged) and one who trained 3 days ago not; the message button opens Jordan's conversation; the bell mutes Lee (count 3 to 2, muted ["quiet"]). Not tested: a Studio-linked trainer's clients (needs Studio's fixture), whose Studio sessions come from Studio's lastSessionOn.
+
+Files: src/lib/gone-quiet.js (new), src/tabs/HomeTab.jsx, src/Shell.jsx, src/clients/Reminders.jsx, server/index.js, server/trainer-settings.js, test/gone-quiet.test.mjs (new), MANUAL.md (3.4 Your clients; 4.3 Reminders), CHANGELOG.md, BRAINSTORM.md (idea 4 out).
+
 **How to do it, on /me (Ideas scout, 28 Dec 2026, idea 3)** (29 Dec 2026; Glenn, shown the mock-up on the client's real page (the link under each exercise and the sheet it opens) and asked words only or pictures or his clips too, whether to hide a family until he has reviewed it, and the line "checked by Trainability": "Build it", taken as the recommendations, words only and hidden until reviewed; build 1.0.241).
 
 Today, before: /me showed each exercise's name, dose, the trainer's note and last time (`Exercise` in src/me/MePage.jsx); the library held no instructions. Checked first.
@@ -2208,7 +2224,7 @@ when your program ends or your measurements are due.
 
 ##### Your clients
 
-Two lines (three with **Retest every** on), each with how many clients it is
+Three lines (four with **Retest every** on), each with how many clients it is
 about in a blue circle (or **None**):
 
 - **New program**: clients with no program yet, and clients whose newest
@@ -2220,11 +2236,20 @@ about in a blue circle (or **None**):
   **Measurements every** (4.8), or yours (3.5).
 - **Fitness tests**: only when your **Retest every** (3.5) is on. Clients
   whose last fitness test (4.10) is that many weeks old, or who have none.
+- **Gone quiet**: clients with a program and no session for 2 weeks: none
+  logged in Coach, by you or them, and none in Trainability Studio. The 2
+  weeks count from the latest of their last session, the day their newest
+  program was made and the day they became your client, so a new program or
+  a new client has 2 weeks before they show here.
 
 1. Tap a line to open it. It lists the clients, one each, with why on the
    right: *No program yet*, *Ended 1 week ago* or *Ends this week*; *Never measured*, *Last
    measured 6 weeks ago* or *Due this week*; *Never tested* or *Last tested
-   10 weeks ago*. What is overdue is in red, and comes first.
+   10 weeks ago*. What is overdue is in red, and comes first. Under **Gone
+   quiet**, the words are under the name: how long, and their last session,
+   such as *3 weeks · last Dec 8*, or *2 weeks · nothing logged yet*; red from
+   4 weeks, longest first. Its rows also have a **speech bubble**, which
+   opens your conversation with them in Messages (7).
 2. Tap a client to open their details on the Clients page.
 3. To stop being reminded about one client, tap the **bell with a line
    through it** at the end of their line. That reminder is muted for them
@@ -3087,8 +3112,8 @@ tests show here as they happen.* If the schedule can't be read, it says
 *Sessions from Trainability's schedule couldn't be read just now, so they
 aren't here.* under the rest.
 
-**Reminders.** On the **Details** tab, three tick boxes: **New program**,
-**Measurements** and **Fitness tests**. Ticked, Coach reminds you about them
+**Reminders.** On the **Details** tab, four tick boxes: **New program**,
+**Measurements**, **Fitness tests** and **Gone quiet**. Ticked, Coach reminds you about them
 for this client (At a glance, 3.4, and the Clients list, 4.2). Unticked, that
 reminder is muted for them only, and it says *· muted*. Tap one to change it;
 it is saved at once. A reminder muted with the bell on At a glance shows
