@@ -1752,7 +1752,7 @@ app.get("/api/me/tracker", meTracker);
 const kindAsked = (req) => { const k = String(req.body?.kind || "oura"); return trackers.mod(k) ? k : null; };
 const meConnect = asClient("POST /me/tracker/connect", async (req, res, me) => {
   const kind = kindAsked(req);
-  if (!kind || !trackers.mod(kind).configured()) return res.status(503).json({ error: `${TRACKERS[kind]?.name || "That tracker"} can't be connected here yet.`, code: "oura_off" });
+  if (!trackers.offered(kind)) return res.status(503).json({ error: `${TRACKERS[kind]?.name || "That tracker"} can't be connected here yet.`, code: "oura_off" });
   res.json({ url: await trackers.mod(kind).startUrl(me.client.id, "me", coachOrigin(req)) });
 });
 app.post("/api/me/oura/connect", meConnect);
@@ -1778,7 +1778,7 @@ const linkStart = async (req, res) => {
   const l = await oura.linkOf(String(req.body?.t || ""));
   if (!l) return res.status(404).json({ error: "This link has been used or has run out. Ask your trainer for a new one.", code: "link_gone" });
   const kind = kindAsked(req);
-  if (!kind || !trackers.mod(kind).configured()) return res.status(503).json({ error: `${TRACKERS[kind]?.name || "That tracker"} can't be connected here yet.`, code: "oura_off" });
+  if (!trackers.offered(kind)) return res.status(503).json({ error: `${TRACKERS[kind]?.name || "That tracker"} can't be connected here yet.`, code: "oura_off" });
   res.json({ url: await trackers.mod(kind).startUrl(l.clientId, "link", coachOrigin(req)) });
 };
 app.post("/api/oura/link/start", linkStart);

@@ -13,6 +13,12 @@
  */
 
 export const KINDS = ["oura", "whoop", "fitbit"];
+/**
+ * The ones Coach offers for now (Glenn, 29 Dec 2026: "Until we are ready to release Coach I want to start with only
+ * one device that we support", then "just show Oura.. not Whoop"). WHOOP and Fitbit stay built and tested, but aren't
+ * offered anywhere, even with their keys set, until they are added back here.
+ */
+export const OFFERED = ["oura"];
 /* How the screens name each one. */
 export const TRACKERS = {
   oura: { name: "Oura", device: "Oura ring", by: "the ring", score: "Readiness", unit: "", needs: "You need an Oura ring and an Oura membership. Oura asks you to sign in and agree." },

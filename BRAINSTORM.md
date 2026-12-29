@@ -110,8 +110,9 @@ _Things actually ready to do._
      (29 Dec 2026, build 1.0.236: WHOOP and Fitbit, added that day, are kept
      out of Billy until this is ruled on; Oura's part is unchanged.)
   6. *Google Health, for Fitbit and Pixel Watch* (clients without a ring).
-     Being built on 29 Dec 2026 with WHOOP (Glenn: "Build both"; build
-     1.0.236): see NEURALBRAIN. The scout's notes, kept: resting heart rate,
+     Built on 29 Dec 2026 with WHOOP (Glenn: "Build both"; build 1.0.236),
+     then hidden with WHOOP until Coach is released (build 1.0.237: only Oura
+     offered): see NEURALBRAIN. The scout's notes, kept: resting heart rate,
      HRV, sleep, workouts, and heart rate far finer than Oura's five minutes,
      shown where Oura's is; 100 users until verified, then a yearly security
      assessment of about $500 to $4,500

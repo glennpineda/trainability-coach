@@ -8,12 +8,9 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
-- **WHOOP and Fitbit, beside Oura.** A client can connect a WHOOP or a
-  Fitbit (or Pixel Watch, through Google Health) instead of an Oura ring, on
-  their own page or from their trainer's link, where they pick theirs. The
-  trainer sees WHOOP's recovery or a Fitbit's HRV each morning, heart rate in
-  their sessions and their own workouts, as with Oura. One tracker at a time.
-  Offered only once its keys are set on the host (README).
+- **Oura is the one tracker, for now.** WHOOP and Fitbit (through Google
+  Health) are built beside it but not offered anywhere until Coach is
+  released, even with their keys set; one list in the code turns them on.
 - **One way back, Studio's.** A client's record, a program and a book go back
   to their list with Studio's square arrow and the list's name beside it,
   with room under the header.

@@ -47,7 +47,7 @@ export function OuraSection({ client: c, onSignedOut }) {
     <section className="mt-4 pt-3 border-t" style={{ borderColor: "var(--iron-line)" }} data-oura="">
       <div className="flex items-center gap-2 mb-2">
         <Moon size={18} style={{ color: "var(--accent)" }} aria-hidden="true" />
-        <h3 className="text-sm font-semibold flex-1">{data?.connected ? t.device : "Health tracker"}</h3>
+        <h3 className="text-sm font-semibold flex-1">{data?.connected ? t.device : kinds.length === 1 ? trackerOf(kinds[0]).device : "Health tracker"}</h3>
         {data?.connected && <span className="text-xs inline-flex items-center gap-1" style={{ color: "var(--moss)" }}><Check size={13} aria-hidden="true" /> Connected</span>}
       </div>
       {error && <p className="text-sm mb-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}

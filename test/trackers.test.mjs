@@ -69,7 +69,7 @@ before(async () => {
       STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: base, NODE_ENV: "test", COACH_LINK_SECRET: SECRET,
       MESSAGES_OFF: "", SMTP_HOST: "", EMAIL_GATEWAY: "", TWILIO_ACCOUNT_SID: "", OURA_SANDBOX: "",
       OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_AUTH_ORIGIN: "http://127.0.0.1:9", OURA_API_ORIGIN: "http://127.0.0.1:9",
-      WHOOP_CLIENT_ID: "whoop-id", WHOOP_CLIENT_SECRET: "whoop-secret", WHOOP_AUTH_ORIGIN: svc.url, WHOOP_API_ORIGIN: svc.url,
+      COACH_TRACKERS: "oura,whoop,fitbit", WHOOP_CLIENT_ID: "whoop-id", WHOOP_CLIENT_SECRET: "whoop-secret", WHOOP_AUTH_ORIGIN: svc.url, WHOOP_API_ORIGIN: svc.url,
       FITBIT_CLIENT_ID: "google-id", FITBIT_CLIENT_SECRET: "google-secret", GOOGLE_AUTH_ORIGIN: svc.url, GOOGLE_TOKEN_ORIGIN: svc.url, GOOGLE_HEALTH_ORIGIN: svc.url },
   });
   server.stderr.on("data", d => { log += d; }); server.stdout.on("data", d => { log += d; });
@@ -236,4 +236,36 @@ test("WHOOP refusing every key: renewed once, then dropped and the reason said",
   assert.equal(r.body.dropped.kind, "whoop");
   assert.match(r.body.dropped.reason, /WHOOP refused/);
   svc.opts.whoopRefuse = "";
+});
+
+/* For now only Oura (Glenn, 29 Dec 2026: "just show Oura.. not Whoop"): a second Coach with WHOOP's and Google's keys
+   set but no COACH_TRACKERS offers Oura alone, and won't start a WHOOP connection. */
+test("only Oura offered by default, even with WHOOP's and Google's keys set", async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "coach-trackers-off-"));
+  const port = 6100 + Math.floor(Math.random() * 90), b2 = `http://127.0.0.1:${port}`;
+  const env = { ...process.env, PORT: String(port), DB_HOST: "", COACH_SQLITE_PATH: path.join(d, "coach.sqlite"), COACH_FILES_DIR: path.join(d, "files"),
+    STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: b2, NODE_ENV: "test", COACH_LINK_SECRET: SECRET,
+    MESSAGES_OFF: "", SMTP_HOST: "", EMAIL_GATEWAY: "", TWILIO_ACCOUNT_SID: "", OURA_SANDBOX: "",
+    OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_AUTH_ORIGIN: "http://127.0.0.1:9", OURA_API_ORIGIN: "http://127.0.0.1:9",
+    WHOOP_CLIENT_ID: "whoop-id", WHOOP_CLIENT_SECRET: "whoop-secret", WHOOP_AUTH_ORIGIN: svc.url, WHOOP_API_ORIGIN: svc.url,
+    FITBIT_CLIENT_ID: "google-id", FITBIT_CLIENT_SECRET: "google-secret", GOOGLE_AUTH_ORIGIN: svc.url, GOOGLE_TOKEN_ORIGIN: svc.url, GOOGLE_HEALTH_ORIGIN: svc.url };
+  delete env.COACH_TRACKERS;
+  const s2 = spawn(process.execPath, ["server/index.js"], { cwd: ROOT, stdio: "ignore", env });
+  try {
+    for (let i = 0; i < 200; i++) { try { if ((await fetch(`${b2}/api/health`)).ok) break; } catch { /* not up yet */ } await new Promise(r => setTimeout(r, 150)); }
+    let cookie = "";
+    const ask = async (method, route, body) => {
+      const r = await fetch(`${b2}/api${route}`, { method, headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      for (const c of r.headers.getSetCookie?.() || []) if (c.startsWith("cx_session=")) cookie = c.split(";")[0];
+      return { status: r.status, body: await r.json().catch(() => ({})) };
+    };
+    await ask("POST", "/auth/signup", { name: "Robin Hale", email: "robin.off@example.test", password: "goodpassword", country: "US" });
+    const id = (await ask("POST", "/clients", { firstName: "Lee", lastName: "Fox", email: "lee.off@example.test", phone: "415-555-0190" })).body.clientId;
+    assert.deepEqual((await ask("GET", `/clients/${id}/tracker?tz=America/Los_Angeles`)).body.kinds, ["oura"]);
+    const t = new URL((await ask("POST", `/clients/${id}/tracker/link`)).body.url).searchParams.get("t");
+    cookie = "";
+    assert.deepEqual((await ask("GET", `/tracker/link?t=${t}`)).body.kinds, ["oura"]);
+    assert.equal((await ask("POST", "/tracker/link/start", { t, kind: "whoop" })).status, 503);
+    assert.equal((await ask("POST", "/tracker/link/start", { t, kind: "fitbit" })).status, 503);
+  } finally { s2.kill(); }
 });

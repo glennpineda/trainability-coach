@@ -448,7 +448,7 @@ as it was written.
 
 ## 13. WHOOP and Fitbit on Studio sessions, beside Oura
 
-*Written 29 Dec 2026, with Coach's build 1.0.236 (Glenn: "Can we add Fitbit and Whoop to the functionalities we added for Oura?", then "Build both"). Coach's side is built and tested; this is Studio's small half of it, after prompt 12. Not sent: ask Glenn first.*
+*Written 29 Dec 2026, with Coach's build 1.0.236 (Glenn: "Can we add Fitbit and Whoop to the functionalities we added for Oura?", then "Build both"). Coach's side is built and tested; this is Studio's small half of it, after prompt 12. **Held:** since build 1.0.237 Coach offers only Oura ("just show Oura.. not Whoop"), so this waits until WHOOP or Fitbit is offered. Not sent: ask Glenn first.*
 
 > **Studio: name the client's tracker on a session, and show a Fitbit's HRV, from the answer Coach already gives.**
 >

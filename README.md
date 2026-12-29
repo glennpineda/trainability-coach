@@ -129,6 +129,10 @@ client looks (ten minutes in memory). The app is registered on Oura's developer 
 (cloud.ouraring.com/oauth/applications) with the redirect URI `https://trainabilitycoach.com/api/oura/callback`; until
 Oura approves it, it takes 10 users.
 
+**Not offered for now** (Glenn, 29 Dec 2026: only Oura until Coach is released): `OFFERED` in `src/lib/trackers.js`
+lists the trackers Coach offers, `["oura"]`; add `"whoop"` or `"fitbit"` there to offer them once their keys are set.
+`COACH_TRACKERS=oura,whoop,fitbit` overrides it for the tests; never on a host.
+
 WHOOP (`server/whoop.js`) and Fitbit (`server/fitbit.js`, Google's Health API, which replaced the old Fitbit Web API)
 are made the same way by `server/tracker-core.js` (keys sealed in `coach_trackers`, one row a client), and
 `server/trackers.js` answers for whichever a client has: one at a time, connecting one stops the other. The trainer's

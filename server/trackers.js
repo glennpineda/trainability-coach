@@ -13,13 +13,16 @@ import * as words from "../src/lib/trackers.js";
  */
 const MODS = { oura, whoop, fitbit };
 export const mod = (kind) => MODS[kind];
-export const configuredKinds = () => words.KINDS.filter(k => MODS[k].configured());
+/** Offered (src/lib/trackers.js, OFFERED; COACH_TRACKERS="oura,whoop,fitbit" overrides it, for the tests only) and its keys set. */
+const OFFER = process.env.COACH_TRACKERS ? process.env.COACH_TRACKERS.split(",").map(k => k.trim()) : words.OFFERED;
+export const offered = (kind) => OFFER.includes(kind) && !!MODS[kind]?.configured();
+export const configuredKinds = () => words.KINDS.filter(offered);
 export const anyConfigured = () => configuredKinds().length > 0;
 
 /** `{ kind, connectedAt, via }` for the tracker they have connected, or null. */
 export async function statusOf(clientId) {
   for (const kind of words.KINDS) {
-    if (!MODS[kind].configured()) continue;
+    if (!offered(kind)) continue;
     const s = await MODS[kind].statusOf(clientId);
     if (s) return { kind, ...s };
   }

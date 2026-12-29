@@ -47,7 +47,7 @@ own chapter here as it arrives.
    - [4.8 A client's measurements](#48-a-clients-measurements)
    - [4.9 A client's progress photos](#49-a-clients-progress-photos)
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
-   - [4.11 A client's health tracker: Oura, WHOOP or Fitbit](#411-a-clients-health-tracker-oura-whoop-or-fitbit)
+   - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -1859,83 +1859,63 @@ Trainability Studio couldn't be read just now. Try again in a minute.*;
 the rest of the client is still there. Billy can read the same rows when
 you ask how a client is doing (chapter 6).
 
-### 4.11 A client's health tracker: Oura, WHOOP or Fitbit
+### 4.11 A client's Oura ring
 
-When a client wears an Oura ring, a WHOOP or a Fitbit (or Pixel Watch),
-Coach can read it, once they agree. You then see how ready they are before
-a session, how hard they worked in it, and the workouts they do on their
-own. It is at the bottom of their **Tests** tab: under **Health tracker**
-until they connect one, then under its name (**Oura ring**, **WHOOP** or
-**Fitbit**). A client has one at a time: connecting another stops the
-first. Every trainer who trains them sees it, in Coach and, once Studio
-shows it, on their sessions in Trainability Studio: how ready they were
-that morning, and afterwards their heart rate in the session.
-
-Coach offers only the trackers set up on it (README); where only Oura is,
-the words below say Oura alone (**Link for Kate to connect Oura**).
+When a client wears an Oura ring, Coach can read it, once they agree. You
+then see how ready they are before a session, how hard they worked in it,
+and the workouts they do on their own. It is at the bottom of their
+**Tests** tab, under **Oura ring**. Every trainer who trains them sees it,
+in Coach and, once Studio shows it, on their sessions in Trainability
+Studio: how ready they were that morning, and afterwards their heart rate
+in the session and how fast it came down.
 
 ![A client's Oura ring, on their Tests tab](docs/images/07-oura.png)
 
-**Connecting it.** The client does this, never you: the maker of their
-tracker asks them to sign in and agree (for a Fitbit, Google does).
+**Connecting it.** The client does this, never you: Oura asks them to sign
+in and agree.
 
 - A client kept in Coach connects it on their own page (5.8): **Connect
-  Oura**, **Connect WHOOP** or **Connect Fitbit**.
+  Oura**.
 - Or send them a link, which works for any client, and is the only way for
   a client of your Trainability account:
   1. Open the client, then tap **Tests**.
-  2. Under **Health tracker**, tap **Link for Kate to connect a tracker**.
+  2. Under **Oura ring**, tap **Link for Kate to connect Oura**.
   3. Tap **Copy the link** (or **Share**), and send it to them by text,
      email or message. It works once, for 7 days.
-  4. They open it on their phone, read what Coach will read, and tap the
-     button for theirs: **Connect Oura**, **Connect WHOOP** or **Connect
-     Fitbit**. They sign in and agree. Back in Coach it says *Connected*.
-  5. Tap **Done**. What it records shows here once they have agreed.
+  4. They open it on their phone, read what Coach will read, and tap
+     **Connect Oura**. Oura asks them to sign in and agree. Back from Oura
+     it says *Connected*.
+  5. Tap **Done**. Their ring shows here once they have agreed.
 
-Oura and WHOOP need a membership. If it ends, it says *Oura won't share the
-data: their Oura membership has ended.* (or WHOOP's). A Fitbit needs Google
-Health set up in the Fitbit app first; if it isn't, Coach says *Fitbit
-wasn't connected: Google Health isn't set up yet.*
+They need an Oura membership. If it ends, it says *Oura won't share the
+data: their Oura membership has ended.*
 
 **What it shows.**
 
-- **The morning.** An Oura ring: **Readiness**, this morning's score, with
-  Oura's word for it (*Optimal* 85 and up, *Good* 70 and up, *Fair* 60 and
-  up, *Pay attention* under 60), what pulled it down (*last night's sleep,
-  HRV balance*), and how long they slept. A WHOOP: **Recovery**, as a
-  percentage in WHOOP's colours (*Green* 67 and up, *Yellow* 34 and up,
-  *Red* under 34), with how long they slept, their HRV and resting heart
-  rate. A Fitbit gives no score to other apps, so Coach shows the night:
-  their HRV in big numbers, how long they slept and their resting heart
-  rate; a lower HRV or a higher resting heart rate than usual can mean they
-  need an easier day. Under it, the days before; **All 14 days** shows the
-  rest.
+- **Readiness**: this morning's score, with Oura's word for it
+  (*Optimal* 85 and up, *Good* 70 and up, *Fair* 60 and up, *Pay
+  attention* under 60), what pulled it down (*last night's sleep, HRV
+  balance*), and how long they slept. Under it, the days before; **All 14
+  days** shows the rest.
 - **Heart rate in their sessions**: for each session in the last 30 days,
-  the average, the peak and the minutes spent hard, and how ready they were
-  that morning. An Oura ring keeps a heart rate about every five minutes
-  and a Fitbit every few seconds, with a little line of it; hard is 80% of
-  220 less their age, so it needs a birthday on their details (4.6). A
-  WHOOP sends no readings, only a workout it recorded: a session shows only
-  if WHOOP recorded it as a workout (they can start Weightlifting or
-  Strength Trainer on WHOOP to be sure), with its strain and a bar of the
-  minutes in WHOOP's zones; hard is its zones 4 and 5. For a client of your
+  the average, the peak and the minutes spent hard, with a little line of
+  it, and their readiness that morning. Hard is 80% of 220 less their age,
+  so it needs a birthday on their details (4.6). For a client of your
   Trainability account, the sessions are their sessions on the schedule;
-  for a client kept in Coach, a session logged on a day the tracker
-  recorded a workout.
-- **Their own workouts**, by the ring, WHOOP or the Fitbit: each workout it
-  recorded in the last 30 days, with how long, how hard, how far and the
-  calories. **All 9 in the last 30 days** shows the rest.
+  for a client kept in Coach, a session logged on a day the ring recorded
+  a workout. Oura keeps a heart rate about every five minutes.
+- **Their own workouts, by the ring**: each workout the ring recorded in
+  the last 30 days, with how long, how hard, how far and the calories.
+  **All 9 in the last 30 days** shows the rest.
 
-On the Clients list (4.2), a client who connected one shows this morning's
-under their name: *Readiness 58* or *Recovery 31%* in its colour, or, for a
-Fitbit, *HRV 41*. Billy can read an Oura ring's when you ask how a client is
-doing (chapter 6); a WHOOP's or Fitbit's isn't shared with Billy.
+On the Clients list (4.2), a client who connected a ring shows
+*Readiness 58* under their name, in Oura's colour for it. Billy can read
+the same when you ask how a client is doing (chapter 6).
 
-**Stopping it.** Tap **Stop reading Oura** (or **Stop reading WHOOP**,
-**Stop reading Fitbit**), then **Stop reading it**. Coach deletes the key
-it was given, for every trainer of theirs. They can also disconnect on
-their own page, or remove Trainability Coach in their tracker's app (for a
-Fitbit, from their Google account's connections).
+**Stopping it.** Tap **Stop reading Oura**, then **Stop reading it**.
+Coach deletes the key Oura gave it, for every trainer of theirs. They can
+also disconnect on their own page, or remove Trainability Coach in the Oura
+app.
 
 <div style="page-break-after: always;"></div>
 
@@ -2666,12 +2646,10 @@ yet it says *Casey Lane hasn't given you a program here yet.* Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
 
-**Their health tracker.** Under that, **Your health tracker** (or **Your
-Oura ring** where Oura is the only one set up): what Coach will read and
-who sees it, then **Connect Oura**, **Connect WHOOP** or **Connect
-Fitbit**, which takes them to sign in and agree, and back. Once it is
-connected they see their own mornings and workouts, and **Disconnect
-Oura** (or **Disconnect WHOOP**, **Disconnect Fitbit**). See 4.11.
+**Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
+and who sees it, then **Connect Oura**, which takes them to Oura to sign in
+and agree, and back. Once it is connected they see their own readiness and
+workouts, and **Disconnect Oura**. See 4.11.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,
