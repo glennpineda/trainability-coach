@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A new program: two ways to start, and it opens on its first day, editing** (29 Dec 2026; Glenn: "After first creating a program, go directly to day 1 on edit page rather than the overview of day 1", then, with a screenshot of A new program's first question on his Duo: "Instead of going to this screen right away when creating a program. Let's have two big buttons to choose from if they want to create one using Coach IQ or start from blank"). Build 1.0.251.
+
+- **Studio first**: Studio has no program-making, nor a two-way start anywhere to copy (searched its main for a choice of start, from scratch or blank); designed fresh in Coach's levels: two `cx-btn-row` buttons made big (`.cx-way` in index.css: an icon over a title and a line, left-aligned, 9rem tall, the accent's border on hover), side by side from a tablet up, one over the other on a phone, with **Cancel** (quiet) under them. check-ui passes.
+- **The two ways** (src/tabs/ProgramsTab.jsx, state `way`, was `skipped`): **Build it with Coach IQ** (Coach IQ's own icon) — "Answer a few questions, and Coach IQ makes the program for you to change." — opens the questions (ProgramSteps) as before; **Start from blank** (lucide FilePlus) — "An empty program, with suggestions as you add the exercises yourself." — opens the kind of program, then the details, as Skip the questions did. The link **Skip the questions and start with an empty program** under every question is gone (ProgramSteps loses `onSkip`): the choice is made first now. Started from a client's page, the choice still comes first, then the questions with the client chosen.
+- **Opening on day 1, editing**: both ways open the new program through `openNew`, which marks it `fresh`; the Designer gets `startEditing`, so the day opens with Edit on (the **Done** button showing, the + buttons and Coach IQ's suggestions, 1.0.246's editing), on the first day (the remembered day is ignored), and scrolls the day's tabs to the top (once, after the program loads). Opened any other way later (from the list, or the page reloaded) it is the clean view as before; Back clears `fresh`. The next block, made from a program's end, opens as before (Glenn said "first creating").
+- Checked in Chromium at phone width, light and dark, and the Duo's open width, dark: New program shows the two buttons; Start from blank opens *What kind of program are you thinking of?*; Cancel closes; Build it with Coach IQ walks the six questions (no Skip link), makes the program and opens it with Edit pressed on Day A, the day's tabs 61px from the top; reloaded, the same program opens in the clean view.
+- Manual 5.1: the two buttons, the opening on the first day, step 2 (**New program**, then **Build it with Coach IQ**), step 11, *Skipping the questions* renamed *Starting from blank* (its step 1, its step 9, and the reference from step 9 of the questions).
+- Files: src/tabs/ProgramsTab.jsx, src/programs/Designer.jsx, src/programs/ProgramSteps.jsx, src/index.css, MANUAL.md, CHANGELOG.
+
 **The Duo's clock patch only where the page is under the status bar** (29 Dec 2026; Glenn, with a screenshot of At a glance on his Duo open upright, Black, build 1.0.249 live, account menu open: "The bump is still there"). Build 1.0.250.
 
 - **What the screenshot showed, read again**: the patch (109 × 53, right 20px) at about 100 points down in the app too, not only on /me, with the page pinned (no scroll bar, nothing scrolled). Above the header a black band of about 81 points with the clock and wifi in it: iOS's own status bar, drawn outside the page. So on his Duo now the Home Screen app is not drawing under the status bar (black-translucent not in force); the page begins below the clock, the top inset is 0, and the patch, 21px down the *page*, lands on the header beside the account button. The same reading fits his first screenshot (/me, 1.0.248): the "scrolled page" explanation of 27 Dec (1.0.217) and of 1.0.249 may have been this all along. 1.0.249's pinning of /me is kept: it is harmless and matches the app.
@@ -3705,12 +3714,18 @@ next, and Billy can talk it over with you. Only you see your programs.
 
 #### 5.1 Starting a program
 
-**New program** asks its questions one at a time, and from your answers Coach
-IQ makes the whole program for you: every day filled with exercises, a
-warm-up and a cool-down. You can then change, add or take out anything, as in
-any program. If you would rather start with an empty program, tap **Skip the
-questions and start with an empty program** under any question (see
-*Skipping the questions*, below).
+**New program** offers two ways to start, as two big buttons:
+
+- **Build it with Coach IQ** asks its questions one at a time, and from your
+  answers Coach IQ makes the whole program for you: every day filled with
+  exercises, a warm-up and a cool-down. You can then change, add or take out
+  anything, as in any program.
+- **Start from blank** makes an empty program, and Coach IQ suggests
+  exercises as you add them yourself (see *Starting from blank*, below).
+
+**Cancel** under them closes it without making anything. Either way, the new
+program opens on its first day, ready to edit: the day's **Done** button is
+showing, with the **+** buttons and Coach IQ's suggestions (5.2).
 
 Along the top, a row of numbered dots shows how far you are: **Who**,
 **Focus**, **Days**, **Warm-up**, **Level** and **Make it**. The dots you have
@@ -3722,7 +3737,7 @@ None of it has been saved, so closing now loses it.* Tap **Discard**, or
 **Keep editing** to go on.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
-2. Tap **New program**. It asks *Who is this program for?* Tap **Choose a
+2. Tap **New program**, then **Build it with Coach IQ**. It asks *Who is this program for?* Tap **Choose a
    client…** and tap the client in the list, then **Next**. With 8 clients or
    more, the list has a box at the top: type part of a name to find them. (Started from a client's page (4.4), they are already
    chosen.)
@@ -3763,13 +3778,13 @@ None of it has been saved, so closing now loses it.* Tap **Discard**, or
    Tap **Next**.
 9. *How hard should it be?* Coach IQ has already chosen a level from the
    programs you have made for the client before, or from their 1RMs, with its
-   reason above (see step 8 of *Skipping the questions*). Tap **Beginner**,
+   reason above (see step 8 of *Starting from blank*). Tap **Beginner**,
    **Intermediate** or **Advanced**, then **Next**.
 10. *Ready to make it?* Your answers are listed, each with **Change** to go
     back to that question. The **Name** fills in as *Avery's program*; change
     it if you like.
 11. Tap **Make the program**. It says *Making it…* for a moment, then the
-    program opens, ready to change.
+    program opens on its first day, ready to change.
 
 **What Coach IQ puts in.** For each day, the exercises it would suggest next
 (5.4), one after another, until the session's time is full: the day's main
@@ -3801,11 +3816,10 @@ circuit day is dosed for conditioning and a mobility day for mobility,
 whatever the program's focus. Each day's warm-up and cool-down come from the
 exercises Coach IQ's library marks for them, aimed at what the day works.
 
-**Skipping the questions.** **Skip the questions and start with an empty
-program** opens the shorter way, with no exercises filled in:
+**Starting from blank.** **Start from blank** is the shorter way, with no
+exercises filled in:
 
-1. Tap **Programs**, then **New program**, then **Skip the questions and start
-   with an empty program**.
+1. Tap **Programs**, then **New program**, then **Start from blank**.
 2. It asks: *What kind of program are you thinking of?* Coach IQ uses your
    answers to suggest exercises for each day.
 3. Tap one:
@@ -3856,7 +3870,7 @@ program** opens the shorter way, with no exercises filled in:
    week** to **16 weeks** for this one. At a glance says the client needs a
    new program from the week before it ends (3.4). Add
    **Notes** if you want. **Back to the kind of program** goes back a step.
-9. Tap **Start designing**. The program opens with its days already made, as
+9. Tap **Start designing**. The program opens on its first day, ready to edit, with its days already made, as
    many as you chose: **Upper A**, **Lower A**, **Upper B**, **Lower B** for
    upper and lower; **Push**, **Pull**, **Legs** for push, pull, legs;
    **Day A**, **Day B** … for full body and mobility; **Circuit A** … for a

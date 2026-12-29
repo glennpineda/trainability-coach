@@ -1952,12 +1952,18 @@ next, and Billy can talk it over with you. Only you see your programs.
 
 ### 5.1 Starting a program
 
-**New program** asks its questions one at a time, and from your answers Coach
-IQ makes the whole program for you: every day filled with exercises, a
-warm-up and a cool-down. You can then change, add or take out anything, as in
-any program. If you would rather start with an empty program, tap **Skip the
-questions and start with an empty program** under any question (see
-*Skipping the questions*, below).
+**New program** offers two ways to start, as two big buttons:
+
+- **Build it with Coach IQ** asks its questions one at a time, and from your
+  answers Coach IQ makes the whole program for you: every day filled with
+  exercises, a warm-up and a cool-down. You can then change, add or take out
+  anything, as in any program.
+- **Start from blank** makes an empty program, and Coach IQ suggests
+  exercises as you add them yourself (see *Starting from blank*, below).
+
+**Cancel** under them closes it without making anything. Either way, the new
+program opens on its first day, ready to edit: the day's **Done** button is
+showing, with the **+** buttons and Coach IQ's suggestions (5.2).
 
 Along the top, a row of numbered dots shows how far you are: **Who**,
 **Focus**, **Days**, **Warm-up**, **Level** and **Make it**. The dots you have
@@ -1969,7 +1975,7 @@ None of it has been saved, so closing now loses it.* Tap **Discard**, or
 **Keep editing** to go on.
 
 1. Tap **Programs** on the bar at the bottom (the clipboard).
-2. Tap **New program**. It asks *Who is this program for?* Tap **Choose a
+2. Tap **New program**, then **Build it with Coach IQ**. It asks *Who is this program for?* Tap **Choose a
    client…** and tap the client in the list, then **Next**. With 8 clients or
    more, the list has a box at the top: type part of a name to find them. (Started from a client's page (4.4), they are already
    chosen.)
@@ -2010,13 +2016,13 @@ None of it has been saved, so closing now loses it.* Tap **Discard**, or
    Tap **Next**.
 9. *How hard should it be?* Coach IQ has already chosen a level from the
    programs you have made for the client before, or from their 1RMs, with its
-   reason above (see step 8 of *Skipping the questions*). Tap **Beginner**,
+   reason above (see step 8 of *Starting from blank*). Tap **Beginner**,
    **Intermediate** or **Advanced**, then **Next**.
 10. *Ready to make it?* Your answers are listed, each with **Change** to go
     back to that question. The **Name** fills in as *Avery's program*; change
     it if you like.
 11. Tap **Make the program**. It says *Making it…* for a moment, then the
-    program opens, ready to change.
+    program opens on its first day, ready to change.
 
 **What Coach IQ puts in.** For each day, the exercises it would suggest next
 (5.4), one after another, until the session's time is full: the day's main
@@ -2048,11 +2054,10 @@ circuit day is dosed for conditioning and a mobility day for mobility,
 whatever the program's focus. Each day's warm-up and cool-down come from the
 exercises Coach IQ's library marks for them, aimed at what the day works.
 
-**Skipping the questions.** **Skip the questions and start with an empty
-program** opens the shorter way, with no exercises filled in:
+**Starting from blank.** **Start from blank** is the shorter way, with no
+exercises filled in:
 
-1. Tap **Programs**, then **New program**, then **Skip the questions and start
-   with an empty program**.
+1. Tap **Programs**, then **New program**, then **Start from blank**.
 2. It asks: *What kind of program are you thinking of?* Coach IQ uses your
    answers to suggest exercises for each day.
 3. Tap one:
@@ -2103,7 +2108,7 @@ program** opens the shorter way, with no exercises filled in:
    week** to **16 weeks** for this one. At a glance says the client needs a
    new program from the week before it ends (3.4). Add
    **Notes** if you want. **Back to the kind of program** goes back a step.
-9. Tap **Start designing**. The program opens with its days already made, as
+9. Tap **Start designing**. The program opens on its first day, ready to edit, with its days already made, as
    many as you chose: **Upper A**, **Lower A**, **Upper B**, **Lower B** for
    upper and lower; **Push**, **Pull**, **Legs** for push, pull, legs;
    **Day A**, **Day B** … for full body and mobility; **Circuit A** … for a

@@ -243,7 +243,7 @@ function sendIssues(p) {
 const putBy = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const putAside = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* not kept: shown again */ } };
 
-export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice, clients }) {
+export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice, clients, startEditing = false }) {
   /* Use for another client (CopyProgram.jsx; Ideas scout idea 1, 29 Dec 2026). */
   const [copying, setCopying] = useState(false);
   const [p, setP] = useState(null);
@@ -275,8 +275,10 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
   const [logging, setLogging] = useState(null);
   /* The day opens as a clean view, with Log this session clear; Edit brings back the buttons and Coach IQ's
      suggestions (Glenn, 29 Dec 2026: "click an 'edit' button before showing all the + buttons and recommendations
-     at the bottom. So the log button comes out clear"). A day with no exercises opens editing. */
-  const [editMode, setEditMode] = useState(false);
+     at the bottom. So the log button comes out clear"). A day with no exercises opens editing, and so does a program
+     just made, on its first day (startEditing; Glenn, 29 Dec 2026: "After first creating a program, go directly to day 1
+     on edit page rather than the overview of day 1"). */
+  const [editMode, setEditMode] = useState(!!startEditing);
   const [mapOpen, setMapOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [blockAsk, setBlockAsk] = useState(false);
@@ -297,7 +299,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
      program in a tab band so the page is not that long?"), kept for this
      program while the tab is open. */
   const dayKey = `cx-day:${id}`;
-  const [dayId, setDayId] = useState(() => { try { return sessionStorage.getItem(dayKey); } catch { return null; } });
+  const [dayId, setDayId] = useState(() => { if (startEditing) return null; try { return sessionStorage.getItem(dayKey); } catch { return null; } });
   useEffect(() => { try { if (dayId) sessionStorage.setItem(dayKey, dayId); } catch { /* not kept */ } }, [dayKey, dayId]);
 
   const fail = useCallback((err) => {
@@ -309,6 +311,13 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
      on opening, and gone once the place is changed. */
   const [gym, setGym] = useState(null);
   useEffect(() => { apiRequest("GET", `/programs/${id}`).then(o => { setP(o); setGym(o.gym || null); }).catch(fail); }, [id, fail]);
+  /* A program just made lands on its first day, the day's tabs at the top (startEditing). */
+  const landed = useRef(false);
+  useEffect(() => {
+    if (!startEditing || !p || landed.current) return;
+    landed.current = true;
+    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ block: "start" }));
+  }, [startEditing, p]);
 
   const call = async (method, path, body, keepOpen = false) => {
     setBusy(true); setError("");

@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- New program offers two big buttons, Build it with Coach IQ or Start from blank, and the new program opens on its first day, ready to edit.
 - On the iPhone Duo, the black patch behind the clock shows only when the app is drawn under the status bar, so it no longer sits on the header beside the account button.
 - On the iPhone Duo, the black patch behind the clock stays on the clock on the client's page (/me) too, and that page shows the silver logo under the Black theme.
 - Coach IQ's principles take in the American College of Sports Medicine's 2026 position stand on resistance training: weekly sets for size, loads for strength and power, how often, not training to failure, rest, tempo, planning and the order of the work. The eight topics changed are drafts until the Primary Master approves them again on Review Coach IQ.

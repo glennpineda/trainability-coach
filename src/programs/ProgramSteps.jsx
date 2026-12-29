@@ -13,8 +13,8 @@ import { BusyWords } from "../chrome/BusyWords";
  * way of doing it? Answering one question at a time (or skip the whole thing
  * and access what we have now right away)"). From the answers Coach IQ builds
  * the program (POST /programs/build, server/programs.js build), which then
- * opens in the designer to change as any other. Skip the questions goes to
- * the empty program with suggestions, as before (`onSkip`).
+ * opens in the designer to change as any other. Starting from blank is the
+ * other of the two ways offered first (ProgramsTab, since build 1.0.251).
  *
  * Copied from Studio: the kiosk's sign-up asks one question a screen
  * (src/kiosk/Register.jsx: Back is the question before, the main button is
@@ -124,7 +124,7 @@ const PART_CHOICES = [
   { key: "stretching", label: "Stretching", about: "Held stretches for the muscles the day worked." },
 ];
 
-export function ProgramSteps({ vocab, clients, places, forClient, onSkip, onCancel, onMade, onSignedOut }) {
+export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMade, onSignedOut }) {
   const first = forClient && clients.some(c => c.id === forClient) ? forClient : clients.length === 1 ? clients[0].id : "";
   const [a, setA] = useState(() => ({
     clientId: first, placeId: "", aim: "", focus: [], count: null,
@@ -369,7 +369,6 @@ export function ProgramSteps({ vocab, clients, places, forClient, onSkip, onCanc
       {/* A way out from every question, not only the first (review phase 4). */}
       <p className="text-sm mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center">
         <button type="button" className="cx-quiet" onClick={() => leave(onCancel)}>Cancel</button>
-        <button type="button" className="cx-link" onClick={() => leave(onSkip)}>Skip the questions and start with an empty program</button>
       </p>
       {leaving && <DiscardDialog onDiscard={() => { const go = leaving; setLeaving(null); go(); }} onKeep={() => setLeaving(null)} />}
     </section>

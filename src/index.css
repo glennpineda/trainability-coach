@@ -264,6 +264,14 @@
   &:disabled { opacity: .45; cursor: not-allowed; }
 }
 
+/* The two ways to start a program (Glenn, 29 Dec 2026: "two big buttons to choose from if they want to create one
+   using Coach IQ or start from blank"): row buttons made big, an icon over a title and a line, left-aligned. */
+.cx-way { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.5rem;
+  padding: 1.25rem; min-height: 9rem; white-space: normal; text-align: left; }
+.cx-way-title { font-size: 1.0625rem; font-weight: 500; letter-spacing: 0.01em; }
+.cx-way-line { font-size: 0.875rem; font-weight: 400; color: var(--ink-soft); line-height: 1.35; }
+.cx-way:hover { border-color: var(--accent); }
+
 /* A row of buttons that shares the width (Studio's .iw-btn-share): 12px
    between them, each as wide as the row allows, wrapping to a second line
    when the words don't fit. A dialog's footer is one: the action, then its

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight } from "lucide-react";
+import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus } from "lucide-react";
+import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { Designer, DetailsForm, KindForm } from "../programs/Designer";
 import { ProgramSteps } from "../programs/ProgramSteps";
@@ -86,15 +87,20 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   const [data, setData] = useState(null);
   const [openId, setOpenId] = useState(() => { try { return sessionStorage.getItem("coach-program") || null; } catch { return null; } });
   const [made, setMade] = useState("");
+  /* A program just made opens on its first day, editing (Glenn, 29 Dec 2026: "After first creating a program, go
+     directly to day 1 on edit page rather than the overview of day 1"). */
+  const [fresh, setFresh] = useState(null);
+  const openNew = (pid) => { setFresh(pid); setOpenId(pid); };
   /* Started from a client's page (Run 1, U-9): the steps open with them chosen. */
   const [forClient] = useState(() => { try { const id = sessionStorage.getItem("coach-new-program"); sessionStorage.removeItem("coach-new-program"); return id || null; } catch { return null; } });
   const [making, setMaking] = useState(!!forClient);
   /* The answers to the first step, what kind of program, until the second is saved. */
   const [kind, setKind] = useState(null);
-  /* A new program starts with the questions, one at a time (ProgramSteps);
-     skipped, it is the empty program with suggestions, as before. */
-  const [skipped, setSkipped] = useState(false);
-  const stopMaking = () => { setMaking(false); setKind(null); setSkipped(false); };
+  /* A new program starts with a choice of two (Glenn, 29 Dec 2026: "Let's have two big buttons to choose from if they
+     want to create one using Coach IQ or start from blank"): "iq", the questions one at a time (ProgramSteps), from
+     which Coach IQ builds it; "blank", the empty program with suggestions, as Skip the questions gave before. */
+  const [way, setWay] = useState("");
+  const stopMaking = () => { setMaking(false); setKind(null); setWay(""); };
   const [places, setPlaces] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -133,7 +139,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
 
   const create = async (body) => {
     setBusy(true); setError("");
-    try { const p = await apiRequest("POST", "/programs", { ...body, ...kind }); stopMaking(); setOpenId(p.id); load(); }
+    try { const p = await apiRequest("POST", "/programs", { ...body, ...kind }); stopMaking(); openNew(p.id); load(); }
     catch (err) { fail(err); } finally { setBusy(false); }
   };
   const archive = async (p) => {
@@ -237,8 +243,8 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
         </div>
       )}
       {openId && data ? (
-        <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} clients={active} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); load(); }}
-          notice={made} onOpen={(next, words) => { setMade(words); setOpenId(next); load(); }} />
+        <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} clients={active} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); setFresh(null); load(); }}
+          startEditing={fresh === openId} notice={made} onOpen={(next, words) => { setMade(words); setOpenId(next); load(); }} />
       ) : (
         <>
           <p className="text-sm mb-4" style={muted}>
@@ -257,10 +263,26 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
                 </div>
               )
                 : !data ? <LoadingLine />
-                : !skipped ? (
+                : !way ? (
+                  <div className="grid gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <button type="button" className="cx-btn-row cx-way" onClick={() => setWay("iq")} data-way="iq">
+                        <CoachIQIcon size={28} aria-hidden="true" style={{ color: "var(--accent)" }} />
+                        <span className="cx-way-title">Build it with Coach IQ</span>
+                        <span className="cx-way-line">Answer a few questions, and Coach IQ makes the program for you to change.</span>
+                      </button>
+                      <button type="button" className="cx-btn-row cx-way" onClick={() => setWay("blank")} data-way="blank">
+                        <FilePlus size={28} aria-hidden="true" style={{ color: "var(--accent)" }} />
+                        <span className="cx-way-title">Start from blank</span>
+                        <span className="cx-way-line">An empty program, with suggestions as you add the exercises yourself.</span>
+                      </button>
+                    </div>
+                    <button type="button" className="cx-quiet py-2 text-sm justify-self-center px-4" onClick={stopMaking}>Cancel</button>
+                  </div>
+                ) : way === "iq" ? (
                   <ProgramSteps vocab={data} clients={active} places={places} forClient={forClient} onSignedOut={onSignedOut}
-                    onSkip={() => setSkipped(true)} onCancel={stopMaking}
-                    onMade={(p) => { stopMaking(); setOpenId(p.id); load(); }} />
+                    onCancel={stopMaking}
+                    onMade={(p) => { stopMaking(); openNew(p.id); load(); }} />
                 ) : !kind ? (
                   <KindForm vocab={data} onCancel={stopMaking} onNext={setKind} />
                 ) : (
