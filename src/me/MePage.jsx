@@ -318,11 +318,11 @@ export function MePage() {
   const [notifying, setNotifying] = useState(false);
   const [faceId, setFaceId] = useState(false);
   const [canFace, setCanFace] = useState(false);
-  /* Back from Oura's page (server/oura.js): said once on their Oura card, and taken off the address. */
-  const [[ouraBack, ouraSaid]] = useState(() => {
+  /* Back from the tracker's page (server/oura.js, tracker-core.js): said once on its card, and taken off the address. */
+  const [[ouraBack, ouraSaid, ouraKind]] = useState(() => {
     const q = new URLSearchParams(window.location.search), v = q.get("oura");
     if (v) { try { window.history.replaceState(null, "", "/me"); } catch { /* kept */ } }
-    return [v, q.get("said") || ""];
+    return [v, q.get("said") || "", q.get("kind") || "oura"];
   });
   const scheme = useScheme();
   const ask = () => apiRequest("GET", "/me").then(d => { setDown(false); setMe(d); })
@@ -398,7 +398,7 @@ export function MePage() {
             {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}
             {me.progress && <Progress self progress={me.progress} units={me.units} />}
             {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}
-            <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} />
+            <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} backKind={ouraKind} />
             {me.programs.map(p => <Program key={p.id} p={p} units={me.units} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             <Sessions sessions={me.sessions} trainerName={me.trainerName}
               onDelete={async (log) => {

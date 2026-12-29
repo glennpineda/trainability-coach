@@ -1,37 +1,73 @@
 import React, { useState } from "react";
 import { Activity, HeartPulse, Moon } from "lucide-react";
 import { sleepWords, heartLine, readinessLine } from "../lib/oura";
+import { trackerOf, nightLine } from "../lib/trackers";
 
 /**
- * A client's Oura ring as Coach shows it (server/oura.js; Glenn, 28 Dec 2026: "All three"): readiness each morning,
- * their sessions' heart rate, and their own workouts. The trainer's view on the client's record (OuraSection.jsx)
- * and the client's own on /me use the same parts.
+ * A client's health tracker as Coach shows it (server/oura.js; Glenn, 28 Dec 2026: "All three"; 29 Dec 2026, WHOOP
+ * and Fitbit too, server/trackers.js): each morning, their sessions' heart rate, and their own workouts. The trainer's
+ * view on the client's record (OuraSection.jsx) and the client's own on /me use the same parts; `data.tracker` says
+ * which device, and the words follow it (src/lib/trackers.js): Oura's readiness, WHOOP's recovery (a percentage, in
+ * its green, yellow and red), and for a Fitbit, which has no score, last night's HRV, resting heart rate and sleep.
  */
 const muted = { color: "var(--iron)" };
 export const dayWords = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const timeOf = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-/* Oura's words, in Coach's colours: Optimal and Good the accent, Fair amber, Pay attention ember. */
-export const toneOf = (label) => (label === "Pay attention" ? "var(--ember)" : label === "Fair" ? "var(--amber)" : "var(--accent)");
+/* Oura's and WHOOP's words, in Coach's colours: Optimal, Good and Green the accent, Fair and Yellow amber, Pay
+   attention and Red ember. */
+export const toneOf = (label) => (label === "Pay attention" || label === "Red" ? "var(--ember)" : label === "Fair" || label === "Yellow" ? "var(--amber)" : "var(--accent)");
+/* "Readiness 58", "Recovery 31%". */
+const scoreWords = (kind, score) => `${trackerOf(kind).score} ${score}${trackerOf(kind).unit}`;
+/* What Coach reads from each, said before they agree. */
+const READS = {
+  oura: "your daily readiness and sleep, your heart rate, and the workouts your ring records",
+  whoop: "your recovery and sleep, and the workouts WHOOP records with their heart rate",
+  fitbit: "your heart rate, heart rate variability and sleep, and the workouts your Fitbit records",
+};
+const KEY_FROM = { oura: "Oura", whoop: "WHOOP", fitbit: "Google" };
 
-/** What they agree to, said before they go to Oura's page. */
-export function OuraConsent({ trainer = "your trainer", self = false }) {
+/** What they agree to, said before they go to the service's page; `kind` null when they are still choosing. */
+export function OuraConsent({ trainer = "your trainer", self = false, kind = "oura" }) {
   return (
     <p className="text-sm" style={muted} data-oura-consent="">
-      Coach will read your daily readiness and sleep, your heart rate, and the workouts your ring records,
+      Coach will read {kind ? READS[kind] : "what your tracker records: how ready you are each morning, your heart rate and your workouts"},
       {self ? " so you see how ready you are before you train and how hard you worked. Only you see it."
         : ` so ${trainer} can see how ready you are before a session and how hard you worked in it. Every trainer you train with sees it, in Trainability Coach and Trainability Studio.`}
-      {" "}Coach keeps only the key Oura gives it, never your data; disconnect at any time and the key is deleted.
+      {" "}Coach keeps only the key {kind ? KEY_FROM[kind] : "your tracker's maker"} gives it, never your data; disconnect at any time and the key is deleted.
     </p>
   );
 }
 
-/** "Readiness 80 · Good", small, for a list row. */
+/** "Readiness 80", "Recovery 31%" or, from a Fitbit, "HRV 41", small, for a list row. */
 export function ReadinessChip({ r }) {
-  if (!r || r.score == null) return null;
+  if (!r) return null;
+  const kind = r.tracker || "oura";
+  if (r.score == null) {
+    if (r.hrv == null) return null;
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium" style={muted} data-readiness-chip="" title={nightLine(r, sleepWords)}>
+        <HeartPulse size={12} aria-hidden="true" /> HRV {r.hrv}
+      </span>
+    );
+  }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: toneOf(r.label) }} data-readiness-chip="" title={readinessLine(r)}>
-      <Moon size={12} aria-hidden="true" /> Readiness {r.score}
+    <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: toneOf(r.label) }} data-readiness-chip="" title={kind === "oura" ? readinessLine(r) : `${scoreWords(kind, r.score)} · ${r.label}`}>
+      <Moon size={12} aria-hidden="true" /> {scoreWords(kind, r.score)}
+    </span>
+  );
+}
+
+/* WHOOP's six zones as one bar: minutes in zones 1 to 5, the hard ones (4 and 5) in ember. */
+function ZoneBar({ zones }) {
+  if (!zones) return null;
+  const parts = zones.slice(1);
+  const total = parts.reduce((n, z) => n + z, 0);
+  if (!total) return null;
+  const colours = ["var(--iron-line)", "var(--sky, var(--accent))", "var(--accent)", "var(--ember)", "var(--ember)"];
+  return (
+    <span className="flex-none flex overflow-hidden rounded" style={{ width: 84, height: 10 }} aria-hidden="true" title="Minutes in WHOOP's zones 1 to 5">
+      {parts.map((z, i) => z > 0 && <span key={i} style={{ width: `${(z / total) * 100}%`, background: colours[i], opacity: i === 3 ? 0.65 : 1 }} />)}
     </span>
   );
 }
@@ -52,31 +88,38 @@ function HeartTrace({ points, maxHr }) {
   );
 }
 
-function Readiness({ days, who }) {
+function Readiness({ days, who, kind }) {
   const [all, setAll] = useState(false);
-  if (!days.length) return <p className="text-sm" style={muted}>No readiness yet: it comes once {who === "you" ? "your" : "their"} ring has synced a night.</p>;
+  const t = trackerOf(kind);
+  if (!days.length) return <p className="text-sm" style={muted}>Nothing yet: it comes once {who === "you" ? "your" : "their"} {t.device} has synced a night.</p>;
   const [first, ...rest] = days;
   const shown = all ? rest : rest.slice(0, 6);
+  /* A Fitbit has no score: the night's HRV leads, and the days before show theirs. */
+  const scored = !!t.score;
+  const big = scored ? first.score : first.hrv;
   return (
     <div data-oura-readiness="">
       <div className="flex items-end gap-3">
-        <span className="text-3xl font-semibold tabular-nums leading-none" style={{ color: toneOf(first.label) }}>{first.score ?? "—"}</span>
+        <span className="text-3xl font-semibold tabular-nums leading-none" style={{ color: scored ? toneOf(first.label) : "var(--ink)" }}>{big ?? "—"}{scored && big != null ? t.unit : ""}</span>
         <span className="text-sm leading-tight">
-          <span className="block font-medium" style={{ color: toneOf(first.label) }}>{first.label || "No score"}</span>
-          <span className="block text-xs" style={muted}>Readiness, {dayWords(first.day)}</span>
+          <span className="block font-medium" style={{ color: scored ? toneOf(first.label) : "var(--ink)" }}>{scored ? first.label || "No score" : "ms HRV"}</span>
+          <span className="block text-xs" style={muted}>{scored ? t.score : "Last night"}, {dayWords(first.day)}</span>
         </span>
       </div>
       <p className="text-sm mt-1.5">
-        {first.low.length ? <>Pulled down by {first.low.slice(0, 3).join(", ")}. </> : "Nothing pulling it down. "}
-        {first.sleepSeconds ? <span style={muted}>Slept {sleepWords(first.sleepSeconds)}{first.hrv ? `, HRV ${first.hrv} ms` : ""}{first.restingHr ? `, lowest heart rate ${first.restingHr}` : ""}.</span> : null}
+        {kind === "oura" && (first.low.length ? <>Pulled down by {first.low.slice(0, 3).join(", ")}. </> : "Nothing pulling it down. ")}
+        {kind === "oura"
+          ? (first.sleepSeconds ? <span style={muted}>Slept {sleepWords(first.sleepSeconds)}{first.hrv ? `, HRV ${first.hrv} ms` : ""}{first.restingHr ? `, lowest heart rate ${first.restingHr}` : ""}.</span> : null)
+          : <span style={muted}>{[first.sleepSeconds ? `Slept ${sleepWords(first.sleepSeconds)}` : "", scored && first.hrv != null ? `HRV ${first.hrv} ms` : "", first.restingHr != null ? `resting heart rate ${first.restingHr}` : ""].filter(Boolean).join(", ").replace(/^r/, "R")}.</span>}
       </p>
+      {!scored && <p className="text-xs mt-1" style={muted}>A Fitbit gives no readiness score to other apps, so Coach shows the night: a lower HRV or a higher resting heart rate than usual can mean they need an easier day.</p>}
       {rest.length > 0 && (
         <ul className="flex flex-wrap gap-1.5 mt-2" aria-label="The days before">
           {shown.map(d => (
-            <li key={d.day} className="text-xs px-2 py-1 rounded-lg tabular-nums" title={readinessLine(d)}
+            <li key={d.day} className="text-xs px-2 py-1 rounded-lg tabular-nums" title={kind === "oura" ? readinessLine(d) : scored ? `${scoreWords(kind, d.score)} · ${d.label}` : nightLine(d, sleepWords)}
               style={{ background: "var(--ghost-fill)", color: "var(--ink)" }}>
               <span style={muted}>{new Date(`${d.day}T00:00:00`).toLocaleDateString("en-US", { weekday: "short" })} </span>
-              <span className="font-semibold" style={{ color: toneOf(d.label) }}>{d.score ?? "—"}</span>
+              <span className="font-semibold" style={{ color: scored ? toneOf(d.label) : "var(--ink)" }}>{(scored ? d.score : d.hrv) ?? "—"}</span>
             </li>
           ))}
           {!all && rest.length > 6 && <li><button type="button" className="cx-link text-xs px-1 py-1" onClick={() => setAll(true)}>All {rest.length + 1} days</button></li>}
@@ -86,8 +129,9 @@ function Readiness({ days, who }) {
   );
 }
 
-function Sessions({ sessions, readiness, maxHr, who }) {
+function Sessions({ sessions, readiness, maxHr, who, kind }) {
   if (!sessions.length) return null;
+  const t = trackerOf(kind);
   const byDay = new Map(readiness.map(r => [r.day, r]));
   return (
     <div data-oura-sessions="">
@@ -100,29 +144,31 @@ function Sessions({ sessions, readiness, maxHr, who }) {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{dayWords(s.day)}, {timeOf(s.start)}</span>
                 {s.label !== "Session" && <span className="block text-xs" style={muted}>{s.label}</span>}
-                <span className="block text-sm tabular-nums">{s.heart ? heartLine(s.heart) : <span style={muted}>The ring hasn&apos;t sent heart rate for it.</span>}</span>
-                {r && r.score != null && <span className="block text-xs" style={{ color: toneOf(r.label) }}>Readiness {r.score} that morning</span>}
+                <span className="block text-sm tabular-nums">{s.heart ? `${heartLine(s.heart)}${s.heart.strain != null ? ` · strain ${s.heart.strain}` : ""}` : <span style={muted}>{kind === "whoop" ? "WHOOP didn't record it as a workout." : `The ${t.device} hasn't sent heart rate for it.`}</span>}</span>
+                {r && r.score != null && <span className="block text-xs" style={{ color: toneOf(r.label) }}>{scoreWords(kind, r.score)} that morning</span>}
               </span>
-              <HeartTrace points={s.points} maxHr={maxHr} />
+              {kind === "whoop" ? <ZoneBar zones={s.heart?.zones} /> : <HeartTrace points={s.points} maxHr={maxHr} />}
             </li>
           );
         })}
       </ul>
       <p className="text-xs mt-1" style={muted}>
-        Oura keeps a heart rate about every five minutes. {maxHr ? `Hard is ${Math.round(maxHr * 0.8)} and up: 80% of ${maxHr}, 220 less ${who === "you" ? "your" : "their"} age.` : "Add a birthday to see the minutes spent hard."}
+        {kind === "whoop"
+          ? `WHOOP gives a session's heart rate when it recorded it as a workout (start Weightlifting or Strength Trainer on WHOOP to be sure). Hard is its zones 4 and 5: 80% of ${maxHr ? `${maxHr}, ` : ""}${who === "you" ? "your" : "their"} maximum, and up.`
+          : <>{kind === "fitbit" ? "A Fitbit keeps a heart rate every few seconds. " : "Oura keeps a heart rate about every five minutes. "}{maxHr ? `Hard is ${Math.round(maxHr * 0.8)} and up: 80% of ${maxHr}, 220 less ${who === "you" ? "your" : "their"} age.` : "Add a birthday to see the minutes spent hard."}</>}
       </p>
     </div>
   );
 }
 
-function Workouts({ workouts, units, who }) {
+function Workouts({ workouts, units, who, kind }) {
   const [all, setAll] = useState(false);
   if (!workouts.length) return null;
   const shown = all ? workouts : workouts.slice(0, 5);
   const dist = (m) => (units === "metric" ? (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`) : (m >= 1609 ? `${(m / 1609.34).toFixed(1)} mi` : `${Math.round(m * 1.0936)} yd`));
   return (
     <div data-oura-workouts="">
-      <h4 className="text-sm font-semibold flex items-center gap-1.5 mb-1"><Activity size={15} aria-hidden="true" style={{ color: "var(--accent)" }} /> {who === "you" ? "Your" : "Their"} own workouts, by the ring</h4>
+      <h4 className="text-sm font-semibold flex items-center gap-1.5 mb-1"><Activity size={15} aria-hidden="true" style={{ color: "var(--accent)" }} /> {who === "you" ? "Your" : "Their"} own workouts, by {trackerOf(kind).by}</h4>
       <ul>
         {shown.map(w => (
           <li key={w.id} className="py-1.5 border-t text-sm" style={{ borderColor: "var(--iron-line)" }}>
@@ -138,15 +184,17 @@ function Workouts({ workouts, units, who }) {
   );
 }
 
-/** Everything read from the ring. `who` is "you" on /me. */
+/** Everything read from their tracker. `who` is "you" on /me. */
 export function OuraView({ data, who = "them" }) {
-  if (data.membership === false) return <p className="text-sm" style={{ color: "var(--amber)" }}>Oura won&apos;t share the data: {who === "you" ? "your" : "their"} Oura membership has ended. It comes back once it is renewed.</p>;
-  if (data.ouraDown) return <p className="text-sm" style={muted}>Oura couldn&apos;t be asked just now. Try again in a minute.</p>;
+  const kind = data.tracker || "oura";
+  const name = trackerOf(kind).name;
+  if (data.membership === false) return <p className="text-sm" style={{ color: "var(--amber)" }}>{name} won&apos;t share the data: {who === "you" ? "your" : "their"} {name} membership has ended. It comes back once it is renewed.</p>;
+  if (data.ouraDown) return <p className="text-sm" style={muted}>{name} couldn&apos;t be asked just now. Try again in a minute.</p>;
   return (
     <div className="grid gap-4">
-      <Readiness days={data.readiness || []} who={who} />
-      <Sessions sessions={data.sessions || []} readiness={data.readiness || []} maxHr={data.maxHr} who={who} />
-      <Workouts workouts={data.workouts || []} units={data.units} who={who} />
+      <Readiness days={data.readiness || []} who={who} kind={kind} />
+      <Sessions sessions={data.sessions || []} readiness={data.readiness || []} maxHr={data.maxHr} who={who} kind={kind} />
+      <Workouts workouts={data.workouts || []} units={data.units} who={who} kind={kind} />
     </div>
   );
 }

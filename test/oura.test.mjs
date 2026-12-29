@@ -17,7 +17,8 @@ import { fakeOura } from "./fake-oura.mjs";
  * disconnecting.
  */
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
-const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+/* Days in the tests' zone, as the stand-in Oura and Coach count them. */
+const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date(Date.now() - n * 864e5));
 
 test("readiness, a session's heart rate, time zones and Oura's words", () => {
   assert.deepEqual([labelOf(90), labelOf(85), labelOf(84), labelOf(70), labelOf(65), labelOf(59)], ["Optimal", "Optimal", "Good", "Good", "Fair", "Pay attention"]);
@@ -123,7 +124,7 @@ test("a client connects their ring from /me; their trainer sees it", async () =>
   assert.equal(u.searchParams.get("scope"), "daily heartrate workout");
   assert.match(start.body.url, /[?&]scope=daily%20heartrate%20workout(&|$)/, "spaces as %20, never +");
   assert.equal(u.searchParams.get("redirect_uri"), `${base}/api/oura/callback`);
-  assert.equal(await through(start.body.url), "/me?oura=connected");
+  assert.equal(await through(start.body.url), "/me?oura=connected&kind=oura");
   const token = ouraSvc.seen.find(s => s.path === "/oauth/token");
   assert.equal(token.form.client_secret, "oura-secret", "the app's secret goes only to Oura, from the server");
   /* Only the keys are kept, sealed. */
@@ -195,14 +196,14 @@ test("disconnecting from /me deletes the key and tells Oura", async () => {
 
 test("refused on Oura's page, or with a kind unticked: not connected, and said", async () => {
   ouraSvc.set({ deny: true });
-  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=denied");
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=denied&kind=oura");
   ouraSvc.set({ deny: false, scope: "daily workout" });
-  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=scopes&said=daily%20workout");
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=scopes&kind=oura&said=daily%20workout");
   ouraSvc.set({ scope: "" });
   assert.equal((await call("client", "GET", "/me/oura")).body.connected, false);
   /* An old or made-up state. */
   const b = await fetch(`${base}/api/oura/callback?code=code-123&state=nope`, { redirect: "manual" });
-  assert.equal(b.headers.get("location"), "/me?oura=expired");
+  assert.equal(b.headers.get("location"), "/me?oura=expired&kind=oura");
 });
 
 test("a link the trainer sends: who it is from, connected once, then spent", async () => {
@@ -213,7 +214,7 @@ test("a link the trainer sends: who it is from, connected once, then spent", asy
   const info = await call("client", "GET", `/oura/link?t=${t}`);
   assert.equal(info.body.trainerName, "Casey Lane");
   const start = await call("client", "POST", "/oura/link/start", { t });
-  assert.equal(await through(start.body.url), "/oura?oura=connected");
+  assert.equal(await through(start.body.url), "/oura?oura=connected&kind=oura");
   const r = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
   assert.equal(r.body.connected, true); assert.equal(r.body.via, "link");
   assert.equal((await call("client", "GET", `/oura/link?t=${t}`)).status, 404, "spent");
@@ -233,14 +234,14 @@ test("/privacy and /terms send people on to Studio's, where set (for Oura's app 
 
 test("Oura refusing the key: renewed once and read again; refused again, dropped and the reason said", async () => {
   /* A Coach-kept client connects again from /me. */
-  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected");
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected&kind=oura");
   ouraSvc.set({ refuse: "old" });
   let r = await call("client", "GET", "/me/oura?tz=America%2FNew_York");
   assert.equal(r.body.connected, true, "a renewed key worked");
   assert.equal(ouraSvc.seen.filter(s => s.path === "/oauth/token").at(-1).form.grant_type, "refresh_token");
   /* Reconnect for a fresh pair, then every key refused. */
   await call("client", "DELETE", "/me/oura");
-  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected");
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected&kind=oura");
   ouraSvc.set({ refuse: "all" });
   r = await call("client", "GET", "/me/oura?tz=America%2FChicago");
   ouraSvc.set({ refuse: "" });
@@ -263,7 +264,7 @@ test("Oura's list of scopes read in any form it may come", async () => {
   for (const scope of [["daily", "heartrate", "workout"], "daily,heartrate,workout", "extapi:daily extapi:heartrate extapi:workout"]) {
     await call("client", "DELETE", "/me/oura");
     ouraSvc.set({ scope });
-    assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected", JSON.stringify(scope));
+    assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected&kind=oura", JSON.stringify(scope));
   }
   ouraSvc.set({ scope: "" });
 });
@@ -300,7 +301,7 @@ test("Studio asks about one session: readiness before, heart rate and recovery a
   ouraSvc.set({ status: 403 });
   const m = await link(q({ clientId, date: day(3), start: 600, duration: 45, tz: "UTC" }));
   ouraSvc.set({ status: 0 });
-  assert.deepEqual(m.body, { connected: true, membership: false });
+  assert.deepEqual(m.body, { connected: true, tracker: "oura", scoreName: "Readiness", membership: false });
 });
 
 test("Studio's At a glance: many sessions at once, one renewal, one read of readiness, no heart rate before (Studio 3.2.2600)", async () => {
@@ -309,7 +310,7 @@ test("Studio's At a glance: many sessions at once, one renewal, one read of read
   /* Connected with a key that has already run out, so every call at once needs it renewed. */
   await call("client", "DELETE", "/me/oura");
   ouraSvc.set({ expiresIn: 1, status: 0, refuse: "" });
-  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected");
+  assert.equal(await through((await call("client", "POST", "/me/oura/connect")).body.url), "/me?oura=connected&kind=oura");
   ouraSvc.set({ expiresIn: undefined });
   const from = ouraSvc.seen.length;
   const today = new Date().toISOString().slice(0, 10);

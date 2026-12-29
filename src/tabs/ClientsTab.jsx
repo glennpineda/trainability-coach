@@ -79,7 +79,7 @@ function ClientRow({ client: c, due, testDue = false, readiness = null, today, o
       {next ? <span style={next.amber ? { color: "var(--amber-text, var(--amber))" } : undefined}>{next.text}</span> : lastLine(c)}
       {due && <> · <span className="font-medium" style={{ color: "var(--accent)" }}>Measurements due</span></>}
       {testDue && <> · <span className="font-medium" style={{ color: "var(--accent)" }} data-tests-due="">Tests due</span></>}
-      {/* This morning's Oura readiness, for a client who connected a ring (28 Dec 2026). */}
+      {/* This morning's readiness, recovery or HRV, for a client who connected a tracker (28 and 29 Dec 2026). */}
       {readiness && <> · <ReadinessChip r={readiness} /></>}
     </span>
   );
@@ -585,14 +585,14 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   /* Never the trainer's own record (Glenn, 28 Dec 2026: "I don't want to have a client as myself, so if we can somewhat
      hide that"): it opens from At a glance's Your training, and only there. */
   const all = useMemo(() => (clients || []).filter(c => !c.self), [clients]);
-  /* This morning's Oura readiness for those who connected a ring: asked once the list is in. */
+  /* This morning's, for those who connected a tracker (Oura's readiness, WHOOP's recovery, a Fitbit's HRV): asked once the list is in. */
   const [readiness, setReadiness] = useState({});
   const readyKey = all.filter(c => !c.archived).map(c => c.id).join(",");
   useEffect(() => {
     if (!readyKey) return undefined;
     let live = true;
     let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* the server's */ }
-    apiRequest("GET", `/oura/readiness?clients=${encodeURIComponent(readyKey)}&tz=${encodeURIComponent(tz)}`)
+    apiRequest("GET", `/trackers/today?clients=${encodeURIComponent(readyKey)}&tz=${encodeURIComponent(tz)}`)
       .then(r => { if (live) setReadiness(r.readiness || {}); }).catch(() => {});
     return () => { live = false; };
   }, [readyKey]);

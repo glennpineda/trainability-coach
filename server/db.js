@@ -663,6 +663,26 @@ const SCHEMA = [
     expires_at VARCHAR(32) NOT NULL,
     used_at VARCHAR(32) NULL
   )`,
+  /* A client's WHOOP or Fitbit (tracker-core.js; 29 Dec 2026): as Oura's, only the keys, sealed, one row a client (one
+     tracker at a time); a connect started, fifteen minutes. The trainer's link is Oura's (coach_oura_links), for any. */
+  `CREATE TABLE IF NOT EXISTS coach_trackers (
+    client_id VARCHAR(64) PRIMARY KEY,
+    kind VARCHAR(10) NOT NULL,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    scopes TEXT NULL,
+    connected_via VARCHAR(10) NOT NULL DEFAULT 'me',
+    connected_at VARCHAR(32) NOT NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS coach_tracker_starts (
+    state_hash VARCHAR(64) PRIMARY KEY,
+    client_id VARCHAR(64) NOT NULL,
+    kind VARCHAR(10) NOT NULL,
+    via VARCHAR(10) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_client_sessions (
     token_hash VARCHAR(64) PRIMARY KEY,
     email VARCHAR(190) NOT NULL,

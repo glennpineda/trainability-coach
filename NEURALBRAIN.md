@@ -22,6 +22,74 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Health trackers: WHOOP and Fitbit beside Oura, one at a time** (29 Dec 2026; Glenn: "Can we add Fitbit and Whoop to the functionalities we added for Oura?", and, told what each gives, "Build both"; build 1.0.236).
+
+What was built. Everything Oura does now works for a WHOOP and a Fitbit (or Pixel Watch) too: the client connects theirs on /me or from the trainer's one-time link, and the trainer sees the morning, heart rate in their sessions and their own workouts on the record's Tests tab, the morning on the Clients list, and Studio gets it on the same route. A client has one tracker at a time; connecting another revokes and forgets the first.
+
+- **Shared core.** `server/tracker-core.js` makes a provider from a small config (authorize URL, token URL, scopes and the ones required, revoke, renewal extras, whether the renewal key is re-sent, a key check after connecting, and how to read a refusal). It keeps Oura's rules: keys sealed with `COACH_LINK_SECRET` in one row a client (`coach_trackers`, with `coach_tracker_starts` for the OAuth state), one renewal at a time per client, one read per URL in flight, ten minutes in memory, a read refused once renewed once and then dropped with the reason kept. Oura stays on its own tables and code (`server/oura.js`), untouched but for `spendLink`, so the link is spent only after whichever tracker is kept. When one kind is kept, the other kind's row is disconnected through a module registry so its key is revoked at the maker, not just deleted (a test caught WHOOP's key left unrevoked when the row was deleted first).
+- **WHOOP** (`server/whoop.js`, API v2): scopes `read:recovery read:sleep read:workout read:body_measurement offline`; its renewal key is single use, so each renewal keeps the new one; revoke is `DELETE /developer/v2/user/access`. Collections follow `nextToken` (25 a page, 10 pages at most). WHOOP sends no heart-rate readings to apps, so a session's heart rate is the WHOOP workout that overlaps it: average, peak, strain and minutes in its zones, hard being zones 4 and 5, against WHOOP's own maximum heart rate (`/user/measurement/body`), else 220 less age. The morning is Recovery in WHOOP's colours (Green 67+, Yellow 34+, Red under 34) with HRV, resting heart rate and sleep.
+- **Fitbit** (`server/fitbit.js`), on Google's Health API, since the old Fitbit Web API was retired (30 Sep 2026): Google sign-in with `access_type=offline` and `prompt=consent`, scopes `googlehealth.health_metrics_and_measurements.readonly`, `.activity_and_fitness.readonly` and `.sleep.readonly`; Google doesn't re-send the renewal key, so the old one is kept. After connecting, Coach asks `/v4/users/me/identity`; a 400 with ACCOUNT_NOT_LINKED means the client hasn't set up Google Health in the Fitbit app, and it says so (*Fitbit wasn't connected: Google Health isn't set up yet.*). Data types read: heart-rate (every few seconds, so a session gets a little line like Oura's), exercise, sleep, daily-resting-heart-rate and daily-heart-rate-variability. A Fitbit gives no readiness score to other apps, so Coach shows the night instead: HRV big, sleep and resting heart rate, with a line saying what a low HRV or high resting rate can mean.
+- **One answer for every kind.** `server/trackers.js` dispatches to oura, whoop or fitbit and gives the screens and Studio one shape (morning, sessions, workouts, maxHr), with `tracker` naming the kind. The pure helpers and the words (names, devices, "by the ring/WHOOP/the Fitbit", Readiness/Recovery/none, what each needs) are in `src/lib/trackers.js`.
+- **Routes.** New `/tracker` paths beside every `/oura` one (`/api/me/tracker`, `/api/tracker/link`, `/api/clients/:id/tracker`, `/api/trackers/today`); the `/oura` ones still answer, for pages already open. `/api/whoop/callback` and `/api/fitbit/callback` come back to `/me` or the link page with `?oura=<result>&kind=<kind>`.
+- **Screens.** /me shows **Your health tracker** with **Connect Oura**, **Connect WHOOP** and **Connect Fitbit** (each with what it needs) where more than one is set up, and only Oura's words where Oura alone is; the trainer's link page lets the client pick in the same way; the record's section is **Health tracker** until one is connected, then named for it, with **Link for Sam to connect a tracker** and **Stop reading WHOOP**. The full-width choices use `cx-btn-quiet` (I first wrote a `cx-btn-secondary` that doesn't exist; check-ui caught the level). The consent words name no maker until one is picked ("the key your tracker's maker gives it").
+- **Studio.** `/api/client-link/oura/session` answers for any kind, adding `tracker` and `scoreName` (Readiness, Recovery or null); WHOOP's `after` carries strain and zones and no recovery curve. Studio's chips read `before.score` and `before.label`, so a WHOOP shows there already; a Fitbit has no score. Prompt 13 in docs/STUDIO-PROMPTS.md asks Studio to show the name and a Fitbit's HRV, waiting for Glenn.
+- **Billy.** Only an Oura ring's is given to Billy, as before. Glenn pasted the Ideas scout batch the same day, whose idea 5 says WHOOP's terms (6 Oct 2026) want the client's opt-in before its data goes to a third party and Oura's agreement 4(d) may bar AI use altogether; so WHOOP and Fitbit stay out of Billy until he rules (`server/index.js`, the client_progress tracker part; `server/billy.js`'s description says so).
+
+What turned out differently. Moving the Oura tests onto the shared answer showed their stand-in Oura used UTC for "today", so run after 4 pm Pacific the morning was a day off (readiness 74 for 58); `test/fake-oura.mjs` and `test/oura.test.mjs` now use Los Angeles. The two studio-numbers failures in Found in testing may have the same cause (not checked).
+
+Tested: `test/trackers.test.mjs` (new, 8 tests, with `test/fake-trackers.mjs`, a stand-in WHOOP and Google): connecting WHOOP from /me and what the record, Clients list and Studio route then show; one shared renewal for calls arriving together; a Fitbit replacing a WHOOP and WHOOP's key revoked; Google's renewal key kept; refused scopes, Google Health not set up, a membership ended, disconnect; the trainer's link with a choice; a WHOOP drop. `test/oura.test.mjs` passes with the new redirects. Screenshots at phone width, light and dark, from a local copy pointed at the stand-ins. **Not tested:** real sign-ins at WHOOP and Google, which need Glenn's own developer apps.
+
+Glenn's to do: make the WHOOP app (developer.whoop.com, redirect `https://trainabilitycoach.com/api/whoop/callback`, the privacy policy address; 10 members before WHOOP reviews it) and the Google Cloud project (Google Health API on, an OAuth client with redirect `https://trainabilitycoach.com/api/fitbit/callback`, each client added as a test user, 100 at most, keys lasting 7 days until Google verifies it, which needs a yearly security assessment); then set `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET`, `FITBIT_CLIENT_ID` and `FITBIT_CLIENT_SECRET` on the host. Until then only Oura is offered.
+
+Files: server/tracker-core.js, server/whoop.js, server/fitbit.js, server/trackers.js (new); server/oura.js, server/index.js, server/db.js, server/billy.js; src/lib/trackers.js (new); src/oura/OuraParts.jsx, OuraSection.jsx, MeOura.jsx, OuraLinkPage.jsx; src/me/MePage.jsx; src/tabs/ClientsTab.jsx; test/trackers.test.mjs, test/fake-trackers.mjs (new); test/oura.test.mjs, test/fake-oura.mjs; MANUAL.md 4.11 and 5.8; README; CHANGELOG; docs/STUDIO-PROMPTS.md (13); BRAINSTORM.md (the Whoop idea moved here; the Ideas scout batch added to Next up).
+
+The idea it came from, as it stood in BRAINSTORM's Ideas:
+
+- **Health trackers: Whoop next.** (21 Oct 2026; Glenn: "With the
+  measurements, let's integrate with health tracker devices such as Oura,
+  Whoop, and Fitbit. Let's go with them one by one and see what's possible."
+  Oura is built: NEURALBRAIN, build 1.0.225. Fitbit not yet looked at.)
+  **Whoop**, read from its API specification
+  (api.prod.whoop.com/developer/doc/openapi.json) and developer pages
+  (developer.whoop.com: webhooks, rate limiting, OAuth, app approval,
+  workout), 22 Oct 2026; Glenn: "Now let's see what whoop offers", then "Yes,
+  add it under ideas":
+  - **Access**: OAuth2, the member consenting per scope (`read:recovery`,
+    `read:cycles`, `read:workout`, `read:sleep`, `read:profile`,
+    `read:body_measurement`; `offline` for a refresh token). **Tiers**: every
+    app starts at 10 members (Sandbox, no request), then 100, 1,000, 5,000
+    and unlimited, each asked for in the Developer Dashboard and reviewed by
+    hand; from 100 up, half the current tier must be connected first. A Whoop
+    strap needs a membership to work at all.
+  - **Workouts** (`/v2/activity/workout`), detected or started by the member,
+    with a sport (*Weightlifting*, *Strength Trainer*, *Functional Fitness*,
+    *HIIT* …) and, once scored: **strain**, **average and maximum heart
+    rate**, **minutes in each of six heart-rate zones** (`zone_durations`),
+    kilojoules and the share of heart rate recorded. **No heart rate over
+    time** at all, unlike Oura: summaries only. Strength Trainer's sets and
+    reps aren't in the API.
+  - **Recovery** each day: a 0–100% score, resting heart rate, HRV (RMSSD);
+    SpO2 and skin temperature on 4.0 and up. Also sleep (performance,
+    stages), the day's cycle (strain, average and maximum heart rate, steps)
+    and body measurements (height, weight, Whoop's maximum heart rate).
+  - **Webhooks** (v2) for workout, sleep and recovery, updated or deleted,
+    signed (HMAC SHA256 of the timestamp and body with the app's secret),
+    retried five times over about an hour. Rate limits 100 a minute and
+    10,000 a day by default.
+  - **No sample data**: unlike Oura's sandbox, testing needs a real Whoop
+    member, which the first tier allows.
+  - **What it gives Coach**: (1) a personal-training session's **strain,
+    average and maximum heart rate and minutes in each zone**, better than
+    Oura's, when Whoop recorded it as a workout (the strap detected it, or the
+    client started Strength Trainer or Weightlifting), matched by time to the
+    Studio session; not recorded, only the day's totals; (2) **recovery
+    before the session** on Today ("Recovery 34% · HRV 41 ms · RHR 58"), as
+    Oura's readiness; (3) the client's own workouts with strain and zones.
+    Connected the same way, a **Connect Whoop** link from the client's page.
+  - **Glenn's to do before real clients**: create the app in Whoop's Developer
+    Dashboard (with a privacy policy URL), test with one Whoop member, and
+    ask for the next tier before the eleventh.
+
 **Back to a list: Studio's square arrow, on every page** (28 Dec 2026; Glenn, with a screenshot of a program's "‹ All programs" link sitting against the header's border: "The back link on the top left is too close to th header border, we need more margin there, how does Studio deal with back buttons? Maybe we should copy what it does and do a sweep on Coach"). Build 1.0.235. Studio's way (origin/main, e.g. src/components/AdsSettings.jsx and InquiriesView.jsx): no text link; a round icon button (`iw-icon-btn`) with ChevronLeft, labelled for where it goes, beside the page's name, inside the page's own padding. Coach already did that on a client's record (ClientsTab, since review phase 3), Messages and /me; two pages still had the older text link, flush under the header: a program (Designer, "All programs") and a book in Review (Books, "All books"). New src/chrome/BackRow.jsx: Studio's square (Coach's cx-icon-btn, which is Studio's iw-icon-btn: 32px, 8px corners, a 1px --iron-line edge; ChevronLeft 20; gap-2; its aria-label where it goes, title Back), then the list's name in grey, 16px above (pt-4) under the header. First built as the record's round bare button (cx-icon-bare, 22px); Glenn asked "is that what it looks like on Studio as well?", was shown both side by side, saw that Studio's own way (the page's title beside the arrow) put the title twice on a Coach page whose card already has it ("But now the title and back kind of duplicates now"), and chose "Use Studio's square arrow with the list name". Used now by the record (Clients), a program (Programs) and a book (Books). The in-form "Back" buttons (the program questions' "Back to the kind of program", the exercise dialog, a book's pages, the photo steps) step back within a form, as Studio's do, and stay. MANUAL 6 (programs) now says the arrow ‹ beside Programs. Checked at 375 wide in the running app (a local Coach account and program), dark and light; screenshot sent to Glenn. Also from his screenshot: the program said "Glenn Pineda is no longer on your list"; checked that his own record (self) is in myClients (coach-clients.js clientsOf has no self filter), so that program, which ended Dec 6, before the self record, was most likely made for a Studio client named Glenn Pineda not on his own trainer list, and frozen as it should be; not changed. Files: src/chrome/BackRow.jsx, src/tabs/ClientsTab.jsx, src/programs/Designer.jsx, src/review/Books.jsx, MANUAL.md.
 
 **Sign-in: four views that loop, as Studio's** (28 Dec 2026; Glenn, through the stageshow skill: "can we create animations for the login screen like we did for studio, for these: 1. Program designed 2. Measurements 3. Form check 4. coach IQ"). Build 1.0.234. Copied from Studio's src/auth/LoginStage.jsx (origin/main): four views in the one card at the top of the sign-in, each sliding in from the right (ls-in, 130%) and out to the left (ls-out, "forwards", never "both", for Studio's reason: a backwards-filled slide-out held the card over its own entrance), its rows dropping in (ls-drop) and a dashed row turning booked (ls-book), ticks popping (ls-pop), each view's Cerulean pill under the card coming and going with it; the loop remounts the views by a `round` key every LOOP_MS, and from the second round the first slides in like the rest. Coach's before: Studio's first view only, Oliver's strength block, drawn once and still. Now, 6.6 s each, 26.4 s for the four: (1) Program designed: "Oliver · New program", "4 weeks"; Mon Back squat 5 × 5, Mon Romanian deadlift 3 × 8, Wed Bench press 4 × 6 booked and ticked; "Sent to Oliver". (2) Measurements: "Gustav · Measurements", "Since Oct"; Weight 181.6 lb −3.5, Waist 33.0 in −1.2, Body fat 18.2% −2.1, the falls in Coach's green; "Gustav is down 3.5 lb". (3) Form check: "Rafael · Form check", "Back squat"; side on, a line from the head through shoulder, hip, knee and ankle with the joints as rings (as Billy's lift check tracks them) and the barbell's plate at the shoulder, two reps by SMIL (begun from a timer each round, `beginElement`, since an inline SVG's clock starts with the page), while Depth, Knees and Back wait dashed beside it, then booked and ticked one by one; "Billy checked 2 reps". (4) Coach IQ (the program designer's own name for its checks and plans): "Coach IQ · Oliver", "Next week"; Back squat 235 lb +10, Bench press 165 lb Same, Week 4 A lighter week booked and ticked; "Next week planned". Studio's three names. Pounds and inches: Coach's default units are US. With motion reduced (data-still), only the first view, drawn, with its pill; no timer. What the rehearsal found and changed: the card sat empty for 0.9 s before its first row (rows now from 0.45 s); the form check's right half was empty through both reps (the checks now wait dashed); the plate overlapped the head standing, reading as a second head (the head moved forward, the plate smaller and in --iron); the head floated (a neck added). Filmed in the running app at 375 wide, light and dark: contact sheets across the loop and the seam, close-ups of the figure, and the whole loop recorded and sent to Glenn. Not checked: a real phone, Safari's SMIL timing, a wide screen. Files: src/auth/LoginStage.jsx, src/index.css ("the sign-in").
@@ -1529,7 +1597,7 @@ own chapter here as it arrives.
    - [4.8 A client's measurements](#48-a-clients-measurements)
    - [4.9 A client's progress photos](#49-a-clients-progress-photos)
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
-   - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
+   - [4.11 A client's health tracker: Oura, WHOOP or Fitbit](#411-a-clients-health-tracker-oura-whoop-or-fitbit)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -3341,63 +3409,83 @@ Trainability Studio couldn't be read just now. Try again in a minute.*;
 the rest of the client is still there. Billy can read the same rows when
 you ask how a client is doing (chapter 6).
 
-#### 4.11 A client's Oura ring
+#### 4.11 A client's health tracker: Oura, WHOOP or Fitbit
 
-When a client wears an Oura ring, Coach can read it, once they agree. You
-then see how ready they are before a session, how hard they worked in it,
-and the workouts they do on their own. It is at the bottom of their
-**Tests** tab, under **Oura ring**. Every trainer who trains them sees it,
-in Coach and, once Studio shows it, on their sessions in Trainability
-Studio: how ready they were that morning, and afterwards their heart rate
-in the session and how fast it came down.
+When a client wears an Oura ring, a WHOOP or a Fitbit (or Pixel Watch),
+Coach can read it, once they agree. You then see how ready they are before
+a session, how hard they worked in it, and the workouts they do on their
+own. It is at the bottom of their **Tests** tab: under **Health tracker**
+until they connect one, then under its name (**Oura ring**, **WHOOP** or
+**Fitbit**). A client has one at a time: connecting another stops the
+first. Every trainer who trains them sees it, in Coach and, once Studio
+shows it, on their sessions in Trainability Studio: how ready they were
+that morning, and afterwards their heart rate in the session.
+
+Coach offers only the trackers set up on it (README); where only Oura is,
+the words below say Oura alone (**Link for Kate to connect Oura**).
 
 ![A client's Oura ring, on their Tests tab](docs/images/07-oura.png)
 
-**Connecting it.** The client does this, never you: Oura asks them to sign
-in and agree.
+**Connecting it.** The client does this, never you: the maker of their
+tracker asks them to sign in and agree (for a Fitbit, Google does).
 
 - A client kept in Coach connects it on their own page (5.8): **Connect
-  Oura**.
+  Oura**, **Connect WHOOP** or **Connect Fitbit**.
 - Or send them a link, which works for any client, and is the only way for
   a client of your Trainability account:
   1. Open the client, then tap **Tests**.
-  2. Under **Oura ring**, tap **Link for Kate to connect Oura**.
+  2. Under **Health tracker**, tap **Link for Kate to connect a tracker**.
   3. Tap **Copy the link** (or **Share**), and send it to them by text,
      email or message. It works once, for 7 days.
-  4. They open it on their phone, read what Coach will read, and tap
-     **Connect Oura**. Oura asks them to sign in and agree. Back from Oura
-     it says *Connected*.
-  5. Tap **Done**. Their ring shows here once they have agreed.
+  4. They open it on their phone, read what Coach will read, and tap the
+     button for theirs: **Connect Oura**, **Connect WHOOP** or **Connect
+     Fitbit**. They sign in and agree. Back in Coach it says *Connected*.
+  5. Tap **Done**. What it records shows here once they have agreed.
 
-They need an Oura membership. If it ends, it says *Oura won't share the
-data: their Oura membership has ended.*
+Oura and WHOOP need a membership. If it ends, it says *Oura won't share the
+data: their Oura membership has ended.* (or WHOOP's). A Fitbit needs Google
+Health set up in the Fitbit app first; if it isn't, Coach says *Fitbit
+wasn't connected: Google Health isn't set up yet.*
 
 **What it shows.**
 
-- **Readiness**: this morning's score, with Oura's word for it
-  (*Optimal* 85 and up, *Good* 70 and up, *Fair* 60 and up, *Pay
-  attention* under 60), what pulled it down (*last night's sleep, HRV
-  balance*), and how long they slept. Under it, the days before; **All 14
-  days** shows the rest.
+- **The morning.** An Oura ring: **Readiness**, this morning's score, with
+  Oura's word for it (*Optimal* 85 and up, *Good* 70 and up, *Fair* 60 and
+  up, *Pay attention* under 60), what pulled it down (*last night's sleep,
+  HRV balance*), and how long they slept. A WHOOP: **Recovery**, as a
+  percentage in WHOOP's colours (*Green* 67 and up, *Yellow* 34 and up,
+  *Red* under 34), with how long they slept, their HRV and resting heart
+  rate. A Fitbit gives no score to other apps, so Coach shows the night:
+  their HRV in big numbers, how long they slept and their resting heart
+  rate; a lower HRV or a higher resting heart rate than usual can mean they
+  need an easier day. Under it, the days before; **All 14 days** shows the
+  rest.
 - **Heart rate in their sessions**: for each session in the last 30 days,
-  the average, the peak and the minutes spent hard, with a little line of
-  it, and their readiness that morning. Hard is 80% of 220 less their age,
-  so it needs a birthday on their details (4.6). For a client of your
+  the average, the peak and the minutes spent hard, and how ready they were
+  that morning. An Oura ring keeps a heart rate about every five minutes
+  and a Fitbit every few seconds, with a little line of it; hard is 80% of
+  220 less their age, so it needs a birthday on their details (4.6). A
+  WHOOP sends no readings, only a workout it recorded: a session shows only
+  if WHOOP recorded it as a workout (they can start Weightlifting or
+  Strength Trainer on WHOOP to be sure), with its strain and a bar of the
+  minutes in WHOOP's zones; hard is its zones 4 and 5. For a client of your
   Trainability account, the sessions are their sessions on the schedule;
-  for a client kept in Coach, a session logged on a day the ring recorded
-  a workout. Oura keeps a heart rate about every five minutes.
-- **Their own workouts, by the ring**: each workout the ring recorded in
-  the last 30 days, with how long, how hard, how far and the calories.
-  **All 9 in the last 30 days** shows the rest.
+  for a client kept in Coach, a session logged on a day the tracker
+  recorded a workout.
+- **Their own workouts**, by the ring, WHOOP or the Fitbit: each workout it
+  recorded in the last 30 days, with how long, how hard, how far and the
+  calories. **All 9 in the last 30 days** shows the rest.
 
-On the Clients list (4.2), a client who connected a ring shows
-*Readiness 58* under their name, in Oura's colour for it. Billy can read
-the same when you ask how a client is doing (chapter 6).
+On the Clients list (4.2), a client who connected one shows this morning's
+under their name: *Readiness 58* or *Recovery 31%* in its colour, or, for a
+Fitbit, *HRV 41*. Billy can read an Oura ring's when you ask how a client is
+doing (chapter 6); a WHOOP's or Fitbit's isn't shared with Billy.
 
-**Stopping it.** Tap **Stop reading Oura**, then **Stop reading it**.
-Coach deletes the key Oura gave it, for every trainer of theirs. They can
-also disconnect on their own page, or remove Trainability Coach in the Oura
-app.
+**Stopping it.** Tap **Stop reading Oura** (or **Stop reading WHOOP**,
+**Stop reading Fitbit**), then **Stop reading it**. Coach deletes the key
+it was given, for every trainer of theirs. They can also disconnect on
+their own page, or remove Trainability Coach in their tracker's app (for a
+Fitbit, from their Google account's connections).
 
 <div style="page-break-after: always;"></div>
 
@@ -4128,10 +4216,12 @@ yet it says *Casey Lane hasn't given you a program here yet.* Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
 
-**Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
-and who sees it, then **Connect Oura**, which takes them to Oura to sign in
-and agree, and back. Once it is connected they see their own readiness and
-workouts, and **Disconnect Oura**. See 4.11.
+**Their health tracker.** Under that, **Your health tracker** (or **Your
+Oura ring** where Oura is the only one set up): what Coach will read and
+who sees it, then **Connect Oura**, **Connect WHOOP** or **Connect
+Fitbit**, which takes them to sign in and agree, and back. Once it is
+connected they see their own mornings and workouts, and **Disconnect
+Oura** (or **Disconnect WHOOP**, **Disconnect Fitbit**). See 4.11.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,

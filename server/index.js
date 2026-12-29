@@ -46,6 +46,9 @@ import { chooseStorage, refreshStorage, storageState, filesDir } from "./durable
 import * as health from "./health.js";
 import * as equipmentPhotos from "./equipment-photos.js";
 import * as oura from "./oura.js";
+import * as trackers from "./trackers.js";
+import { TRACKERS } from "../src/lib/trackers.js";
+import * as trackerWords from "../src/lib/trackers.js";
 import * as ouraWords from "../src/lib/oura.js";
 import * as liftChecks from "./lift-checks.js";
 import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
@@ -1736,47 +1739,68 @@ const meFiles = (thread) => ({
       photos: Object.fromEntries((x.angles || []).map(g => [g, `/api/me/files/${a.id}/photo/${n}/${g}`])) })) } } }
     : a) })),
 });
-/* Their Oura ring, on their own page (Glenn, 28 Dec 2026: "From their /me page"): connect, see it, disconnect. */
-app.get("/api/me/oura", asClient("GET /me/oura", async (req, res, me) => {
+/* Their health tracker, on their own page (Glenn, 28 Dec 2026: "From their /me page"; 29 Dec 2026, WHOOP and Fitbit
+   too): connect one, see it, disconnect. The /oura paths stay for pages already open. */
+const meTracker = asClient("GET /me/tracker", async (req, res, me) => {
   const c = me.client;
   const client = { id: c.id, dateOfBirth: c.date_of_birth || "" };
-  try { res.json({ ...(await ouraAnswer(c.id, { tz: tzOf(req), client, sessions: [], studioClient: false })), units: await trainerSettings.unitsOf(c.trainer_id) }); }
-  catch (err) { console.warn(`Oura couldn't be read: ${err.message}`); ouraDown(res, err); }
-}));
-app.post("/api/me/oura/connect", asClient("POST /me/oura/connect", async (req, res, me) => {
-  if (!oura.configured()) return res.status(503).json({ error: "Oura can't be connected here yet.", code: "oura_off" });
-  res.json({ url: await oura.startUrl(me.client.id, "me", coachOrigin(req)) });
-}));
-app.delete("/api/me/oura", asClient("DELETE /me/oura", async (req, res, me) => {
-  await oura.disconnect(me.client.id);
+  try { res.json({ ...(await trackerAnswer(c.id, { tz: tzOf(req), client, sessions: [], studioClient: false })), units: await trainerSettings.unitsOf(c.trainer_id) }); }
+  catch (err) { console.warn(`A tracker couldn't be read: ${err.message}`); trackerDown(res, err); }
+});
+app.get("/api/me/oura", meTracker);
+app.get("/api/me/tracker", meTracker);
+const kindAsked = (req) => { const k = String(req.body?.kind || "oura"); return trackers.mod(k) ? k : null; };
+const meConnect = asClient("POST /me/tracker/connect", async (req, res, me) => {
+  const kind = kindAsked(req);
+  if (!kind || !trackers.mod(kind).configured()) return res.status(503).json({ error: `${TRACKERS[kind]?.name || "That tracker"} can't be connected here yet.`, code: "oura_off" });
+  res.json({ url: await trackers.mod(kind).startUrl(me.client.id, "me", coachOrigin(req)) });
+});
+app.post("/api/me/oura/connect", meConnect);
+app.post("/api/me/tracker/connect", meConnect);
+const meDisconnect = asClient("DELETE /me/tracker", async (req, res, me) => {
+  await trackers.disconnectAll(me.client.id);
   res.json({ connected: false });
-}));
-/* The link a trainer sent (a client of Trainability Studio): who it is for, and starting from it. No sign-in: the
-   link is the key, seven days and once. */
-app.get("/api/oura/link", async (req, res) => {
+});
+app.delete("/api/me/oura", meDisconnect);
+app.delete("/api/me/tracker", meDisconnect);
+/* The link a trainer sent (a client of Trainability Studio): who it is for, which trackers can be connected, and
+   starting from it. No sign-in: the link is the key, seven days and once. */
+const linkInfo = async (req, res) => {
   res.set("Cache-Control", "private, no-store");
   const l = await oura.linkOf(String(req.query.t || ""));
   if (!l) return res.status(404).json({ error: "This link has been used or has run out. Ask your trainer for a new one.", code: "link_gone" });
   const trainerName = await trainerNameOf(l.trainerId);
-  res.json({ trainerName, configured: oura.configured() });
-});
-app.post("/api/oura/link/start", async (req, res) => {
+  res.json({ trainerName, configured: trackers.anyConfigured(), kinds: trackers.configuredKinds() });
+};
+app.get("/api/oura/link", linkInfo);
+app.get("/api/tracker/link", linkInfo);
+const linkStart = async (req, res) => {
   const l = await oura.linkOf(String(req.body?.t || ""));
   if (!l) return res.status(404).json({ error: "This link has been used or has run out. Ask your trainer for a new one.", code: "link_gone" });
-  if (!oura.configured()) return res.status(503).json({ error: "Oura can't be connected here yet.", code: "oura_off" });
-  res.json({ url: await oura.startUrl(l.clientId, "link", coachOrigin(req)) });
-});
-/* Oura sends them back here: on to /me, or to the link's page, saying how it went. */
-app.get("/api/oura/callback", async (req, res) => {
-  try {
-    const r = await oura.finish({ code: req.query.code, state: req.query.state, error: req.query.error }, coachOrigin(req));
-    const to = r.via === "link" ? "/oura" : "/me";
-    res.redirect(302, `${to}?oura=${r.error || "connected"}${r.said ? `&said=${encodeURIComponent(r.said)}` : ""}`);
-  } catch (err) {
-    console.error(`Oura callback failed: ${err.message}`);
-    res.redirect(302, "/me?oura=oura");
-  }
-});
+  const kind = kindAsked(req);
+  if (!kind || !trackers.mod(kind).configured()) return res.status(503).json({ error: `${TRACKERS[kind]?.name || "That tracker"} can't be connected here yet.`, code: "oura_off" });
+  res.json({ url: await trackers.mod(kind).startUrl(l.clientId, "link", coachOrigin(req)) });
+};
+app.post("/api/oura/link/start", linkStart);
+app.post("/api/tracker/link/start", linkStart);
+/* The service sends them back here: on to /me, or to the link's page, saying how it went. Connecting one stops any
+   other (one tracker at a time); a link they came by is spent once it worked. */
+for (const kind of ["oura", "whoop", "fitbit"]) {
+  app.get(`/api/${kind}/callback`, async (req, res) => {
+    try {
+      const r = await trackers.mod(kind).finish({ code: req.query.code, state: req.query.state, error: req.query.error }, coachOrigin(req));
+      if (r.clientId) {
+        await trackers.keepOnly(r.clientId, kind);
+        if (r.via === "link") await oura.spendLink(r.clientId);
+      }
+      const to = r.via === "link" ? "/oura" : "/me";
+      res.redirect(302, `${to}?oura=${r.error || "connected"}&kind=${kind}${r.said ? `&said=${encodeURIComponent(r.said)}` : ""}`);
+    } catch (err) {
+      console.error(`${TRACKERS[kind].name} callback failed: ${err.message}`);
+      res.redirect(302, `/me?oura=down&kind=${kind}`);
+    }
+  });
+}
 
 /*
  * A client's Oura ring around one of their Studio sessions, for Studio (Glenn, 28 Dec 2026: "Are we able to sync with
@@ -1788,7 +1812,12 @@ app.get("/api/oura/callback", async (req, res) => {
  * GET /api/client-link/oura/session?clientId&date=YYYY-MM-DD&start=<minutes after midnight>&duration=<minutes>
  *   [&tz=<IANA zone>][&dateOfBirth=YYYY-MM-DD]
  * → { connected: false }
- * → { connected: true, membership: false } (Oura says their membership ended) | { connected: true, ouraDown: true }
+ * → { connected: true, membership: false } (the service says their membership ended) | { connected: true, ouraDown: true }
+ *   Since 29 Dec 2026 any tracker (trackers.js): `tracker` is "oura", "whoop" or "fitbit" and `scoreName` the morning's
+ *   score ("Readiness", WHOOP's "Recovery", a percentage, or null: a Fitbit has none, so `before.score` is null and
+ *   `before.hrv`, `restingHr` and `sleepSeconds` say the night). WHOOP sends no heart-rate readings: its `after.heart`
+ *   is the workout it recorded over the session (`samples` null, with `strain` and `zones`, milliseconds in its six
+ *   zones), `recovery` is null, and `waiting` only for a day after the session.
  * → { connected: true, before: <readiness that morning> | null,
  *     after: { ended, heart: { samples, avg, peak, hardMinutes } | null, recovery: { minutes, bpm, drop } | null,
  *              nextMorning: <readiness> | null, waiting } | null }
@@ -1802,35 +1831,16 @@ app.get("/api/client-link/oura/session", linkRoute("client-link oura session", a
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(start) || start < 0 || start >= 1440 || duration <= 0 || duration > 600) {
     return res.status(400).json({ error: "Which session? date, start (minutes) and duration.", code: "invalid" });
   }
-  if (!oura.configured() || !await oura.statusOf(clientId)) return res.json({ connected: false });
+  const status = await trackers.statusOf(clientId);
+  if (!status) return res.json({ connected: false });
   const tz = tzOf(req);
   const startMs = ouraWords.utcOf(date, start, tz), endMs = startMs + duration * 60000;
-  const nextDay = new Date(Date.parse(`${date}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
-  const dayAfter = new Date(Date.parse(`${date}T12:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10);
+  const tracker = { tracker: status.kind, scoreName: TRACKERS[status.kind].score };
   try {
-    const [readiness, dailySleep, sleep] = await Promise.all([
-      oura.collection(clientId, "daily_readiness", { start_date: date, end_date: dayAfter }),
-      oura.collection(clientId, "daily_sleep", { start_date: date, end_date: dayAfter }),
-      oura.collection(clientId, "sleep", { start_date: date, end_date: dayAfter })]);
-    if (readiness === null) return res.json({ connected: false, dropped: oura.droppedOf(clientId) });
-    const days = ouraWords.readinessDays({ readiness, dailySleep: dailySleep || [], sleep: sleep || [] });
-    const before = days.find(d => d.day === date) || null;
-    let after = null;
-    if (Date.now() >= endMs) {
-      const samples = await oura.collection(clientId, "heartrate", {
-        start_datetime: new Date(startMs - 5 * 60000).toISOString(), end_datetime: new Date(endMs + 20 * 60000).toISOString() }) || [];
-      const maxHr = ouraWords.maxHrOf(String(req.query.dateOfBirth || ""), date);
-      const h = ouraWords.sessionHeart(samples, startMs, endMs, maxHr);
-      after = {
-        ended: new Date(endMs).toISOString(),
-        heart: h ? { samples: h.samples, avg: h.avg, peak: h.peak, hardMinutes: h.hardMinutes } : null,
-        recovery: h ? ouraWords.recoveryOf(samples, endMs, h.peak) : null,
-        nextMorning: days.find(d => d.day === nextDay) || null,
-        waiting: !h,
-      };
-    }
-    res.json({ connected: true, before, after });
-  } catch (err) { console.warn(`Oura couldn't be read for Studio: ${err.message}`); ouraDown(res, err); }
+    const got = await trackers.around(status.kind, clientId, { date, startMs, endMs, dateOfBirth: String(req.query.dateOfBirth || "") });
+    if (!got) return res.json({ connected: false, dropped: trackers.droppedOf(clientId) });
+    res.json({ connected: true, ...tracker, ...got });
+  } catch (err) { console.warn(`A tracker couldn't be read for Studio: ${err.message}`); trackerDown(res, err, tracker); }
 }));
 
 app.get("/api/me/messages", asClient("GET /me/messages", async (req, res, me) => {
@@ -2120,34 +2130,12 @@ async function exerciseAbout(user, id, name) {
  */
 const tzOf = (req) => { const z = String(req.query.tz || req.body?.tz || ""); try { if (z) { new Intl.DateTimeFormat("en-US", { timeZone: z }); return z; } } catch { /* not a zone */ } return "America/Los_Angeles"; };
 const dayIn = (tz, ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(ms));
-const ouraDown = (res, err) => (err.code === "oura_membership"
-  ? res.json({ connected: true, membership: false })
-  : res.json({ connected: true, ouraDown: true }));
-/*
- * Readiness, the sessions' heart rate and their own workouts, for one client: `sessions` are `{ key, day, startMs,
- * endMs, label }`, newest first, of which the ten newest are asked about. Null when they aren't connected.
- */
-async function ouraOf(clientId, { tz, dateOfBirth = "", sessions = [] }) {
-  const today = dayIn(tz), tomorrow = dayIn(tz, Date.now() + 864e5), from = dayIn(tz, Date.now() - 30 * 864e5), week = dayIn(tz, Date.now() - 13 * 864e5);
-  const readiness = await oura.collection(clientId, "daily_readiness", { start_date: week, end_date: tomorrow });
-  if (readiness === null) return null;
-  const [dailySleep, sleep, rawWorkouts] = await Promise.all([
-    oura.collection(clientId, "daily_sleep", { start_date: week, end_date: tomorrow }),
-    oura.collection(clientId, "sleep", { start_date: week, end_date: tomorrow }),
-    oura.collection(clientId, "workout", { start_date: from, end_date: tomorrow })]);
-  const workouts = ouraWords.workoutsOf(rawWorkouts || []);
-  const maxHr = ouraWords.maxHrOf(dateOfBirth, today);
-  const heart = [];
-  for (const s of sessions.slice(0, 10)) {
-    const samples = await oura.collection(clientId, "heartrate", { start_datetime: new Date(s.startMs - 5 * 60000).toISOString(), end_datetime: new Date(s.endMs + 5 * 60000).toISOString() });
-    const h = ouraWords.sessionHeart(samples || [], s.startMs, s.endMs, maxHr);
-    heart.push({ key: s.key, day: s.day, start: new Date(s.startMs).toISOString(), end: new Date(s.endMs).toISOString(), label: s.label, heart: h ? { ...h, points: undefined } : null, points: h?.points || [] });
-  }
-  return { today, readiness: ouraWords.readinessDays({ readiness, dailySleep: dailySleep || [], sleep: sleep || [] }), sessions: heart, workouts, maxHr };
-}
+const trackerDown = (res, err, extra = {}) => (err.code === "oura_membership" || err.code === "tracker_membership"
+  ? res.json({ connected: true, ...extra, membership: false })
+  : res.json({ connected: true, ...extra, ouraDown: true }));
 /* The client's sessions, for their heart rate: a Studio client's past sessions on the schedule; a client kept in
-   Coach, who has no schedule, the workouts their ring recorded on the days a session was logged. */
-async function ouraSessions(req, user, client, tz) {
+   Coach, who has no schedule, the workouts their tracker recorded on the days a session was logged. */
+async function trackerSessions(req, user, client, tz) {
   if (!user.coachAccount && !String(client.id).startsWith("cli")) {
     try {
       const r = await studio(req, "/appointments");
@@ -2160,31 +2148,36 @@ async function ouraSessions(req, user, client, tz) {
   }
   return [];
 }
-async function loggedSessions(client, workouts) {
+async function loggedSessions(client, workouts, kind) {
   const logs = await workoutLogs.logsOf(client.id, null);
   const out = [];
   for (const l of logs.slice(0, 20)) {
     const w = workouts.find(x => x.day === l.doneOn && x.start && x.end);
-    if (w) out.push({ key: l.id, day: l.doneOn, startMs: Date.parse(w.start), endMs: Date.parse(w.end), label: `${l.dayName || "Session"} · ${w.activity.toLowerCase()} on the ring` });
+    if (w) out.push({ key: l.id, day: l.doneOn, startMs: Date.parse(w.start), endMs: Date.parse(w.end), label: `${l.dayName || "Session"} · ${w.activity.toLowerCase()} on ${TRACKERS[kind].by}` });
   }
   return out;
 }
-const ouraAnswer = async (clientId, { tz, client, sessions, studioClient }) => {
-  const status = await oura.statusOf(clientId);
-  const base = { configured: oura.configured(), connected: !!status, connectedAt: status?.connectedAt || null, via: status?.via || null, studioClient,
-    dropped: status ? null : oura.droppedOf(clientId) };
-  if (!status || !oura.configured()) return base;
-  let got = await ouraOf(clientId, { tz, dateOfBirth: client.dateOfBirth, sessions });
-  /* Oura refused the key: dropped, and why (oura.js drop). */
-  if (!got) return { ...base, connected: false, connectedAt: null, via: null, dropped: oura.droppedOf(clientId) };
-  /* A client kept in Coach: their logged sessions, matched to the ring's workouts that day. */
+/*
+ * Everything read from their tracker, whichever it is (trackers.js): `tracker` names it ("oura", "whoop", "fitbit"),
+ * `kinds` the ones this copy of Coach can connect. Mornings, the sessions' heart rate and their own workouts.
+ */
+const trackerAnswer = async (clientId, { tz, client, sessions, studioClient }) => {
+  const kinds = trackers.configuredKinds();
+  const status = await trackers.statusOf(clientId);
+  const base = { configured: kinds.length > 0, kinds, connected: !!status, tracker: status?.kind || null, connectedAt: status?.connectedAt || null,
+    via: status?.via || null, studioClient, dropped: status ? null : trackers.droppedOf(clientId) };
+  if (!status) return base;
+  let got = await trackers.overview(status.kind, clientId, { tz, dateOfBirth: client.dateOfBirth, sessions });
+  /* The service refused the key: dropped, and why (tracker-core.js, oura.js drop). */
+  if (!got) return { ...base, connected: false, tracker: null, connectedAt: null, via: null, dropped: trackers.droppedOf(clientId) };
+  /* A client kept in Coach: their logged sessions, matched to the tracker's workouts that day. */
   if (!sessions.length) {
-    const logged = await loggedSessions(client, got.workouts);
-    if (logged.length) got = await ouraOf(clientId, { tz, dateOfBirth: client.dateOfBirth, sessions: logged });
+    const logged = await loggedSessions(client, got.workouts, status.kind);
+    if (logged.length) got = await trackers.overview(status.kind, clientId, { tz, dateOfBirth: client.dateOfBirth, sessions: logged });
   }
   return { ...base, ...got };
 };
-app.get("/api/clients/:client/oura", asSignedIn("GET /clients/oura", async (req, res, user) => {
+const clientTracker = asSignedIn("GET /clients/tracker", async (req, res, user) => {
   if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
   if (!await ownClient(req, res, user, req.params.client)) return;
   res.set("Cache-Control", "private, no-store");
@@ -2192,43 +2185,47 @@ app.get("/api/clients/:client/oura", asSignedIn("GET /clients/oura", async (req,
   const tz = tzOf(req);
   const studioClient = !user.coachAccount && !String(client.id).startsWith("cli");
   try {
-    const sessions = (await oura.statusOf(client.id)) ? await ouraSessions(req, user, client, tz) : [];
-    res.json({ ...(await ouraAnswer(client.id, { tz, client, sessions, studioClient })), units: await trainerSettings.unitsOf(user.id) });
-  } catch (err) { console.warn(`Oura couldn't be read: ${err.message}`); ouraDown(res, err); }
-}));
-/* A link for a client who can't sign in to Coach's /me (a client of Trainability Studio): seven days, once. */
-app.post("/api/clients/:client/oura/link", asSignedIn("POST /clients/oura/link", async (req, res, user) => {
+    const sessions = (await trackers.statusOf(client.id)) ? await trackerSessions(req, user, client, tz) : [];
+    res.json({ ...(await trackerAnswer(client.id, { tz, client, sessions, studioClient })), units: await trainerSettings.unitsOf(user.id) });
+  } catch (err) { console.warn(`A tracker couldn't be read: ${err.message}`); trackerDown(res, err, { tracker: (await trackers.statusOf(client.id).catch(() => null))?.kind || null }); }
+});
+app.get("/api/clients/:client/oura", clientTracker);
+app.get("/api/clients/:client/tracker", clientTracker);
+/* A link for a client who can't sign in to Coach's /me (a client of Trainability Studio): seven days, once; they pick
+   their tracker on it. */
+const clientLink = asSignedIn("POST /clients/tracker/link", async (req, res, user) => {
   if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
   if (!await ownClient(req, res, user, req.params.client)) return;
-  if (!oura.configured()) return res.status(503).json({ error: "Oura isn't set up on this copy of Coach.", code: "oura_off" });
+  if (!trackers.anyConfigured()) return res.status(503).json({ error: "Health trackers aren't set up on this copy of Coach.", code: "oura_off" });
   const t = await oura.newLink(req.params.client, user.id);
   res.json({ url: `${coachOrigin(req)}/oura?t=${t}`, days: 7 });
-}));
-/* Any of their trainers may stop it too; Oura forgets Coach's key. */
-app.delete("/api/clients/:client/oura", asSignedIn("DELETE /clients/oura", async (req, res, user) => {
+});
+app.post("/api/clients/:client/oura/link", clientLink);
+app.post("/api/clients/:client/tracker/link", clientLink);
+/* Any of their trainers may stop it too; the service forgets Coach's key. */
+const clientStop = asSignedIn("DELETE /clients/tracker", async (req, res, user) => {
   if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
   if (!await ownClient(req, res, user, req.params.client)) return;
-  await oura.disconnect(req.params.client);
+  await trackers.disconnectAll(req.params.client);
   res.json({ connected: false });
-}));
-/* Readiness this morning for the clients of Your sessions: `{ readiness: { clientId: { score, label, low, sleepSeconds } } }`. */
-app.get("/api/oura/readiness", asSignedIn("GET /oura/readiness", async (req, res, user) => {
+});
+app.delete("/api/clients/:client/oura", clientStop);
+app.delete("/api/clients/:client/tracker", clientStop);
+/* This morning's, for the Clients list: `{ readiness: { clientId: { score, label, low, sleepSeconds, hrv, restingHr, tracker } } }`. */
+const trackersToday = asSignedIn("GET /trackers/today", async (req, res, user) => {
   res.set("Cache-Control", "private, no-store");
   const asked = String(req.query.clients || "").split(",").filter(Boolean).slice(0, 30);
   const mine = new Set((await myClients(req, user)).map(c => c.id));
-  const ids = [...(await oura.connectedOf(asked.filter(id => mine.has(id))))];
-  const tz = tzOf(req), today = dayIn(tz), tomorrow = dayIn(tz, Date.now() + 864e5), before = dayIn(tz, Date.now() - 864e5);
+  const kinds = await trackers.connectedOf(asked.filter(id => mine.has(id)));
+  const tz = tzOf(req), today = dayIn(tz);
   const out = {};
-  await Promise.all(ids.map(async id => {
-    try {
-      const [r, ds, sl] = await Promise.all([oura.collection(id, "daily_readiness", { start_date: before, end_date: tomorrow }),
-        oura.collection(id, "daily_sleep", { start_date: before, end_date: tomorrow }), oura.collection(id, "sleep", { start_date: before, end_date: tomorrow })]);
-      const day = ouraWords.readinessDays({ readiness: r || [], dailySleep: ds || [], sleep: sl || [] }).find(x => x.day === today);
-      if (day) out[id] = day;
-    } catch { /* that one is left out */ }
+  await Promise.all([...kinds].map(async ([id, kind]) => {
+    try { const day = await trackers.morningOf(kind, id, tz); if (day) out[id] = { ...day, tracker: kind }; } catch { /* that one is left out */ }
   }));
   res.json({ readiness: out, today });
-}));
+});
+app.get("/api/oura/readiness", trackersToday);
+app.get("/api/trackers/today", trackersToday);
 
 app.get("/api/clients/:client/session-numbers", asSignedIn("GET /clients/session-numbers", async (req, res, user) => {
   if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
@@ -3234,20 +3231,26 @@ app.post("/api/assistant", async (req, res) => {
             const list = sessionNumbers.forBilly(sessionNumbers.cutAnswer(raw), { units: u, today });
             return list.length ? { sessionNumbers: list } : {};
           })(),
-          /* Their Oura ring, when connected (28 Dec 2026): readiness each morning, their sessions' heart rate, their
-             own workouts, as the record shows them. */
+          /* Their health tracker, when connected (28 Dec 2026 Oura; 29 Dec 2026 WHOOP and Fitbit): each morning, their
+             sessions' heart rate, their own workouts, as the record shows them. */
           ...await (async () => {
-            if (!oura.configured() || !(await oura.statusOf(client.id))) return {};
+            const status = await trackers.statusOf(client.id);
+            /* Only Oura's, as before: WHOOP's terms (6 Oct 2026) want the client's opt-in before its data goes to a third
+               party and Oura's agreement (4(d)) is in question (Ideas scout, 28 Dec 2026, idea 5, in Next up), so WHOOP and
+               Fitbit stay out of Billy until Glenn rules. */
+            if (!status || status.kind !== "oura") return {};
+            const name = TRACKERS[status.kind].name;
             try {
               const tz = "America/Los_Angeles";
-              const got = await ouraAnswer(client.id, { tz, client, sessions: await ouraSessions(req, user, client, tz), studioClient: false });
+              const got = await trackerAnswer(client.id, { tz, client, sessions: await trackerSessions(req, user, client, tz), studioClient: false });
               if (!got.connected) return {};
-              return { oura: {
-                readiness: (got.readiness || []).slice(0, 7).map(r => ({ day: r.day, line: ouraWords.readinessLine(r) })),
-                sessionsHeartRate: (got.sessions || []).filter(x => x.heart).map(x => ({ day: x.day, label: x.label, heartRate: ouraWords.heartLine(x.heart) })),
+              return { tracker: {
+                device: TRACKERS[status.kind].device,
+                mornings: (got.readiness || []).slice(0, 7).map(r => ({ day: r.day, line: r.score != null ? (status.kind === "whoop" ? `Recovery ${r.score}% · ${r.label}${r.hrv != null ? ` · HRV ${r.hrv} ms` : ""}${r.restingHr != null ? ` · resting ${r.restingHr}` : ""}` : ouraWords.readinessLine(r)) : trackerWords.nightLine(r, ouraWords.sleepWords) })),
+                sessionsHeartRate: (got.sessions || []).filter(x => x.heart).map(x => ({ day: x.day, label: x.label, heartRate: ouraWords.heartLine(x.heart) + (x.heart.strain != null ? ` · strain ${x.heart.strain}` : "") })),
                 ownWorkouts: (got.workouts || []).slice(0, 10).map(w => ({ day: w.day, activity: w.activity, minutes: w.minutes, intensity: w.intensity, calories: w.calories })),
-                maxHeartRateUsed: got.maxHr ? `${got.maxHr} (220 less their age); hard is 80% of it and up` : "no birthday, so no minutes hard" } };
-            } catch { return { oura: "Oura couldn't be asked just now" }; }
+                maxHeartRateUsed: got.maxHr ? `${got.maxHr}${status.kind === "whoop" ? " (WHOOP's own)" : " (220 less their age)"}; hard is 80% of it and up` : "no birthday, so no minutes hard" } };
+            } catch { return { tracker: `${name} couldn't be asked just now` }; }
           })(),
           /* Their logged sessions (Run 1, I-14; Glenn: "Billy can read them"), the latest 12. */
           sessions: (await workoutLogs.logsOf(client.id, user.id)).slice(0, 12).map(l => ({

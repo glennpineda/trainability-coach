@@ -114,8 +114,6 @@ export async function finish({ code, state, error }, origin) {
     return { error: "scopes", via: row.via, said: (Array.isArray(got.scope) ? got.scope.join(" ") : String(got.scope)).slice(0, 120) };
   }
   await keep(row.client_id, got, row.via);
-  /* A link they came by is spent once it worked. */
-  if (row.via === "link") await run(`UPDATE coach_oura_links SET used_at = ? WHERE client_id = ? AND used_at IS NULL`, [now(), row.client_id]);
   return { clientId: row.client_id, via: row.via };
 }
 
@@ -272,6 +270,8 @@ export async function newLink(clientId, trainerId) {
     [sha(t), clientId, trainerId, now(), new Date(Date.now() + LINK_TTL_MS).toISOString()]);
   return t;
 }
+/** A link they came by is spent once it worked (any tracker: index.js callbacks). */
+export const spendLink = (clientId) => run(`UPDATE coach_oura_links SET used_at = ? WHERE client_id = ? AND used_at IS NULL`, [now(), clientId]);
 /** The link's client, while it is good: `{ clientId, trainerId }`, or null. */
 export async function linkOf(t) {
   if (!t) return null;

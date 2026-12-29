@@ -11,7 +11,9 @@ export function fakeOura(opts = {}) {
   const seen = [];
   /* A renewal key works once, as Oura's (a second use is refused, invalid_grant). */
   let spent = false;
-  const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  /* "Today" in the tests' zone (Los Angeles), as Coach asks: in UTC, between midnight and 8 am it was already tomorrow
+     (found 29 Dec 2026, a run at 02:00 UTC). */
+  const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date(Date.now() - n * 864e5));
   const days = (from, to) => { const out = []; for (let d = new Date(`${from}T00:00:00Z`); d.toISOString().slice(0, 10) < to; d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10)); return out; };
   const scores = [58, 74, 81, 86, 69, 77, 83, 71, 88, 64, 79, 82, 75, 80];
   const server = http.createServer((req, res) => {

@@ -446,3 +446,18 @@ as it was written.
 >
 > **After.** Tell Glenn the Studio build. On the live sites, he checks it with his own ring on a session of his (with himself as client), not a member's.
 
+## 13. WHOOP and Fitbit on Studio sessions, beside Oura
+
+*Written 29 Dec 2026, with Coach's build 1.0.236 (Glenn: "Can we add Fitbit and Whoop to the functionalities we added for Oura?", then "Build both"). Coach's side is built and tested; this is Studio's small half of it, after prompt 12. Not sent: ask Glenn first.*
+
+> **Studio: name the client's tracker on a session, and show a Fitbit's HRV, from the answer Coach already gives.**
+>
+> Coach now reads a client's WHOOP or Fitbit as well as an Oura ring (one at a time). Studio asks the same route as in prompt 12, `GET ${COACH_ORIGIN}/api/client-link/oura/session`, with the same query and secret; nothing new to call. The answer adds two fields when `connected: true`: `tracker` (`"oura"`, `"whoop"` or `"fitbit"`) and `scoreName` (`"Readiness"`, `"Recovery"` or `null`).
+>
+> - **The heading.** The section's title is the tracker's: **Oura ring**, **WHOOP** or **Fitbit** (missing `tracker` means Oura, for an older Coach).
+> - **Before.** For Oura as now. For WHOOP, `before.score` is the recovery percentage and `before.label` is WHOOP's word (Green, Yellow, Red): "Recovery 31% · Red", in Studio's green, amber and red tokens; the muted line as now. For a Fitbit, `before.score` and `before.label` are null (a Fitbit gives other apps no score): show "HRV 41 ms · resting 57 bpm · slept 7h 05m" as the main line, no colour. On At a glance's chip: WHOOP "Recovery 31%" in its colour; a Fitbit "HRV 41", no colour; no chip when there is neither.
+> - **After.** `heart` as now. For WHOOP, `heart` also has `strain` (a number, one decimal) and `zones` (minutes in zones 0 to 5); show "· strain 12.4" after the minutes hard, and nothing for zones unless Studio wants a bar. `recovery` (the 15-minute drop) is always null for WHOOP: WHOOP sends no readings, only its workout. `waiting` for WHOOP means it hasn't recorded a workout covering the session yet (it lasts 24 hours, then the After part says nothing); its line: "Waiting for WHOOP to record the session as a workout." For a Fitbit, as Oura: "Waiting for their Fitbit to sync."
+> - **Who sees it, when to ask, what not to change, tests:** as prompt 12. Add a WHOOP and a Fitbit answer to the stand-in Coach in its regression test.
+>
+> **After.** Tell Glenn the Studio build.
+

@@ -120,7 +120,7 @@ as a JPEG (a GIF goes as it is); a PDF goes as it is, up to 15 MB. His route
 takes up to 32 MB, Claude's own limit for one request; every other route keeps
 its 20 kB limit.
 
-### Oura rings
+### Health trackers: Oura, WHOOP and Fitbit
 
 A client's Oura ring (`server/oura.js`, `src/lib/oura.js`, `src/oura/`): the client agrees on Oura's page (OAuth,
 scopes `daily heartrate workout`), from their /me or from a one-time link their trainer sends (`/oura?t=…`, 7 days);
@@ -129,11 +129,24 @@ client looks (ten minutes in memory). The app is registered on Oura's developer 
 (cloud.ouraring.com/oauth/applications) with the redirect URI `https://trainabilitycoach.com/api/oura/callback`; until
 Oura approves it, it takes 10 users.
 
+WHOOP (`server/whoop.js`) and Fitbit (`server/fitbit.js`, Google's Health API, which replaced the old Fitbit Web API)
+are made the same way by `server/tracker-core.js` (keys sealed in `coach_trackers`, one row a client), and
+`server/trackers.js` answers for whichever a client has: one at a time, connecting one stops the other. The trainer's
+link (`/oura?t=…`) lets the client pick theirs. WHOOP's app is made in its Developer Dashboard (developer.whoop.com)
+with the redirect URL `https://trainabilitycoach.com/api/whoop/callback` and the privacy policy address; 10 WHOOP
+members can connect before WHOOP reviews it. Fitbit's is a Google Cloud project with the Google Health API on and an
+OAuth client whose redirect URI is `https://trainabilitycoach.com/api/fitbit/callback`; until Google verifies it, each
+client is added by hand as a test user (100 at most) and their keys last 7 days, so they reconnect weekly.
+
 | Variable | What it does |
 |---|---|
 | `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` | The app's keys from Oura. Unset, Oura isn't offered anywhere. |
 | `OURA_SANDBOX` | `on`, with no keys: Oura's sandbox (made-up data, no sign-in at Oura). Never on a host. |
 | `OURA_AUTH_ORIGIN`, `OURA_API_ORIGIN` | Never on a host. Point Coach at a stand-in Oura (`test/fake-oura.mjs`) for testing. |
+| `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET` | The app's keys from WHOOP's Developer Dashboard. Unset, WHOOP isn't offered. |
+| `WHOOP_AUTH_ORIGIN`, `WHOOP_API_ORIGIN` | Never on a host. Point Coach at a stand-in (`test/fake-trackers.mjs`). |
+| `FITBIT_CLIENT_ID`, `FITBIT_CLIENT_SECRET` | A Google Cloud OAuth client (Web application) with the Google Health API on. Unset, Fitbit isn't offered. |
+| `GOOGLE_AUTH_ORIGIN`, `GOOGLE_TOKEN_ORIGIN`, `GOOGLE_HEALTH_ORIGIN` | Never on a host. Point Coach at a stand-in (`test/fake-trackers.mjs`). |
 | `STUDIO_PRIVACY_URL`, `STUDIO_TERMS_URL` | Where `/privacy` and `/terms` send people: Trainability's own privacy policy and terms, full `https://` addresses (Oura's app form asks for both). Unset, that page answers 404. |
 
 ## Programs
