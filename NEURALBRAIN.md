@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me on the Duo, and its logo under Black** (29 Dec 2026; Glenn, with a screenshot of his own /me on his Duo open upright, Black theme, Home Screen app: "The camera bump background we created is wrong on an inside display of duo on portrait mode", then "Also the logo and wordmark is not following the black theme here"). Build 1.0.249.
+
+- **What the screenshot showed**: the black patch behind the clock and wifi (`.cx-duo-clock`, fixed at 21px down, 20px in) about 80 points below the clock, over the account button, with the header's black band above it: the same as 27 Dec's "Why is there a scroll bar here?" (build 1.0.217), where 100vh came out a status bar taller than the screen and the whole page scrolled by that much. 1.0.217 pinned only the signed-in app's shell; /me was left to scroll as a page with `min-height: 100vh`, so it still did it.
+- **The fix** (index.css, the Duo's Home Screen block): /me is pinned the same way. `html.cx-duo-sb:has(.cx-me)` and its body are `height: 100%; overflow: hidden`, and `.cx-me` is `position: fixed; inset: 0`, scrolling inside itself (`overflow-y: auto`, `overscroll-behavior: contain`). Its `min-height: 100vh` is gone. Only the sign-in screen still scrolls as a page. test/duo.test.mjs checks the rules are there and the 100vh one is not.
+- **The logo**: /me's header used the light or dark badge only (`useScheme()`), so under Black it showed the white badge with its cerulean C. It now asks `useScheme({ black: true })` and shows the silver one (coach-badge-black.svg), as the app's header does. COACH already followed Black (`--wordmark`, silver #C9C9CE); with the badge silver the two match the app's header. /me takes the look the app saved on the device (`rememberLook`), so it is Black only once the app has been opened there.
+- Checked in Chromium: at the Duo's open size (669 × 951), with the Home Screen block's rules applied by hand (Playwright can't be a Home Screen app) and the page made long, /me is fixed at 0 and 951 tall, the page can't scroll, /me scrolls inside, and the patch stays at 21px while it does; under Black, phone width, /me's badge is the silver one, matching the app's header. Not checked on the Duo itself.
+- Files: src/index.css, src/me/MePage.jsx, test/duo.test.mjs, CHANGELOG.
+
 **Coach IQ against the 2026 guidelines: the ACSM position stand read into the principles** (Ideas scout idea 7; 29 Dec 2026; Glenn: "Yes, show idea 7", then, the paper uploaded to Books and attached here, "Yes to all, edit the principles here")
 
 Build 1.0.248.

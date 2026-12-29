@@ -36,3 +36,10 @@ test("index.css carries the same queries as lib/duo.js", () => {
   const nav = fs.readFileSync(new URL("../src/chrome/BottomNav.jsx", import.meta.url), "utf8");
   assert.match(nav, /import \{ SIDE_RAIL \} from "\.\.\/lib\/duo"/);
 });
+
+test("on the Duo, /me is pinned to the screen like the app, so the clock's patch stays on the clock", () => {
+  const css = fs.readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(css, /html\.cx-duo-sb:has\(\.cx-me\) body \{ height: 100%; overflow: hidden;/);
+  assert.match(css, /html\.cx-duo-sb \.cx-me \{ position: fixed; inset: 0; min-height: 0 !important; overflow-y: auto;/);
+  assert.doesNotMatch(css, /html\.cx-duo-sb \.cx-me \{ min-height: 100vh; \}/, "no 100vh page left to scroll");
+});

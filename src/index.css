@@ -722,17 +722,20 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
   @media ((pointer: coarse) and (orientation: landscape) and (min-height: 520px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) { html.cx-duo-sb .cx-duo-clock { top: 21px; right: 20px; width: 56px; height: 170px; border-radius: 28px; } }
   @media ((pointer: coarse) and (orientation: portrait) and (max-width: 470px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) { html.cx-duo-sb .cx-duo-clock { top: 64px; right: 20px; width: 56px; height: 166px; border-radius: 28px; } }
   /* Drawing under the status bar, iOS starts the app one status bar short and leaves an empty strip at the foot
-     (Studio, Glenn's Duo upright, 18 Dec 2026): at the large viewport's height (100vh, not 100dvh) iOS grows it to the
-     whole screen. */
-  html.cx-duo-sb .cx-me { min-height: 100vh; }
-  /* But 100vh can come out a status bar taller than the screen (Glenn's Duo upright, 27 Dec 2026: "Why is there a
+     (Studio, Glenn's Duo upright, 18 Dec 2026); Studio's answer was 100vh, not 100dvh.
+     But 100vh can come out a status bar taller than the screen (Glenn's Duo upright, 27 Dec 2026: "Why is there a
      scroll bar here?"): the whole page scrolled by that much, the header's top went off the screen and the clock's
      patch slid below the clock. So the app is pinned to the screen's four edges instead, whatever height iOS gives
      either unit, and the page itself never scrolls; only the app's own column does. */
-  /* Only the signed-in app (its shell): the sign-in screen and a client's /me scroll as pages. */
-  html.cx-duo-sb:has(.cx-app-shell), html.cx-duo-sb:has(.cx-app-shell) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  /* The signed-in app (its shell), and since build 1.0.249 a client's or the trainer's own /me too (Glenn's Duo open
+     upright, 29 Dec 2026: "The camera bump background we created is wrong on an inside display of duo on portrait
+     mode": /me still scrolled as a page at 100vh, so the patch slid down over its account button). /me is pinned the
+     same way and scrolls inside itself. The sign-in screen still scrolls as a page. */
+  html.cx-duo-sb:has(.cx-app-shell), html.cx-duo-sb:has(.cx-app-shell) body,
+  html.cx-duo-sb:has(.cx-me), html.cx-duo-sb:has(.cx-me) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   html.cx-duo-sb .cx-root:has(> .cx-app-shell) { position: fixed; inset: 0; height: auto !important; min-height: 0 !important; }
   html.cx-duo-sb .cx-app-shell { height: 100% !important; max-height: none !important; }
+  html.cx-duo-sb .cx-me { position: fixed; inset: 0; min-height: 0 !important; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 }
 
 /* Wide screen, Studio's (its theme.jsx, .iw-wide; Glenn, 19 Oct 2026): the

@@ -8,6 +8,7 @@ import { CoachWordmark } from "../chrome/CoachWordmark";
 import { useScheme } from "../hooks/useScheme";
 import badgeMark from "../assets/coach-badge-light.svg";
 import badgeMarkDark from "../assets/coach-badge-dark.svg";
+import badgeMarkBlack from "../assets/coach-badge-black.svg";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
@@ -329,7 +330,7 @@ export function MePage() {
     if (v) { try { window.history.replaceState(null, "", "/me"); } catch { /* kept */ } }
     return [v, q.get("said") || "", q.get("kind") || "oura"];
   });
-  const scheme = useScheme();
+  const scheme = useScheme({ black: true });
   const ask = () => apiRequest("GET", "/me").then(d => { setDown(false); setMe(d); })
     .catch(err => { if (err.status === 401 || err.status === 409) setMe(null); else { setDown(true); setMe(m => (m === undefined ? undefined : m)); } });
   useEffect(() => {
@@ -375,7 +376,8 @@ export function MePage() {
       {/* The app's header bar (chrome/Header.jsx): the mark, then Messages and their account menu (Studio's /me). */}
       <header className="cx-headbar">
         <div className="flex items-center gap-2 max-w-3xl mx-auto" style={{ minHeight: 36 }}>
-          <img src={scheme === "dark" ? badgeMarkDark : badgeMark} alt="" style={{ width: 36, height: 36, display: "block" }} />
+          {/* Under Black, the header's silver badge (Glenn, 29 Dec 2026: "the logo and wordmark is not following the black theme here"). */}
+          <img src={scheme === "black" ? badgeMarkBlack : scheme === "dark" ? badgeMarkDark : badgeMark} alt="" style={{ width: 36, height: 36, display: "block" }} />
           <span style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
           <span className="flex-1" />
           {/* A trainer's own page (Glenn, 28 Dec 2026): back to Coach, and no trainer to write to. */}
