@@ -22,6 +22,10 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio prompt 14: a client's nutrition on Studio's /me** (29 Dec 2026; Glenn, asked whether to write the Studio prompt for nutrition on Studio's client page: "Write the prompt").
+
+Build 1.0.259. A client a Trainability trainer keeps in Studio signs in on Studio's /me, which doesn't show Coach's nutrition (build 1.0.258). docs/STUDIO-PROMPTS.md, prompt 14, asks Studio for "Today's habits" and "Your daily targets" on its /me, copied from Coach's `src/me/MeNutrition.jsx`, read server to server with the client link's secret: `GET /api/client-link/nutrition?clientId&today` and `POST /api/client-link/habits/:key/tick { clientId, day, on }`, in the shape of Coach's `/api/me/nutrition` (with `units`, without `ideas`). Coach's two routes are **not built yet**: as with prompt 11, they are built together with Studio's, when Glenn sends the prompt and tells Coach's session. Studio keeps nothing. Not sent: Glenn's to give. Files: docs/STUDIO-PROMPTS.md.
+
 **Nutrition: daily targets and habits** (29 Dec 2026; Glenn: "It would be good to add the nutrition component soon, but not sure where to start with that"; of the four parts offered (targets, habits, food logging, meal plans): "I would start with 1, 2 and 4. I don't want to reinvent the wheel with the food logging so that something we should integrate"; then "Actually mock up 1 and 2 for now", and of the mock-ups: "Build it").
 
 Build 1.0.258. Studio has no nutrition to copy (checked its origin/main: only timeclock "meal" breaks), so this was designed fresh from mock-ups Glenn saw first (the trainer's tab, the targets box, adding a habit, the client's page light and dark, the wide view). It follows Coach's measurements: every trainer of the client sees it and may change it, with who set it.

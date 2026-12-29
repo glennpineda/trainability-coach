@@ -461,3 +461,30 @@ as it was written.
 >
 > **After.** Tell Glenn the Studio build.
 
+
+## 14. A client's nutrition on Studio's own member page
+
+*Written 29 Dec 2026, after Coach's build 1.0.258 (Glenn, of a Studio-kept client not seeing their nutrition: "Write the prompt"). Coach's half (the two `/api/client-link` routes below) is **not built yet**: like prompt 11, it is built together with Studio's, so tell Coach's session when this is started. Not sent: Glenn gives it to Studio when he wants it.*
+
+> **Studio: "Today's habits" and "Your daily targets" on /me, read from Coach.**
+>
+> Trainability Coach now lets a trainer set a client's daily nutrition targets (calories, protein, carbs, fat and water, or protein and water only) and a few habits for them to keep, each ticked by the client on the day. A client Coach keeps sees them on Coach's /me (its `src/me/MeNutrition.jsx`); a Studio member signs in only on Studio's /me, so today they never see them. Add the same two cards to Studio's /me. Everything stays in Coach: Studio keeps no table, no column and no nutrition numbers in its logs.
+>
+> **The link.** Server to server, as prompt 8: `Authorization: Bearer <COACH_LINK_SECRET>` to `COACH_ORIGIN`, for the signed-in member only, never from the browser.
+>
+> - `GET /api/client-link/nutrition?clientId=<Studio client id>&today=YYYY-MM-DD` (`today` is the member's own date, which the page sends Studio). Answers `{ today, units, targets, habits, week }`:
+>   - `units`: `metric` or `imperial` (the trainer's; water in L, or fl oz for imperial, 29.57 ml each, to the nearest whole).
+>   - `targets`: null, or `{ mode: "full" | "protein", kcal, protein, carbs, fat, waterMl, note, setOn, setBy }` (grams; `kcal`, `carbs`, `fat` null when `mode` is `protein`; `waterMl` may be null; `setBy` the trainer's full name).
+>   - `habits`: those still on, each `{ key, name, dueToday, streak, week: [{ day, due, kept }] }` (the last 7 days, oldest first, today last).
+>   - `week`: `{ due, kept }` for all of them over the last 7 days.
+> - `POST /api/client-link/habits/<key>/tick` with `{ clientId, day, on }` (`day` YYYY-MM-DD, from two days ago to tomorrow by Coach's clock, so a member a timezone ahead can tick today). Answers the same as the GET, or 400 with `{ error }` in words to show as they are, or 404 when the habit was taken off.
+>
+> **The cards.** On /me, under the greeting and above their sessions, only when `targets` is set or `habits` isn't empty; otherwise nothing, not even a heading. Copy Coach's /me cards, in Studio's look:
+> - **Today's habits**: each habit with `dueToday`, with a tick box and its name; tapping ticks it at once on screen and puts it back if the call fails (*That didn't save. Try again.*). Top right, the best `streak` when 2 or more, with a flame: *4-day streak*. Under them: *1 of 3 today · tick them any time before midnight*, then *Last 7 days: 12 of 21 kept* with a thin bar. With habits but none due today: *Nothing to tick today.*
+> - **Your daily targets**: calories as one wide tile (*2,250 kcal*), then protein, carbs, fat and water two across (*110 g Protein*); for `mode: "protein"` only protein and water. Under them the note in quotes, with *— Glenn* (the trainer's first name), then the muted line *A guide from Glenn, not a diet. Ask them if anything doesn't suit you.*
+>
+> **What not to change.** Nothing on the trainer's side (the trainer sets these in Coach); no new table; no Coach call from the browser; nothing for front desk, staff or other members. Add the two routes to what the client link may reach if Studio keeps such a list.
+>
+> **Tests.** A new regression/pNN.mjs (in run-all.sh) with a stand-in Coach answering the two routes: a member with targets and habits sees both cards with the numbers and the trainer's note; ticking sends `{ clientId, day, on }` for that member only and shows the tick; a failed tick is put back with the message; a member with neither sees no card; Coach not answering (5 seconds) hides the cards and /me still opens; signed out, 401. As client, and check trainer, admin and master see no change.
+>
+> **After.** Tell Glenn the Studio build, and Coach's session, which then builds the two routes (the client being one of a linked trainer's, as `/api/client-link/programs`) and tests the two together on the fixture.
