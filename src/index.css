@@ -716,6 +716,8 @@ select.cx-input { border-radius: 12px; }
 html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1rem); }
 .cx-duo-clock { display: none; }
 @media (display-mode: standalone) {
+  /* Only while the page reaches under the status bar (lib/duo-status.js, cx-duo-under; build 1.0.250). */
+  html.cx-duo-sb:not(.cx-duo-under) .cx-duo-clock { display: none !important; }
   html.cx-duo-sb .cx-duo-clock { display: block; position: fixed; z-index: 90; pointer-events: none; border-radius: 16px;
     background: #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
   @media ((pointer: coarse) and (orientation: portrait) and (min-width: 560px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) { html.cx-duo-sb .cx-duo-clock { top: 21px; right: 20px; width: 109px; height: 53px; border-radius: 27px; } }

@@ -21,5 +21,18 @@ if (typeof window !== "undefined" && isDuo()) {
     patch.setAttribute("aria-hidden", "true");
     document.body.appendChild(patch);
   };
-  if (document.body) put(); else window.addEventListener("DOMContentLoaded", put, { once: true });
+  /* iOS doesn't always draw the app under the status bar (Glenn's Duo, 29 Dec 2026, build 1.0.249: "The bump is still
+     there": the status bar was its own black band above the page, so the page began below the clock and the patch,
+     21px down the page, sat on the header). The patch is shown only while the page really reaches under the status
+     bar, which is when the top inset isn't 0. */
+  const under = () => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top, 0px)";
+    document.body.appendChild(probe);
+    const inset = probe.getBoundingClientRect().height;
+    probe.remove();
+    document.documentElement.classList.toggle("cx-duo-under", inset > 0);
+  };
+  const start = () => { put(); under(); window.addEventListener("resize", under); window.addEventListener("orientationchange", () => setTimeout(under, 300)); };
+  if (document.body) start(); else window.addEventListener("DOMContentLoaded", start, { once: true });
 }

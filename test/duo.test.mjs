@@ -43,3 +43,11 @@ test("on the Duo, /me is pinned to the screen like the app, so the clock's patch
   assert.match(css, /html\.cx-duo-sb \.cx-me \{ position: fixed; inset: 0; min-height: 0 !important; overflow-y: auto;/);
   assert.doesNotMatch(css, /html\.cx-duo-sb \.cx-me \{ min-height: 100vh; \}/, "no 100vh page left to scroll");
 });
+
+test("the clock's patch shows only while the page reaches under the status bar", () => {
+  const css = fs.readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(css, /html\.cx-duo-sb:not\(\.cx-duo-under\) \.cx-duo-clock \{ display: none !important; \}/);
+  const js = fs.readFileSync(new URL("../src/lib/duo-status.js", import.meta.url), "utf8");
+  assert.match(js, /height:env\(safe-area-inset-top, 0px\)/);
+  assert.match(js, /classList\.toggle\("cx-duo-under", inset > 0\)/);
+});

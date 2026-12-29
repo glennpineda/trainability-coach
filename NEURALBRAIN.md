@@ -22,6 +22,13 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The Duo's clock patch only where the page is under the status bar** (29 Dec 2026; Glenn, with a screenshot of At a glance on his Duo open upright, Black, build 1.0.249 live, account menu open: "The bump is still there"). Build 1.0.250.
+
+- **What the screenshot showed, read again**: the patch (109 × 53, right 20px) at about 100 points down in the app too, not only on /me, with the page pinned (no scroll bar, nothing scrolled). Above the header a black band of about 81 points with the clock and wifi in it: iOS's own status bar, drawn outside the page. So on his Duo now the Home Screen app is not drawing under the status bar (black-translucent not in force); the page begins below the clock, the top inset is 0, and the patch, 21px down the *page*, lands on the header beside the account button. The same reading fits his first screenshot (/me, 1.0.248): the "scrolled page" explanation of 27 Dec (1.0.217) and of 1.0.249 may have been this all along. 1.0.249's pinning of /me is kept: it is harmless and matches the app.
+- **The fix**: lib/duo-status.js measures the top inset (a hidden fixed probe of `height: env(safe-area-inset-top)`) at start, on resize and after a turn, and sets `cx-duo-under` on html only when it isn't 0. index.css hides the patch unless `cx-duo-under` is there. Where iOS draws the status bar itself (its own black band) there is nothing to patch; where the page does reach under it, the patch is as before.
+- Checked: test/duo.test.mjs (the rule and the probe); in Chromium the probe reads 0, so the patch is hidden. Not checked on the Duo: whether its app draws under the status bar now (if Glenn removes Coach from the Home Screen and adds it again, it may, and the patch comes back on the clock).
+- Files: src/lib/duo-status.js, src/index.css, test/duo.test.mjs, CHANGELOG.
+
 **/me on the Duo, and its logo under Black** (29 Dec 2026; Glenn, with a screenshot of his own /me on his Duo open upright, Black theme, Home Screen app: "The camera bump background we created is wrong on an inside display of duo on portrait mode", then "Also the logo and wordmark is not following the black theme here"). Build 1.0.249.
 
 - **What the screenshot showed**: the black patch behind the clock and wifi (`.cx-duo-clock`, fixed at 21px down, 20px in) about 80 points below the clock, over the account button, with the header's black band above it: the same as 27 Dec's "Why is there a scroll bar here?" (build 1.0.217), where 100vh came out a status bar taller than the screen and the whole page scrolled by that much. 1.0.217 pinned only the signed-in app's shell; /me was left to scroll as a page with `min-height: 100vh`, so it still did it.
