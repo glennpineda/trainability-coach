@@ -264,6 +264,18 @@
   &:disabled { opacity: .45; cursor: not-allowed; }
 }
 
+/* The circled s and r after a program's sets and reps (src/programs/Designer.jsx, SetsReps). */
+.cx-dose-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em;
+  margin-left: .2em; border: 1px solid currentColor; border-radius: 999px; font-size: .7em; line-height: 1;
+  font-weight: 600; vertical-align: .18em; color: var(--iron); }
+
+/* Tapped, a sets or reps number says itself in words (Designer.jsx, Marked). */
+.cx-dose-tap { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  border-bottom: 1px dotted var(--iron-line); }
+.cx-dose-tip { position: absolute; left: -.5rem; top: calc(100% + 6px); z-index: 30; white-space: nowrap;
+  background: var(--ink); color: var(--chalk); font-size: .8125rem; font-weight: 500; line-height: 1.3;
+  padding: .45rem .65rem; border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); }
+
 /* The app's own dropdown list (src/chrome/Picker.jsx, Studio's .iw-picker-list): a card that floats over the page. */
 .cx-picker-list { background: var(--chalk); color: var(--ink); border: 1px solid var(--iron-line); border-radius: 8px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, .18); overscroll-behavior: contain; }

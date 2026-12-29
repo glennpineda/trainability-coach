@@ -2304,7 +2304,11 @@ keyboard) asks *Discard what you've changed?* first.
 
 What you filled in shows under the exercise on the day, such as *3 × 10 · 45
 lb · tempo 3-1-1-0 · rest 2 min*; an exercise with nothing filled in says *No
-sets or reps yet.*
+sets or reps yet.* A small circled **s** follows the sets and a circled **r** the
+reps, so you can tell which number is which: *3 (s) × 10 (r)*. A time (such
+as *45 s*) has no **r**. Tap a number to see it in words, such as *A
+range of 8 to 12 repetitions*; tap anywhere else to close it. The client's
+page shows the same.
 
 Sets and reps start at 1: a number below that is refused, with *Sets start
 at 1. Write a number, or a range such as 3–4.* or *Reps start at 1. Write a

@@ -69,6 +69,64 @@ export function doseLine(e, units) {
   return parts.join(" · ");
 }
 
+/* The same line on screen, with a small circled s after the sets and r after the reps, so which number is which can't
+   be mistaken (Glenn, 29 Dec 2026, with a screenshot of "3–5 × 3–6 · rest 2 min": "Can we mark what numbers are sets
+   and reps? I was thinking a circle with r and circle with s after the number"). A time (30 s, 1 min) says what it is
+   already, so it has no r. Read aloud as "3–5 sets × 3–6 reps". */
+const isTime = (v) => /\d\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(String(v || ""));
+export function DoseMark({ of }) {
+  return <span className="cx-dose-mark" aria-hidden="true">{of}</span>;
+}
+
+/* The number and its mark in words, for the tap (Glenn, 29 Dec 2026: "Make them clickable that shows it in the like
+   'range of 8 to 12 repetitions'"). "3–4" → "A range of 3 to 4 sets"; "12, 10, 8" → "12, 10, then 8 repetitions, one
+   set each"; "8 each side" → "8 repetitions each side". */
+export function doseWords(value, of) {
+  const v = String(value || "").trim(), one = of === "s" ? "set" : "repetition", many = `${one}s`;
+  const range = v.match(/^(\d+)\s*[–-]\s*(\d+)(.*)$/);
+  if (range) return `A range of ${range[1]} to ${range[2]} ${many}${range[3] ? ` ${range[3].trim()}` : ""}`;
+  const list = v.split(/\s*,\s*/);
+  if (list.length > 1 && list.every(x => /^\d+$/.test(x))) return `${list.slice(0, -1).join(", ")}, then ${list.at(-1)} ${many}, one set each`;
+  const n = v.match(/^(\d+)(.*)$/);
+  if (n) return `${n[1]} ${n[1] === "1" ? one : many}${n[2] ? ` ${n[2].trim()}` : ""}`;
+  return v; /* Words already, such as AMRAP. */
+}
+
+/* A number with its mark; tapped, it says itself in words under it. `still` where it sits inside another button. */
+function Marked({ value, of, still }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); setOpen(false); } };
+    document.addEventListener("pointerdown", away); window.addEventListener("keydown", esc, true);
+    return () => { document.removeEventListener("pointerdown", away); window.removeEventListener("keydown", esc, true); };
+  }, [open]);
+  const words = doseWords(value, of);
+  if (still) return <span aria-label={words}>{value}<DoseMark of={of} /></span>;
+  return (
+    <span ref={ref} className="relative inline-block">
+      <button type="button" className="cx-dose-tap" aria-label={words} aria-expanded={open} data-dose={of}
+        onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}>{value}<DoseMark of={of} /></button>
+      {open && <span className="cx-dose-tip" role="status">{words}</span>}
+    </span>
+  );
+}
+
+export function SetsReps({ sets, reps, still }) {
+  const r = reps && (isTime(reps) ? reps : <Marked value={reps} of="r" still={still} />);
+  if (sets && reps) return <><Marked value={sets} of="s" still={still} /> × {r}</>;
+  if (sets) return <Marked value={sets} of="s" still={still} />;
+  return reps ? r : null;
+}
+export function DoseLine({ e, units, still }) {
+  if (!doseLine(e, units)) return null;
+  const rest = doseLine({ ...e, sets: "", reps: "" }, units);
+  const head = e.sets || e.reps;
+  return <>{head && <SetsReps sets={e.sets} reps={e.reps} still={still} />}{head && rest ? " · " : ""}{rest}</>;
+}
+
 /* 1, 2, 3a, 3b, 4: a superset shares a number, each with its letter. */
 export function labelsFor(exercises) {
   const out = [];
@@ -208,7 +266,7 @@ function PartList({ part, day, list, points, busy, frozen, units, onOpen, onCall
                 <div className="flex items-start gap-2">
                   <button type="button" className="text-left min-w-0 flex-1" onClick={() => onOpen({ day, part, editing: e })}>
                     <span className="block text-sm font-medium">{e.name}{e.own && <span className="text-xs font-normal" style={muted}> · your own</span>}</span>
-                    {doseLine(e, units) && <span className="block text-xs" style={muted}>{doseLine(e, units)}</span>}
+                    {doseLine(e, units) && <span className="block text-xs" style={muted}><DoseLine e={e} units={units} still /></span>}
                     {e.note && <span className="block text-xs cx-wrap" style={muted}>{e.note}</span>}
                   </button>
                   {!frozen && (
@@ -606,7 +664,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                           <span className="block text-sm font-medium">{e.name}{e.own && <span className="text-xs font-normal" style={muted}> · your own</span>}</span>
                           {e.libraryName && e.libraryName !== e.name && <span className="block text-xs" style={muted}>{e.libraryName}</span>}
                         </button>
-                        {doseLine(e, units) ? <div className="text-sm">{doseLine(e, units)}</div> : <div className="text-xs" style={muted}>No sets or reps yet.</div>}
+                        {doseLine(e, units) ? <div className="text-sm"><DoseLine e={e} units={units} /></div> : <div className="text-xs" style={muted}>No sets or reps yet.</div>}
                         {e.note && <div className="text-xs cx-wrap" style={muted}>{e.note}</div>}
                         {/* What was done last time, from the client's logged
                             sessions, and Coach IQ's next load when every set

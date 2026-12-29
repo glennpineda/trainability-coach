@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Circled s and r after sets and reps** (29 Dec 2026; Glenn, with a screenshot of a program day, "3–5 × 3–6 · rest 2 min" circled: "Can we mark what numbers are sets and reps? I was thinking a circle with r and circle with s after the number would be good.")
+
+Build 1.0.255. src/programs/Designer.jsx: `DoseMark` (a span `.cx-dose-mark` holding the letter, `role="img"`, `aria-label` " sets" or " reps" so a screen reader says "3–4 sets × 8–12 reps"), `SetsReps` and `DoseLine`. `DoseLine` draws the sets and reps with their marks, then the rest of `doseLine()` (load, effort, tempo, rest, technique) as before; `doseLine()` itself still returns plain text, as Coach IQ's suggestions ("Start with …") and other text uses need. A time in the reps (45 s, 1 min) says what it is, so it gets no r. Used on the day (view and edit) and in the part list, and on /me (src/me/MePage.jsx `Exercise`, through `SetsReps`). Sets alone show "3 (s)"; reps alone "10–15 (r)", which used to read "10–15 reps". The mark: `src/index.css` `.cx-dose-mark`, a 1px circle in `--iron`, 1.4em across, the letter at 0.7em, raised to sit on the numbers' middle. Not changed: the printed program and the gym-floor log, which say sets and reps in words or columns already. Checked in the browser, light and dark: "3–4 (s) × 8–12 (r) · rest 75 s", "3 (s) × 45 s · rest 75 s", "10–15 (r) · rest 75 s".
+
+Then, before it was pushed (Glenn: "Make them clickable that shows it in the like 'range of 8 to 12 repetitions'"): each marked number is a button (`Marked`, `.cx-dose-tap`, a dotted underline) that opens a dark tip under it (`.cx-dose-tip`, `--ink` on `--chalk` reversed, so it stands out in both looks) with `doseWords()`: "3–4" → "A range of 3 to 4 sets", "3" → "3 sets", "1" → "1 set", "8–12" → "A range of 8 to 12 repetitions", "12, 10, 8" → "12, 10, then 8 repetitions, one set each", "8 each side" → "8 repetitions each side", words alone (AMRAP) as they are. A second tap, a tap elsewhere or Escape closes it; the tap doesn't reach the row behind. The button's label is the words, for a screen reader. In the part list the line sits inside the row's own button, so there it isn't tappable (`still`). Checked in the browser, light and dark: each number's words, a tap away closes the tip, no dialog opened.
+
 **Ideas scout batch, all walked** (29 Dec 2026; Glenn, pasting the scout's batch of 28 Dec 2026: "Add this to up next", and on moving it out: "Yes, move the scout batch")
 
 Moved out of BRAINSTORM's Next up at build 1.0.254, with every idea done: 5 (build 1.0.238), 2 (1.0.239), 1 (1.0.240), 3 (1.0.241), 4 (1.0.242), 8 (1.0.244: re-read Oura's API agreement, section 4(d), and showed what Billy sends), 7 (1.0.248: the ACSM 2026 principles), and 6 (Google Health with WHOOP, built at 1.0.236 and hidden at 1.0.237 until release). Each has its own entry below. Only Google Health's to-do stays in Next up, as one line: Glenn's Google Cloud project. The batch as it stood in Next up when it was moved, kept whole:
@@ -4107,7 +4113,11 @@ keyboard) asks *Discard what you've changed?* first.
 
 What you filled in shows under the exercise on the day, such as *3 × 10 · 45
 lb · tempo 3-1-1-0 · rest 2 min*; an exercise with nothing filled in says *No
-sets or reps yet.*
+sets or reps yet.* A small circled **s** follows the sets and a circled **r** the
+reps, so you can tell which number is which: *3 (s) × 10 (r)*. A time (such
+as *45 s*) has no **r**. Tap a number to see it in words, such as *A
+range of 8 to 12 repetitions*; tap anywhere else to close it. The client's
+page shows the same.
 
 Sets and reps start at 1: a number below that is refused, with *Sets start
 at 1. Write a number, or a range such as 3–4.* or *Reps start at 1. Write a

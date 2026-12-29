@@ -13,7 +13,7 @@ import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
 import { dropDrafts } from "../lib/log-drafts";
-import { labelsFor } from "../programs/Designer";
+import { labelsFor, SetsReps } from "../programs/Designer";
 import { convertText } from "../lib/units";
 import { Progress } from "../clients/Progress";
 import { weightText } from "../lib/one-rm";
@@ -204,14 +204,14 @@ function Choose({ choices, onIn, onOut }) {
 /* One exercise as the client reads it: what to do, and how it went last time. */
 function Exercise({ e, label, units, trainerFirst }) {
   const [how, setHow] = useState(false);
-  const dose = [e.sets && e.reps ? `${e.sets} × ${e.reps}` : e.reps || e.sets, clientLoad(e, units), e.effort, e.tempo ? `tempo ${e.tempo}` : "",
+  const dose = [clientLoad(e, units), e.effort, e.tempo ? `tempo ${e.tempo}` : "",
     e.restText ? `rest ${e.restText}` : "", e.technique ? techniqueText(e) : ""].filter(Boolean).join(" · ");
   return (
     <li className="flex gap-3 py-2.5" style={{ borderTop: "1px solid var(--iron-line)" }}>
       <span className="w-7 shrink-0 font-semibold text-sm" style={{ color: "var(--accent)" }}>{label}</span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{e.name}</span>
-        {dose && <span className="block text-sm">{dose}</span>}
+        {(dose || e.sets || e.reps) && <span className="block text-sm"><SetsReps sets={e.sets} reps={e.reps} />{(e.sets || e.reps) && dose ? " · " : ""}{dose}</span>}
         {e.note && <span className="block text-xs cx-wrap" style={muted}>{e.note}</span>}
         {e.howTo && <HowToLink onOpen={() => setHow(true)} />}
         {how && <HowToSheet e={e} dose={dose} trainerFirst={trainerFirst} onClose={() => setHow(false)} />}
