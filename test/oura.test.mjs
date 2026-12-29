@@ -48,9 +48,25 @@ test("readiness, a session's heart rate, time zones and Oura's words", () => {
   assert.equal(workoutsOf([{ id: "a", day: "2026-12-27", activity: "strength_training", start_datetime: "2026-12-27T17:00:00Z", end_datetime: "2026-12-27T18:00:00Z", label: "None" }])[0].activity, "Strength training");
 });
 
-let ouraSvc, studio, server, base, dir, log = "";
+let ouraSvc, studio, claude, server, base, dir, log = "";
+const asked = [];
 before(async () => {
   ouraSvc = await fakeOura();
+  /* A stand-in Claude for Billy: asks for client_progress once, then answers. */
+  claude = await new Promise(resolve => {
+    const s = http.createServer((req, res) => {
+      let body = ""; req.on("data", d => { body += d; });
+      req.on("end", () => {
+        const b = JSON.parse(body); asked.push(b);
+        const done = b.messages.some(x => Array.isArray(x.content) && x.content.some(c => c.type === "tool_result"));
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "stand-in", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 },
+          ...(done ? { stop_reason: "end_turn", content: [{ type: "text", text: "Avery is doing well." }] }
+            : { stop_reason: "tool_use", content: [{ type: "tool_use", id: "tu1", name: "client_progress", input: { client: "Avery" } }] }) }));
+      });
+    });
+    s.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${s.address().port}`, close: () => new Promise(r => s.close(r)) }));
+  });
   studio = await new Promise(resolve => {
     const s = http.createServer((req, res) => {
       res.writeHead(req.url.startsWith("/api/auth/door") ? 200 : 401, { "Content-Type": "application/json" });
@@ -67,7 +83,8 @@ before(async () => {
       STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: base, NODE_ENV: "test", COACH_LINK_SECRET: "oura-test-secret-0123456789abcdef",
       MESSAGES_OFF: "", SMTP_HOST: "", EMAIL_GATEWAY: "", TWILIO_ACCOUNT_SID: "", OURA_SANDBOX: "",
       OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_AUTH_ORIGIN: ouraSvc.url, OURA_API_ORIGIN: ouraSvc.url,
-      STUDIO_PRIVACY_URL: "https://studio.example.test/privacy", STUDIO_TERMS_URL: "" },
+      STUDIO_PRIVACY_URL: "https://studio.example.test/privacy", STUDIO_TERMS_URL: "",
+      ANTHROPIC_API_KEY: "sk-test-stand-in", ASSISTANT_API_BASE: claude.url },
   });
   server.stderr.on("data", d => { log += d; }); server.stdout.on("data", d => { log += d; });
   for (let i = 0; i < 200; i++) {
@@ -76,7 +93,7 @@ before(async () => {
   }
   throw new Error(`Coach didn't start:\n${log}`);
 });
-after(async () => { server?.kill(); await studio?.close(); await ouraSvc?.close(); });
+after(async () => { server?.kill(); await claude?.close(); await studio?.close(); await ouraSvc?.close(); });
 
 const jar = { trainer: "", other: "", client: "" };
 const call = async (who, method, route, body) => {
@@ -148,6 +165,21 @@ test("a client connects their ring from /me; their trainer sees it", async () =>
   r = await call("trainer", "GET", `/oura/readiness?clients=${clientId},cli000nope000&${tz}`);
   assert.deepEqual(Object.keys(r.body.readiness), [clientId]);
   assert.equal(r.body.readiness[clientId].score, 58);
+});
+
+/* Oura's API agreement, 4(d): its data is never given to an AI model (Glenn, 29 Dec 2026: "Yes take Oura out of
+   Billy"). With Avery's ring connected, Billy's client_progress carries nothing of it, and Oura isn't asked. */
+test("Billy never gets the ring: nothing of Oura in client_progress, and Oura not asked", async () => {
+  const reads = ouraSvc.seen.length;
+  const r = await call("trainer", "POST", "/assistant", { messages: [{ role: "user", content: "How is Avery doing?" }] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const result = asked.at(-1).messages.flatMap(m => (Array.isArray(m.content) ? m.content : [])).find(c => c.type === "tool_result");
+  assert.ok(result, "client_progress answered");
+  const text = JSON.stringify(result.content);
+  assert.match(text, /Avery/);
+  assert.doesNotMatch(text, /tracker|Readiness|readiness|heart rate|Oura/i);
+  assert.equal(ouraSvc.seen.length, reads, "Oura not asked for Billy");
+  assert.match(JSON.stringify(asked.at(-1).tools.find(t => t.name === "client_progress")), /never their health tracker/);
 });
 
 test("a session logged on a day the ring recorded a workout gets its heart rate", async () => {

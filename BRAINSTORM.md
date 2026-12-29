@@ -47,7 +47,7 @@ _Things actually ready to do._
 
 - **Ideas scout, 28 Dec 2026, to walk one at a time** (Glenn, 29 Dec 2026, pasting the
   scout's batch: "Add this to up next"). The scout couldn't push, so this came pasted.
-  The order and the way, from the batch: start with 5 (re-read Oura's API agreement,
+  The order and the way, from the batch: start with 5 (done 29 Dec 2026, build 1.0.238: re-read Oura's API agreement,
   section 4(d), and show what Billy sends today), then 2, then the rest in order. For
   each: check whether Studio already has it to copy; show a mock-up (for 5 and 7, the
   exact wording or changes instead); then wait for Glenn's rulings. Build only on "build
@@ -95,20 +95,6 @@ _Things actually ready to do._
      Size S. Ruling needed: two weeks, and does a Studio session with no
      numbers written count as training?
   **Devices**
-  5. *Oura and Billy: check the rules* (everyone with a ring). Oura's API
-     agreement, in force since 8 June 2026, bars using its API to prompt any
-     AI model; AI use goes through Oura's own MCP server only (section 4(d),
-     https://cloud.ouraring.com/legal/api-agreement). Section 2(a)(i) reads
-     more loosely, so ask Oura; this is a reading, not legal advice. Today:
-     Billy's `client_progress` sends readiness, heart rate and workouts to
-     Claude (server/index.js), and the consent words (`OuraConsent` in
-     src/oura/OuraParts.jsx) don't mention Billy. The screens are not the
-     issue. Whoop's terms of 6 Oct 2026 also want opt-in before its data goes
-     to a third party, and ban training AI on it
-     (https://developer.whoop.com/api-terms-of-use/). Size S. Ruling needed:
-     take Oura out of Billy until Oura answers? Glenn's to do: write to Oura.
-     (29 Dec 2026, build 1.0.236: WHOOP and Fitbit, added that day, are kept
-     out of Billy until this is ruled on; Oura's part is unchanged.)
   6. *Google Health, for Fitbit and Pixel Watch* (clients without a ring).
      Built on 29 Dec 2026 with WHOOP (Glenn: "Build both"; build 1.0.236),
      then hidden with WHOOP until Coach is released (build 1.0.237: only Oura

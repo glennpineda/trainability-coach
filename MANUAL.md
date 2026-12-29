@@ -1909,8 +1909,8 @@ data: their Oura membership has ended.*
   **All 9 in the last 30 days** shows the rest.
 
 On the Clients list (4.2), a client who connected a ring shows
-*Readiness 58* under their name, in Oura's colour for it. Billy can read
-the same when you ask how a client is doing (chapter 6).
+*Readiness 58* under their name, in Oura's colour for it. Billy doesn't
+read it: Oura's terms don't allow its data to be sent to an assistant.
 
 **Stopping it.** Tap **Stop reading Oura**, then **Stop reading it**.
 Coach deletes the key Oura gave it, for every trainer of theirs. They can

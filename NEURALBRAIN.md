@@ -22,6 +22,35 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Oura out of Billy (Ideas scout, 28 Dec 2026, idea 5)** (29 Dec 2026; Glenn, shown Oura's agreement and what Billy sent: "Yes take Oura out of Billy"; build 1.0.238).
+
+How it was checked. Studio's Billy reads no tracker, so nothing to copy. Oura's "API and MCP Agreement" (cloud.ouraring.com/legal/api-agreement, effective 8 June 2026) was re-read: 4(d) says Oura data may be used with a large language model only through Oura's own MCP server, and the Oura API may not be used to "develop, train, fine-tune, evaluate, prompt, or otherwise provide input" to any AI model; 4(c) makes the prohibited uses apply even with the user's consent; 2(a)(i), the looser line, allows AI use with consent but through the MCP server; 2(b) wants any third-party AI bound by terms no less protective; 5(f) wants a user's data deleted within 72 hours of asking. Coach reads Oura through the API and was putting the ring's mornings, session heart rate and workouts into Billy's client_progress answer to Claude: the "prompt" case. WHOOP's API terms (developer.whoop.com/api-terms-of-use, 6 Oct 2026) were read too, for later: 4.2 wants explicit opt-in before WHOOP data is exposed to a third party, bars training any AI model on it, and 3.1 bars giving medical or professional advice; opt-in is needed but not said to be enough, so WHOOP's written OK (apisupport@whoop.com) is the safe path. Shown to Glenn: the exact lines Billy received (for example "Readiness 58 · Pay attention · HRV balance, last night's sleep low · slept 6h 40m", "Avg 128 · peak 164 · 18 min hard"), and the wording for either ruling.
+
+What changed. Billy's `client_progress` (server/index.js) no longer has a tracker part for any kind, and no longer asks Oura; a comment says why. Billy's description of the tool (server/billy.js) now says "never their health tracker (an Oura ring's readiness, heart rate or workouts are not shared with you: if asked, say the trainer can see them on the client's Tests tab in Coach)". Manual 4.11: "Billy can read the same when you ask how a client is doing (chapter 6)." became "Billy doesn't read it: Oura's terms don't allow its data to be sent to an assistant." The client's consent words are unchanged: they never named Billy, and now that is true. The unused `trackerWords` import went.
+
+Tested: a new test in test/oura.test.mjs with a stand-in Claude: with Avery's ring connected, the trainer asks Billy how Avery is doing; client_progress answers about Avery with nothing of the tracker, readiness, heart rate or Oura in it, Oura is not asked, and the tool's description says "never their health tracker". The Oura, tracker and session-numbers tests pass (28).
+
+Glenn's to do: write to Oura asking whether Coach may give a client's ring data to Billy (Anthropic's Claude), through the API or their MCP server; and, before WHOOP is offered, to WHOOP. Until an answer, Billy stays without it.
+
+Files: server/index.js, server/billy.js, MANUAL.md, test/oura.test.mjs, CHANGELOG.md, BRAINSTORM.md.
+
+The idea as the scout wrote it:
+
+  5. *Oura and Billy: check the rules* (everyone with a ring). Oura's API
+     agreement, in force since 8 June 2026, bars using its API to prompt any
+     AI model; AI use goes through Oura's own MCP server only (section 4(d),
+     https://cloud.ouraring.com/legal/api-agreement). Section 2(a)(i) reads
+     more loosely, so ask Oura; this is a reading, not legal advice. Today:
+     Billy's `client_progress` sends readiness, heart rate and workouts to
+     Claude (server/index.js), and the consent words (`OuraConsent` in
+     src/oura/OuraParts.jsx) don't mention Billy. The screens are not the
+     issue. Whoop's terms of 6 Oct 2026 also want opt-in before its data goes
+     to a third party, and ban training AI on it
+     (https://developer.whoop.com/api-terms-of-use/). Size S. Ruling needed:
+     take Oura out of Billy until Oura answers? Glenn's to do: write to Oura.
+     (29 Dec 2026, build 1.0.236: WHOOP and Fitbit, added that day, are kept
+     out of Billy until this is ruled on; Oura's part is unchanged.)
+
 **Only Oura offered for now; WHOOP and Fitbit hidden** (29 Dec 2026; Glenn, after build 1.0.236: "can we hide these connections for now, and just show Whoop. Until we are ready to relase Coach I want to start with only one device that we support", then "just show Oura.. not Whoop"; build 1.0.237).
 
 `OFFERED` in `src/lib/trackers.js` lists the trackers Coach offers: `["oura"]`. `server/trackers.js`'s new `offered(kind)` is that list and the kind's keys being set, and everything that decides what is offered asks it: the kinds sent to /me, the link page and the record, connecting from /me or a link (503 for any other), reading a connection and the Clients list. So with WHOOP's and Google's keys set on the host, nothing of theirs shows or can be started. WHOOP and Fitbit stay built and tested: to offer one, add it to the list. `COACH_TRACKERS=oura,whoop,fitbit` overrides the list for `test/trackers.test.mjs` only (never on a host). With one tracker offered the screens use its own words, as before 1.0.236: **Your Oura ring**, **Connect your Oura ring**, **Link for Sam to connect Oura**, and the record's section is **Oura ring** before connecting too (it said **Health tracker**, fixed here). The manual went back to its Oura-only 4.11 and 5.8 (from build 1.0.235's), since that is what people see; README says how to offer the others; CHANGELOG's line says Oura is the one for now. Studio prompt 13 is held until WHOOP or Fitbit is offered.
@@ -3467,8 +3496,8 @@ data: their Oura membership has ended.*
   **All 9 in the last 30 days** shows the rest.
 
 On the Clients list (4.2), a client who connected a ring shows
-*Readiness 58* under their name, in Oura's colour for it. Billy can read
-the same when you ask how a client is doing (chapter 6).
+*Readiness 58* under their name, in Oura's colour for it. Billy doesn't
+read it: Oura's terms don't allow its data to be sent to an assistant.
 
 **Stopping it.** Tap **Stop reading Oura**, then **Stop reading it**.
 Coach deletes the key Oura gave it, for every trainer of theirs. They can

@@ -8,6 +8,9 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- **Billy no longer reads a client's Oura ring.** Oura's terms don't allow
+  its data to be sent to an assistant. Trainers still see it on the client's
+  Tests tab.
 - **Oura is the one tracker, for now.** WHOOP and Fitbit (through Google
   Health) are built beside it but not offered anywhere until Coach is
   released, even with their keys set; one list in the code turns them on.

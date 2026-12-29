@@ -48,7 +48,6 @@ import * as equipmentPhotos from "./equipment-photos.js";
 import * as oura from "./oura.js";
 import * as trackers from "./trackers.js";
 import { TRACKERS } from "../src/lib/trackers.js";
-import * as trackerWords from "../src/lib/trackers.js";
 import * as ouraWords from "../src/lib/oura.js";
 import * as liftChecks from "./lift-checks.js";
 import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
@@ -3231,27 +3230,9 @@ app.post("/api/assistant", async (req, res) => {
             const list = sessionNumbers.forBilly(sessionNumbers.cutAnswer(raw), { units: u, today });
             return list.length ? { sessionNumbers: list } : {};
           })(),
-          /* Their health tracker, when connected (28 Dec 2026 Oura; 29 Dec 2026 WHOOP and Fitbit): each morning, their
-             sessions' heart rate, their own workouts, as the record shows them. */
-          ...await (async () => {
-            const status = await trackers.statusOf(client.id);
-            /* Only Oura's, as before: WHOOP's terms (6 Oct 2026) want the client's opt-in before its data goes to a third
-               party and Oura's agreement (4(d)) is in question (Ideas scout, 28 Dec 2026, idea 5, in Next up), so WHOOP and
-               Fitbit stay out of Billy until Glenn rules. */
-            if (!status || status.kind !== "oura") return {};
-            const name = TRACKERS[status.kind].name;
-            try {
-              const tz = "America/Los_Angeles";
-              const got = await trackerAnswer(client.id, { tz, client, sessions: await trackerSessions(req, user, client, tz), studioClient: false });
-              if (!got.connected) return {};
-              return { tracker: {
-                device: TRACKERS[status.kind].device,
-                mornings: (got.readiness || []).slice(0, 7).map(r => ({ day: r.day, line: r.score != null ? (status.kind === "whoop" ? `Recovery ${r.score}% · ${r.label}${r.hrv != null ? ` · HRV ${r.hrv} ms` : ""}${r.restingHr != null ? ` · resting ${r.restingHr}` : ""}` : ouraWords.readinessLine(r)) : trackerWords.nightLine(r, ouraWords.sleepWords) })),
-                sessionsHeartRate: (got.sessions || []).filter(x => x.heart).map(x => ({ day: x.day, label: x.label, heartRate: ouraWords.heartLine(x.heart) + (x.heart.strain != null ? ` · strain ${x.heart.strain}` : "") })),
-                ownWorkouts: (got.workouts || []).slice(0, 10).map(w => ({ day: w.day, activity: w.activity, minutes: w.minutes, intensity: w.intensity, calories: w.calories })),
-                maxHeartRateUsed: got.maxHr ? `${got.maxHr}${status.kind === "whoop" ? " (WHOOP's own)" : " (220 less their age)"}; hard is 80% of it and up` : "no birthday, so no minutes hard" } };
-            } catch { return { tracker: `${name} couldn't be asked just now` }; }
-          })(),
+          /* No health tracker (Glenn, 29 Dec 2026: "Yes take Oura out of Billy"): Oura's API agreement, 4(d), bars giving
+             its data to an AI model except through Oura's own MCP server, and WHOOP's terms want opt-in and more. Billy
+             says the trainer can see it on the client's Tests tab. Until Oura answers (Glenn's to ask). */
           /* Their logged sessions (Run 1, I-14; Glenn: "Billy can read them"), the latest 12. */
           sessions: (await workoutLogs.logsOf(client.id, user.id)).slice(0, 12).map(l => ({
             doneOn: l.doneOn, program: l.programName, day: l.dayName, loggedBy: l.mine ? "the trainer" : l.loggedBy, ...(l.note ? { note: l.note } : {}),
