@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Disc, Film, Plus, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Disc, Film, Info, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
@@ -403,6 +403,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return () => patchLive({ open: false }, keyOf);
   }, [live]);  // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* The how-to under the title, opened by its (i). */
+  const [about, setAbout] = useState(false);
   /* Shown once the countdown ends: the log grows in behind the rings. */
   const [revealed, setRevealed] = useState(false);
   /* Start the workout? (Glenn, 30 Dec 2026): it starts now, after the countdown. */
@@ -522,7 +524,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" ? { display: "none" } : {}) }}>
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
-          <h2 className="cx-display text-xl min-w-0">{existing ? "Change the session" : `Log ${day.name}`}</h2>
+          {/* Its how-to behind an (i) beside the title, Studio's Intro (its primitives.jsx; Glenn, 30 Dec 2026: "Let's put
+              all of these in an (i) next to the title"). */}
+          <div className="flex items-center gap-1 min-w-0">
+            <h2 className="cx-display text-xl min-w-0 truncate">{existing ? "Change the session" : `Log ${day.name}`}</h2>
+            <button type="button" className="inline-flex items-center justify-center rounded-full p-1 flex-none" data-log-info=""
+              onClick={() => setAbout(o => !o)} aria-expanded={about} aria-label={about ? "Hide what this is" : "What this is"} title="What this is"
+              style={{ color: about ? "var(--accent)" : "var(--iron)" }}><Info size={16} aria-hidden="true" /></button>
+          </div>
           {live
             ? <button type="button" className="cx-icon-btn" onClick={putAway} aria-label="Put it away; the workout keeps going" title="Put it away; the workout keeps going" data-log-away=""><ChevronDown size={18} aria-hidden="true" /></button>
             : <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>}
@@ -538,9 +547,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               </div>
             </div>
           )}
-          <p className="text-sm" style={muted}>
+          {about && <p className="text-sm" style={muted} data-log-about="">
             {program.name}{self ? "" : ` · ${first}`}. {live ? "Add each set as it's done." : "Add the sets that were done."} An exercise ticks itself when its sets are in. Everything else is optional.
-          </p>
+          </p>}
           <label className="grid gap-1 text-xs" style={muted}>Day of the session
             <input type="date" className="cx-input" style={{ color: "var(--ink)" }} max={todayIso()} value={doneOn} onChange={e => setDoneOn(e.target.value)} />
           </label>

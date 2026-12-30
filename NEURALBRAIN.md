@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The log's how-to behind an (i)** (30 Dec 2026; Glenn, the paragraph under Log Push circled: "Let's put all of these in an (i) next to the title"). Build 1.0.283.
+
+Studio's way (its `Intro` and `IntroSlot`, src/components/primitives.jsx: a tab's or a dialog's explanation folded behind an (i) beside its heading, Info 16, iron, the accent while open, "What this is" / "Hide what this is"). Coach has no copy of Intro, and this is the only place, so it is written in place in src/programs/LogSession.jsx: the title and the (i) (`data-log-info`) share the head's left side, the title truncating; the paragraph ("Standard Build · Avery. Add each set as it's done. An exercise ticks itself when its sets are in. Everything else is optional.", or "Add the sets that were done." for a past one) shows only while it is open (`data-log-about`), where it always was. Closed each time the log opens. Checked in Chromium at 390, dark and light, closed and open. MANUAL says where it is.
+
+Files: src/programs/LogSession.jsx, MANUAL.md, CHANGELOG.md.
+
 **A 3-2-1 countdown before the workout** (30 Dec 2026; Glenn, with a picture of Start the workout?: "When we click Start Workout here can we then, close this dialog, dim the screen, show the an intro animation like growing rings but have a countdown from 3 to 1 then as the rings grows show the log dialog?"). Build 1.0.282.
 
 `Countdown` in src/programs/LogSession.jsx, a mode between "start" and "live" ("count"): Start workout closes Start the workout? and puts a full-screen layer over everything (portal, z 90, `data-log-countdown`, role timer): the page dimmed to near black with a light blur, three Sky rings (3px, a soft glow) growing from the middle a third of a second apart, over and over, and the number in the middle at 112px, white, each popping in and fading out in its second (keyed by the number so each animates), with a 12 ms buzz on each. After 1 the workout starts (`begin`, so Started is the moment the log opens, not the tap) and the layer turns to "go": the dim and blur lift over .6 s and the rings burst outward (scale 9, fading, staggered) while the log grows in under them (`cx-log-reveal`, from 88% and clear); the layer is gone after .7 s and lets taps through from the start of go. A tap on the layer skips straight to go. Reduced motion or Still: no rings and no motion, the numbers only. CSS at the foot of src/index.css (`cx-countdown`, `cx-cd-*`): the first try named it `cx-count`, which is already the unread badge's class, so the layer came out 17px high; renamed. Filmed in Chromium at 390, dark and light, frame by frame: dim with 3, 2, 1 in the rings, then the log growing in with the clock at 0:00.
@@ -4781,7 +4787,9 @@ it.
 3. Choose one:
    - **Start workout** starts it now (below). The screen dims and counts
      down **3**, **2**, **1** inside growing rings, then the log opens. Tap
-     anywhere to skip the countdown.
+     anywhere to skip the countdown. The **(i)** beside the log's title
+     shows how it works (*Add each set as it's done. An exercise ticks
+     itself when its sets are in. Everything else is optional.*).
    - **Mark it done** saves it straight away as done today, with nothing
      written about the exercises (*Saves it as done today, with nothing
      written about the exercises.*). It says *Day A logged.*, and the

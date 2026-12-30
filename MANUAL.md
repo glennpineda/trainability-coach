@@ -2719,7 +2719,9 @@ it.
 3. Choose one:
    - **Start workout** starts it now (below). The screen dims and counts
      down **3**, **2**, **1** inside growing rings, then the log opens. Tap
-     anywhere to skip the countdown.
+     anywhere to skip the countdown. The **(i)** beside the log's title
+     shows how it works (*Add each set as it's done. An exercise ticks
+     itself when its sets are in. Everything else is optional.*).
    - **Mark it done** saves it straight away as done today, with nothing
      written about the exercises (*Saves it as done today, with nothing
      written about the exercises.*). It says *Day A logged.*, and the
