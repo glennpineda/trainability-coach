@@ -7,6 +7,7 @@ import { LogSession } from "../programs/LogSession";
 import { entryText, setsDone, doneExerciseId, doneExerciseName, changeText, painText, detailsWords, EFFORT, READINESS } from "../lib/workout-log";
 import { Trend } from "./Trend";
 import { Progress } from "./Progress";
+import { Lifting } from "./Lifting";
 
 /*
  * Each lift's heaviest set over its logged sessions (Glenn, 19 Oct 2026: "A
@@ -212,6 +213,8 @@ export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOu
       {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {/* Progress towards their goal, at the top (Glenn, 26 Dec 2026: "Progress card on client"). */}
       {sessions?.progress && <div className="mb-4"><Progress progress={sessions.progress} units={sessions.units} /></div>}
+      {/* The last six months' lifting, as the client sees it on their page (Lifting.jsx). */}
+      {sessions?.lifting && <div className="mb-4"><Lifting lifting={sessions.lifting} units={sessions.units} self={!!client?.self} /></div>}
       {!list ? (!error && <LoadingLine />) : list.length === 0 ? (
         <EmptyState>No programs for {client.firstName || "them"} yet.</EmptyState>
       ) : (

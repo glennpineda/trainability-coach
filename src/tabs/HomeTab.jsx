@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BellOff, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
+import { AlertCircle, BellOff, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
@@ -10,6 +10,7 @@ import { apiRequest } from "../lib/api";
 import { LoadingRings } from "../chrome/LoadingRings";
 import { useMySettings } from "../hooks/useUnits";
 import { openOwnPage } from "../lib/own-page";
+import { MonthBars, liftingWords } from "../clients/Lifting";
 
 /*
  * At a glance (Glenn, 25 Dec 2026, reviewing Getting around: "At a glance heading", "Your sessions card", "Needs you
@@ -169,6 +170,14 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
     onClientsChanged?.();
   }, [mine?.id, clients, onClientsChanged]);
   const listed = clients || [];
+  /* Your lifting, a line of it in Your training (Lifting.jsx; Glenn, 30 Dec 2026: "as part of their glance"). */
+  const [lifting, setLifting] = useState(null);
+  useEffect(() => {
+    if (!mine?.id) return undefined;
+    let live = true;
+    apiRequest("GET", `/clients/${mine.id}/sessions`).then(r => { if (live) setLifting(r.lifting ? { ...r.lifting, units: r.units } : null); }).catch(() => {});
+    return () => { live = false; };
+  }, [mine?.id]);
   const meRec = listed.find(c => c.self) || (mine?.firstName !== undefined ? { ...mine, self: true } : null);
   const active = [...listed.filter(c => !c.self), ...(meRec ? [meRec] : [])].filter(c => !c.archived);
   /* Each client's newest program, by when it was made. */
@@ -282,6 +291,19 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
                   words={p ? <><strong className="font-medium">{p.name}</strong> <span style={{ color: "var(--iron)" }}>· {runsWords(p, programEvery)}</span></> : <span style={{ color: "var(--iron)" }}>No program yet: give yourself one, as for a client</span>} />
                 <Line icon={Ruler} onClick={() => onOpenClient(meRec.id)}
                   words={<span style={{ color: due ? "var(--ember)" : "var(--iron)" }}>{meRec.lastMeasuredOn ? `Measured ${weeksWords(weeksSince(`${meRec.lastMeasuredOn}T00:00:00`))}${due ? ": due" : ""}` : "Never measured"}</span>} />
+                {lifting && (() => {
+                  const w = liftingWords(lifting, lifting.units);
+                  return (
+                    <Line icon={ChartLine} onClick={() => onOpenClient(meRec.id)} words={
+                      <span className="flex items-center gap-3" data-glance-lifting="">
+                        <span className="min-w-0 flex-1">
+                          <span className="block"><strong className="text-lg font-medium tabular-nums">{w.number}</strong> <span style={{ color: "var(--iron)" }}>{w.rest}</span></span>
+                          {w.head && <span className="block text-[13px] font-medium" style={{ color: "var(--accent)" }}>{w.head}</span>}
+                        </span>
+                        <span className="flex-none"><MonthBars months={lifting.months} best={lifting.best.key} height={30} gap={4} width={7} /></span>
+                      </span>} />
+                  );
+                })()}
               </div>
               <div className="px-4 pb-3 pt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" disabled={opening} aria-busy={opening}

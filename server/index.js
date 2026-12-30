@@ -1531,8 +1531,10 @@ const sessionsAnswer = async (clientId, user, req) => {
   const units = await trainerSettings.unitsOf(user.id);
   /* Progress towards their goal (workout logging, phase 2's rest; server/progress.js). */
   const progress = await progressOf.progressFor({ clientId, trainerId: user.id, logs: sessions, goal: await progressOf.goalOf(clientId, user.id), units });
+  /* Your lifting: the last six months (src/lib/lifting.js; Glenn, 30 Dec 2026). */
+  const lifting = await progressOf.liftingFor({ logs: sessions, trainerId: user.id });
   return {
-    sessions, units, ...(progress ? { progress } : {}),
+    sessions, units, ...(progress ? { progress } : {}), ...(lifting ? { lifting } : {}),
     ...(fromStudio === null ? { numbersMissing: true } : {}),
   };
 };
@@ -1663,11 +1665,12 @@ const meAnswer = async (me) => {
   const units = await trainerSettings.unitsOf(c.trainer_id);
   /* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */
   const progress = await progressOf.progressFor({ clientId: c.id, trainerId: c.trainer_id, logs, goal: await progressOf.goalOf(c.id, c.trainer_id), units });
+  const lifting = await progressOf.liftingFor({ logs, trainerId: c.trainer_id });
   /* A trainer's own page (ensureSelf): their programs and logs as any client's, without a trainer to write to. */
   const self = Number(c.self) === 1;
   return { client: { ...meClient(c), email: me.email }, trainerName: self ? null : await trainerNameOf(c.trainer_id), units,
     ...(self ? { self: true } : {}),
-    programs: shown, sessions: logs.map(sessionForClient), ...(progress ? { progress } : {}),
+    programs: shown, sessions: logs.map(sessionForClient), ...(progress ? { progress } : {}), ...(lifting ? { lifting } : {}),
     welcomed: !!c.welcomed_at, unread, look: await handover.lookOf(c.id),
     /* A member Studio handed over (studio-handover.js): back to Studio's own page, while this session came from there. */
     ...(Number(c.studio) ? { studio: true } : {}), ...(me.via === "studio" ? { backToStudio: `${STUDIO_PUBLIC}/me` } : {}),

@@ -231,6 +231,8 @@ _To decide before building._
 
 _Deliberately not doing, and why — so it doesn't get re-litigated._
 
+- **Your year.** (30 Dec 2026) A whole-year page like other apps' year-in-review (total lifted, best month, muscles, most improved, heaviest, most logged, equipment). Glenn: "wait with the Your year since we haven't released it yet." The same numbers for the last 6 months are already on the client's page and At a glance (Your lifting, build 1.0.263); a year is `liftingOf` with twelve months. No "Top 10%" comparison with other people: privacy, and too few people to mean much.
+
 - **Coach under Studio's domain at `/coach`.** (16 Oct 2026) The first plan,
   which would have shared Studio's session cookie for free. Set aside when
   Glenn chose a separate repository ("can we use a different repo?"), and

@@ -2,6 +2,7 @@ import { get } from "./db.js";
 import * as library from "./library.js";
 import * as measurements from "./measurements.js";
 import { progressOf } from "../src/lib/progress.js";
+import { liftingOf } from "../src/lib/lifting.js";
 import { doneExerciseId } from "../src/lib/workout-log.js";
 /* Read when called, not loaded: programs.js imports this file too. */
 import * as programs from "./programs.js";
@@ -46,4 +47,14 @@ export async function progressFor({ clientId, trainerId, logs, goal, units }) {
   const sets = await measurements.measurementsOf(clientId, trainerId);
   const out = progressOf({ goal, logs, measurements: sets, primaryOf: (id) => muscles.get(id) || [], units, today: new Date().toISOString().slice(0, 10) });
   return out && { ...out, goalLabel: programs.GOALS[goal]?.label || "General fitness" };
+}
+
+/**
+ * Your lifting (src/lib/lifting.js): the last six months' weight lifted, by month and muscle, the most improved lifts
+ * and three facts. `logs` and `trainerId` as for progressFor. null with nothing lifted.
+ */
+export async function liftingFor({ logs, trainerId }) {
+  const muscles = await primaries(logs, trainerId);
+  return liftingOf({ logs, primaryOf: (id) => muscles.get(id) || [], implementOf: (id) => library.exerciseById(id)?.attributes?.implement || null,
+    today: new Date().toISOString().slice(0, 10) });
 }

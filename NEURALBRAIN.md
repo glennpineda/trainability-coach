@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Your lifting: six months of lifting on the client's page, their Programs tab and At a glance** (30 Dec 2026; Glenn, sending two screenshots of another workout app's year-in-review screens (total volume lifted by month, volume by muscle group, most improved exercises by 1RM, best rep, most logged exercise and equipment, "Top 10%"): "I just saw these screenshots from another workout logging app, can you research this and see how we can incorporate these data into our app?"; then "Can we have that as part of their glance (client or trainer's own account) and wait with the Your year since we haven't released it yet."; then, of the mockup, "Build it").
+
+Build 1.0.263. Not from Next up. Studio has nothing like it (its /me Progress is new bests only), so designed fresh, in Coach's colours.
+
+- **Research**: the screens look like Fitbod's Year in Review (its help article and Flex 2024 recap list total volume, highest-volume month, top muscle groups and strength gains). Everything but "Top 10%" is worked out from what Coach already keeps: logged sets (weight, reps), the library's main muscles and implement, and Brzycki's estimated 1RM as Progress and Fitness tests use. "Top 10%" left out (comparing a client with other trainers' clients: privacy, and too few people); compared with themselves instead.
+- **The numbers** (src/lib/lifting.js `liftingOf`, nothing kept): the last six calendar months, this one last. Weight lifted is each set done, weight × reps, warm-ups out (setsDone); a set with no weight lifts nothing but counts as logged. Compared with the six months before (only when there was something then). By muscle: the library's muscles put into groups a person knows (Quads, Hamstrings, Glutes, Calves, Hips, Chest, Back, Shoulders, Arms, Core), each set's weight shared evenly between an exercise's groups; the four biggest, then Other (with typed exercises); whole percents made to add up to 100 (the first try gave 101). Most improved: progress.js `liftTrends` over the six months, first day to best since, the three that rose most. Heaviest: the heaviest weight in a set. Most logged: most sets. Equipment: the library's implement, the entries done with each (bodyweight left out). `thisMonth` (for At a glance): its weight, change on last month, and "best yet" once it beats every earlier month in the six.
+- **Where**: server/progress.js `liftingFor` (the same muscle lookup as Progress, the trainer's own exercises included), in the trainer's `/api/clients/:id/sessions` answer (Studio's sessions in it, as Progress) and the /me answer. src/clients/Lifting.jsx draws the card: **Your lifting** at the top of /me (under Hi, above the habits), **Lifting** under Progress on the client's Programs tab (Your lifting on the trainer's own record), and At a glance's Your training gets a line (`liftingWords`, `MonthBars`): *140,893 lb in December*, *Your best month yet · up 23%*, six small bars; it opens their record.
+- **Looked at, and fixed, from the screenshots**: Hamstrings cut short in its tile (the columns are now 1.15 : 1 : 1.3 : 0.85), the At a glance line wrapping (*lb in December*, not *lb lifted in December*), *Most logged* breaking onto two lines (the fact labels are 11px and kept on one line).
+- **Your year**: parked in BRAINSTORM, Glenn's words.
+- Tests: test/lifting.test.mjs (new): nothing lifted, older than six months and a plank alone give no card; months, warm-ups out, best month, the six before, best yet, change on last month; muscles shared and adding up to 100, typed exercises in Other; most improved by estimated 1RM; bodyweight not equipment. Browser at 375, light and dark, and the record at 1200, on a scratch Coach with six months of sample sessions: no page errors. MANUAL 3.4, 5.7 and 5.8.
+
 **Studio's prompts checked, the look on every hand-over, and Open in Coach onto the habits** (30 Dec 2026; Glenn: "Studio is done, check the prompts now", and, during it, "I changed my mind with the handover theme change, can we do it for every handover?"; it had been "Only at creation").
 
 Build 1.0.262. Files: server/studio-handover.js, server/client-portal.js, server/index.js, src/me/MePage.jsx, src/me/MeNutrition.jsx, test/studio-handover.test.mjs, docs/STUDIO-PROMPTS.md (14's note, new 15), MANUAL.md 5.8, README.md, CHANGELOG.md.
@@ -2394,7 +2405,9 @@ Coach opens on **At a glance**. From the top:
 - A greeting with your first name: **Good morning** until noon, **Good
   afternoon** until 5 PM, and **Good evening** after that.
 - **Needs you now** (see below).
-- **Your training**: your own program and measurements, and **My training
+- **Your training**: your own program and measurements, what you lifted this
+  month (such as *140,893 lb in December*, with *Your best month yet* when it
+  is, and a small bar for each of the last 6 months), and **My training
   page** (see below).
 - **Your clients**: who needs a new program, and who needs measuring (see
   below).
@@ -4766,6 +4779,28 @@ newest program. What it shows depends on the goal:
 The same in one line is under the program's name in the designer. The
 client sees the same card, **Your progress**, on their own page (5.8).
 
+**Lifting.** Under **Progress**, once they have logged a weight in the last
+6 months, the **Lifting** card adds up what they lifted: each set's weight
+times its reps (warm-ups and sets with no weight, such as a plank, left
+out), in your units.
+
+- The total for the last 6 months, and how it compares with the 6 months
+  before, such as *Up 18% on the 6 months before*.
+- A bar for each month, the best in blue, and *Best month: December,
+  140,893 lb*.
+- **By muscle**: how the weight was shared between the muscles the
+  exercises mainly work (Quads, Glutes, Back and so on), the four biggest
+  and then **Other**. An exercise you typed in yourself, not from the
+  library, counts under Other.
+- **Most improved · estimated 1RM**: the three lifts whose estimated 1RM
+  rose most, from their first day in the 6 months to their best since, such
+  as *Romanian deadlift, 151 lb → 233 lb, +55%*.
+- **Heaviest** (the heaviest weight in any set), **Most logged** (the
+  exercise with the most sets) and **Equipment** (what they used most).
+
+The client sees the same card, **Your lifting**, at the top of their own
+page (5.8).
+
 **Seeing a lift's heaviest sets.** With two sessions or more, tap **Show
 each lift's heaviest set** above the list. Tap a lift (such as **Barbell back squat**) to
 chart its heaviest set in each session it was logged in, in your units,
@@ -4803,7 +4838,9 @@ once you have set any (4.12), **Today's habits**: each habit due today with
 a box to tick (tap it again to untick), their streak, *1 of 3 today · tick
 them any time before midnight*, and how many they kept in the last 7 days;
 and **Your daily targets**, with your note and *A guide from Casey, not a
-diet.* Then
+diet.* Above those, once they have logged a weight in the last 6 months,
+**Your lifting**, the same card as **Lifting** on their **Programs** tab
+(5.7). Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
 once there is something to show. Then each program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each

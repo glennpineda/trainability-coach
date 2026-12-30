@@ -503,7 +503,9 @@ Coach opens on **At a glance**. From the top:
 - A greeting with your first name: **Good morning** until noon, **Good
   afternoon** until 5 PM, and **Good evening** after that.
 - **Needs you now** (see below).
-- **Your training**: your own program and measurements, and **My training
+- **Your training**: your own program and measurements, what you lifted this
+  month (such as *140,893 lb in December*, with *Your best month yet* when it
+  is, and a small bar for each of the last 6 months), and **My training
   page** (see below).
 - **Your clients**: who needs a new program, and who needs measuring (see
   below).
@@ -2875,6 +2877,28 @@ newest program. What it shows depends on the goal:
 The same in one line is under the program's name in the designer. The
 client sees the same card, **Your progress**, on their own page (5.8).
 
+**Lifting.** Under **Progress**, once they have logged a weight in the last
+6 months, the **Lifting** card adds up what they lifted: each set's weight
+times its reps (warm-ups and sets with no weight, such as a plank, left
+out), in your units.
+
+- The total for the last 6 months, and how it compares with the 6 months
+  before, such as *Up 18% on the 6 months before*.
+- A bar for each month, the best in blue, and *Best month: December,
+  140,893 lb*.
+- **By muscle**: how the weight was shared between the muscles the
+  exercises mainly work (Quads, Glutes, Back and so on), the four biggest
+  and then **Other**. An exercise you typed in yourself, not from the
+  library, counts under Other.
+- **Most improved · estimated 1RM**: the three lifts whose estimated 1RM
+  rose most, from their first day in the 6 months to their best since, such
+  as *Romanian deadlift, 151 lb → 233 lb, +55%*.
+- **Heaviest** (the heaviest weight in any set), **Most logged** (the
+  exercise with the most sets) and **Equipment** (what they used most).
+
+The client sees the same card, **Your lifting**, at the top of their own
+page (5.8).
+
 **Seeing a lift's heaviest sets.** With two sessions or more, tap **Show
 each lift's heaviest set** above the list. Tap a lift (such as **Barbell back squat**) to
 chart its heaviest set in each session it was logged in, in your units,
@@ -2912,7 +2936,9 @@ once you have set any (4.12), **Today's habits**: each habit due today with
 a box to tick (tap it again to untick), their streak, *1 of 3 today · tick
 them any time before midnight*, and how many they kept in the last 7 days;
 and **Your daily targets**, with your note and *A guide from Casey, not a
-diet.* Then
+diet.* Above those, once they have logged a weight in the last 6 months,
+**Your lifting**, the same card as **Lifting** on their **Programs** tab
+(5.7). Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
 once there is something to show. Then each program, a day at a time (a button for each day), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
