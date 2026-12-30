@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The workout clock and End workout stay at the foot of the screen on every tab of the log.
+
 - On an iPhone, date and time boxes keep to their width (the log's Started no longer runs under Finished).
 
 - The log is in three tabs, Session, Exercises and How it went; a workout opens on Exercises.

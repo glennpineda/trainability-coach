@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The clock and End workout pinned to the foot on every tab** (30 Dec 2026; Glenn, the clock panel and End workout circled floating halfway up the Session tab: "Always pin this at the bottom of the screen for all tabs"). Build 1.0.286.
+
+1.0.284 held the sheet at 92dvh, but its scrolling body only took the height of what was in it, so on the short tabs (Session, How it went) the clock panel and the foot sat right under the last field with the empty space below them. The body (the tab panel, `#log-part`) now takes the rest of the sheet (`flex-1 min-h-0`), so the clock panel and End workout · Cancel always sit at the bottom of the screen, whichever tab is open; a long list scrolls inside as before. Checked in Chromium at 390, dark and light, on all three tabs.
+
+Files: src/programs/LogSession.jsx, CHANGELOG.md.
+
 **Started and Finished no longer overlap on an iPhone** (30 Dec 2026; Glenn, a picture of the log on his phone with Started running under Finished: "While you are at it.. Fix the start and end fields.. They look overlapping"). Build 1.0.285.
 
 iOS Safari gives a date or time box its own width and ignores the one it is given, so Started (a time box, `min-w-0 w-full` in a two-column grid) ran past its column under Finished. Studio met the same on 19 Nov 2026 (the incident report's When) and fixed it once for the whole app at the top of its src/index.css; that rule is copied into Coach's src/index.css after the imports: only on Apple's touch screens (`@supports (-webkit-touch-callout: none)`), date, datetime-local, time and month boxes lose Safari's own look (`appearance: none`), with `min-width: 0`, `max-width: 100%`, `box-sizing: border-box`, and the words follow the box's alignment rather than Safari's centring. One line more than Studio's: a minimum height of a full cx-input's, since without its own look Safari lets an empty box shrink. It covers every date and time box in Coach, not only the log's. Untested on an iPhone here: the cloud has Chromium only, where the rule doesn't apply; Glenn to check on his phone.

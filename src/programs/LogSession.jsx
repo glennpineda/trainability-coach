@@ -549,7 +549,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           <SegRow pick fit label="Parts of the log" value={tab} onPick={pickTab} panelId="log-part" idOf={(k) => `log-tab-${k}`}
             items={[{ key: "session", label: "Session" }, { key: "exercises", label: "Exercises", figure: doneCount ? `${doneCount}/${rows.length}` : null }, { key: "went", label: "How it went" }]} />
         </div>
-        <div ref={bodyRef} id="log-part" role="tabpanel" aria-labelledby={`log-tab-${tab}`} className="overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0 content-start">
+        <div ref={bodyRef} id="log-part" role="tabpanel" aria-labelledby={`log-tab-${tab}`} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0 content-start">
           {offer && (
             <div className="cx-note p-3 grid gap-2" data-log-kept="">
               <p className="text-sm font-semibold">{self ? "You were logging" : `You were logging ${first}'s`} {day.name}</p>
