@@ -3085,7 +3085,7 @@ diet.* Above those, once they have logged a weight in the last 6 months,
 **Your lifting**, the same card as **Lifting** on their **Programs** tab
 (5.7). Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
-once there is something to show. Then each program, a day at a time (the days on a band of tabs across the top, as on your program page), with its exercises as
+once there is something to show. Then each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay

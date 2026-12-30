@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me's day line: its length and its sets, not its name again** (30 Dec 2026; Glenn, the day's name circled under the new band: "Probably don't need the day name here since it's repeats from the band. Can we maybe have the set count here as well?"). Build 1.0.281.
+
+`Program` in src/me/MePage.jsx: beside Log this session, a program with a band now says only the day's facts in the heading's weight, "45 min · 16–22 sets" (`data-me-day-line`); one with a single day (no band) keeps its name, the facts muted after it. `setsOf` adds up the session's exercises' sets, a range as its two ends ("3–4" and "2–3" make "5–7 sets"), one figure when they agree ("1 set" / "18 sets"); an exercise with no sets, or sets not a number or a range, isn't counted, and with none counted nothing is said. The warm-up and cool-down aren't counted (they are a line each, not exercises of the session). Checked in Chromium at 390, dark and light.
+
+Files: src/me/MePage.jsx, MANUAL.md, CHANGELOG.md.
+
 **/me's days on a tab band** (30 Dec 2026; Glenn, with a picture of his own /me, the day pills circled: "Let's keep the days here in a tab band instead"). Build 1.0.280.
 
 `Program` in src/me/MePage.jsx: the row of round day pills (accent fill for the open one) is now Studio's SegRow, `pick fit`, in a sideways-scrolling wrapper (`data-me-day-tabs`), as the trainer's program page shows its days (Designer.jsx, `cx-day-tabs`): the pale track with the open day on the sliding chip, dragged or tapped, arrow keys between them. The day below is its tabpanel (`me-day-<program>`), named by its tab. Not sticky, as the designer's is: a client's page holds several programs one under another. Checked in Chromium at 390, dark and light, on a trainer's own page with three days: three tabs, a tap on the second opens it. MANUAL's /me paragraph says "the days on a band of tabs".
@@ -5135,7 +5141,7 @@ diet.* Above those, once they have logged a weight in the last 6 months,
 **Your lifting**, the same card as **Lifting** on their **Programs** tab
 (5.7). Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
-once there is something to show. Then each program, a day at a time (the days on a band of tabs across the top, as on your program page), with its exercises as
+once there is something to show. Then each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay

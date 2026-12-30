@@ -236,12 +236,26 @@ function Exercise({ e, label, units, trainerFirst }) {
 }
 const partLine = (list) => list.map(e => `${e.name}${e.sets && e.reps ? `, ${e.sets} × ${e.reps}` : e.reps ? `, ${e.reps}` : ""}`).join("; ");
 
+/* A day's sets in all, from each exercise's ("3", or a range "3–4"): "17–22 sets"; those with none written aren't
+   counted. */
+function setsOf(list) {
+  let lo = 0, hi = 0, any = false;
+  for (const e of list) {
+    const m = /^\s*(\d+)\s*(?:[–—-]\s*(\d+))?\s*$/.exec(String(e.sets || ""));
+    if (!m) continue;
+    any = true; lo += Number(m[1]); hi += Number(m[2] || m[1]);
+  }
+  if (!any) return null;
+  return lo === hi ? `${lo} ${lo === 1 ? "set" : "sets"}` : `${lo}–${hi} sets`;
+}
+
 function Program({ p, units, onLog, trainerFirst }) {
   const days = p.days.filter(d => d.exercises.length > 0);
   const [at, setAt] = useState(0);
   const d = days[Math.min(at, days.length - 1)];
   if (!d) return null;
   const labels = labelsFor(d.exercises);
+  const facts = [d.minutes ? `${d.minutes} min` : null, setsOf(d.exercises)].filter(Boolean);
   return (
     <section className="cx-card p-4 sm:p-5 grid gap-3" data-me-program={p.id} style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>
       <div>
@@ -259,7 +273,12 @@ function Program({ p, units, onLog, trainerFirst }) {
       )}
       <div id={`me-day-${p.id}`} role="tabpanel" aria-labelledby={`me-day-tab-${d.id}`}>
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-medium">{d.name}{d.minutes ? <span className="text-sm font-normal" style={muted}> · {d.minutes} min</span> : null}</h3>
+          {/* The day's name only when there is no band to say it; then its length and its sets (Glenn, 30 Dec 2026:
+              "Probably don't need the day name here since it's repeats from the band. Can we maybe have the set count
+              here as well?"). */}
+          <h3 className="text-base font-medium" data-me-day-line="">
+            {days.length > 1 ? facts.join(" · ") : <>{d.name}{facts.length > 0 && <span className="text-sm font-normal" style={muted}> · {facts.join(" · ")}</span>}</>}
+          </h3>
           <button type="button" className="cx-btn-primary px-3 py-2 text-sm flex items-center gap-1.5 shrink-0" onClick={() => onLog(p, d)}>
             <NotebookPen size={15} aria-hidden="true" /> Log this session
           </button>
