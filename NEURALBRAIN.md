@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**How you came in open on the Session tab, no fold** (30 Dec 2026; Glenn, with the folded How you came in: "also on the session tab, lets just remove the accordion on this since we've split it up into 3 tabs already"). Build 1.0.297.
+
+src/programs/LogSession.jsx: the `Fold` around How you came in (folded so the exercises came first, from review phase 4, before the log had tabs) became a group with a 15px semibold heading (Studio's GroupHead, as the other headings in the log), *How you came in* or *How Avery came in*, with the four 1-to-5 rows always showing; the Fold import went with it, as nothing else in the log folds. The fold's summary line ("Sleep, energy, soreness, stress: not given") went too: each row's words under its label already say what was picked. MANUAL.md step 3 no longer says to open it.
+
+Files: src/programs/LogSession.jsx, MANUAL.md, CHANGELOG.md.
+
 **Start the workout? shows this morning's tracker reading and asks How they came in** (30 Dec 2026; Glenn, with the dialog and the log's How you came in: "If connected to a device (such as Oura), let's show relevant info before you start the exercise? Let's also have them answer (optionally) the how you came in questions on the same dialog. Let's make a smaller version of that in there."). Build 1.0.296.
 
 src/programs/LogSession.jsx. `StartAsk` gained, under the line of exercises and sets: a `MorningCard` when a tracker sent this morning's reading (*This morning, from the Oura ring*; the score in its colour, `toneOf` from src/oura/OuraParts.jsx: *Readiness 62 · Fair*, or WHOOP's *Recovery 31% · Red*; then HRV, resting heart rate and the night's sleep, and *Low:* with up to three of what was low; a Fitbit, with no score, shows HRV, resting and sleep in its place), and a small **How you came in · optional** (How Avery came in, for a client): the four of `READINESS`, a short label and five 32px circles each, the low or high word beside a pick, tapping again taking it off. It writes the same `details.readiness` as the log's How you came in fold (via `setReadiness`), so the answers are in the log's draft, show on the Session tab and are saved with it. `LogForm` asks once as it opens, quietly (nothing shows on an error or without a tracker): in the app `GET /api/trackers/today?clients=<the program's client>`, on /me the new `GET /api/me/tracker/today`.
@@ -4915,10 +4921,9 @@ it.
    with the clock alone. Tap the **⌃** to have the rest bar back. The
    phone remembers which you chose. A rest still counts and chimes while
    it is small.
-3. On **Session**, **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
-   **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
-   none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
-   take it off. Folded, its line shows what you tapped.
+3. On **Session**, under **How Avery came in**, tap 1 to 5 for **Sleep** (1
+   poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very
+   sore) and **Stress** (1 low, 5 high). Tap a number again to take it off.
 4. Each exercise starts empty, with no sets, its number from the program
    before its name and the plan under it, such as *Plan: 3 × 8 at 135 lb*.
    Where it was logged before, the line under that says what was done last

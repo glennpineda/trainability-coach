@@ -2755,10 +2755,9 @@ it.
    with the clock alone. Tap the **⌃** to have the rest bar back. The
    phone remembers which you chose. A rest still counts and chimes while
    it is small.
-3. On **Session**, **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
-   **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
-   none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
-   take it off. Folded, its line shows what you tapped.
+3. On **Session**, under **How Avery came in**, tap 1 to 5 for **Sleep** (1
+   poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very
+   sore) and **Stress** (1 low, 5 high). Tap a number again to take it off.
 4. Each exercise starts empty, with no sets, its number from the program
    before its name and the plan under it, such as *Plan: 3 × 8 at 135 lb*.
    Where it was logged before, the line under that says what was done last

@@ -4,7 +4,6 @@ import { AlertTriangle, Check, ChevronDown, ChevronUp, Disc, Film, Info, Plus, X
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
-import { Fold } from "../chrome/Fold";
 import { BusyWords } from "../chrome/BusyWords";
 import {
   plannedOf, setsToFill, kgFrom, shownWeight, entryText, changeText, painText, minutesBetween, MAX_SETS,
@@ -1002,10 +1001,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             </p>
           )}
 
-          {/* Folded, so the exercises come first (Studio's FoldGroup; review
-              phase 4); its line says what was given. */}
-          <Fold title={self ? "How you came in" : `How ${first} came in`}
-            said={READINESS.filter(([k]) => details.readiness[k]).map(([k, label]) => `${label} ${details.readiness[k]}`).join(" · ") || "Sleep, energy, soreness, stress: not given"}>
+          {/* Open, with no fold, now the log is in three tabs (Glenn, 30 Dec 2026: "on the session tab, lets just remove the
+              accordion on this since we've split it up into 3 tabs already"). */}
+          <div className="grid gap-2" role="group" aria-labelledby="cx-came-in" data-log-came-in="">
+            <h3 id="cx-came-in" className="text-[15px] font-semibold">{self ? "How you came in" : `How ${first} came in`}</h3>
             <div className="grid gap-2">
               {READINESS.map(([k, label, lo, hi]) => (
                 <div key={k} className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
@@ -1018,7 +1017,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                 </div>
               ))}
             </div>
-          </Fold>
+          </div>
           </div>
 
           <ul hidden={tab !== "exercises"} className="grid gap-2" data-log-part="exercises">

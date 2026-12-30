@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- In the log, How you came in is open on the Session tab, no longer folded.
+
 - Start the workout? shows this morning's reading from a connected tracker, and asks How you came in (optional).
 
 - A program's day tabs show only the day's name; its Coach IQ points are inside the day.
