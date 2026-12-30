@@ -2784,7 +2784,8 @@ it.
    - **Exercises done together** are one card, with each exercise's tick,
      number, name and **⋯** at the top, and then a row for each set:
      **Set 1** holds set 1 of each of them.
-     - Two (such as **2a** and **2b**) sit side by side, in two columns.
+     - Two (such as **2a** and **2b**) have their sets side by side, in
+       two columns.
        The line above the boxes says what each column is, such as
        *2a reps lb · 2b reps lb*.
      - Three or more (such as **3a**, **3b** and **3c**) have a block for

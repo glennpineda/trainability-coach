@@ -688,13 +688,15 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       opens the accordion"); the button inside is for a keyboard and a screen reader. */}
                   <div className="flex items-start gap-1.5 cursor-pointer" onClick={() => toggle(i)} data-log-head="">
                     {/* The tick colours itself from the sets (Glenn, 30 Dec 2026); it isn't tapped. */}
-                    <span className={`cx-tick mt-0.5${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
-                      {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                    {/* The tick as tall as the two lines beside it: the number and name, and the line under them (Glenn, 30 Dec
+                        2026: "resize it to fit a height of two rows of text. Have the exercise number and exercise name on row
+                        one and the description on the row under it"). */}
+                    <span className={`cx-tick cx-tick-tall${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
+                      {t !== "none" && <Check size={18} strokeWidth={3} aria-hidden="true" />}
                     </span>
-                    <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
-                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open}>
-                      <span className="block text-sm font-medium">{r.e.name}</span>
-                      <span className={`block text-xs${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
+                    <button type="button" className="flex-1 min-w-0 text-left" aria-expanded={r.open}>
+                      <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>{r.e.name}</span>
+                      <span className={`block text-xs leading-4${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
                       {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                     </button>
                     {/* Its note, what was changed, pain and Check with Billy, under a ⋯ (Studio's MoreMenu). */}
@@ -854,23 +856,23 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-group={labels[a]?.label} data-log-layout={pair ? "columns" : "blocks"}>
         {/* The heads: tapping any opens the group. */}
         <div className="flex items-start gap-1 cursor-pointer" onClick={() => toggle(a)}>
-          <div className={`flex-1 min-w-0 grid ${pair ? "grid-cols-2 gap-2" : "gap-2"}`}>
+          {/* One under another, a pair too: side by side, with the tick as tall as two lines, a name had about 70px. */}
+          <div className="flex-1 min-w-0 grid gap-2">
             {idx.map(i => {
               const { r, t, summary, tickWords, last } = infoOf(i);
               return (
                 <div key={i} className="min-w-0" data-log-exercise={labels[i]?.label} data-log-head="">
                   <div className="flex items-start gap-1.5">
-                    <span className={`cx-tick flex-none${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
-                      {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                    <span className={`cx-tick cx-tick-tall${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
+                      {t !== "none" && <Check size={18} strokeWidth={3} aria-hidden="true" />}
                     </span>
-                    <span className="flex-none pt-1 text-xs font-semibold" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
                     <button type="button" className="flex-1 min-w-0 text-left" aria-expanded={open}>
-                      <span className="block text-sm font-medium leading-snug">{r.e.name}</span>
+                      <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>{r.e.name}</span>
+                      <span className={`block text-xs leading-4${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
+                      {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                     </button>
                     <div className="flex-none" onClick={e => e.stopPropagation()} data-log-more="">{moreMenu(r, i)}</div>
                   </div>
-                  <span className={`block text-xs mt-0.5${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
-                  {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                 </div>
               );
             })}

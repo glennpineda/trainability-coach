@@ -1026,6 +1026,8 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 :root[data-scheme="dark"] { --tick-done: #8FCB8A; --tick-part: #FFB454; --tick-swapped: #FF8F80; --tick-mark: #0B1620; --tick-part-word: #FFB454; }
 .cx-tick { width: 28px; height: 28px; border-radius: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center;
   border: 2px solid var(--iron); color: var(--tick-mark); }
+/* In the log, as tall as the exercise's two lines (its number and name, 20px, and the line under them, 16px). */
+.cx-tick.cx-tick-tall { width: 36px; height: 36px; border-radius: 9px; }
 .cx-tick-done { background: var(--tick-done); border-color: var(--tick-done); }
 .cx-tick-part { background: var(--tick-part); border-color: var(--tick-part); }
 .cx-tick-swapped { background: var(--tick-swapped); border-color: var(--tick-swapped); }
