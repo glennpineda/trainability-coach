@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Moving an exercise within a superset or a giant set keeps it in the set (moved to the top, it becomes the set's first, not a superset with the exercise above).
+
 - The grip for moving a row is bigger, in a grey square; held, the row lifts with a blue edge and a shadow, and no text is selected while it moves.
 
 - Logging a session as it happens: Start the workout? (with when it should end, Mark it done, and It was on another day); every exercise starts empty, with Add a set; ticks that colour themselves (green all sets, orange some, red done as another); the workout's clock with the rest timer, folding small; End workout; and a Workout on-going card on every page back to the log.

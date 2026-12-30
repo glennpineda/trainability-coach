@@ -591,15 +591,40 @@ export async function moveExercise(peId, programId, dir) {
 export async function placeExercise(peId, programId, to) {
   const e = await get(`SELECT day_id, part FROM coach_program_exercises WHERE id = ?`, [peId]);
   if (e) {
-    const rows = await all(`SELECT id, part FROM coach_program_exercises WHERE day_id = ? ORDER BY pos, id`, [e.day_id]);
+    const rows = await all(`SELECT id, part, superset FROM coach_program_exercises WHERE day_id = ? ORDER BY pos, id`, [e.day_id]);
     const slots = rows.map((r, i) => ((r.part || "") === (e.part || "") ? i : -1)).filter(i => i !== -1);
-    const next = placed(slots.map(i => rows[i]), peId, to);
+    const before = slots.map(i => rows[i]);
+    const next = placed(before, peId, to);
     if (next) {
       slots.forEach((slot, k) => { rows[slot] = next[k]; });
       for (let i = 0; i < rows.length; i++) await run(`UPDATE coach_program_exercises SET pos = ? WHERE id = ?`, [i + 1, rows[i].id]);
+      if (!(e.part || "")) {
+        const links = regrouped(before, next, peId);
+        for (const r of next) if (links.get(r.id) !== !!Number(r.superset)) await run(`UPDATE coach_program_exercises SET superset = ? WHERE id = ?`, [links.get(r.id) ? 1 : 0, r.id]);
+      }
     }
   }
   await touch(programId);
+}
+
+/**
+ * Supersets and giant sets kept whole through a move (Glenn, 30 Dec 2026: "Dip was the 3rd exercise of that giant set,
+ * i wanted to put it as the first exercise, but once i reordered it to be on top, it became a superset of the exercise
+ * above it rather than part of this giant set"). A group is stored as "with the one above" on each exercise after its
+ * first, so a move used to carry that flag to wherever the exercise went. Now each exercise keeps the group it was in:
+ * moved within its group, it stays in it (and the group's first is the one on top); moved between two of another
+ * group, it joins that group; moved anywhere else, it stands alone. What is left of a group stays one.
+ * Gives the new "with the one above" for each id.
+ */
+export function regrouped(before, after, movedId) {
+  const group = new Map();
+  let g = -1;
+  before.forEach((r, i) => { if (!i || !Number(r.superset)) g++; group.set(r.id, g); });
+  const at = after.findIndex(r => r.id === movedId);
+  const above = after[at - 1], below = after[at + 1];
+  if (above && below && group.get(above.id) === group.get(below.id) && group.get(movedId) !== group.get(above.id)) group.set(movedId, group.get(above.id));
+  else if (![above, below].some(r => r && group.get(r.id) === group.get(movedId))) group.set(movedId, -1 - at);
+  return new Map(after.map((r, i) => [r.id, i > 0 && group.get(after[i - 1].id) === group.get(r.id)]));
 }
 
 /** Whether an exercise may go in this trainer's program: the library's, or one of their own. */

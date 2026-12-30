@@ -2571,7 +2571,9 @@ of your own, such as a client's home, is never questioned.
   go with it.* Tap **Take it out**, or **Keep it**.
 - To move an exercise, press its grip (the dots in a grey square on its
   left): the row lifts, with a blue edge. Drag it up or down the day and
-  let go. On a keyboard, tap the grip and press the up or
+  let go. An exercise in a superset or a giant set stays in it when you move
+  it within the set (to put it first, say). Moved out of the set, it stands
+  alone; dropped between two exercises of another set, it joins that set. On a keyboard, tap the grip and press the up or
   down arrow. The bin takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
   reps, load and note go with it.*
 - **A superset or a giant set**: in its box (**Details**), tick **Done

@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Moving an exercise keeps its superset or giant set whole** (30 Dec 2026; Glenn, with a picture of the day after the move: "Dip was the 3rd exercise of that giant set, i wanted to put it as the first exercise, but once i reordered it to be on top, it became a superset of the exercise above it rather than part of this giant set."). Build 1.0.273.
+
+Why it happened: a group is stored as `superset` ("with the one above") on every exercise after its first. `placeExercise` (`server/programs.js`) only changed `pos`, so Dip carried its "with the one above" to the top of the group, where the one above was exercise 3, and the old first of the group (no flag) now started a group of its own: 3 + Dip as a superset, then Triceps pushdown + Cable overhead extension as another.
+
+The fix: `regrouped(before, after, movedId)`, run after a move of a main exercise (not warm-up or cool-down, which have no groups). It numbers the groups as they were, then gives the moved exercise its place: moved within its own group, it keeps it; dropped between two exercises of another group, it joins that group; anywhere else (beside its group's edge counts as within: a neighbour from its own group keeps it in), it stands alone. Then every exercise's "with the one above" is set from whether the one above is now in its group, and only the rows that changed are written. So the group's new first loses the flag, the old first gains it, and what's left of a group the exercise left stays together (a group of one is just an exercise). Studio has no supersets to copy. Tests: `test/regroup.test.mjs` (to the top of its giant set, within it, out of it from the top and the middle, between two of another group, beside one). MANUAL 5.x's line on moving says it.
+
+Files: server/programs.js, test/regroup.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **A grip that feels like moving the row, not choosing text** (30 Dec 2026; Glenn, with a picture of a day being designed on his phone: "Can we make the sort button slightly bigger and make it feel like we are about to move it? On the phone it kinda makes me feel like it's about to select text rather than moving the row"). Build 1.0.272.
 
 The grip in `src/chrome/DragList.jsx` (Studio's DragList, whose grip is the same bare 16px GripVertical; nothing newer in Studio to copy) is now a handle: the icon at 20px in a 32 × 44 rounded square with a soft grey fill (`.cx-grip` in `src/index.css`, the iron colour at 10%), so it reads as something to hold. Pressed, it turns the accent colour on the accent's soft fill. Held, the row lifts: `data-lifted` on the row gives it the card's surface, a 1.5px accent edge, a shadow and a slight scale (no scale or easing under reduced motion or `data-still`). Nothing on the page can be selected, and the cursor is a closed hand, while it moves (`data-dragging` on the page's root, set on press and taken off on release), and the grip turns off the phone's long-press callout and tap highlight. A 10 ms vibration on press, where the phone allows it. The first try let the grip stretch the whole row's height, so its pressed fill was a tall bar; it now sits at the top, a fixed square. Used by the Designer's exercises, warm-up and cool-down lists and the Order of the days. Checked in Chromium with touch at 390, light and dark: at rest, held (no text selected), and let go (the page's drag mark gone). MANUAL 5.x's line on moving an exercise names the grey square and the lift.
@@ -4555,7 +4563,9 @@ of your own, such as a client's home, is never questioned.
   go with it.* Tap **Take it out**, or **Keep it**.
 - To move an exercise, press its grip (the dots in a grey square on its
   left): the row lifts, with a blue edge. Drag it up or down the day and
-  let go. On a keyboard, tap the grip and press the up or
+  let go. An exercise in a superset or a giant set stays in it when you move
+  it within the set (to put it first, say). Moved out of the set, it stands
+  alone; dropped between two exercises of another set, it joins that set. On a keyboard, tap the grip and press the up or
   down arrow. The bin takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
   reps, load and note go with it.*
 - **A superset or a giant set**: in its box (**Details**), tick **Done
