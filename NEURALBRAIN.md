@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Add a warm-up and Add a cool-down are row buttons, not links** (30 Dec 2026; Glenn: "Can you double check the designing on the warm-up and cool-down button? Doesn't look right")
+
+Build 1.0.269. Not from Next up. Files: src/programs/Designer.jsx, CHANGELOG.md.
+
+They were `cx-link` (accent words after a plus, no edge) since long before 1.0.264. That was the wrong level by the app's own button rules (index.css, "buttons", from Studio's CONTRIBUTING.md "Buttons and links"): `cx-link` "goes somewhere or shows something, changes nothing", and these add a part to the day, so they are `cx-btn-row`, a small button with a hairline edge; "two or more side by side share the row's width (cx-btn-share)". Beside the solid **Add an exercise** (1.0.264), loose link words centred in half a row (1.0.268) looked unfinished. Now they sit in a `cx-btn-share` (`sm:flex-nowrap`), each `cx-btn-row flex-1 sm:flex-none`: on a phone two outlined buttons sharing the row under the full-width Add an exercise; wider, as wide as their words on the one row with it. check-ui passed (it can't tell a link that adds from one that shows, which is why it didn't catch this). **Ask Billy about (day)** stays a link: it opens Billy and changes nothing. Checked in the scratch server at 390 and 820, light and dark: no page errors, the three line up at the same height. The manual names them by their words only, so it was not changed.
+
 **Add an exercise full width on a phone, the two below sharing the width, one row when wider** (30 Dec 2026; Glenn: "Can you do a full width of the button of add an exercise for phones? And share the width between the two buttons below. But always have one row when possible")
 
 Build 1.0.268. Not from Next up. Files: src/programs/Designer.jsx, MANUAL.md (5.2, twice), CHANGELOG.md.

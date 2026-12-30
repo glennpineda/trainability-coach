@@ -684,10 +684,13 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                     have one row when possible"). */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2">
                   <button type="button" className="cx-btn-primary w-full sm:w-auto px-5 py-2 text-sm inline-flex items-center justify-center gap-2" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
+                  {/* They add, so they are row buttons with a hairline edge, not links (CONTRIBUTING's levels, index.css
+                      "buttons"; Glenn, 30 Dec 2026: "Can you double check the designing on the warm-up and cool-down button?
+                      Doesn't look right"). */}
                   {!d.warmup?.length && !d.cooldown?.length && (
-                    <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-x-4" data-add-parts="">
-                      <button type="button" className="text-sm cx-link justify-center sm:justify-start" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Add a warm-up</button>
-                      <button type="button" className="text-sm cx-link justify-center sm:justify-start" onClick={() => openDialog({ day: d, part: "cooldown" })}><Plus size={15} aria-hidden="true" /> Add a cool-down</button>
+                    <div className="cx-btn-share sm:flex-nowrap" data-add-parts="">
+                      <button type="button" className="cx-btn-row flex-1 sm:flex-none" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Add a warm-up</button>
+                      <button type="button" className="cx-btn-row flex-1 sm:flex-none" onClick={() => openDialog({ day: d, part: "cooldown" })}><Plus size={15} aria-hidden="true" /> Add a cool-down</button>
                     </div>
                   )}
                   {billy?.available && (
