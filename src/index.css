@@ -1092,3 +1092,10 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 }
 :root[data-still] .cx-cd-ring { display: none; }
 :root[data-still] .cx-cd-num, :root[data-still] .cx-log-reveal { animation: none; }
+
+/* A row's ⋯ menu (src/chrome/MoreMenu.jsx): Studio's .iw-row-menu (its theme.jsx), in Coach's colours. */
+.cx-row-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 12rem; display: flex; flex-direction: column;
+  gap: .125rem; padding: .375rem; background: var(--chalk); color: var(--ink); border: 1px solid var(--iron-line); border-radius: 10px;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .35); }
+.cx-row-menu .cx-btn-row { justify-content: flex-start; box-shadow: none; border-color: transparent; width: 100%; }
+.cx-row-menu .cx-btn-row:hover { background: var(--paper); }

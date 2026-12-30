@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- In the log, an exercise's note, changes, pain and Check with Billy are under its ⋯, and one exercise (or superset) is open at a time; tap anywhere on its row to open it.
+
 - The workout clock and End workout stay at the foot of the screen on every tab of the log.
 
 - On an iPhone, date and time boxes keep to their width (the log's Started no longer runs under Finished).

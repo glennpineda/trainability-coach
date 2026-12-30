@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The log's exercise links under a ⋯, one exercise open at a time** (30 Dec 2026; Glenn, on his phone, Add a note · Something was changed · Pain circled: "Let's just move these links as a menu item on a ... Button next to the accordion chevron. Also, lets just have one exercise or supersets/giant sets open at a time, collapsing all other exercises. Simply tapping anywhere on the exercise row opens the accordion."). Build 1.0.287.
+
+The ⋯ is Studio's MoreMenu (its src/components/primitives.jsx, the rows' ⋯ since 15 Nov 2026), which Coach didn't have: copied as src/chrome/MoreMenu.jsx with its menu style as `.cx-row-menu` (Studio's `.iw-row-menu`, theme.jsx) at the foot of src/index.css, the items Coach's row buttons laid flat and full width, as Studio's. Two changes to Studio's: a touch outside closes it as well as a click, and Escape stops at the menu, since the log's own Escape put the whole workout away (found by the film: Escape on the menu closed the log). In the log, each exercise's head has the ⋯ (`data-log-more`) before its chevron, holding what was the link row under the card: Add a note (Take the note off once there is one, which is new: there was no way to take a note off), Something was changed / Change what was changed / Nothing was changed, Pain / Change the pain / No pain, and Check with Billy where it was offered. Choosing one that adds something opens that exercise, so its chips or note box show. A warm-up set stays as a link under the sets, where it adds one. The link row is gone.
+
+One open at a time: `openOnly(i)` opens the exercise's group (`groupOf`: a superset or a giant set, the exercises marked done with the one above) and closes every other; tapping an open one closes its group. The whole head of the card is the tap (`data-log-head`): tick, number, name, plan, last time; the button inside stays for a keyboard and a screen reader, and the ⋯ doesn't pass its taps up. At the start the first exercise opens with the rest of its superset or giant set. Check with Billy's form break opens the exercise the same way. Checked in Chromium at 390, dark and light: the menu over the list, a tap on the third exercise opening it and closing the first, a tap on its tick closing it, Escape closing the menu and not the log. Not tried on a superset: the sample program has none; the grouping is the one the rest bar and the 3a/3b labels already use.
+
+Files: src/chrome/MoreMenu.jsx (new), src/programs/LogSession.jsx, src/index.css, MANUAL.md, CHANGELOG.md.
+
 **The clock and End workout pinned to the foot on every tab** (30 Dec 2026; Glenn, the clock panel and End workout circled floating halfway up the Session tab: "Always pin this at the bottom of the screen for all tabs"). Build 1.0.286.
 
 1.0.284 held the sheet at 92dvh, but its scrolling body only took the height of what was in it, so on the short tabs (Session, How it went) the clock panel and the foot sat right under the last field with the empty space below them. The body (the tab panel, `#log-part`) now takes the rest of the sheet (`flex-1 min-h-0`), so the clock panel and End workout · Cancel always sit at the bottom of the screen, whichever tab is open; a long list scrolls inside as before. Checked in Chromium at 390, dark and light, on all three tabs.
@@ -4842,10 +4850,12 @@ it.
    before its name and the plan under it, such as *Plan: 3 × 8 at 135 lb*.
    Where it was logged before, the line under that says what was done last
    time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. The first exercise
-   starts open; tap an exercise's name to open or close it.
+   starts open. Tap anywhere on an exercise's row to open it; the one that
+   was open closes, so only one is open at a time. Tap it again to close it.
    - Exercises done together have a blue line down their side and share a
      number (**3a**, **3b**), with a line above them such as *3a and 3b:
-     done together, one after the other, then 90 s rest*.
+     done together, one after the other, then 90 s rest*. They open and
+     close together.
 5. As each set is done, tap **Add a set**. A new set comes in with empty
    boxes, showing last time's numbers in grey (or, with no last time, the
    plan's, such as *8–12*). Type the **reps** and the weight. The grey
@@ -4871,7 +4881,7 @@ it.
    - **red tick**: it was done as another exercise (**Swapped for
      another**, **Made easier** or **Made harder**, below), such as
      *Swapped for Goblet squat: equipment busy · 2 sets*.
-7. Under each exercise:
+7. The **⋯** beside each exercise's **⌄** opens its menu:
    - **Something was changed**: tap what (**Swapped for another**, **Made
      easier**, **Made harder**, **Less range**, **Different tempo** or
      **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
@@ -4883,6 +4893,7 @@ it.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
+     **Take the note off** takes it away.
    - **Check with Billy** films a set and has Billy check the form (6.4).
 8. On the **How it went** tab: **How hard was the whole session?** from 1 (very easy)
    to 10 (as hard as it gets), and **For Avery, the session was** **Too

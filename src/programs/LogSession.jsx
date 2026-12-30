@@ -11,6 +11,7 @@ import {
   CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount,
 } from "../lib/workout-log";
 import { SegRow } from "../chrome/SegRow";
+import { MoreMenu } from "../chrome/MoreMenu";
 import { readLive, startLive, patchLive, clearLive, askToOpen, elapsedText, clockText, hhmmOf, msOf } from "../lib/live-workout";
 import { sessionSeconds, partSeconds } from "../lib/session-time";
 import { LiftCheckDialog } from "../billy/LiftCheck";
@@ -313,7 +314,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const planned = o?.planned?.measure ? o.planned : { ...plannedOf(e), ...(o?.planned || {}), measure: plannedOf(e).measure, unit: plannedOf(e).unit };
     const fresh = {
       e, planned, note: o?.note || "", noting: !!o?.note,
-      open: existing ? false : i === 0,
+      /* The first exercise opens, with the rest of its superset or giant set. */
+      open: existing ? false : day.exercises.slice(1, i + 1).every(x => x.superset),
       sets: (o?.sets?.length ? o.sets : o?.done && !existing?.details?.marked ? setsToFill(planned) : []).map(toBox),
       change: o?.change || null, changing: !!o?.change,
       pain: o?.pain || null, paining: !!o?.pain,
@@ -491,6 +493,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     while (b + 1 < rows.length && rows[b + 1].e.superset) b++;
     return [a, b];
   };
+  /* One exercise open at a time, or one superset or giant set (Glenn, 30 Dec 2026: "lets just have one exercise or
+     supersets/giant sets open at a time, collapsing all other exercises"): opening one closes the rest. */
+  const openOnly = (i) => { const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
+  const toggle = (i) => {
+    if (!rows[i].open) return openOnly(i);
+    const [a, b] = groupOf(i);
+    setRows(rs => rs.map((r, j) => (j >= a && j <= b ? { ...r, open: false } : r)));
+  };
   /* The rest bar: the program's rest after the set last written in, and what comes next. */
   const restInfo = (() => {
     const at = touched || { i: 0, k: -1 };
@@ -633,19 +643,39 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                   )}
                 <li className={together ? "pl-3 border-l-[3px]" : undefined} style={together ? { borderColor: "var(--accent)" } : undefined}>
                 <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-exercise={labels[i]?.label}>
-                  <div className="flex items-start gap-1.5">
+                  {/* Tapping anywhere on its row opens it (Glenn, 30 Dec 2026: "Simply tapping anywhere on the exercise row
+                      opens the accordion"); the button inside is for a keyboard and a screen reader. */}
+                  <div className="flex items-start gap-1.5 cursor-pointer" onClick={() => toggle(i)} data-log-head="">
                     {/* The tick colours itself from the sets (Glenn, 30 Dec 2026); it isn't tapped. */}
                     <span className={`cx-tick mt-0.5${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
                       {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
                     </span>
                     <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: "var(--accent)" }} aria-hidden="true">{labels[i]?.label}</span>
-                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open}
-                      onClick={() => set(i, { open: !r.open })}>
+                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open}>
                       <span className="block text-sm font-medium">{r.e.name}</span>
                       <span className={`block text-xs${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
                       {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                     </button>
-                    <ChevronDown size={16} className="flex-none mt-1" style={{ ...muted, transform: r.open ? "rotate(180deg)" : undefined }} aria-hidden="true" />
+                    {/* Its note, what was changed, pain and Check with Billy, under a ⋯ (Studio's MoreMenu). */}
+                    <div className="flex-none" onClick={e => e.stopPropagation()} data-log-more="">
+                      <MoreMenu id={`log-more-${r.e.id}`} label={`More for ${r.e.name}`}>
+                        {r.noting
+                          ? <button type="button" className="cx-btn-row" onClick={() => set(i, { noting: false, note: "" })}>Take the note off</button>
+                          : <button type="button" className="cx-btn-row" onClick={() => { set(i, { noting: true }); openOnly(i); }}>Add a note</button>}
+                        {r.changing
+                          ? <button type="button" className="cx-btn-row" onClick={() => set(i, { changing: false, change: null })}>Nothing was changed</button>
+                          : <button type="button" className="cx-btn-row" onClick={() => { set(i, { changing: true }); openOnly(i); }}>{r.change ? "Change what was changed" : "Something was changed"}</button>}
+                        {r.paining
+                          ? <button type="button" className="cx-btn-row" onClick={() => set(i, { paining: false, pain: null })}>No pain</button>
+                          : <button type="button" className="cx-btn-row" onClick={() => { set(i, { paining: true }); openOnly(i); }}>{r.pain ? "Change the pain" : "Pain"}</button>}
+                        {canCheck && (
+                          <button type="button" className="cx-btn-row" onClick={() => setChecking(i)} data-check-with-billy="">
+                            <Film size={15} aria-hidden="true" /> Check with Billy
+                          </button>
+                        )}
+                      </MoreMenu>
+                    </div>
+                    <ChevronDown size={16} className="flex-none mt-2.5" style={{ ...muted, transform: r.open ? "rotate(180deg)" : undefined }} aria-hidden="true" />
                   </div>
                   {r.open && (
                     <div className="mt-2 grid gap-1.5">
@@ -732,20 +762,6 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                   {(r.change || r.pain) && !(r.changing || r.paining) && (
                     <p className="text-xs mt-1" style={{ color: "#B7791F" }}>{[r.change?.kind && changeText({ ...r, done: true }), painText(r)].filter(Boolean).join(" · ")}</p>
                   )}
-                  <div className="flex flex-wrap gap-x-4 mt-1">
-                    {!r.noting && <button type="button" className="cx-link text-xs" onClick={() => set(i, { noting: true })}>Add a note</button>}
-                    {r.changing
-                      ? <button type="button" className="cx-link text-xs" onClick={() => set(i, { changing: false, change: null })}>Nothing was changed</button>
-                      : <button type="button" className="cx-link text-xs" onClick={() => set(i, { changing: true })}>{r.change ? "Change what was changed" : "Something was changed"}</button>}
-                    {r.paining
-                      ? <button type="button" className="cx-link text-xs" onClick={() => set(i, { paining: false, pain: null })}>No pain</button>
-                      : <button type="button" className="cx-link text-xs" onClick={() => set(i, { paining: true })}>{r.pain ? "Change the pain" : "Pain"}</button>}
-                    {canCheck && (
-                      <button type="button" className="cx-link text-xs" onClick={() => setChecking(i)} data-check-with-billy="">
-                        <Film size={13} aria-hidden="true" /> Check with Billy
-                      </button>
-                    )}
-                  </div>
                 </div>
                 </li>
                 </React.Fragment>
@@ -836,7 +852,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               const n = Number(/\d+/.exec(label)?.[0]);
               let seen = 0;
               /* The set opened, so the mark shows: set by set, that set's "form broke down" on. */
-              set(checking, { open: true, sets: r.sets.map(s => (!s.warmup && ++seen === n ? { ...s, form: true } : s)) });
+              openOnly(checking);
+              set(checking, { sets: r.sets.map(s => (!s.warmup && ++seen === n ? { ...s, form: true } : s)) });
             }}
             onNote={(text) => set(checking, { noting: true, note: (r.note ? `${r.note} · ${text}` : text).slice(0, 300) })} />
         );

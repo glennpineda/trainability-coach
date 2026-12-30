@@ -2756,10 +2756,12 @@ it.
    before its name and the plan under it, such as *Plan: 3 × 8 at 135 lb*.
    Where it was logged before, the line under that says what was done last
    time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. The first exercise
-   starts open; tap an exercise's name to open or close it.
+   starts open. Tap anywhere on an exercise's row to open it; the one that
+   was open closes, so only one is open at a time. Tap it again to close it.
    - Exercises done together have a blue line down their side and share a
      number (**3a**, **3b**), with a line above them such as *3a and 3b:
-     done together, one after the other, then 90 s rest*.
+     done together, one after the other, then 90 s rest*. They open and
+     close together.
 5. As each set is done, tap **Add a set**. A new set comes in with empty
    boxes, showing last time's numbers in grey (or, with no last time, the
    plan's, such as *8–12*). Type the **reps** and the weight. The grey
@@ -2785,7 +2787,7 @@ it.
    - **red tick**: it was done as another exercise (**Swapped for
      another**, **Made easier** or **Made harder**, below), such as
      *Swapped for Goblet squat: equipment busy · 2 sets*.
-7. Under each exercise:
+7. The **⋯** beside each exercise's **⌄** opens its menu:
    - **Something was changed**: tap what (**Swapped for another**, **Made
      easier**, **Made harder**, **Less range**, **Different tempo** or
      **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
@@ -2797,6 +2799,7 @@ it.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
+     **Take the note off** takes it away.
    - **Check with Billy** films a set and has Billy check the form (6.4).
 8. On the **How it went** tab: **How hard was the whole session?** from 1 (very easy)
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
