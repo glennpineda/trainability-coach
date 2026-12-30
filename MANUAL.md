@@ -2343,7 +2343,11 @@ ready to edit.
    same answers (on this phone or computer), so you only change what's
    different.
 3. **Which exercise?** Type any name you use for it: your own name, one of
-   your own exercises, or the library's name, and tap it in the list. Before
+   your own exercises, or the library's name, and tap it in the list. Each
+   is listed by its proper name, the one Trainability gives it from how it
+   is done (*Triceps Extension — Supine, Bench, Barbell*), with the names
+   people call it on a smaller line under it (*Skull crusher · Lying
+   triceps extension*). Before
    you type, the box lists what **Coach IQ suggests** for that day, with why;
    tap one of those instead if you like.
    - If the search finds nothing, it says *Nothing by that name. Try another
@@ -2353,11 +2357,17 @@ ready to edit.
      add to Legs** (with the day's name). If the library has one like it,
      Coach IQ asks first, as in 3.8. Once saved, the box goes on to the next
      step with it. **Back** takes you back to the search.
-4. The box now shows the exercise: its name, its full name in the library,
-   its **Level**, what it **Works** and what it **Needs**, and anything Coach
+4. The box now shows the exercise: its proper name, the names people call
+   it, its **Level**, what it **Works** and what it **Needs**, and anything Coach
    IQ has to say about it for this client and place, with the same marks as
    in 5.4 (a red octagon to stop, an orange triangle to take care). To pick a
    different one, tap **Change exercise**.
+
+   Under it, **Name on the program** is what you and your client will see
+   for it. It is the name you were typing: type "skull crush" and pick
+   *Triceps Extension — Supine, Bench, Barbell*, and it says **Skull
+   crusher**. Picked without typing, it is your own name for it, or its
+   everyday name. Change it to anything; the exercise stays the same.
 5. Under **How it's done (all optional)**, Coach IQ's starting point is
    filled in, such as **1–3** sets of **8–12** with **3 min** rest. For an
    exercise that is held or carried, such as a plank or a farmer's carry, the
@@ -2543,7 +2553,10 @@ little away from what was in their last program.
 
 **Swap**, under an exercise, opens **Swap for** over the list: exercises
 that could stand in for it, already fitting the place, the level and the
-limitations. Tap one to use it; its sets, reps and place in the day stay.
+limitations. Tap one to use it; its sets, reps and place in the day stay, and it shows
+its own name (your own, or its everyday name). Each exercise in the day
+shows its name on the program, with its proper name in small letters
+under it when they differ; **Details** changes the name on the program.
 Tap outside it, the **×**, or press Escape to close it.
 
 **Ask Billy about it**, at the top, and **Ask Billy about** a day, open

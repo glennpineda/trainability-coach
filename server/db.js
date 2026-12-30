@@ -850,6 +850,10 @@ const COLUMNS = [
   /* Who chose an exercise (server/taste.js): 0 the trainer, 1 Coach IQ
      building from the steps, 2 Coach IQ's and then changed by the trainer. */
   ["coach_program_exercises", "by_iq", "INTEGER NOT NULL DEFAULT 0"],
+  /* The name the program shows for it (Glenn, 30 Dec 2026: "We connect the exercise as an ID anyways, so let's just
+     have a 'display name' for it"): the name typed toward when it was added ("Skull crusher" for Triceps Extension —
+     Supine, Bench, Barbell), or one written in Details. '' shows the trainer's own name, else the common name. */
+  ["coach_program_exercises", "display_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
   /* A Coach account's country of residence, asked at sign-up (Glenn, 9 Nov
      2026), which decides how its payouts are set up (payouts.js). */
   ["coach_accounts", "country", "VARCHAR(2) NOT NULL DEFAULT ''"],

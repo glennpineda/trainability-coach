@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Exercises are listed by their proper name, with their everyday names under it. A program shows the name you typed for each exercise (type "skull crush" and it says Skull crusher), and Details can change it.
+
 - Swap's choices open over the list, as a dropdown, instead of pushing the day down; tap one to use it.
 
 - A day can be Not specified, so Coach IQ suggests from every kind of movement. Unlink is now an icon button beside the bin, and Swap is the size of the app's other links.

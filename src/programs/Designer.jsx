@@ -272,6 +272,7 @@ function PartList({ part, day, list, points, busy, frozen, units, onOpen, onCall
                 <div className="flex items-start gap-2">
                   <button type="button" className="text-left min-w-0 flex-1" onClick={() => onOpen({ day, part, editing: e })}>
                     <span className="block text-sm font-medium">{e.name}{e.own && <span className="text-xs font-normal" style={muted}> · your own</span>}</span>
+                    {e.master && e.master.toLowerCase() !== e.name.toLowerCase() && <span className="block text-xs" style={muted}>{e.master}</span>}
                     {doseLine(e, units) && <span className="block text-xs" style={muted}><DoseLine e={e} units={units} still /></span>}
                     {e.note && <span className="block text-xs cx-wrap" style={muted}>{e.note}</span>}
                   </button>
@@ -669,7 +670,8 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                       <div className="min-w-0 flex-1">
                         <button type="button" className="text-left" onClick={() => openDialog({ day: d, editing: e, first: i === 0 })}>
                           <span className="block text-sm font-medium">{e.name}{e.own && <span className="text-xs font-normal" style={muted}> · your own</span>}</span>
-                          {e.libraryName && e.libraryName !== e.name && <span className="block text-xs" style={muted}>{e.libraryName}</span>}
+                          {/* The proper name under the program's own (Glenn, 30 Dec 2026), when they differ. */}
+                          {e.master && e.master.toLowerCase() !== e.name.toLowerCase() && <span className="block text-xs" style={muted} data-master="">{e.master}</span>}
                         </button>
                         {doseLine(e, units) ? <div className="text-sm"><DoseLine e={e} units={units} /></div> : <div className="text-xs" style={muted}>No sets or reps yet.</div>}
                         {e.note && <div className="text-xs cx-wrap" style={muted}>{e.note}</div>}

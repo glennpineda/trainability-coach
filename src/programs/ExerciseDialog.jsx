@@ -40,7 +40,7 @@ const line = { borderColor: "var(--iron-line)" };
 const ICON = { stop: OctagonAlert, warn: TriangleAlert, note: Info };
 const COLOR = { stop: "var(--ember)", warn: "#B7791F", note: "var(--iron)" };
 
-const blank = { sets: "", reps: "", load: "", effort: "", tempo: "", rest: "", note: "", superset: false, technique: "", drops: "" };
+const blank = { displayName: "", sets: "", reps: "", load: "", effort: "", tempo: "", rest: "", note: "", superset: false, technique: "", drops: "" };
 
 /* `part`: adding to the day's warm-up or cool-down, which Coach IQ suggests
    for and doses as its own (server/programs.js suggestPart, partDose). */
@@ -49,8 +49,8 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
   const [pick, setPick] = useState(editing ? { id: editing.exerciseId } : suggested ? { id: suggested.id } : null);
   const [info, setInfo] = useState(null);
   const [f, setF] = useState(() => (editing
-    ? { sets: editing.sets || "", reps: editing.reps || "", load: convertText(editing.load || "", units), effort: editing.effort || "", tempo: editing.tempo || "", rest: editing.restText || "", note: editing.note || "", superset: !!editing.superset, technique: editing.technique || "", drops: editing.drops ? String(editing.drops) : "" }
-    : suggested ? { ...blank, sets: suggested.dose.sets || "", reps: suggested.dose.reps || "", rest: suggested.dose.restText || "", superset: !!suggested.superset } : blank));
+    ? { displayName: editing.name || "", sets: editing.sets || "", reps: editing.reps || "", load: convertText(editing.load || "", units), effort: editing.effort || "", tempo: editing.tempo || "", rest: editing.restText || "", note: editing.note || "", superset: !!editing.superset, technique: editing.technique || "", drops: editing.drops ? String(editing.drops) : "" }
+    : suggested ? { ...blank, displayName: suggested.theirName || suggested.name || "", sets: suggested.dose.sets || "", reps: suggested.dose.reps || "", rest: suggested.dose.restText || "", superset: !!suggested.superset } : blank));
   const [touched, setTouched] = useState(!!editing || !!suggested);
   /* Changed by the trainer: closing then asks first (Studio's DiscardDialog),
      Escape, the × and Cancel alike (review phase 4). */
@@ -81,13 +81,21 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
         if (!alive) return;
         setInfo(o);
         if (!touched) setF(d => ({ ...d, sets: o.dose.sets || "", reps: o.dose.reps || "", rest: o.dose.restText || "" }));
+        /* Nothing typed toward it (picked from the body map, say): the name Coach would show anyway. */
+        setF(d => (d.displayName ? d : { ...d, displayName: o.exercise?.name || "" }));
       })
       .catch(() => alive && setInfo({ failed: true }));
     return () => { alive = false; };
   }, [pick, dayId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k) => (e) => { setTouched(true); setDirty(true); setF(d => ({ ...d, [k]: e.target.value })); };
-  const choose = (x) => { if (editing && x.id !== editing.exerciseId) setDirty(true); setPick({ id: x.id }); setStep("details"); };
+  /* The name the program shows: the one typed toward in the search ("skull crush…" gives Skull crusher), else
+     the trainer's own or the common name (Glenn, 30 Dec 2026). Kept when the same exercise is picked again. */
+  const choose = (x) => {
+    if (editing && x.id !== editing.exerciseId) setDirty(true);
+    if (x.id !== pick?.id || x.matched) setF(d => ({ ...d, displayName: x.matched || x.theirName || x.name || "" }));
+    setPick({ id: x.id }); setStep("details");
+  };
   /* Not in the search: made one of their own here, without leaving the program (Glenn, 30 Dec 2026: "While designing a
      program, what if we can't find the exercise we want to add? Can we add on the fly?"). My exercises' own form, with
      Coach IQ's question when the library has one like it; saved, or the library's taken, it goes on to the details. */
@@ -103,7 +111,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
     setOwn(o => ({ ...o, busy: true, error: "" }));
     try {
       const out = await apiRequest("POST", path, body);
-      setOwn(null); setDirty(true); choose({ id: out.added });
+      setOwn(null); setDirty(true); choose({ id: out.added, name: body?.name || "" });
       return out;
     } catch (err) {
       if (err.status === 409 && err.code === "like") { setOwn(o => ({ ...o, busy: false })); return { like: err.data.like }; }
@@ -117,7 +125,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
   const save = (e) => {
     e.preventDefault();
     const load = editing && f.load === convertText(editing.load || "", units) ? editing.load || "" : f.load;
-    onSave({ exerciseId: pick.id, ...f, load, drops: f.technique === "drop" && f.drops ? Number(f.drops) : null });
+    onSave({ exerciseId: pick.id, ...f, displayName: f.displayName.trim(), load, drops: f.technique === "drop" && f.drops ? Number(f.drops) : null });
   };
   const startingPoint = () => { if (info?.dose) setDirty(true); if (info?.dose) setF(d => ({ ...d, sets: info.dose.sets || "", reps: info.dose.reps || "", rest: info.dose.restText || "" })); };
 
@@ -218,9 +226,8 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-semibold">{x.name}</div>
-                        {x.libraryName && x.libraryName !== x.name && <div className="text-xs" style={muted}>{x.libraryName}</div>}
-                        {x.master && <div className="text-xs" style={muted}>{x.master}</div>}
+                        <div className="font-semibold">{x.master || x.name}</div>
+                        {x.master && <div className="text-xs" style={muted}>{[x.name, ...(x.also || [])].filter((n, i, a) => a.findIndex(m => m.toLowerCase() === n.toLowerCase()) === i).join(" · ")}</div>}
                       </div>
                       <button type="button" className="text-sm cx-link flex-none" onClick={() => setStep("pick")}><Search size={14} aria-hidden="true" /> Change exercise</button>
                     </div>
@@ -246,6 +253,14 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                   </>
                 )}
               </div>
+
+              {/* What the program calls it: the exercise is kept by its id, so this is only words (Glenn, 30 Dec 2026). */}
+              <label className="grid gap-1 text-sm">
+                <span className="font-medium">Name on the program</span>
+                <input className="cx-input" data-display-name="" value={f.displayName} maxLength={120} placeholder={x?.name || ""}
+                  onChange={e => { setDirty(true); setF(d => ({ ...d, displayName: e.target.value })); }} />
+                <span className="text-xs" style={muted}>What you and {clientName || "the client"} see. The exercise stays the same.</span>
+              </label>
 
               {/* How it is done. All optional (Glenn: "what exercise to do is the most important part"). */}
               <div className="grid gap-3">
@@ -393,10 +408,18 @@ function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, re
     }, 250);
     return () => { alive = false; clearTimeout(t); };
   }, [q]);
+  /* The proper name on top; under it the names people use, the one typed toward first (Glenn, 30 Dec 2026: "have the
+     proper naming convention as the main name for it (having the nick names show up on a row below it with smaller
+     letters)"). One of their own exercises has only its own name. */
+  const nicknames = (x) => {
+    const all = [x.theirName, x.matched, ...(x.also || [x.name])].filter(Boolean);
+    return all.filter((n, i) => all.findIndex(m => m.toLowerCase() === n.toLowerCase()) === i && n.toLowerCase() !== String(x.master || "").toLowerCase());
+  };
   const row = (x, sub) => (
     <li key={x.id} className="border-t first:border-t-0" style={line}>
       <button type="button" onClick={() => onPick(x)} className="w-full text-left px-3 py-2.5 hover:bg-(--ghost-fill)">
-        <span className="block text-sm font-medium">{x.theirName || x.name}</span>
+        <span className="block text-sm font-medium">{x.master || x.theirName || x.name}</span>
+        {x.master && nicknames(x).length > 0 && <span className="block text-xs" data-nicknames="">{nicknames(x).join(" · ")}</span>}
         <span className="block text-xs" style={muted}>{sub}</span>
       </button>
     </li>
@@ -441,7 +464,7 @@ function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, re
         </div>
       ) : (
         <ul className="rounded-lg overflow-hidden border" style={line}>
-          {found.map(x => row(x, x.theirOwnExercise ? "Your own exercise" : `${x.master}${x.level ? ` · ${x.level}` : ""}`))}
+          {found.map(x => row(x, x.theirOwnExercise ? "Your own exercise" : x.level ? cap(x.level) : ""))}
         </ul>
       )) : !next ? <p className="text-xs" style={muted}>Coach IQ is looking…</p> : (
         <div className="grid gap-1.5">

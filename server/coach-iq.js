@@ -285,6 +285,8 @@ export function masterName(x, movements, bodyweightOnly) {
       if (family.implementInName) return false;
       if (a.implement === "Bodyweight" && bodyweightOnly.has(x.movement)) return false;
     }
+    /* Nor a word the movement's own name already says ("Side-Lying Leg Lift", not "… — Side-Lying"). */
+    if (family.label.toLowerCase().includes(String(a[key]).toLowerCase())) return false;
     return true;
   }).map(key => a[key]);
   return details.length ? `${family.label} — ${details.join(", ")}` : family.label;

@@ -506,6 +506,7 @@ export async function placeDay(dayId, programId, to) {
 export function doseFrom(body = {}) {
   const out = {};
   const field = (key, max) => { if (body[key] !== undefined) out[key] = text(String(body[key] ?? ""), max); };
+  field("displayName", 120);
   field("sets", 20); field("reps", 40); field("load", 60); field("effort", 60); field("tempo", 20); field("note", 300);
   /* Sets and reps are written freely ("8–12", "12, 10, 8", "AMRAP"), but
      never below one (Run 1, B-17). */
@@ -538,7 +539,7 @@ export function doseFrom(body = {}) {
   return out;
 }
 
-const COLUMNS = { sets: "sets", reps: "reps", load: "load_text", effort: "effort", tempo: "tempo", rest: "rest_seconds", note: "note", superset: "superset", technique: "technique", drops: "drops" };
+const COLUMNS = { displayName: "display_name", sets: "sets", reps: "reps", load: "load_text", effort: "effort", tempo: "tempo", rest: "rest_seconds", note: "note", superset: "superset", technique: "technique", drops: "drops" };
 
 /* The parts of a day beside the session itself, which is ''. */
 export const PARTS = { warmup: "Warm-up", cooldown: "Cool-down" };
@@ -562,7 +563,8 @@ export const exerciseRow = (peId) => get(`SELECT exercise_id, by_iq, part FROM c
 export async function updateExercise(peId, programId, dose, exerciseId, { byTrainer = true } = {}) {
   const keys = Object.keys(dose).filter(k => COLUMNS[k]);
   /* Swapped, it is the trainer's choice; Coach IQ's with its dose changed, still Coach IQ's but changed. */
-  if (exerciseId) await run(`UPDATE coach_program_exercises SET exercise_id = ?, by_iq = 0 WHERE id = ?`, [exerciseId, peId]);
+  /* Another exercise: its own name, unless one came with it (a swap sends none, so the old name doesn't stay on the new one). */
+  if (exerciseId) await run(`UPDATE coach_program_exercises SET exercise_id = ?, by_iq = 0${dose.displayName === undefined ? ", display_name = ''" : ""} WHERE id = ?`, [exerciseId, peId]);
   else if (keys.length && byTrainer) await run(`UPDATE coach_program_exercises SET by_iq = 2 WHERE id = ? AND by_iq = 1`, [peId]);
   if (keys.length) await run(`UPDATE coach_program_exercises SET ${keys.map(k => `${COLUMNS[k]} = ?`).join(", ")} WHERE id = ?`, [...keys.map(k => dose[k]), peId]);
   await touch(programId);
@@ -881,7 +883,9 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     const p = own.get(r.exercise_id);
     return {
       id: r.id, exerciseId: r.exercise_id,
-      name: names.get(r.exercise_id) || x?.name || p?.name || "An exercise no longer in the library",
+      /* The program's own name for it first (display_name), then the trainer's, then the library's. */
+      name: r.display_name || names.get(r.exercise_id) || x?.name || p?.name || "An exercise no longer in the library",
+      displayName: r.display_name || "",
       ...(x ? { libraryName: x.name, master: library.masterOf(x), level: x.level, retired: x.status === "retired" } : {}),
       ...(p ? { own: true } : {}),
       /* On a bar that takes plates: the session log offers Plates on its weight (Ideas scout idea 8). */
@@ -1386,7 +1390,7 @@ function suggestion(x, ctx, why, dose) {
   const learned = (ctx.taste?.why(x)) || (!step && freshness(x, ctx).why) || "";
   why = learned ? `${why} ${learned}` : why;
   return {
-    ...library.brief(x), why: step ? `${why} A step on from ${step.name}, ${step.tested ? "which they have a 1RM for" : "from an earlier program"}.` : why,
+    ...library.brief(x), also: library.namesOf(x), why: step ? `${why} A step on from ${step.name}, ${step.tested ? "which they have a 1RM for" : "from an earlier program"}.` : why,
     ...(Array.isArray(fit) ? { askFirst: fit } : {}),
     ...(Array.isArray(lim) && lim.length ? { modifyFor: lim } : {}),
     dose: { ...dose, restText: restWords(dose.rest) },
@@ -1561,7 +1565,7 @@ export async function preview(trainerId, program, exerciseId, part = "") {
   if (LEVELS.indexOf(x.level) > LEVELS.indexOf(program.level)) points.push({ level: "warn", text: `${x.level[0].toUpperCase() + x.level.slice(1)}, above ${program.client_name}'s level (${program.level}).` });
   const accessory = !(library.familyOf(x)?.roles || []).includes("main");
   return {
-    exercise: { ...b, name: names.get(x.id) || x.name, libraryName: x.name, secondary: x.secondary || [], timed: firstMeasure(x) === "time" },
+    exercise: { ...b, name: names.get(x.id) || x.name, libraryName: x.name, also: library.namesOf(x), secondary: x.secondary || [], timed: firstMeasure(x) === "time" },
     points,
     dose: partOf(part) ? partDose(x, part) : doseFor(program.goal, program.level, { accessory, measure: firstMeasure(x) }),
   };

@@ -183,6 +183,33 @@ test("a day can be Not specified: Coach IQ still suggests, upper and lower alike
   assert.equal(b.status, 400);
 });
 
+test("a program shows the name typed toward; the search shows the proper name (Glenn, 30 Dec 2026)", async () => {
+  const f = await call("GET", "/programs-find?q=skull%20crush");
+  const x = f.body.found[0];
+  assert.equal(x.master, "Triceps Extension — Supine, Bench, Barbell");
+  assert.equal(x.matched, "Skull crusher");
+  assert.ok(x.also.includes("Lying triceps extension"));
+  assert.equal((await call("GET", "/programs-find?q=lying%20tri")).body.found.find(y => y.id === x.id).matched, "Lying triceps extension");
+  const d = program.days[0];
+  let r = await call("POST", `/program-days/${d.id}/exercises`, { exerciseId: x.id, displayName: x.matched, sets: "3", reps: "10" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  let e = r.body.days[0].exercises.find(y => y.exerciseId === x.id);
+  assert.equal(e.name, "Skull crusher"); assert.equal(e.displayName, "Skull crusher"); assert.equal(e.master, x.master);
+  r = await call("PATCH", `/program-exercises/${e.id}`, { displayName: "Skulls" });
+  assert.equal(r.body.days[0].exercises.find(y => y.id === e.id).name, "Skulls");
+  /* Nothing given: the common name. */
+  r = await call("PATCH", `/program-exercises/${e.id}`, { displayName: "" });
+  assert.equal(r.body.days[0].exercises.find(y => y.id === e.id).name, "Skull crusher");
+  /* Swapped: the new one's own name, not the old one's. */
+  await call("PATCH", `/program-exercises/${e.id}`, { displayName: "Skulls" });
+  const alt = (await call("GET", `/program-exercises/${e.id}/swaps`)).body.alternatives[0];
+  r = await call("PATCH", `/program-exercises/${e.id}`, { exerciseId: alt.id });
+  e = r.body.days[0].exercises.find(y => y.id === e.id);
+  assert.equal(e.displayName, ""); assert.notEqual(e.name, "Skulls");
+  await call("DELETE", `/program-exercises/${e.id}`);
+  program = (await call("GET", `/programs/${program.id}`)).body; day = program.days[0];
+});
+
 test("changing a session keeps its new parts", async () => {
   const list = (await call("GET", `/clients/${clientId}/sessions`)).body.sessions;
   const log = list.find(l => l.details.effort === 7);

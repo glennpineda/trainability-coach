@@ -209,6 +209,17 @@ support the movement's name already says is left out too (*Wall Sit*). The
 rules and their words are in `server/coach-iq.js`, shared by the checker and,
 later, by Billy.
 
+A detail the movement's own name already says is left out (*Side-Lying Leg
+Lift — Band*, not "— Side-Lying, Band"). Lists and searches show the master
+name, with the everyday names under it (Glenn, 30 Dec 2026: "have the proper
+naming convention as the main name for it (having the nick names show up on a
+row below it with smaller letters)"). A program shows its own **display name**
+for each exercise, kept by id beside it: the name the trainer typed toward when
+they added it ("if we do start typing 'skull crush..' and select 'Triceps
+Extension..' from the menu, lets write the full Skull crusher name on the
+workout program"), or one they write; left empty, the trainer's own name, else
+the common name.
+
 From the ideas audit (Glenn, 16 Oct 2026, all to build):
 
 - **Ids are permanent.** Every exercise has an `exr…` id and every family an

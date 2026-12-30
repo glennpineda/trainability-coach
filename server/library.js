@@ -408,6 +408,19 @@ export async function declineSuggestion(privateId, { note = "", by = "" } = {}) 
  * "Find this exercise": the trainer's own names first (their word wins), then
  * their private exercises, then the library.
  */
+/* An exercise's everyday names, the common name first, each starting with a capital. */
+const capital = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+export const namesOf = (x) => [x.name, ...(x.aliases || [])].map(capital);
+/* Which of them a search was typing toward (every word asked for begins a word of it), else the common name: the
+   name a program shows when this one is picked from the search (Glenn, 30 Dec 2026: "if we do start typing 'skull
+   crush..' and select 'Triceps Extension..' from the menu, lets write the full Skull crusher name on the workout
+   program"). The master name, or an old name, typed gives the common name. */
+export function typedName(x, query) {
+  const words = loose(query).split(" ").filter(Boolean);
+  const hit = namesOf(x).find(n => words.length && words.every(w => loose(n).split(" ").some(k => k.startsWith(w))));
+  return hit || capital(x.name);
+}
+
 export async function findExercise(trainerId, query) {
   const want = nameKey(query);
   if (!want) return { found: [] };
@@ -415,7 +428,7 @@ export async function findExercise(trainerId, query) {
   const own = await nameOf(trainerId, query);
   if (own?.exercise_id) {
     const x = BY_ID.get(own.exercise_id);
-    if (x) found.push({ ...brief(x), theirName: own.name });
+    if (x) found.push({ ...brief(x), theirName: own.name, matched: own.name, also: namesOf(x) });
     else {
       const p = await privateOf(trainerId, own.exercise_id);
       if (p) found.push(briefOwn(shapePrivate(p), own.name));
@@ -426,7 +439,7 @@ export async function findExercise(trainerId, query) {
       found.push(briefOwn(p));
     }
   }
-  for (const x of searchLibrary(query, 8)) if (!found.some(f => f.id === x.id)) found.push(brief(x));
+  for (const x of searchLibrary(query, 8)) if (!found.some(f => f.id === x.id)) found.push({ ...brief(x), matched: typedName(x, query), also: namesOf(x) });
   return {
     found: found.slice(0, 8),
     ...(own && !own.exercise_id ? { note: `"${own.name}" is one of their names still to sort out.` } : {}),

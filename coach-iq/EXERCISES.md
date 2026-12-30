@@ -823,7 +823,7 @@ For control, muscle building; usually warm-up, accessory.
 
 | Master name | Common name | Works | Equipment | Counted | Level | Easier | Harder | Care with |
 |---|---|---|---|---|---|---|---|---|
-| **Clamshell — Side-Lying, Bodyweight** | Clamshell | abductors, glutes | None | reps, per side | beginner |  | Lateral Walk — Band; Clamshell — Side-Lying, Band; Side-Lying Leg Lift — Side-Lying, Bodyweight | floor-transfer |
+| **Clamshell — Side-Lying, Bodyweight** | Clamshell | abductors, glutes | None | reps, per side | beginner |  | Lateral Walk — Band; Clamshell — Side-Lying, Band; Side-Lying Leg Lift — Bodyweight | floor-transfer |
 | **Clamshell — Side-Lying, Band** | Banded clamshell | abductors, glutes | Resistance bands | reps, per side | beginner | Clamshell — Side-Lying, Bodyweight | Lateral Walk — Band | floor-transfer |
 
 ### Glute Kickback
@@ -877,8 +877,8 @@ For control, muscle building; usually warm-up, accessory.
 
 | Master name | Common name | Works | Equipment | Counted | Level | Easier | Harder | Care with |
 |---|---|---|---|---|---|---|---|---|
-| **Side-Lying Leg Lift — Side-Lying, Bodyweight** | Side-lying leg lift (side-lying hip abduction) | abductors, glutes | None | reps, per side | beginner | Clamshell — Side-Lying, Bodyweight | Side-Lying Leg Lift — Side-Lying, Band | floor-transfer |
-| **Side-Lying Leg Lift — Side-Lying, Band** | Banded side-lying leg lift | abductors, glutes | Resistance bands | reps, per side | beginner | Side-Lying Leg Lift — Side-Lying, Bodyweight |  | floor-transfer |
+| **Side-Lying Leg Lift — Bodyweight** | Side-lying leg lift (side-lying hip abduction) | abductors, glutes | None | reps, per side | beginner | Clamshell — Side-Lying, Bodyweight | Side-Lying Leg Lift — Band | floor-transfer |
+| **Side-Lying Leg Lift — Band** | Banded side-lying leg lift | abductors, glutes | Resistance bands | reps, per side | beginner | Side-Lying Leg Lift — Bodyweight |  | floor-transfer |
 
 ## Jumping and throwing
 

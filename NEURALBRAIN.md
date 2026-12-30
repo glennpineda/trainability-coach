@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Proper names in lists; each program keeps the name typed** (30 Dec 2026; Glenn: "One thing I've noticed is that the system's naming convention is different. How many exercises do we have now? Maybe we should go through it and have the proper naming convention as the main name for it (having the nick names show up on a row below it with smaller letters). Remember we settled on a naming convention?", then "So let's decide what we show on the programs based on what they type. Example, if we do start typing 'skull crush..' and select 'Triceps Extension..' from the menu, lets write the full Skull crusher name on the workout program. We connect the exercise as an ID anyways, so let's just have a 'display name' for it.", then "Build it"). Build 1.0.278.
+
+Found first: the convention (16 Oct 2026, coach-iq/README.md "Exercise names": movement, then direction, position, support, limbs, equipment, attachment, load, grip, velocity, plane; usual settings left out) was already worked out for every exercise by `masterName` (server/coach-iq.js) and used by search and Billy, but screens showed the common name. 301 exercises; for 254 the master name differs from the common name.
+
+**Search** (`findExercise`, server/library.js): each library hit now carries `matched`, the everyday name the search was typing toward (`typedName`: the common name or an alias each of whose words some typed word begins, capitalized; the master name or an old name typed gives the common name; a trainer's own name gives that name), and `also`, its everyday names (`namesOf`: common name, then aliases). Coach IQ's suggestions and the preview carry `also` too.
+
+**The add-an-exercise box** (src/programs/ExerciseDialog.jsx): rows show the master name on top, the everyday names on a smaller line (`data-nicknames`; the typed-toward one first), then the level (or Coach IQ's why). The details box shows the master name and the everyday names, then a new **Name on the program** field (`data-display-name`), filled with what was typed toward, else the trainer's own name or common name (from the preview when picked from the body map or a suggestion), editable; "What you and Avery see. The exercise stays the same." Picking the same exercise again keeps a name already written. Making one of their own on the spot uses its name.
+
+**Programs** (server/programs.js, server/db.js): new column `coach_program_exercises.display_name` (VARCHAR 120, '' by default), a dose field `displayName` (doseFrom, COLUMNS), so it goes in on add and changes in Details. The program's `name` is `display_name`, else the trainer's own name, else the library's, so every screen that reads `programs.full` (designer, log, print, /me, Billy) shows it; `displayName` is sent too. Existing programs have '' and so show exactly what they did. A change of exercise with no name given (Swap, Coach IQ's swaps) clears it, so a swapped-in exercise never carries the old name. Copied programs (next block) keep it. Designer rows (main list and warm-up/cool-down) show the master name in small letters under the program's name when they differ (it was the library's common name).
+
+**Going through the names** (as promised): all 301 checked by script for repeats (none) and for oddities. One rule fixed in `masterName`: a detail the movement's name already says is left out, so *Side-Lying Leg Lift — Side-Lying, Bodyweight* is now *— Bodyweight* (2 changed; EXERCISES.md regenerated, check-iq clean). 31 master names say Bodyweight; by the rule (Bodyweight named unless the family is only ever bodyweight) they are right, Walk and Run included (their families have treadmill versions); left as they are and told to Glenn.
+
+Test in test/workout-log-flow.test.mjs: "skull crush" finds the master name with matched "Skull crusher" and also "Lying triceps extension"; "lying tri" matches the alias; added with the name, the program says Skull crusher with the master beside; renamed; emptied falls back; a swap clears it. Pictures at 390, dark and light: the search, the details with Name on the program, the program row. MANUAL 5.1 steps 3–4, and the Swap paragraph.
+
+Files: server/db.js, server/library.js, server/programs.js, server/coach-iq.js, coach-iq/README.md, coach-iq/EXERCISES.md, src/programs/ExerciseDialog.jsx, src/programs/Designer.jsx, test/workout-log-flow.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **Swap's choices float over the list** (30 Dec 2026; Glenn, with a picture of the choices open under Hammer curl, pushing the day down: "Let's make the swap options pop up as a submenu layer instead so it doesn't push down the list"). Build 1.0.277.
 
 `Swaps` (`src/programs/Designer.jsx`) is now drawn in a portal over the page, in the app's dropdown look (`cx-picker-list`, from Studio's Picker): "Swap for" and a × at the top (kept in place as it scrolls), then each choice a full-width row with a small swap icon, tapped to use it (it was a "Use it" button on each). It hangs under the exercise's row of buttons (`data-swap-row`, on the main list's row and on a warm-up's Swap-and-bin pair), as wide as that row but at least 320px and never off the screen. Placed by its own reckoning, not Picker's `useFloatingList`: it stops 8px above the bottom bar (`.cx-navslot`, when that is at the foot) and opens upward when there is more room above, under the header, and scrolls inside (160–420px). A tap outside, the × or Escape closes it; tapping Swap again does too. Checked in Chromium (390 dark and light, 820): the exercise below doesn't move when it opens, a tap outside closes it, and a choice swaps the exercise in. MANUAL 5.2's Swap says it.
@@ -4365,7 +4381,11 @@ ready to edit.
    same answers (on this phone or computer), so you only change what's
    different.
 3. **Which exercise?** Type any name you use for it: your own name, one of
-   your own exercises, or the library's name, and tap it in the list. Before
+   your own exercises, or the library's name, and tap it in the list. Each
+   is listed by its proper name, the one Trainability gives it from how it
+   is done (*Triceps Extension — Supine, Bench, Barbell*), with the names
+   people call it on a smaller line under it (*Skull crusher · Lying
+   triceps extension*). Before
    you type, the box lists what **Coach IQ suggests** for that day, with why;
    tap one of those instead if you like.
    - If the search finds nothing, it says *Nothing by that name. Try another
@@ -4375,11 +4395,17 @@ ready to edit.
      add to Legs** (with the day's name). If the library has one like it,
      Coach IQ asks first, as in 3.8. Once saved, the box goes on to the next
      step with it. **Back** takes you back to the search.
-4. The box now shows the exercise: its name, its full name in the library,
-   its **Level**, what it **Works** and what it **Needs**, and anything Coach
+4. The box now shows the exercise: its proper name, the names people call
+   it, its **Level**, what it **Works** and what it **Needs**, and anything Coach
    IQ has to say about it for this client and place, with the same marks as
    in 5.4 (a red octagon to stop, an orange triangle to take care). To pick a
    different one, tap **Change exercise**.
+
+   Under it, **Name on the program** is what you and your client will see
+   for it. It is the name you were typing: type "skull crush" and pick
+   *Triceps Extension — Supine, Bench, Barbell*, and it says **Skull
+   crusher**. Picked without typing, it is your own name for it, or its
+   everyday name. Change it to anything; the exercise stays the same.
 5. Under **How it's done (all optional)**, Coach IQ's starting point is
    filled in, such as **1–3** sets of **8–12** with **3 min** rest. For an
    exercise that is held or carried, such as a plank or a farmer's carry, the
@@ -4565,7 +4591,10 @@ little away from what was in their last program.
 
 **Swap**, under an exercise, opens **Swap for** over the list: exercises
 that could stand in for it, already fitting the place, the level and the
-limitations. Tap one to use it; its sets, reps and place in the day stay.
+limitations. Tap one to use it; its sets, reps and place in the day stay, and it shows
+its own name (your own, or its everyday name). Each exercise in the day
+shows its name on the program, with its proper name in small letters
+under it when they differ; **Details** changes the name on the program.
 Tap outside it, the **×**, or press Escape to close it.
 
 **Ask Billy about it**, at the top, and **Ask Billy about** a day, open
