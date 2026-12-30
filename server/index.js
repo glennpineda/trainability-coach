@@ -1893,6 +1893,15 @@ const meTracker = asClient("GET /me/tracker", async (req, res, me) => {
   try { res.json({ ...(await trackerAnswer(c.id, { tz: tzOf(req), client, sessions: [], studioClient: false })), units: await trainerSettings.unitsOf(c.trainer_id) }); }
   catch (err) { console.warn(`A tracker couldn't be read: ${err.message}`); trackerDown(res, err); }
 });
+/* This morning's, for Start the workout? on their own page (Glenn, 30 Dec 2026: "If connected to a device (such as
+   Oura), let's show relevant info before you start"): Oura's readiness, WHOOP's recovery or a Fitbit's night, or null. */
+app.get("/api/me/tracker/today", asClient("GET /me/tracker/today", async (req, res, me) => {
+  res.set("Cache-Control", "private, no-store");
+  const status = await trackers.statusOf(me.client.id);
+  if (!status) return res.json({ morning: null });
+  try { const day = await trackers.morningOf(status.kind, me.client.id, tzOf(req)); res.json({ morning: day ? { ...day, tracker: status.kind } : null }); }
+  catch { res.json({ morning: null }); }
+}));
 app.get("/api/me/oura", meTracker);
 app.get("/api/me/tracker", meTracker);
 const kindAsked = (req) => { const k = String(req.body?.kind || "oura"); return trackers.mod(k) ? k : null; };
@@ -2399,6 +2408,8 @@ const trackersToday = asSignedIn("GET /trackers/today", async (req, res, user) =
   res.set("Cache-Control", "private, no-store");
   const asked = String(req.query.clients || "").split(",").filter(Boolean).slice(0, 30);
   const mine = new Set((await myClients(req, user)).map(c => c.id));
+  /* Their own record too (Start the workout? on their own program), which the Clients list leaves out. */
+  if (asked.some(id => !mine.has(id))) mine.add(await selfOf(user));
   const kinds = await trackers.connectedOf(asked.filter(id => mine.has(id)));
   const tz = tzOf(req), today = dayIn(tz);
   const out = {};

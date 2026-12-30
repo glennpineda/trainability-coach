@@ -18,6 +18,9 @@ import { LiftCheckDialog } from "../billy/LiftCheck";
 import { labelsFor } from "./Designer";
 import { Plates } from "./Plates";
 import { RestBar } from "./RestBar";
+import { trackerOf } from "../lib/trackers";
+import { sleepWords } from "../lib/oura";
+import { toneOf } from "../oura/OuraParts";
 import { draftKey, readDraft, writeDraft, dropDraft, dropDrafts, draftSummary, sinceWords } from "../lib/log-drafts";
 
 /**
@@ -226,7 +229,27 @@ function Countdown({ onGo }) {
     </div>, document.body);
 }
 
-function StartAsk({ day, who, plannedMins, sets, busy, error, onStart, onMark, onPast, onCancel }) {
+/* This morning's from their tracker, on Start the workout? (Glenn, 30 Dec 2026: "If connected to a device (such as
+   Oura), let's show relevant info before you start the exercise?"): the score in its colour, then HRV, resting heart
+   rate, the night's sleep and what was low. A Fitbit has no score, only the rest. */
+function MorningCard({ m }) {
+  const t = trackerOf(m.tracker);
+  const bits = [m.hrv != null ? `HRV ${m.hrv}` : "", m.restingHr != null ? `resting ${m.restingHr} bpm` : "", m.sleepSeconds ? `slept ${sleepWords(m.sleepSeconds)}` : ""].filter(Boolean);
+  return (
+    <div className="rounded-[10px] border px-3 py-2" style={{ borderColor: "var(--iron-line)" }} data-log-morning={m.tracker || "oura"}>
+      <span className="block text-xs" style={muted}>This morning, from {m.tracker === "oura" || !m.tracker ? "the Oura ring" : t.by}</span>
+      {m.score != null && (
+        <span className="block text-lg font-medium tabular-nums" style={{ color: toneOf(m.label) }}>
+          {t.score} {m.score}{t.unit}{m.label ? <span className="text-sm font-normal"> · {m.label}</span> : null}
+        </span>
+      )}
+      {bits.length > 0 && <span className={`block ${m.score != null ? "text-xs" : "text-sm font-medium"}`} style={m.score != null ? muted : undefined}>{bits.join(" · ")}</span>}
+      {m.low?.length > 0 && <span className="block text-xs" style={muted}>Low: {m.low.slice(0, 3).join(", ")}</span>}
+    </div>
+  );
+}
+
+function StartAsk({ day, who, plannedMins, sets, busy, error, morning, readiness, onReady, onStart, onMark, onPast, onCancel }) {
   const [at] = useState(() => Date.now());
   useEffect(() => {
     const key = (e) => { if (e.key === "Escape") onCancel(); };
@@ -256,6 +279,26 @@ function StartAsk({ day, who, plannedMins, sets, busy, error, onStart, onMark, o
           )}
         </div>
         <p className="text-sm" style={muted}>{day.exercises.length} {day.exercises.length === 1 ? "exercise" : "exercises"}, {sets} {sets === 1 ? "set" : "sets"}, with the rests the plan gives.</p>
+        {morning && <MorningCard m={morning} />}
+        {/* How they came in, smaller, to answer before starting if they like (Glenn, 30 Dec 2026: "Let's also have them
+            answer (optionally) the how you came in questions on the same dialog. Let's make a smaller version of that in
+            there"). The same answers as the log's own How you came in. */}
+        <div className="grid gap-1" role="group" aria-label={who ? `How ${who} came in, optional` : "How you came in, optional"} data-log-start-ready="">
+          <span className="text-sm font-medium">{who ? `How ${who} came in` : "How you came in"} <span className="text-xs font-normal" style={muted}>· optional</span></span>
+          {READINESS.map(([k, label, lo, hi]) => (
+            <div key={k} className="grid grid-cols-[4.75rem_1fr] items-center gap-2">
+              <span className="text-xs" style={muted} title={`1 ${lo.toLowerCase()} · 5 ${hi.toLowerCase()}`}>{label}</span>
+              <div className="flex gap-1.5" role="group" aria-label={`${label}, 1 ${lo.toLowerCase()} to 5 ${hi.toLowerCase()}`}>
+                {[1, 2, 3, 4, 5].map(v => (
+                  <button key={v} type="button" aria-pressed={readiness[k] === v}
+                    className="w-8 h-8 rounded-full text-xs font-medium flex items-center justify-center" style={readiness[k] === v ? onStyle : offStyle}
+                    onClick={() => onReady(k, readiness[k] === v ? null : v)}>{v}</button>
+                ))}
+                <span className="self-center text-[11px] ml-1 truncate" style={muted}>{readiness[k] ? (readiness[k] <= 2 ? lo : readiness[k] >= 4 ? hi : "") : ""}</span>
+              </div>
+            </div>
+          ))}
+        </div>
         {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
         <div className="cx-btn-share">
           <button type="button" className="cx-btn-primary py-2.5 text-sm" disabled={busy} onClick={onStart} data-log-begin="">Start workout</button>
@@ -301,6 +344,18 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   });
   const setDetail = (patch) => setDetails(d => ({ ...d, ...patch }));
   const setReadiness = (k, v) => setDetails(d => ({ ...d, readiness: { ...d.readiness, [k]: v } }));
+  /* This morning's from their tracker, for Start the workout?: asked once, quietly; nothing shows without one. */
+  const [morning, setMorning] = useState(null);
+  useEffect(() => {
+    if (existing || !program.clientId && !self) return undefined;
+    let alive = true;
+    let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* the server's */ }
+    const q = `tz=${encodeURIComponent(tz)}`;
+    (self ? apiRequest("GET", `/me/tracker/today?${q}`).then(o => o.morning)
+      : apiRequest("GET", `/trackers/today?clients=${encodeURIComponent(program.clientId)}&${q}`).then(o => o.readiness?.[program.clientId] || null))
+      .then(m => { if (alive && m && (m.score != null || m.hrv != null)) setMorning(m); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const toBox = (s) => ({
     reps: s.reps == null ? "" : String(s.reps), weight: shownWeight(s.weightKg, units),
     seconds: s.seconds == null ? "" : String(s.seconds), distance: s.distance == null ? "" : String(s.distance),
@@ -1037,6 +1092,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       </form>
       {mode === "start" && (
         <StartAsk day={day} who={self ? "" : first} plannedMins={plannedMins} sets={rows.reduce((t, r) => t + plannedSetCount(r.planned), 0)} busy={busy} error={error}
+          morning={morning} readiness={details.readiness} onReady={setReadiness}
           onStart={() => setMode("count")} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); setTab("session"); }} onCancel={onClose} />
       )}
       {mode === "count" && <Countdown onGo={() => { begin(); setRevealed(true); }} />}

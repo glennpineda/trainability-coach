@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Start the workout? shows this morning's tracker reading and asks How they came in** (30 Dec 2026; Glenn, with the dialog and the log's How you came in: "If connected to a device (such as Oura), let's show relevant info before you start the exercise? Let's also have them answer (optionally) the how you came in questions on the same dialog. Let's make a smaller version of that in there."). Build 1.0.296.
+
+src/programs/LogSession.jsx. `StartAsk` gained, under the line of exercises and sets: a `MorningCard` when a tracker sent this morning's reading (*This morning, from the Oura ring*; the score in its colour, `toneOf` from src/oura/OuraParts.jsx: *Readiness 62 · Fair*, or WHOOP's *Recovery 31% · Red*; then HRV, resting heart rate and the night's sleep, and *Low:* with up to three of what was low; a Fitbit, with no score, shows HRV, resting and sleep in its place), and a small **How you came in · optional** (How Avery came in, for a client): the four of `READINESS`, a short label and five 32px circles each, the low or high word beside a pick, tapping again taking it off. It writes the same `details.readiness` as the log's How you came in fold (via `setReadiness`), so the answers are in the log's draft, show on the Session tab and are saved with it. `LogForm` asks once as it opens, quietly (nothing shows on an error or without a tracker): in the app `GET /api/trackers/today?clients=<the program's client>`, on /me the new `GET /api/me/tracker/today`.
+
+server/index.js: `GET /api/me/tracker/today` (`asClient`) answers `{ morning }`, this morning's from `trackers.morningOf` for their connected tracker, or null; lighter than `/me/tracker`, which reads two weeks and the sessions' heart rate. `/api/trackers/today` now also takes the trainer's own record (`selfOf`), which `myClients` leaves out, so Start on your own program in the app finds your ring.
+
+Checked in Chromium at 390, dark and light, with the tracker's answer stubbed in the browser (a cloud session has no ring): the app's dialog with Oura's *Readiness 62 · Fair*, Sleep 2 and Energy 4 picked, Start workout, and the log's Session tab saying *Sleep 2 · Energy 4*; /me's dialog with a Fitbit's night. Unstubbed, unconnected: `/trackers/today` for the own record `{"readiness":{}}`, `/me/tracker/today` `{"morning":null}`, and no card. Not checked with a real Oura ring.
+
+Files: src/programs/LogSession.jsx, server/index.js, MANUAL.md, CHANGELOG.md.
+
 **No number on the day tabs** (30 Dec 2026; Glenn, asking "What's the number after the workout day name?", told it counted Coach IQ's points to stop at or take care with on that day: "Let's remove it from the tab band and just keep it inside its tab instead"). Build 1.0.295.
 
 src/programs/Designer.jsx: the day tabs' SegRow items lost their `figure` (the day's checks with a level other than note); each tab is the day's name alone. The points themselves still show inside the day, under its name and on their exercises, and in Coach IQ's check on the program's card. MANUAL.md's line on the tab number now says a day's points are inside it. Built; a wording and look change, so no test.
@@ -4866,6 +4876,13 @@ it.
    about** the time the plan's length gives, such as *7:28 PM, about 46
    min*, and what is in it, such as *4 exercises, 14 sets, with the rests
    the plan gives.*
+   - If they have connected a tracker, it shows this morning's reading
+     from it, such as *This morning, from the Oura ring*, *Readiness 62 ·
+     Fair*, *HRV 38 · resting 56 bpm · slept 6h 12m* and what was low.
+   - **How Avery came in** (*optional*) asks the same four as the log's:
+     **Sleep**, **Energy**, **Soreness** and **Stress**, 1 to 5. Tap a
+     number, or tap it again to take it off. The answers carry into the
+     log, under **Session**.
 3. Choose one:
    - **Start workout** starts it now (below). The screen dims and counts
      down **3**, **2**, **1** inside growing rings, then the log opens. Tap

@@ -2716,6 +2716,13 @@ it.
    about** the time the plan's length gives, such as *7:28 PM, about 46
    min*, and what is in it, such as *4 exercises, 14 sets, with the rests
    the plan gives.*
+   - If they have connected a tracker, it shows this morning's reading
+     from it, such as *This morning, from the Oura ring*, *Readiness 62 ·
+     Fair*, *HRV 38 · resting 56 bpm · slept 6h 12m* and what was low.
+   - **How Avery came in** (*optional*) asks the same four as the log's:
+     **Sleep**, **Energy**, **Soreness** and **Stress**, 1 to 5. Tap a
+     number, or tap it again to take it off. The answers carry into the
+     log, under **Session**.
 3. Choose one:
    - **Start workout** starts it now (below). The screen dims and counts
      down **3**, **2**, **1** inside growing rings, then the log opens. Tap
