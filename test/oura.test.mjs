@@ -256,6 +256,33 @@ test("a link the trainer sends: who it is from, connected once, then spent", asy
   assert.equal((await call("trainer", "DELETE", `/clients/${clientId}/oura`)).body.connected, false);
 });
 
+test("Studio's own member page hands a member over with a signed ticket (Studio prompt 11)", async () => {
+  const { createHmac } = await import("node:crypto");
+  const secret = "oura-test-secret-0123456789abcdef";
+  const ticket = (body, how = "hex", key = secret) => {
+    const b = Buffer.from(JSON.stringify(body)).toString("base64url");
+    return `${b}.${createHmac("sha256", key).update(b).digest(how)}`;
+  };
+  const open = async (t) => (await fetch(`${base}/oura/studio?ticket=${encodeURIComponent(t)}`, { redirect: "manual" })).headers.get("location");
+  const soon = Math.floor(Date.now() / 1000) + 600;
+  /* Refused: a wrong key, run out, too far ahead, no client, made up. */
+  for (const t of [ticket({ clientId, exp: soon }, "hex", "not-the-secret"), ticket({ clientId, exp: soon - 1200 }), ticket({ clientId, exp: soon + 3600 }), ticket({ exp: soon }), "made-up"]) {
+    assert.equal(await open(t), "/oura?bad=studio&from=studio");
+  }
+  /* Good, in seconds or milliseconds, hex or base64url: on to the link page, which knows it is Studio's. */
+  assert.match(await open(ticket({ clientId, exp: soon * 1000 }, "base64url")), /^\/oura\?t=[^&]+&from=studio$/);
+  const to = await open(ticket({ clientId, exp: soon }));
+  const t = new URL(to, base).searchParams.get("t");
+  const info = await call("client", "GET", `/oura/link?t=${t}`);
+  assert.equal(info.body.studio, true);
+  assert.equal(info.body.trainerName, "");
+  const start = await call("client", "POST", "/oura/link/start", { t });
+  assert.equal(await through(start.body.url), "/oura?oura=connected&kind=oura&from=studio");
+  assert.equal((await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`)).body.connected, true);
+  assert.equal((await call("client", "GET", `/oura/link?t=${t}`)).status, 404, "spent");
+  assert.equal((await call("trainer", "DELETE", `/clients/${clientId}/oura`)).body.connected, false);
+});
+
 test("/privacy and /terms send people on to Studio's, where set (for Oura's app form)", async () => {
   const p = await fetch(`${base}/privacy`, { redirect: "manual" });
   assert.equal(p.status, 302); assert.equal(p.headers.get("location"), "https://studio.example.test/privacy");

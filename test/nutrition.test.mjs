@@ -32,7 +32,7 @@ before(async () => {
   server = spawn(process.execPath, ["server/index.js"], {
     cwd: ROOT, stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, PORT: String(port), DB_HOST: "", COACH_SQLITE_PATH: path.join(dir, "coach.sqlite"), COACH_FILES_DIR: path.join(dir, "files"),
-      STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: "https://coach.test", NODE_ENV: "test", ANTHROPIC_API_KEY: "" },
+      STUDIO_ORIGIN: studio.url, STRIPE_SECRET_KEY: "", APP_ORIGIN: "https://coach.test", NODE_ENV: "test", ANTHROPIC_API_KEY: "", COACH_LINK_SECRET: "nutrition-test-secret-0123456789ab" },
   });
   server.stderr.on("data", d => { log += d; }); server.stdout.on("data", d => { log += d; });
   for (let i = 0; i < 200; i++) {
@@ -125,6 +125,26 @@ test("targets saved from Coach IQ, habits added, and the client ticks one on the
   const p = seen.habits.find(h => h.key === protein.key);
   assert.equal(p.kept, 1);
   assert.equal(p.streak, 1);
+  /* Studio's /me asks for the same, server to server with the client link's secret (Studio prompt 14). */
+  const link = async (method, route, body, key = "nutrition-test-secret-0123456789ab") => {
+    const r = await fetch(`${base}/api/client-link${route}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: await r.json().catch(() => ({})) };
+  };
+  assert.equal((await link("GET", `/nutrition?clientId=${id}`, null, "wrong")).status, 401);
+  const fromStudio = (await link("GET", `/nutrition?clientId=${id}&today=${iso(0)}`)).body;
+  assert.equal(fromStudio.targets.kcal, 2250);
+  assert.equal(fromStudio.targets.setBy, "Ria Dee");
+  assert.equal(fromStudio.units, mine.units);
+  assert.equal(fromStudio.ideas, undefined);
+  assert.deepEqual(Object.keys(fromStudio.habits[0]).sort(), ["dueToday", "key", "name", "streak", "week"]);
+  const plan = fromStudio.habits.find(h => h.name === "Plan tomorrow's food");
+  const after = (await link("POST", `/habits/${plan.key}/tick`, { clientId: id, day: iso(0), on: true })).body;
+  assert.equal(after.habits.find(h => h.key === plan.key).week.at(-1).kept, true);
+  assert.equal((await link("POST", `/habits/${plan.key}/tick`, { clientId: id, day: iso(-6), on: true })).status, 400);
+  assert.equal((await link("POST", `/habits/${veg}/tick`, { clientId: id, day: iso(0), on: true })).status, 404);
+  const none = (await link("GET", `/nutrition?clientId=cli000zzz000&today=${iso(0)}`)).body;
+  assert.equal(none.targets, null); assert.deepEqual(none.habits, []);
+
   /* Another trainer's client is not this trainer's to see. */
   assert.equal((await call("GET", `/clients/cli000aaa000/nutrition`)).status, 404);
 });

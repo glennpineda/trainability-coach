@@ -1799,6 +1799,33 @@ app.post("/api/me/habits/:key/tick", asClient("POST /me/habits/tick", async (req
   if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
   res.json({ ...await nutrition.nutritionOf(me.client.id, String(req.body?.day || "")), ideas: undefined, units: await trainerSettings.unitsOf(me.client.trainer_id) });
 }));
+/* The same for a client kept in Studio, on Studio's /me (docs/STUDIO-PROMPTS.md, prompt 14; Glenn, 30 Dec 2026: "I'm
+   building all the prompts in studio now"): server to server with the client link's secret, in /me's shape, the
+   trainer's units, no ideas. Studio keeps nothing of it. */
+const linkNutrition = async (clientId, day) => {
+  const n = await nutrition.nutritionOf(clientId, day);
+  const by = await db.get(`SELECT trainer_id FROM coach_nutrition WHERE client_id = ?`, [clientId]);
+  const t = n.targets;
+  return {
+    today: n.today, units: await trainerSettings.unitsOf(by?.trainer_id || ""), week: n.week,
+    targets: t ? { mode: t.mode, kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat, waterMl: t.waterMl, note: t.note, setOn: t.setOn, setBy: t.setBy } : null,
+    habits: n.habits.map(h => ({ key: h.key, name: h.name, dueToday: h.dueToday, streak: h.streak, week: h.week })),
+  };
+};
+app.get("/api/client-link/nutrition", linkRoute("client-link nutrition", async (req, res) => {
+  const clientId = linked(req, res);
+  if (!clientId) return;
+  res.json(await linkNutrition(clientId, dayOf(req)));
+}));
+app.post("/api/client-link/habits/:key/tick", linkRoute("client-link habit tick", async (req, res) => {
+  const clientId = linked(req, res);
+  if (!clientId) return;
+  const day = String(req.body?.day || "");
+  const out = await nutrition.tick(clientId, String(req.params.key || ""), day, req.body?.on !== false);
+  if (out.notFound) return res.status(404).json({ error: "That habit is no longer one of yours.", code: "not_found" });
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  res.json(await linkNutrition(clientId, day));
+}));
 app.post("/api/me/welcomed", asClient("POST /me/welcomed", async (req, res, me) => {
   await db.run(`UPDATE coach_clients SET welcomed_at = ? WHERE id = ? AND welcomed_at IS NULL`, [new Date().toISOString(), me.client.id]);
   res.json({ ok: true });
@@ -1847,8 +1874,9 @@ const linkInfo = async (req, res) => {
   res.set("Cache-Control", "private, no-store");
   const l = await oura.linkOf(String(req.query.t || ""));
   if (!l) return res.status(404).json({ error: "This link has been used or has run out. Ask your trainer for a new one.", code: "link_gone" });
-  const trainerName = await trainerNameOf(l.trainerId);
-  res.json({ trainerName, configured: trackers.anyConfigured(), kinds: trackers.configuredKinds() });
+  const studio = l.trainerId === "studio";
+  const trainerName = studio ? "" : await trainerNameOf(l.trainerId);
+  res.json({ trainerName, studio, configured: trackers.anyConfigured(), kinds: trackers.configuredKinds() });
 };
 app.get("/api/oura/link", linkInfo);
 app.get("/api/tracker/link", linkInfo);
@@ -1860,6 +1888,39 @@ const linkStart = async (req, res) => {
   res.json({ url: await trackers.mod(kind).startUrl(l.clientId, "link", coachOrigin(req)) });
 };
 app.post("/api/oura/link/start", linkStart);
+/* Studio's own member page hands a member over to connect their tracker (docs/STUDIO-PROMPTS.md, prompt 11): a ticket
+   Studio signed with the client link's secret, base64url(JSON { clientId, exp }) + "." + HMAC-SHA256 of that part
+   (hex or base64url), ten minutes. Coach trusts the signature as the client-link routes trust Studio's clientId, and
+   turns it into a one-time link marked as Studio's, so the page offers Back to Trainability at the end. */
+const studioTicket = (ticket) => {
+  const secret = LINK_SECRET();
+  const dot = ticket.lastIndexOf(".");
+  if (!secret || dot < 1) return null;
+  const body = ticket.slice(0, dot), sig = ticket.slice(dot + 1);
+  const mac = crypto.createHmac("sha256", secret).update(body).digest();
+  const ok = [mac.toString("hex"), mac.toString("base64url")].some(want => {
+    const a = Buffer.from(sig), b = Buffer.from(want);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
+  if (!ok) return null;
+  let t;
+  try { t = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch { return null; }
+  const exp = Number(t?.exp) < 1e12 ? Number(t?.exp) * 1000 : Number(t?.exp);
+  const clientId = String(t?.clientId || "");
+  if (!clientId || clientId.length > 64 || !(exp > Date.now()) || exp > Date.now() + 15 * 60000) return null;
+  return clientId;
+};
+app.get("/oura/studio", async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    const clientId = studioTicket(String(req.query.ticket || ""));
+    if (!clientId) return res.redirect(302, "/oura?bad=studio&from=studio");
+    res.redirect(302, `/oura?t=${await oura.newLink(clientId, "studio")}&from=studio`);
+  } catch (err) {
+    console.error(`/oura/studio failed: ${err.message}`);
+    res.redirect(302, "/oura?bad=studio&from=studio");
+  }
+});
 app.post("/api/tracker/link/start", linkStart);
 /* The service sends them back here: on to /me, or to the link's page, saying how it went. Connecting one stops any
    other (one tracker at a time); a link they came by is spent once it worked. */
@@ -1867,12 +1928,13 @@ for (const kind of ["oura", "whoop", "fitbit"]) {
   app.get(`/api/${kind}/callback`, async (req, res) => {
     try {
       const r = await trackers.mod(kind).finish({ code: req.query.code, state: req.query.state, error: req.query.error }, coachOrigin(req));
+      const studio = r.via === "link" && r.clientId && await oura.studioLink(r.clientId);
       if (r.clientId) {
         await trackers.keepOnly(r.clientId, kind);
         if (r.via === "link") await oura.spendLink(r.clientId);
       }
       const to = r.via === "link" ? "/oura" : "/me";
-      res.redirect(302, `${to}?oura=${r.error || "connected"}&kind=${kind}${r.said ? `&said=${encodeURIComponent(r.said)}` : ""}`);
+      res.redirect(302, `${to}?oura=${r.error || "connected"}&kind=${kind}${studio ? "&from=studio" : ""}${r.said ? `&said=${encodeURIComponent(r.said)}` : ""}`);
     } catch (err) {
       console.error(`${TRACKERS[kind].name} callback failed: ${err.message}`);
       res.redirect(302, `/me?oura=down&kind=${kind}`);

@@ -400,7 +400,7 @@ as it was written.
 
 ## 11. Connect Oura from Studio's own member page
 
-*Written 28 Dec 2026, after Coach's Oura ring (build 1.0.225), for Glenn to give Studio when he wants it (Glenn: "Studio prompt too"). Until then a Trainability trainer sends a Studio client a one-time link from Coach (the client's Tests tab, **Link for … to connect Oura**), which works without this. Coach's half of the hand-over below (the `/oura/studio` page and its check) is not built yet: it is built together with Studio's, so tell Coach's session when this is started.*
+*Written 28 Dec 2026, after Coach's Oura ring (build 1.0.225), for Glenn to give Studio when he wants it (Glenn: "Studio prompt too"). Until then a Trainability trainer sends a Studio client a one-time link from Coach (the client's Tests tab, **Link for … to connect Oura**), which works without this. Coach's half of the hand-over below (the `/oura/studio` page and its check) is **built** (Coach build 1.0.260, 30 Dec 2026, when Glenn started the prompts in Studio): Coach checks the ticket's signature (the HMAC may be hex or base64url, `exp` in seconds or milliseconds, at most 15 minutes ahead) and trusts it as the client-link routes trust Studio's `clientId`, so Studio must only give a ticket to a member with a Coach-linked trainer. A bad or late ticket shows *This page has run out. Go back to your member page and tap Connect Oura again.* with **Back to Trainability**.*
 
 > **Studio: a "Your Oura ring" card on /me that hands over to Coach.**
 >
@@ -416,7 +416,7 @@ as it was written.
 >
 > **Tests.** A new regression/pNN.mjs (in run-all.sh): a member with a Coach-linked trainer sees the card and gets a ticket whose HMAC checks with the shared secret and whose `clientId` is theirs, expiring in 10 minutes; a member with no linked trainer sees no card and gets 404; signed out, 401. As client, and check trainer, admin and master see no change.
 >
-> **After.** Tell Glenn the Studio build, and Coach's session, which then builds `/oura/studio` (checking the ticket the same way and that the client is one of a linked trainer's) and tests the two together on the fixture.
+> **After.** Tell Glenn the Studio build. Coach's `/oura/studio` is already there (Coach 1.0.260).
 
 ## 12. A client's Oura ring on their Studio sessions
 
@@ -464,7 +464,7 @@ as it was written.
 
 ## 14. A client's nutrition on Studio's own member page
 
-*Written 29 Dec 2026, after Coach's build 1.0.258 (Glenn, of a Studio-kept client not seeing their nutrition: "Write the prompt"). Coach's half (the two `/api/client-link` routes below) is **not built yet**: like prompt 11, it is built together with Studio's, so tell Coach's session when this is started. Not sent: Glenn gives it to Studio when he wants it.*
+*Written 29 Dec 2026, after Coach's build 1.0.258 (Glenn, of a Studio-kept client not seeing their nutrition: "Write the prompt"). Coach's half (the two `/api/client-link` routes below) is **built** (Coach build 1.0.260, 30 Dec 2026, when Glenn started the prompts in Studio), tested with the shapes below. Not sent: Glenn gives it to Studio when he wants it.*
 
 > **Studio: "Today's habits" and "Your daily targets" on /me, read from Coach.**
 >
@@ -487,4 +487,4 @@ as it was written.
 >
 > **Tests.** A new regression/pNN.mjs (in run-all.sh) with a stand-in Coach answering the two routes: a member with targets and habits sees both cards with the numbers and the trainer's note; ticking sends `{ clientId, day, on }` for that member only and shows the tick; a failed tick is put back with the message; a member with neither sees no card; Coach not answering (5 seconds) hides the cards and /me still opens; signed out, 401. As client, and check trainer, admin and master see no change.
 >
-> **After.** Tell Glenn the Studio build, and Coach's session, which then builds the two routes (the client being one of a linked trainer's, as `/api/client-link/programs`) and tests the two together on the fixture.
+> **After.** Tell Glenn the Studio build. Coach's two routes are already there (Coach 1.0.260).

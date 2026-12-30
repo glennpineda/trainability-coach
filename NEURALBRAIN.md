@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach's half of Studio prompts 11 and 14** (30 Dec 2026; Glenn: "I'm building all the prompts in studio now").
+
+Build 1.0.260. Of the prompts in docs/STUDIO-PROMPTS.md, two waited on Coach: 11 (Connect Oura from Studio's own member page) and 14 (nutrition on Studio's /me). Both built now so Studio's work meets a Coach that answers. Told Glenn: 13 (WHOOP and Fitbit on sessions) stays held while Coach offers only Oura, and 6 (paying trainers outside the team) says not to build before talking it through; the rest (1–5, 8–10, 12) need nothing more from Coach, or Coach's side waits on Studio's as their notes say.
+
+- **Prompt 11, `/oura/studio?ticket=…`** (server/index.js, a page route before the SPA's): the ticket is `base64url(JSON { clientId, exp })` + `.` + HMAC-SHA256 with COACH_LINK_SECRET. The prompt didn't fix the HMAC's encoding or `exp`'s unit, so Coach takes hex or base64url, seconds or milliseconds, and refuses one more than 15 minutes ahead. Coach doesn't check the client is a linked trainer's (the prompt's After line said so): it has no list of a Studio member's trainers without asking Studio, and the client-link routes already trust Studio's `clientId` with the same secret; the prompt now says Studio must only give tickets to members with a Coach-linked trainer. A good ticket becomes one of the trainer's one-time links (`oura.newLink(clientId, "studio")`, trainer_id `studio`, so no new table) and redirects to `/oura?t=…&from=studio`; a bad one to `/oura?bad=studio&from=studio`. `linkInfo` answers `studio: true` and no trainer name; the page says *Your trainers will see your Oura ring in Trainability Coach and Trainability Studio.* The callback adds `&from=studio` when the link spent was Studio's (`oura.studioLink`), and the page (src/oura/OuraLinkPage.jsx) then ends with **Back to Trainability** (`STUDIO_URL` + `me`), also under *Page run out* / *This page has run out. Go back to your member page and tap Connect Oura again.*, and leaves out "You can close this page".
+- **Prompt 14**: `GET /api/client-link/nutrition?clientId&today` and `POST /api/client-link/habits/:key/tick { clientId, day, on }`, in /me's shape trimmed to what the prompt lists (targets without basis, habits with key, name, dueToday, streak, week), the units of the trainer who set them. A client with nothing answers `targets: null, habits: []`.
+- Tests: test/oura.test.mjs, a new test (a wrong key, run out, too far ahead, no client, made up: all to the bad page; base64url and milliseconds accepted; on to connected with `from=studio`; the link spent). test/nutrition.test.mjs: the routes with the secret (401 without), the shape, a tick, a week-old day 400, a taken-off habit 404, an unknown client empty. The At a glance Oura test that failed on 29 Dec passed today, so it depends on the time of day; left as Found-in-testing material if it fails again.
+- Docs: prompts 11 and 14 say Coach's half is built and how the ticket is read; README's client-link table and a paragraph on `/oura/studio`; MANUAL 4.11's ways to connect. Screenshots sent to Glenn (the page from Studio, Connected, run out; light and dark).
+
 **Studio prompt 14: a client's nutrition on Studio's /me** (29 Dec 2026; Glenn, asked whether to write the Studio prompt for nutrition on Studio's client page: "Write the prompt").
 
 Build 1.0.259. A client a Trainability trainer keeps in Studio signs in on Studio's /me, which doesn't show Coach's nutrition (build 1.0.258). docs/STUDIO-PROMPTS.md, prompt 14, asks Studio for "Today's habits" and "Your daily targets" on its /me, copied from Coach's `src/me/MeNutrition.jsx`, read server to server with the client link's secret: `GET /api/client-link/nutrition?clientId&today` and `POST /api/client-link/habits/:key/tick { clientId, day, on }`, in the shape of Coach's `/api/me/nutrition` (with `units`, without `ideas`). Coach's two routes are **not built yet**: as with prompt 11, they are built together with Studio's, when Glenn sends the prompt and tells Coach's session. Studio keeps nothing. Not sent: Glenn's to give. Files: docs/STUDIO-PROMPTS.md.
@@ -3738,8 +3747,11 @@ in and agree.
 
 - A client kept in Coach connects it on their own page (5.8): **Connect
   Oura**.
-- Or send them a link, which works for any client, and is the only way for
-  a client of your Trainability account:
+- A client of your Trainability account can connect it on Studio's own
+  member page, once Studio shows **Your Oura ring** there: **Connect
+  Oura** brings them to Coach's page, and back from Oura they tap **Back
+  to Trainability**.
+- Or send them a link, which works for any client:
   1. Open the client, then tap **Tests**.
   2. Under **Oura ring**, tap **Link for Kate to connect Oura**.
   3. Tap **Copy the link** (or **Share**), and send it to them by text,

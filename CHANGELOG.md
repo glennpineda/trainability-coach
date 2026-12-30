@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Coach's side of Studio prompts 11 and 14: a member of Trainability Studio can connect their Oura ring from Studio's own member page (Coach's page ends with Back to Trainability), and Studio's member page can show their daily targets and tick their habits, read from Coach. Build 1.0.260.
 - Nutrition: a Nutrition tab on each client with daily targets (calories, protein, carbs, fat and water, or protein and water only), suggested by Coach IQ from their weight, height, age, goal and training days, and habits for them to keep, each with its last seven days, streak and when it is slipping. Clients see their targets and tick their habits on their own page. Coach IQ has a new draft principle, Nutrition, to review. Build 1.0.258.
 - Coach IQ's Next exercise helper beside a day being edited (under it on a phone): choose the muscle, which part (the chest's upper, mid and lower) and the equipment from one line of dropdowns, and it suggests what goes well with what the day has, parts not yet worked first; Add puts one on the day at once, and a switch makes it a superset with the exercise above. The day's gaps are behind "What's this day missing?". Build 1.0.257.
 - Build 1.0.255: a program's sets and reps are marked with a small circled s and r, in Coach and on the client's page; tapped, a number says itself in words (\"A range of 8 to 12 repetitions\").

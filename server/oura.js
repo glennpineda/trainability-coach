@@ -272,6 +272,8 @@ export async function newLink(clientId, trainerId) {
 }
 /** A link they came by is spent once it worked (any tracker: index.js callbacks). */
 export const spendLink = (clientId) => run(`UPDATE coach_oura_links SET used_at = ? WHERE client_id = ? AND used_at IS NULL`, [now(), clientId]);
+/** Whether the client's open link came from Studio's own member page (prompt 11), not a trainer. */
+export const studioLink = async (clientId) => !!(await get(`SELECT 1 AS y FROM coach_oura_links WHERE client_id = ? AND used_at IS NULL AND trainer_id = 'studio' AND expires_at > ?`, [clientId, now()]));
 /** The link's client, while it is good: `{ clientId, trainerId }`, or null. */
 export async function linkOf(t) {
   if (!t) return null;

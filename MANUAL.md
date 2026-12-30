@@ -1900,8 +1900,11 @@ in and agree.
 
 - A client kept in Coach connects it on their own page (5.8): **Connect
   Oura**.
-- Or send them a link, which works for any client, and is the only way for
-  a client of your Trainability account:
+- A client of your Trainability account can connect it on Studio's own
+  member page, once Studio shows **Your Oura ring** there: **Connect
+  Oura** brings them to Coach's page, and back from Oura they tap **Back
+  to Trainability**.
+- Or send them a link, which works for any client:
   1. Open the client, then tap **Tests**.
   2. Under **Oura ring**, tap **Link for Kate to connect Oura**.
   3. Tap **Copy the link** (or **Share**), and send it to them by text,

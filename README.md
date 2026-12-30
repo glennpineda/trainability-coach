@@ -308,6 +308,8 @@ Coach's, as the client it has signed in, through the **client link**:
 | `GET /api/client-link/programs?clientId=…` | The client's programs, as /me shows them, each with its `trainerId` and `units`, and their `sessions`. |
 | `POST /api/client-link/sessions` | A session the client logged on Studio's /me: `{ clientId, clientName, programId, dayId, doneOn, units, entries, details }`. Answers `{ sessions }`. Studio's prompt is 8 in `docs/STUDIO-PROMPTS.md`. |
 | `DELETE /api/client-link/sessions/:id?clientId=…` | Deleting one of the client's own. |
+| `GET /api/client-link/nutrition?clientId=…&today=YYYY-MM-DD` | The client's daily targets and habits, for Studio's /me (prompt 14): `{ today, units, targets, habits, week }`, each habit with its last 7 days. |
+| `POST /api/client-link/habits/:key/tick` | A habit ticked or unticked: `{ clientId, day, on }`, from two days ago to tomorrow. Answers as the GET. |
 
 `GET /api/client-link/oura/session?clientId&date&start&duration&tz&dateOfBirth`
 answers a client's Oura ring around one Studio session: readiness that
@@ -320,6 +322,14 @@ still to come (up to 30 at once). A session still to come reads no heart
 rate; readiness is kept 10 minutes by client and day; calls arriving
 together for one client go to Oura once, and the key is renewed once; a
 client with no ring is answered without asking Oura.
+
+`/oura/studio?ticket=…` is a page, not a call: Studio's /me sends a member
+there to connect their tracker (prompt 11), with a ticket Studio signed with
+the same secret (`base64url(JSON { clientId, exp })` + `.` + its
+HMAC-SHA256, hex or base64url; `exp` in seconds or milliseconds, at most 15
+minutes ahead). Coach turns it into a one-time link (`/oura?t=…&from=studio`)
+whose page ends with **Back to Trainability**; a bad or late ticket lands on
+`/oura?bad=studio`.
 
 Every call carries `Authorization: Bearer <COACH_LINK_SECRET>`, the same
 secret set on both apps; without it set on Coach the link is off (503).
