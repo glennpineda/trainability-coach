@@ -555,10 +555,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const words = m === "time" ? "seconds" : m === "distance" ? `distance in ${r.planned.unit || "units"}` : "reps";
     return (
       <label className="relative min-w-0">
-        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: "2.6rem" }}
+        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: tail.length > 2 ? "2.1rem" : "1.6rem" }}
           value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
-        <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{tail}</span>
+        {/* Small and close to the edge, so a hint as wide as "8–12" fits beside it on a phone (Glenn, 30 Dec 2026: "Fix
+            the reps hint getting cut off"). */}
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>
       </label>
     );
   };
@@ -712,7 +714,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       {r.sets.map((s, k) => {
                         const was = lastOf(r, k);
                         return (
-                        <div key={k} className={`grid ${r.e.barbell ? "grid-cols-[2.8rem_minmax(0,.8fr)_minmax(0,1.25fr)_44px_44px]" : "grid-cols-[3.2rem_minmax(0,1fr)_minmax(0,1fr)_44px_44px]"} items-center gap-1 text-xs`} style={muted}>
+                        <div key={k} className={`grid ${r.e.barbell ? "grid-cols-[2.8rem_minmax(0,1fr)_minmax(0,1.15fr)_44px_44px]" : "grid-cols-[3.2rem_minmax(0,1fr)_minmax(0,1fr)_44px_44px]"} items-center gap-1 text-xs`} style={muted}>
                           <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{setLabels[k]}</span>
                           {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
                           <label className="relative min-w-0">

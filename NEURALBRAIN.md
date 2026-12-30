@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The reps hint no longer cut off** (30 Dec 2026; Glenn: "Fix the reps hint getting cut off", after 1.0.289's picture showed "6–12" as "6–1" beside "reps"). Build 1.0.290.
+
+At 390 wide a set's reps box left about 26px for its words: 0.75rem on the left and 2.6rem on the right for "reps", while "6–12" at 15px needs about 35. `amountBox` in src/programs/LogSession.jsx now pads 0.5rem on the left and 2.1rem on the right (1.6rem for a short ending such as "s" or "m"), with the ending at 11px and 0.5rem from the edge. A lift with a bar had the narrowest reps box (the columns were .8fr reps and 1.25fr weight, for the plates button); they are now 1fr and 1.15fr, and "135" still fits beside the plates button. Checked in Chromium at 390: "6–12 reps" whole on Kettlebell press and on Barbell bench press, its weight "135" whole beside ⊙ lb.
+
+Files: src/programs/LogSession.jsx, CHANGELOG.md.
+
 **Add a set adds one across the group** (30 Dec 2026; Glenn: "When we add a set to one exercise, and it's in a group, lets add a set to other exercise(s) as well."). Build 1.0.289.
 
 `addSet(i)` in src/programs/LogSession.jsx, in place of Add a set's own line: the exercise gets its new empty set (the cursor goes to it, as before), and every other exercise of its group (`groupOf`: the superset or giant set) gets one too, but only while it has fewer working sets than the one tapped will have, so an exercise already ahead isn't pushed further; none past MAX_SETS. A set left empty is left out when saved, as every set, so one that isn't done costs nothing. A warm-up set stays the one exercise's. Tried in Chromium with a superset put on the sample day: Add a set on 2a gave 2a and 2b one each; on 2b, both two; twice on 2a, both four; an exercise on its own only itself. Seen in the picture, not changed: the plan's hint in the reps box ("6–12") is cut to "6–1" beside "reps" at phone width.

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The plan's reps hint in a set's box (such as 6–12) is no longer cut off on a phone.
+
 - In a superset or giant set, Add a set adds a set to the others in it too.
 
 - In the log, each exercise or superset has its own colour down its side and on its number.
