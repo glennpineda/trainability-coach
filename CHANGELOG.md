@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- On At a glance, tapping your program under Your training opens the program itself, not your record.
+
 - Moving an exercise within a superset or a giant set keeps it in the set (moved to the top, it becomes the set's first, not a superset with the exercise above).
 
 - The grip for moving a row is bigger, in a grey square; held, the row lifts with a blue edge and a shadow, and no text is selected while it moves.

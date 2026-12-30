@@ -532,8 +532,8 @@ Coach keeps your own training too, the way it keeps a client's, without
 putting you on your Clients list. The card shows:
 
 - Your newest program and how long it runs, such as *My winter block · runs
-  8 weeks, to Feb 22*, or *No program yet: give yourself one, as for a
-  client*.
+  8 weeks, to Feb 22*: tap it to open that program. With *No program yet:
+  give yourself one, as for a client*, it opens your record.
 - When you were last measured, such as *Measured 3 weeks ago*, in red with
   *: due* once your **Measurements every** (3.5) says so, or *Never
   measured*.

@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Your training's program opens the program** (30 Dec 2026; Glenn, with a picture of At a glance: "I would be better if we click the program under your training that it takes you directly to the program rather than your profile page"). Build 1.0.274.
+
+The program line on At a glance's Your training card (`src/tabs/HomeTab.jsx`) opened your own record; it now calls `onOpenProgram(p.id)`, which Shell already passed to HomeTab (and Clients uses): it keeps the id in `coach-program` and opens Programs, which opens that program. With no program yet the line still opens your record, where a program is made. The measured line, the lifting line and Programs and measurements still open the record. Checked in Chromium (390, dark): a new trainer's own program, tapped on At a glance, opened Standard Build in Programs with its Edit. MANUAL 3.4's Your training says so.
+
+Files: src/tabs/HomeTab.jsx, MANUAL.md, CHANGELOG.md.
+
 **Moving an exercise keeps its superset or giant set whole** (30 Dec 2026; Glenn, with a picture of the day after the move: "Dip was the 3rd exercise of that giant set, i wanted to put it as the first exercise, but once i reordered it to be on top, it became a superset of the exercise above it rather than part of this giant set."). Build 1.0.273.
 
 Why it happened: a group is stored as `superset` ("with the one above") on every exercise after its first. `placeExercise` (`server/programs.js`) only changed `pos`, so Dip carried its "with the one above" to the top of the group, where the one above was exercise 3, and the old first of the group (no flag) now started a group of its own: 3 + Dip as a superset, then Triceps pushdown + Cable overhead extension as another.
@@ -2524,8 +2530,8 @@ Coach keeps your own training too, the way it keeps a client's, without
 putting you on your Clients list. The card shows:
 
 - Your newest program and how long it runs, such as *My winter block · runs
-  8 weeks, to Feb 22*, or *No program yet: give yourself one, as for a
-  client*.
+  8 weeks, to Feb 22*: tap it to open that program. With *No program yet:
+  give yourself one, as for a client*, it opens your record.
 - When you were last measured, such as *Measured 3 weeks ago*, in red with
   *: due* once your **Measurements every** (3.5) says so, or *Never
   measured*.

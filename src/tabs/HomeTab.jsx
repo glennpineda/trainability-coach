@@ -134,7 +134,7 @@ function Line({ icon: Icon, words, onClick, tone, first }) {
   );
 }
 
-export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSignedOut, onClientsChanged, onMessage }) {
+export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpenProgram, onSignedOut, onClientsChanged, onMessage }) {
   const [linked, setLinked] = useState(() => { try { const v = sessionStorage.getItem("cx-linked"); sessionStorage.removeItem("cx-linked"); return !!v; } catch { return false; } });
   const [asking, setAsking] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -287,7 +287,9 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onSig
                 <h2 className="text-lg font-semibold">Your training</h2>
               </div>
               <div className="px-4 pb-1">
-                <Line icon={Dumbbell} first onClick={() => onOpenClient(meRec.id)}
+                {/* The program itself, not the record (Glenn, 30 Dec 2026: "if we click the program under your training that it
+                    takes you directly to the program rather than your profile page"); with none yet, the record to make one. */}
+                <Line icon={Dumbbell} first onClick={() => (p && onOpenProgram ? onOpenProgram(p.id) : onOpenClient(meRec.id))}
                   words={p ? <><strong className="font-medium">{p.name}</strong> <span style={{ color: "var(--iron)" }}>· {runsWords(p, programEvery)}</span></> : <span style={{ color: "var(--iron)" }}>No program yet: give yourself one, as for a client</span>} />
                 <Line icon={Ruler} onClick={() => onOpenClient(meRec.id)}
                   words={<span style={{ color: due ? "var(--ember)" : "var(--iron)" }}>{meRec.lastMeasuredOn ? `Measured ${weeksWords(weeksSince(`${meRec.lastMeasuredOn}T00:00:00`))}${due ? ": due" : ""}` : "Never measured"}</span>} />
