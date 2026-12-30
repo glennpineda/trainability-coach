@@ -678,9 +678,10 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 of the edit"). */}
             {editing && <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--iron-line)" }} data-add-row="">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
+                  <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" aria-label="Add an exercise" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Exercise</button>
                   {/* Short, so the row fits on one line on a phone (Glenn, 30 Dec 2026: "Can we shorten the name of the warm up and
-                      cool down button to + warm-up and + cool-down? To get it into one row?"). */}
+                      cool down button to + warm-up and + cool-down? To get it into one row?"; then, of Add an exercise, "Yeah change it
+                      to + exercise"). */}
                   {!d.warmup?.length && !d.cooldown?.length && (
                     <>
                       <button type="button" className="text-sm cx-link" aria-label="Add a warm-up" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Warm-up</button>

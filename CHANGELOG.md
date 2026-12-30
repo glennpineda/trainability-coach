@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Editing a day: Add an exercise is now + Exercise, so + Exercise, + Warm-up and + Cool-down fit on one line on a phone.
 - Editing a day: Add a warm-up and Add a cool-down are now + Warm-up and + Cool-down, so the row of add buttons fits on one line on a tablet.
 - Editing a day: Coach IQ's Equipment dropdown ticks only what you tap (it ticked them all), Coach IQ's Add opens the exercise's box to set sets, reps and rest before it goes on, Add an exercise is the main button under a line, and Log this session is hidden while you edit.
 - Your lifting: what a client lifted in the last 6 months, by month and muscle, their most improved lifts, heaviest lift, most logged exercise and equipment, at the top of their page and on their Programs tab. Your own month is a line in Your training on At a glance. Build 1.0.263.

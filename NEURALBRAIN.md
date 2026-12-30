@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**+ Exercise: the day's main add button, so the row fits a phone** (30 Dec 2026; Glenn, after being told + Cool-down still wrapped on a phone at 390 wide and that calling the main button + Exercise would fix it: "Yeah change it to + exercise")
+
+Build 1.0.266. Not from Next up. Files: src/programs/Designer.jsx, MANUAL.md (5.2, three places), CHANGELOG.md.
+
+The blue main button in a day's edit mode now reads **Exercise** after its plus icon, with `aria-label` "Add an exercise" kept for screen readers. Changed everywhere, not only on phones, so the button reads the same on every screen. The box it opens keeps its title *Add an exercise to (day)*, and the other "Add an exercise" words (the drawing's muscles, **Add an exercise of my own** on the Exercises tab) are different buttons and stay. Measured in the scratch server at 390 wide: + Exercise 116px (was 163), + Warm-up 77px, + Cool-down 88px, now all on one line (their tops 410, 418, 418: the solid button is taller). No page errors. The manual's 5.2 names the button **+ Exercise** in its Edit paragraph, step 1 of adding, and the warm-up passage.
+
 **+ Warm-up and + Cool-down: the day's add row on one line** (30 Dec 2026; Glenn: "Can we shorten the name of the warm up and cool down button to + warm-up and + cool-down? To get it into one row?")
 
 Build 1.0.265. Not from Next up. Files: src/programs/Designer.jsx, MANUAL.md (5.2 twice), CHANGELOG.md.
@@ -4198,14 +4204,14 @@ exercise with its sets, *Last time* and Coach IQ's next step, the drawing
 folded under **What Day A works** (tap it to open), and **Log this
 session** at the foot. To change the day, tap **Edit** at its top right.
 **Details**, **Swap** and the bin come back under each exercise. Under a
-line below them comes the next step: the blue **Add an exercise** button,
+line below them comes the next step: the blue **+ Exercise** button,
 with **+ Warm-up** and **+ Cool-down** beside it, all on one row. Coach IQ's **Next
 exercise** helper, the day's pencil and bin, and **Add a day** come back too.
 **Log this session** is hidden while you edit. Tap **Done** to go back to the
 clean view, where it is at the foot again. A day with no exercises yet opens
 ready to edit.
 
-1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
+1. Under a day (in **Edit**), tap **+ Exercise**. A box opens: *Add an exercise to
    Day A*.
 2. At the top is a yellow card headed **Coach IQ**, with two questions you
    can answer or leave. **What are we working on?** Tap the kind of training:
@@ -4484,7 +4490,7 @@ to the cool-down**) opens the **Add an exercise** box, where Coach IQ suggests
 what fits that part of the day, such as *Open book (thoracic rotation): Moves
 the upper back and chest, which the day works.*, with a dose of its own (a
 few minutes, 8–10 moves, or a 30-second hold). On a day without them, **+ Warm-up**
-and **+ Cool-down** sit beside **Add an exercise**. They count
+and **+ Cool-down** sit beside **+ Exercise**. They count
 towards the session's length, as everything does: under the day's name,
 *60-minute session · about 55 min planned* is the whole day, timed as in 5.1.
 Coach IQ checks them only for the place, the client's level and their
