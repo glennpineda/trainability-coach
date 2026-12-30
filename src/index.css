@@ -1099,3 +1099,19 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
   box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .35); }
 .cx-row-menu .cx-btn-row { justify-content: flex-start; box-shadow: none; border-color: transparent; width: 100%; }
 .cx-row-menu .cx-btn-row:hover { background: var(--paper); }
+
+/* The log's colours for each exercise or group (LogSession's groupColor): eight hues far enough apart to tell at a
+   glance (no orange beside amber and red, no indigo beside violet), a deeper one on light and a lighter one on dark,
+   so each reads as a 3px line and as its number. With reduced colour, all of them the quiet grey. */
+:root {
+  --grp-0: #1C7ED6; --grp-1: #0C8599; --grp-2: #2F9E44; --grp-3: #B7791F;
+  --grp-4: #C92A2A; --grp-5: #C2255C; --grp-6: #7048E8; --grp-7: #6B7A00;
+}
+:root[data-scheme="dark"] {
+  --grp-0: #4DABF7; --grp-1: #3BC9DB; --grp-2: #69DB7C; --grp-3: #FCC419;
+  --grp-4: #FF6B6B; --grp-5: #F783AC; --grp-6: #B197FC; --grp-7: #C0EB75;
+}
+:root[data-color="reduced"] {
+  --grp-0: var(--iron); --grp-1: var(--iron); --grp-2: var(--iron); --grp-3: var(--iron);
+  --grp-4: var(--iron); --grp-5: var(--iron); --grp-6: var(--iron); --grp-7: var(--iron);
+}

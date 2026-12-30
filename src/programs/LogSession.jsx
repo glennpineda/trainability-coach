@@ -493,6 +493,21 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     while (b + 1 < rows.length && rows[b + 1].e.superset) b++;
     return [a, b];
   };
+  /* Each exercise, or each superset or giant set, has a colour of its own down its side and on its number (Glenn,
+     30 Dec 2026: "have each exercise or superset/giant set group get its own (random) color (but each exercise or
+     group is unique with its color) so we can see it clearly that it's a separate exercise"). Eight colours
+     (--grp-0 … --grp-7, src/index.css), in an order shuffled from the day's id, so a day keeps its colours from one
+     workout to the next and no two of its first eight groups share one. */
+  const groupColor = (() => {
+    const order = [0, 1, 2, 3, 4, 5, 6, 7];
+    let h = 0;
+    for (const ch of String(day.id || day.name || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    for (let k = order.length - 1; k > 0; k--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (k + 1); [order[k], order[j]] = [order[j], order[k]]; }
+    const of = [];
+    let g = -1;
+    day.exercises.forEach((x, i) => { if (i === 0 || !x.superset) g++; of.push(`var(--grp-${order[g % order.length]})`); });
+    return of;
+  })();
   /* One exercise open at a time, or one superset or giant set (Glenn, 30 Dec 2026: "lets just have one exercise or
      supersets/giant sets open at a time, collapsing all other exercises"): opening one closes the rest. */
   const openOnly = (i) => { const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
@@ -637,11 +652,11 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               return (
                 <React.Fragment key={r.e.id}>
                   {together && i === ga && (
-                    <li className="text-xs pl-3 -mb-1 border-l-[3px]" style={{ ...muted, borderColor: "var(--accent)" }} data-log-together="">
+                    <li className="text-xs pl-3 -mb-1 border-l-[3px]" style={{ ...muted, borderColor: groupColor[i] }} data-log-together="">
                       {rows.slice(ga, gb + 1).map((_, j) => labels[ga + j].label).join(gb - ga === 1 ? " and " : ", ")}: done together, one after the other{restWords}
                     </li>
                   )}
-                <li className={together ? "pl-3 border-l-[3px]" : undefined} style={together ? { borderColor: "var(--accent)" } : undefined}>
+                <li className="pl-3 border-l-[3px]" style={{ borderColor: groupColor[i] }} data-log-group-color={groupColor[i]}>
                 <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-exercise={labels[i]?.label}>
                   {/* Tapping anywhere on its row opens it (Glenn, 30 Dec 2026: "Simply tapping anywhere on the exercise row
                       opens the accordion"); the button inside is for a keyboard and a screen reader. */}
@@ -650,7 +665,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                     <span className={`cx-tick mt-0.5${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
                       {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
                     </span>
-                    <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: "var(--accent)" }} aria-hidden="true">{labels[i]?.label}</span>
+                    <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
                     <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open}>
                       <span className="block text-sm font-medium">{r.e.name}</span>
                       <span className={`block text-xs${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>

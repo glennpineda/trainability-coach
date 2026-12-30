@@ -2758,8 +2758,10 @@ it.
    time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. The first exercise
    starts open. Tap anywhere on an exercise's row to open it; the one that
    was open closes, so only one is open at a time. Tap it again to close it.
-   - Exercises done together have a blue line down their side and share a
-     number (**3a**, **3b**), with a line above them such as *3a and 3b:
+   - Each exercise, or each group of exercises done together, has its own
+     colour: a line down its side and its number. The colours are the
+     same each time you log that day.
+   - Exercises done together share a colour and a number (**3a**, **3b**), with a line above them such as *3a and 3b:
      done together, one after the other, then 90 s rest*. They open and
      close together.
 5. As each set is done, tap **Add a set**. A new set comes in with empty

@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A colour for each exercise or group in the log** (30 Dec 2026; Glenn, the log's supersets circled on his phone: "Can we also have each exercise or superset/giant set group get its own (random) color (but each exercise or group is unique with its color) so we can see it clearly that it's a separate exercise?", then, while it was being built: "I mean each group not each exercise"). Build 1.0.288.
+
+A group is what the log already groups by (`groupOf`, the 3a/3b labels, one-open-at-a-time): a superset or a giant set, the exercises marked done with the one above; an exercise on its own is a group of one. Every group's cards have a 3px line down their side in its colour, and the number (1, 2a, 2b) is in it; the "done together" line above a group too. Before, only exercises done together had a line, in the accent blue. `groupColor` in src/programs/LogSession.jsx numbers the groups in order and gives each a colour from an order of the eight shuffled from the day's id (a small seeded shuffle), so it looks random, a day keeps its colours from one workout to the next, and no two of a day's first eight groups share one. The colours are `--grp-0` … `--grp-7` at the foot of src/index.css: blue, teal, green, amber, red, pink, violet, olive, deeper on light and lighter on dark; all the quiet grey with reduced colour. First tried with ten; in light, amber beside orange and indigo beside violet looked alike, so orange and indigo went. Checked in Chromium at 390, dark and light, with supersets put on the sample day (2a·2b and a giant set 3a·3b·3c): each group one colour, its exercises opening and closing together.
+
+Files: src/programs/LogSession.jsx, src/index.css, MANUAL.md, CHANGELOG.md.
+
 **The log's exercise links under a ⋯, one exercise open at a time** (30 Dec 2026; Glenn, on his phone, Add a note · Something was changed · Pain circled: "Let's just move these links as a menu item on a ... Button next to the accordion chevron. Also, lets just have one exercise or supersets/giant sets open at a time, collapsing all other exercises. Simply tapping anywhere on the exercise row opens the accordion."). Build 1.0.287.
 
 The ⋯ is Studio's MoreMenu (its src/components/primitives.jsx, the rows' ⋯ since 15 Nov 2026), which Coach didn't have: copied as src/chrome/MoreMenu.jsx with its menu style as `.cx-row-menu` (Studio's `.iw-row-menu`, theme.jsx) at the foot of src/index.css, the items Coach's row buttons laid flat and full width, as Studio's. Two changes to Studio's: a touch outside closes it as well as a click, and Escape stops at the menu, since the log's own Escape put the whole workout away (found by the film: Escape on the menu closed the log). In the log, each exercise's head has the ⋯ (`data-log-more`) before its chevron, holding what was the link row under the card: Add a note (Take the note off once there is one, which is new: there was no way to take a note off), Something was changed / Change what was changed / Nothing was changed, Pain / Change the pain / No pain, and Check with Billy where it was offered. Choosing one that adds something opens that exercise, so its chips or note box show. A warm-up set stays as a link under the sets, where it adds one. The link row is gone.
@@ -4852,8 +4858,10 @@ it.
    time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. The first exercise
    starts open. Tap anywhere on an exercise's row to open it; the one that
    was open closes, so only one is open at a time. Tap it again to close it.
-   - Exercises done together have a blue line down their side and share a
-     number (**3a**, **3b**), with a line above them such as *3a and 3b:
+   - Each exercise, or each group of exercises done together, has its own
+     colour: a line down its side and its number. The colours are the
+     same each time you log that day.
+   - Exercises done together share a colour and a number (**3a**, **3b**), with a line above them such as *3a and 3b:
      done together, one after the other, then 90 s rest*. They open and
      close together.
 5. As each set is done, tap **Add a set**. A new set comes in with empty
