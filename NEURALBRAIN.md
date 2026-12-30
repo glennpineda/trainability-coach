@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A 3-2-1 countdown before the workout** (30 Dec 2026; Glenn, with a picture of Start the workout?: "When we click Start Workout here can we then, close this dialog, dim the screen, show the an intro animation like growing rings but have a countdown from 3 to 1 then as the rings grows show the log dialog?"). Build 1.0.282.
+
+`Countdown` in src/programs/LogSession.jsx, a mode between "start" and "live" ("count"): Start workout closes Start the workout? and puts a full-screen layer over everything (portal, z 90, `data-log-countdown`, role timer): the page dimmed to near black with a light blur, three Sky rings (3px, a soft glow) growing from the middle a third of a second apart, over and over, and the number in the middle at 112px, white, each popping in and fading out in its second (keyed by the number so each animates), with a 12 ms buzz on each. After 1 the workout starts (`begin`, so Started is the moment the log opens, not the tap) and the layer turns to "go": the dim and blur lift over .6 s and the rings burst outward (scale 9, fading, staggered) while the log grows in under them (`cx-log-reveal`, from 88% and clear); the layer is gone after .7 s and lets taps through from the start of go. A tap on the layer skips straight to go. Reduced motion or Still: no rings and no motion, the numbers only. CSS at the foot of src/index.css (`cx-countdown`, `cx-cd-*`): the first try named it `cx-count`, which is already the unread badge's class, so the layer came out 17px high; renamed. Filmed in Chromium at 390, dark and light, frame by frame: dim with 3, 2, 1 in the rings, then the log growing in with the clock at 0:00.
+
+Files: src/programs/LogSession.jsx, src/index.css, MANUAL.md, CHANGELOG.md.
+
 **/me's day line: its length and its sets, not its name again** (30 Dec 2026; Glenn, the day's name circled under the new band: "Probably don't need the day name here since it's repeats from the band. Can we maybe have the set count here as well?"). Build 1.0.281.
 
 `Program` in src/me/MePage.jsx: beside Log this session, a program with a band now says only the day's facts in the heading's weight, "45 min · 16–22 sets" (`data-me-day-line`); one with a single day (no band) keeps its name, the facts muted after it. `setsOf` adds up the session's exercises' sets, a range as its two ends ("3–4" and "2–3" make "5–7 sets"), one figure when they agree ("1 set" / "18 sets"); an exercise with no sets, or sets not a number or a range, isn't counted, and with none counted nothing is said. The warm-up and cool-down aren't counted (they are a line each, not exercises of the session). Checked in Chromium at 390, dark and light.
@@ -4773,7 +4779,9 @@ it.
    min*, and what is in it, such as *4 exercises, 14 sets, with the rests
    the plan gives.*
 3. Choose one:
-   - **Start workout** starts it now (below).
+   - **Start workout** starts it now (below). The screen dims and counts
+     down **3**, **2**, **1** inside growing rings, then the log opens. Tap
+     anywhere to skip the countdown.
    - **Mark it done** saves it straight away as done today, with nothing
      written about the exercises (*Saves it as done today, with nothing
      written about the exercises.*). It says *Day A logged.*, and the
@@ -4785,7 +4793,7 @@ it.
 **While it goes on.**
 
 1. The **Log Day A** box opens. **Day of the session** is today, **Started**
-   is the time you tapped **Start workout** (change it if you started
+   is the time the countdown ended (change it if you started
    earlier or later; the clock counts from there) and **Finished** says
    *When you end it*.
 2. At the foot is the workout's clock, always in sight: a green dot, the

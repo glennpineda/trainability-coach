@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Disc, Film, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
@@ -195,6 +195,35 @@ function PickExercise({ kind, exerciseId, value, onPick, base = "" }) {
  * just 'log' that we've done the workout without setting any values for the exercises"); It was on another day opens
  * the log for a day gone, without a clock.
  */
+/* Before the workout (Glenn, 30 Dec 2026: "When we click Start Workout here can we then, close this dialog, dim the
+   screen, show the an intro animation like growing rings but have a countdown from 3 to 1 then as the rings grows show
+   the log dialog?"): the page dimmed, rings growing out from the middle, 3, 2, 1 a second each; then one ring opens
+   wide as the log grows in under it. A tap skips to the end. Without motion (reduced motion, or Still), the numbers
+   only. The workout starts when the log opens. */
+function Countdown({ onGo }) {
+  const [n, setN] = useState(3);
+  const [go, setGo] = useState(false);
+  const done = useRef(false);
+  const finish = useCallback(() => {
+    if (done.current) return;
+    done.current = true; setGo(true); onGo();
+  }, [onGo]);
+  useEffect(() => {
+    if (go) return undefined;
+    navigator.vibrate?.(12);
+    const t = setTimeout(() => (n > 1 ? setN(n - 1) : finish()), 1000);
+    return () => clearTimeout(t);
+  }, [n, go, finish]);
+  const [gone, setGone] = useState(false);
+  useEffect(() => { if (!go) return undefined; const t = setTimeout(() => setGone(true), 700); return () => clearTimeout(t); }, [go]);
+  if (gone) return null;
+  return createPortal(
+    <div className="cx-countdown" data-go={go ? "" : undefined} data-log-countdown="" role="timer" aria-live="assertive" onClick={finish}>
+      <span className="cx-cd-ring" /><span className="cx-cd-ring" /><span className="cx-cd-ring" />
+      {!go && <span key={n} className="cx-cd-num">{n}</span>}
+    </div>, document.body);
+}
+
 function StartAsk({ day, who, plannedMins, sets, busy, error, onStart, onMark, onPast, onCancel }) {
   const [at] = useState(() => Date.now());
   useEffect(() => {
@@ -374,7 +403,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return () => patchLive({ open: false }, keyOf);
   }, [live]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* Start the workout? (Glenn, 30 Dec 2026): it starts now. */
+  /* Shown once the countdown ends: the log grows in behind the rings. */
+  const [revealed, setRevealed] = useState(false);
+  /* Start the workout? (Glenn, 30 Dec 2026): it starts now, after the countdown. */
   function begin() {
     const t = Date.now();
     setSince(t); setDoneOn(todayIso()); setDetail({ start: hhmmOf(t), end: "" });
@@ -487,8 +518,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* Sent to the page's body, as every other dialog is (ExerciseDialog). */
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
-      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start"}
-        className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" ? { display: "none" } : {}) }}>
+      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start" || mode === "count"}
+        className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" ? { display: "none" } : {}) }}>
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
           <h2 className="cx-display text-xl min-w-0">{existing ? "Change the session" : `Log ${day.name}`}</h2>
@@ -749,8 +780,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       </form>
       {mode === "start" && (
         <StartAsk day={day} who={self ? "" : first} plannedMins={plannedMins} sets={rows.reduce((t, r) => t + plannedSetCount(r.planned), 0)} busy={busy} error={error}
-          onStart={begin} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); }} onCancel={onClose} />
+          onStart={() => setMode("count")} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); }} onCancel={onClose} />
       )}
+      {mode === "count" && <Countdown onGo={() => { begin(); setRevealed(true); }} />}
       {ending && (
         <ConfirmDialog title="End the workout?" yes="End workout" no="Keep going" danger={false} busy={busy}
           onYes={() => { const at = ending.at; setEnding(null); save(null, { end: hhmmOf(at) }); }} onNo={() => setEnding(null)}>

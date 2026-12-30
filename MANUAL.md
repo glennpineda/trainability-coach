@@ -2717,7 +2717,9 @@ it.
    min*, and what is in it, such as *4 exercises, 14 sets, with the rests
    the plan gives.*
 3. Choose one:
-   - **Start workout** starts it now (below).
+   - **Start workout** starts it now (below). The screen dims and counts
+     down **3**, **2**, **1** inside growing rings, then the log opens. Tap
+     anywhere to skip the countdown.
    - **Mark it done** saves it straight away as done today, with nothing
      written about the exercises (*Saves it as done today, with nothing
      written about the exercises.*). It says *Day A logged.*, and the
@@ -2729,7 +2731,7 @@ it.
 **While it goes on.**
 
 1. The **Log Day A** box opens. **Day of the session** is today, **Started**
-   is the time you tapped **Start workout** (change it if you started
+   is the time the countdown ended (change it if you started
    earlier or later; the clock counts from there) and **Finished** says
    *When you end it*.
 2. At the foot is the workout's clock, always in sight: a green dot, the

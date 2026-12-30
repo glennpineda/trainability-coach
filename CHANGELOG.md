@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Start workout counts down 3, 2, 1 inside growing rings before the log opens.
+
 - A client's page shows a program's days on a band of tabs, as the program page does, each with its length and its sets in all.
 
 - Another name, when adding an exercise, picks one of its other names for the program.

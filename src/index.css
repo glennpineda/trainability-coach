@@ -1048,3 +1048,35 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 :root[data-still] .cx-drag-row, :root[data-still] .cx-grip { transition: none; }
 :root[data-still] .cx-drag-row[data-lifted] { transform: none; }
 @media (prefers-reduced-motion: reduce) { .cx-drag-row, .cx-grip { transition: none; } .cx-drag-row[data-lifted] { transform: none; } }
+
+/* The countdown before a workout (LogSession.jsx, Countdown; Glenn, 30 Dec 2026): the page dimmed, three rings growing
+   from the middle a third of a second apart, the number in the middle; then the rings open wide and the dim lifts as
+   the log grows in. */
+.cx-countdown { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden;
+  background: rgba(4, 10, 18, .78); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  animation: cx-cd-dim .3s ease-out; transition: background .6s ease, backdrop-filter .6s ease; cursor: pointer; }
+.cx-countdown > * { grid-area: 1 / 1; }
+.cx-cd-ring { width: 180px; height: 180px; border-radius: 50%; border: 3px solid var(--sky, #4FA8DC);
+  box-shadow: 0 0 24px rgba(79, 168, 220, .35), inset 0 0 18px rgba(79, 168, 220, .25);
+  opacity: 0; animation: cx-cd-ring 1s cubic-bezier(.2, .7, .3, 1) infinite; pointer-events: none; }
+.cx-cd-ring:nth-child(2) { animation-delay: .33s; }
+.cx-cd-ring:nth-child(3) { animation-delay: .66s; }
+.cx-cd-num { font-size: 112px; line-height: 1; font-weight: 500; color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, .45); animation: cx-cd-num 1s ease-out both; }
+.cx-countdown[data-go] { background: rgba(4, 10, 18, 0); backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; }
+.cx-countdown[data-go] .cx-cd-ring { animation: cx-cd-open .7s cubic-bezier(.2, .7, .3, 1) forwards; }
+.cx-countdown[data-go] .cx-cd-ring:nth-child(2) { animation-delay: .06s; }
+.cx-countdown[data-go] .cx-cd-ring:nth-child(3) { animation-delay: .12s; }
+@keyframes cx-cd-dim { from { background: rgba(4, 10, 18, 0); } }
+@keyframes cx-cd-ring { 0% { transform: scale(.35); opacity: 0; } 15% { opacity: .95; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes cx-cd-num { 0% { transform: scale(1.5); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 78% { opacity: 1; } 100% { transform: scale(.82); opacity: 0; } }
+@keyframes cx-cd-open { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(9); opacity: 0; } }
+.cx-log-reveal { animation: cx-log-reveal .5s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes cx-log-reveal { from { transform: scale(.88); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cx-cd-ring { display: none; }
+  .cx-cd-num { animation: none; }
+  .cx-log-reveal { animation: none; }
+}
+:root[data-still] .cx-cd-ring { display: none; }
+:root[data-still] .cx-cd-num, :root[data-still] .cx-log-reveal { animation: none; }
