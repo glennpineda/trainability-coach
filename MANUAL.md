@@ -2368,6 +2368,8 @@ ready to edit.
    *Triceps Extension — Supine, Bench, Barbell*, and it says **Skull
    crusher**. Picked without typing, it is your own name for it, or its
    everyday name. Change it to anything; the exercise stays the same.
+   To use one of its other names instead, tap **Another name** (under
+   **Change exercise**) and tap the name.
 5. Under **How it's done (all optional)**, Coach IQ's starting point is
    filled in, such as **1–3** sets of **8–12** with **3 min** rest. For an
    exercise that is held or carried, such as a plank or a farmer's carry, the

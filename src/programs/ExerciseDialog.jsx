@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, Info, OctagonAlert, Plus, Search, Sparkles, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Info, Tag, OctagonAlert, Plus, Search, Sparkles, TriangleAlert, X } from "lucide-react";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { percentOf, kgAt, weightText, oneRmText, unreadPercent } from "../lib/one-rm";
@@ -11,7 +11,7 @@ import { LoadingLine } from "../chrome/LoadingLine";
 import { DiscardDialog } from "../chrome/ConfirmDialog";
 import { SearchBox } from "../chrome/ListParts";
 import { Fold } from "../chrome/Fold";
-import { Select } from "../chrome/Picker";
+import { Select, useFloatingList } from "../chrome/Picker";
 import { OwnForm } from "../tabs/ExercisesTab";
 
 /**
@@ -229,7 +229,11 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                         <div className="font-semibold">{x.master || x.name}</div>
                         {x.master && <div className="text-xs" style={muted}>{[x.name, ...(x.also || [])].filter((n, i, a) => a.findIndex(m => m.toLowerCase() === n.toLowerCase()) === i).join(" · ")}</div>}
                       </div>
-                      <button type="button" className="text-sm cx-link flex-none" onClick={() => setStep("pick")}><Search size={14} aria-hidden="true" /> Change exercise</button>
+                      <div className="flex flex-col items-end gap-1.5 flex-none">
+                        <button type="button" className="text-sm cx-link" onClick={() => setStep("pick")}><Search size={15} aria-hidden="true" /> Change exercise</button>
+                        <OtherNames names={[x.name, ...(x.also || []), x.master]} value={f.displayName}
+                          onPick={(n) => { setDirty(true); setF(d => ({ ...d, displayName: n })); }} />
+                      </div>
                     </div>
                     <div className="grid gap-0.5 text-sm mt-2">
                       {x.level && <div><span style={muted}>Level: </span>{x.level}</div>}
@@ -361,6 +365,44 @@ function Chips({ options, value, onChange, many = false, label, iq = false }) {
 /* Step 1: what we are working on (optional), then by name, or from what
    Coach IQ suggests, narrowed to it. */
 /* "landmine rotation" as typed, written as a name: its first letter capital. */
+/* Its other names for the program (Glenn, 30 Dec 2026: "Have a button or link here to change the name to the other
+   alternative names for this exercise (just in case the user searches for one but wants to save another)"): a link
+   that opens them as the app's dropdowns do, the one in use ticked; a tap puts it in Name on the program. */
+function OtherNames({ names, value, onPick }) {
+  const list = names.filter(Boolean).filter((n, i, a) => a.findIndex(m => m.toLowerCase() === n.toLowerCase()) === i);
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null), listRef = useRef(null);
+  const box = useFloatingList(open, ref, 260);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (!ref.current?.contains(e.target) && !listRef.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); setOpen(false); } };
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc, true);
+    return () => { document.removeEventListener("pointerdown", away); window.removeEventListener("keydown", esc, true); };
+  }, [open]);
+  if (list.length < 2) return null;
+  const same = (n) => n.toLowerCase() === String(value || "").trim().toLowerCase();
+  return (
+    <div ref={ref}>
+      <button type="button" className="text-sm cx-link" aria-haspopup="listbox" aria-expanded={open} data-other-names="" onClick={() => setOpen(v => !v)}>
+        <Tag size={15} aria-hidden="true" /> Another name
+      </button>
+      {open && box && createPortal(
+        <div ref={listRef} role="listbox" aria-label="Name on the program" className="cx-picker-list overflow-y-auto"
+          style={{ ...box, left: undefined, right: Math.max(8, window.innerWidth - (ref.current?.getBoundingClientRect().right || 0)), minWidth: 220, maxWidth: "calc(100vw - 16px)" }}>
+          {list.map(n => (
+            <button key={n} type="button" role="option" aria-selected={same(n)} className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm cx-swap-option"
+              style={same(n) ? { background: "var(--accent-soft)" } : undefined} onClick={() => { onPick(n); setOpen(false); }}>
+              <span className="flex-1">{n}</span>
+              {same(n) && <Check size={15} aria-hidden="true" style={{ color: "var(--accent)", flexShrink: 0 }} />}
+            </button>
+          ))}
+        </div>, document.body)}
+    </div>
+  );
+}
+
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
 function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, remembered, onRemember, muscle = null, onMakeOwn }) {

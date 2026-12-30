@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Another name, in the add-an-exercise box** (30 Dec 2026; Glenn, with a picture circling the space under Change exercise: "Have a button or link here to change the name to the other alternative names for this exercise (just in case the user searches for one but wants to save another)"). Build 1.0.279.
+
+`OtherNames` in src/programs/ExerciseDialog.jsx: a link (Tag icon, "Another name", `data-other-names`; a link because it opens choices and changes nothing by itself, per Studio's levels) under Change exercise, which now sits in a right-hand column with it (Change exercise's icon brought to 15px as the other links). It opens the app's dropdown list (`cx-picker-list`, placed by Picker's `useFloatingList`, held to the link's right edge, at least 220px): the trainer's own name or the common name, the aliases, then the proper name, without repeats, the one now in Name on the program ticked. A tap puts it in Name on the program (and counts as a change for the discard question); a tap outside or Escape closes it, Escape without closing the dialog. Shown only when there are two names or more. Checked in Chromium at 390, dark and light: Skull crusher ticked, Lying triceps extension picked fills the box, and back.
+
+Files: src/programs/ExerciseDialog.jsx, MANUAL.md, CHANGELOG.md.
+
 **Proper names in lists; each program keeps the name typed** (30 Dec 2026; Glenn: "One thing I've noticed is that the system's naming convention is different. How many exercises do we have now? Maybe we should go through it and have the proper naming convention as the main name for it (having the nick names show up on a row below it with smaller letters). Remember we settled on a naming convention?", then "So let's decide what we show on the programs based on what they type. Example, if we do start typing 'skull crush..' and select 'Triceps Extension..' from the menu, lets write the full Skull crusher name on the workout program. We connect the exercise as an ID anyways, so let's just have a 'display name' for it.", then "Build it"). Build 1.0.278.
 
 Found first: the convention (16 Oct 2026, coach-iq/README.md "Exercise names": movement, then direction, position, support, limbs, equipment, attachment, load, grip, velocity, plane; usual settings left out) was already worked out for every exercise by `masterName` (server/coach-iq.js) and used by search and Billy, but screens showed the common name. 301 exercises; for 254 the master name differs from the common name.
@@ -4406,6 +4412,8 @@ ready to edit.
    *Triceps Extension — Supine, Bench, Barbell*, and it says **Skull
    crusher**. Picked without typing, it is your own name for it, or its
    everyday name. Change it to anything; the exercise stays the same.
+   To use one of its other names instead, tap **Another name** (under
+   **Change exercise**) and tap the name.
 5. Under **How it's done (all optional)**, Coach IQ's starting point is
    filled in, such as **1–3** sets of **8–12** with **3 min** rest. For an
    exercise that is held or carried, such as a plank or a farmer's carry, the

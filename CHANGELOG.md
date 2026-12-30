@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Another name, when adding an exercise, picks one of its other names for the program.
+
 - Exercises are listed by their proper name, with their everyday names under it. A program shows the name you typed for each exercise (type "skull crush" and it says Skull crusher), and Details can change it.
 
 - Swap's choices open over the list, as a dropdown, instead of pushing the day down; tap one to use it.
