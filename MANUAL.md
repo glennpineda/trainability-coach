@@ -2782,22 +2782,17 @@ it.
      machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
      button with a small plate on it. Tap it for **Plates**, below.
    - **Exercises done together** are one card, with each exercise's tick,
-     number, name and **⋯** at the top, and then a row for each set:
-     **Set 1** holds set 1 of each of them.
-     - Two (such as **2a** and **2b**) have their sets side by side, in
-       two columns.
-       The line above the boxes says what each column is, such as
-       *2a reps lb · 2b reps lb*.
-     - Three or more (such as **3a**, **3b** and **3c**) have a block for
-       each set, with a line for each exercise, its number first.
+     number, name and **⋯** at the top, and then a block for each set:
+     **Set 1** holds set 1 of each of them, a line for each with its
+     number first.
      - An exercise written as a time with no weight has only its seconds.
-     - The **⋯** on a set's row has **Form broke down** for each exercise
-       (such as *2b: form broke down*; tap it again, *2b: form was fine*, to
-       take it off), **Plates** for a lift with a bar in two columns, and
-       **Take this set off**, which takes that set off all of them.
+     - The **⋯** on a set has **Form broke down** for each exercise (such
+       as *2b: form broke down*; tap it again, *2b: form was fine*, to take
+       it off), and **Take this set off**, which takes that set off all of
+       them.
      - **Add a set** adds a set to each of them. Where one has fewer sets,
-       its place in the row has **Add**, to add one to it alone. A set past
-       what its plan asks for is faded.
+       its place in the set has **Add 2b's set**, to add one to it alone. A
+       set past what its plan asks for is faded.
      - **A warm-up set** adds one to each.
      - You can do one and not the other: leave its boxes empty and they
        aren't saved. Its tick shows it's behind.

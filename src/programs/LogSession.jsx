@@ -548,19 +548,19 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
   /* The boxes of one set: reps, a time or a distance, as the exercise is written, and the weight. */
-  const amountBox = (r, i, s, k, label, bare = false) => {
+  const amountBox = (r, i, s, k, label, flag = false) => {
     const m = r.planned.measure;
     const key = m === "time" ? "seconds" : m === "distance" ? "distance" : "reps";
     const tail = m === "time" ? "s" : m === "distance" ? (r.planned.unit || "") : "reps";
     const words = m === "time" ? "seconds" : m === "distance" ? `distance in ${r.planned.unit || "units"}` : "reps";
     return (
       <label className="relative min-w-0">
-        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: bare ? "0.4rem" : tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && bare ? { borderColor: "#B7791F" } : {}) }}
+        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && flag ? { borderColor: "#B7791F" } : {}) }}
           value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
         {/* Small and close to the edge, so a hint as wide as "8–12" fits beside it on a phone (Glenn, 30 Dec 2026: "Fix
             the reps hint getting cut off"). */}
-        {!bare && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>}
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>
       </label>
     );
   };
@@ -588,17 +588,16 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return { ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false };
   };
   const addWarmup = (a, b) => setRows(rs => rs.map((r, j) => (j < a || j > b || r.sets.some(x => x.warmup) || r.sets.length >= MAX_SETS ? r : { ...r, sets: [warmupOf(r), ...r.sets] })));
-  /* The weight box of a set. `bare`: in a pair's columns, with no unit inside it (the column says it) and Plates in
-     the set's ⋯. */
-  const weightBox = (r, i, s, k, label, bare = false) => {
+  /* The weight box of a set, with its unit, or on a lift with a bar its Plates button. */
+  const weightBox = (r, i, s, k, label) => {
     const was = lastOf(r, k);
     return (
       <label className="relative min-w-0">
         <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]"
-          style={{ color: "var(--ink)", ...(bare ? { paddingLeft: "0.5rem", paddingRight: "0.4rem" } : { paddingRight: r.e.barbell ? "3.4rem" : "2rem" }), ...(s.form ? { borderColor: "#B7791F" } : {}) }}
+          style={{ color: "var(--ink)", paddingRight: r.e.barbell ? "3.4rem" : "2rem", ...(s.form ? { borderColor: "#B7791F" } : {}) }}
           value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
           onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${label}, weight in ${unit}`} />
-        {bare ? null : r.e.barbell ? (
+        {r.e.barbell ? (
           /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
           <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
             style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${label}`} title="Plates"
@@ -760,18 +759,17 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   };
   /* A superset or giant set as one card (Glenn, 30 Dec 2026: "keep the grouped exercises side by side with columns
      instead of below each other ... we can enter the values for the specific sets easier without scrolling"; then
-     "Columns for pairs, blocks for bigger groups"). The heads of its exercises at the top, then one row per set: a
-     pair side by side in two columns, three or more as a block per set with a line for each. Set n is each one's
+     "Columns for pairs, blocks for bigger groups"; then "Maybe we should just design them all as the 3 or more block.
+     It looks cleaner than the columns"). The heads of its exercises at the top, one under another, then a block per
+     set with a line for each exercise. Set n is each one's
      n-th working set; a warm-up row first when any has one. */
   const groupCard = (a, b) => {
     const idx = Array.from({ length: b - a + 1 }, (_, j) => a + j);
-    const pair = idx.length === 2;
     const open = rows[a].open;
     const workOf = (r) => r.sets.map((s, k) => [s, k]).filter(([s]) => !s.warmup);
     const rounds = Math.max(0, ...idx.map(i => workOf(rows[i]).length));
     const hasWarm = idx.some(i => rows[i].sets.some(x => x.warmup));
     const at = (i, n) => (n < 0 ? rows[i].sets.map((s, k) => [s, k]).find(([s]) => s.warmup) : workOf(rows[i])[n]) || null;
-    const tails = (r) => (r.planned.measure === "time" ? "s" : r.planned.measure === "distance" ? (r.planned.unit || "") : "reps");
     /* Take set n off each exercise of the group (n -1: the warm-ups). */
     const takeOff = (n) => setRows(rs => rs.map((r, j) => {
       if (j < a || j > b) return r;
@@ -779,16 +777,16 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       return hit == null || hit < 0 ? r : { ...r, sets: r.sets.filter((_, x) => x !== hit) };
     }));
     const addOne = (i) => { setFocusAt({ i, k: rows[i].sets.length }); set(i, { sets: [...rows[i].sets, { ...EMPTY_SET }] }); };
-    /* One exercise's boxes in one set: in a pair, bare boxes in its column; in a block, a line with its number. */
+    /* One exercise's boxes in one set: a line with its number. */
     const cell = (i, n, label) => {
       const r = rows[i];
       const hit = at(i, n);
       if (!hit) {
-        if (n < 0) return <span key={i} className={pair ? "" : "hidden"} />;
+        if (n < 0) return null;
         return (
           <button key={i} type="button" className="min-h-[44px] rounded-lg border border-dashed text-xs flex items-center justify-center gap-1" data-log-cell-add={labels[i]?.label}
             style={{ borderColor: "var(--iron-line)", color: "var(--iron)" }} onClick={() => addOne(i)} aria-label={`Add ${label.toLowerCase()} to ${r.e.name}`}>
-            <Plus size={13} aria-hidden="true" />{pair ? "Add" : `Add ${labels[i]?.label}'s set`}
+            <Plus size={13} aria-hidden="true" />{`Add ${labels[i]?.label}'s set`}
           </button>
         );
       }
@@ -797,11 +795,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       const boxes = (
         <div className={`grid ${weighed(r) ? "grid-cols-2" : "grid-cols-1"} gap-1 min-w-0`} style={faded ? { opacity: 0.6 } : undefined}
           title={faded ? "Not planned" : undefined} data-log-cell={`${labels[i]?.label}:${n < 0 ? "w" : n + 1}`}>
-          {amountBox(r, i, s, k, label.toLowerCase(), pair)}
-          {weighed(r) && weightBox(r, i, s, k, label.toLowerCase(), pair)}
+          {amountBox(r, i, s, k, label.toLowerCase(), true)}
+          {weighed(r) && weightBox(r, i, s, k, label.toLowerCase())}
         </div>
       );
-      if (pair) return <React.Fragment key={i}>{boxes}</React.Fragment>;
       return (
         <div key={i} className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-1">
           <span className="text-xs font-semibold" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
@@ -809,7 +806,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         </div>
       );
     };
-    /* A set's ⋯: Form broke down for each exercise, Plates for a barbell in a pair, and Take this set off. */
+    /* A set's ⋯: Form broke down for each exercise, and Take this set off. */
     const setMenu = (n, label) => (
       <MoreMenu id={`log-set-${rows[a].e.id}-${n}`} label={`More for ${label.toLowerCase()}`} title="More">
         {idx.map(i => {
@@ -822,11 +819,6 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                 <AlertTriangle size={15} aria-hidden="true" style={s.form ? { color: "#B7791F" } : undefined} />
                 {s.form ? `${labels[i]?.label}: form was fine` : `${labels[i]?.label}: form broke down`}
               </button>
-              {pair && rows[i].e.barbell && weighed(rows[i]) && (
-                <button type="button" className="cx-btn-row" onClick={() => setPlating({ i, k })} data-plates-open="">
-                  <Disc size={15} aria-hidden="true" /> Plates for {labels[i]?.label}
-                </button>
-              )}
             </React.Fragment>
           );
         })}
@@ -836,13 +828,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const setRow = (n) => {
       const label = n < 0 ? "Warm-up" : `Set ${n + 1}`;
       const flagged = idx.some(i => at(i, n)?.[0].form);
-      return pair ? (
-        <div key={n} className="grid grid-cols-[2.4rem_minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-1 text-xs" style={muted} data-log-set-row={label}>
-          <span style={n < 0 ? { fontStyle: "italic", fontSize: 11 } : undefined}>{n < 0 ? "Warm-up" : n + 1}{flagged && <AlertTriangle size={11} className="inline ml-0.5 -mt-0.5" style={{ color: "#B7791F" }} aria-label="form broke down" />}</span>
-          {idx.map(i => cell(i, n, label))}
-          {setMenu(n, label)}
-        </div>
-      ) : (
+      return (
         <div key={n} className="rounded-lg border p-1.5 grid gap-1" style={{ borderColor: "var(--iron-line)" }} data-log-set-row={label}>
           <div className="flex items-center justify-between text-xs" style={muted}>
             <span style={n < 0 ? { fontStyle: "italic" } : undefined}>{label}{flagged && <AlertTriangle size={11} className="inline ml-1 -mt-0.5" style={{ color: "#B7791F" }} aria-label="form broke down" />}</span>
@@ -853,10 +839,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       );
     };
     return (
-      <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-group={labels[a]?.label} data-log-layout={pair ? "columns" : "blocks"}>
+      <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-group={labels[a]?.label} data-log-layout="blocks">
         {/* The heads: tapping any opens the group. */}
         <div className="flex items-start gap-1 cursor-pointer" onClick={() => toggle(a)}>
-          {/* One under another, a pair too: side by side, with the tick as tall as two lines, a name had about 70px. */}
           <div className="flex-1 min-w-0 grid gap-2">
             {idx.map(i => {
               const { r, t, summary, tickWords, last } = infoOf(i);
@@ -881,16 +866,6 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         </div>
         {open && (
           <div className="mt-2 grid gap-1.5" data-log-sets="">
-            {pair && (
-              <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_minmax(0,1fr)_2rem] gap-1 text-[11px]" style={muted} aria-hidden="true">
-                <span />
-                {idx.map(i => <span key={i} className="grid grid-cols-2 gap-1 min-w-0">
-                  <span className="truncate pl-1"><b style={{ color: groupColor[i] }}>{labels[i]?.label}</b> {tails(rows[i])}</span>
-                  {weighed(rows[i]) && <span className="pl-1">{unit}</span>}
-                </span>)}
-                <span />
-              </div>
-            )}
             {hasWarm && setRow(-1)}
             {Array.from({ length: rounds }, (_, n) => setRow(n))}
             {idx.some(i => rows[i].sets.length < MAX_SETS) && (

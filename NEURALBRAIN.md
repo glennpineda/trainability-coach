@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Every group as blocks, no columns** (30 Dec 2026; Glenn, on 1.0.292's pictures: "Maybe we should just design them all as the 3 or more block. It looks cleaner than the columns"). Build 1.0.293.
+
+`groupCard` in src/programs/LogSession.jsx draws a superset of two as a giant set's: a block per set ("Set 1" and its ⋯), a line for each exercise with its number and its boxes, with their units and a lift with a bar's plates button. The columns' code went: the `pair` branches, the line naming the columns, the bare boxes (`weightBox` lost `bare`; `amountBox`'s `bare` became `flag`, which only edges a set with form broken in amber), Plates in the set's ⋯ (the plates button is on the box again). Checked in Chromium at 390, dark and light: 2a·2b in blocks, the set's ⋯ (2a: form broke down, 2b: form broke down, Take this set off), and End workout saving 2a 8 × 30 lb, 2b 10 × 20 lb with form broken, set 2 taken off, the giant set as before.
+
+Files: src/programs/LogSession.jsx, MANUAL.md, CHANGELOG.md.
+
 **The log's tick as tall as two lines, the number beside the name** (30 Dec 2026; Glenn, Hollow hold's head circled: "Now that i think about it, the tick box is really not that important. What if we just resize it to fit a height of two rows of text. Have the exercise number and exercise name on row one and the description on the row under it."). Build 1.0.292.
 
 Every exercise's head in src/programs/LogSession.jsx, on its own (`singleCard`) or in a group (`groupCard`): the tick (`cx-tick cx-tick-tall`, 36px square, 9px corners, a check of 18) then a column whose first line is the number in its group colour and the name (text-sm, 20px line) and whose second is the plan or how it went (text-xs, 16px line), so the tick is the height of the two; Last time under them. The number had its own 28px column before, and in a group the line under the name ran under the tick. In src/index.css, `.cx-tick.cx-tick-tall` next to the ticks' colours. What turned out differently: a pair's heads side by side left a name about 70px between the tall tick and the ⋯ (Arnold press on two lines, Dumbbell fly into its ⋯), so a pair's heads now sit one under another, as a giant set's; the columns are for its sets only. Checked in Chromium at 390, dark and light: Push-up on its own, the pair 2a·2b with its columns, the giant set 3a·3b·3c.
@@ -4910,22 +4916,17 @@ it.
      machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
      button with a small plate on it. Tap it for **Plates**, below.
    - **Exercises done together** are one card, with each exercise's tick,
-     number, name and **⋯** at the top, and then a row for each set:
-     **Set 1** holds set 1 of each of them.
-     - Two (such as **2a** and **2b**) have their sets side by side, in
-       two columns.
-       The line above the boxes says what each column is, such as
-       *2a reps lb · 2b reps lb*.
-     - Three or more (such as **3a**, **3b** and **3c**) have a block for
-       each set, with a line for each exercise, its number first.
+     number, name and **⋯** at the top, and then a block for each set:
+     **Set 1** holds set 1 of each of them, a line for each with its
+     number first.
      - An exercise written as a time with no weight has only its seconds.
-     - The **⋯** on a set's row has **Form broke down** for each exercise
-       (such as *2b: form broke down*; tap it again, *2b: form was fine*, to
-       take it off), **Plates** for a lift with a bar in two columns, and
-       **Take this set off**, which takes that set off all of them.
+     - The **⋯** on a set has **Form broke down** for each exercise (such
+       as *2b: form broke down*; tap it again, *2b: form was fine*, to take
+       it off), and **Take this set off**, which takes that set off all of
+       them.
      - **Add a set** adds a set to each of them. Where one has fewer sets,
-       its place in the row has **Add**, to add one to it alone. A set past
-       what its plan asks for is faded.
+       its place in the set has **Add 2b's set**, to add one to it alone. A
+       set past what its plan asks for is faded.
      - **A warm-up set** adds one to each.
      - You can do one and not the other: leave its boxes empty and they
        aren't saved. Its tick shows it's behind.

@@ -10,7 +10,7 @@ The first version of Trainability Coach, live at trainabilitycoach.com.
 
 - In the log, an exercise's number and name share a line, with its plan under them and the tick as tall as both.
 
-- In the log, a superset is one card: two exercises side by side in columns, three or more in a block per set.
+- In the log, a superset or giant set is one card, with a block for each set.
 
 - The plan's reps hint in a set's box (such as 6–12) is no longer cut off on a phone.
 
