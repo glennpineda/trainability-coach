@@ -240,7 +240,7 @@ function PartList({ part, day, list, points, busy, frozen, units, onOpen, onCall
                   </button>
                   {!frozen && (
                     <span className="flex items-center flex-none">
-                      <button type="button" className="text-xs cx-link mr-1" onClick={() => onSwap(e.id)}><Repeat size={13} aria-hidden="true" /> Swap</button>
+                      <button type="button" className="text-sm cx-link mr-1" onClick={() => onSwap(e.id)}><Repeat size={15} aria-hidden="true" /> Swap</button>
                       <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => onTake({ day, exercise: e })} aria-label={`Take ${e.name} out`} title="Take it out"><Trash2 size={15} aria-hidden="true" /></button>
                     </span>
                   )}
@@ -556,7 +556,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
           <div key={d.id} className={editing ? "cx-day-and-iq" : undefined}>
           <section id="day-panel" role={p.days.length > 1 ? "tabpanel" : undefined} aria-labelledby={p.days.length > 1 ? `day-tab-${d.id}` : undefined} className="cx-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold text-lg">{d.name}{!d.name.toLowerCase().startsWith(d.kindLabel.split(" ")[0].toLowerCase()) && <span className="text-xs font-normal ml-2" style={muted}>{d.kindLabel}</span>}</h3>
+              <h3 className="font-semibold text-lg">{d.name}{d.kindLabel && !d.name.toLowerCase().startsWith(d.kindLabel.split(" ")[0].toLowerCase()) && <span className="text-xs font-normal ml-2" style={muted}>{d.kindLabel}</span>}</h3>
               <div className="flex items-center gap-1">
                 {editing && p.days.length > 1 && <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setOrdering(true)} aria-label="Change the order of the days" title="Order of the days"><ArrowUpDown size={16} aria-hidden="true" /></button>}
                 {editing && <button type="button" className="cx-icon-btn" onClick={() => setEditing({ kind: "day", day: d })} aria-label={`Edit ${d.name}`} title="Edit the day"><Pencil size={16} aria-hidden="true" /></button>}
@@ -658,16 +658,18 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                         {is("swap", e.id) && <Swaps peId={e.id} busy={busy} placeName={p.placeName} onCancel={() => setOpen(null)} onPick={(a) => call("PATCH", `/program-exercises/${e.id}`, { exerciseId: a.id })} />}
                         {editing && <div className="flex flex-wrap items-center gap-1 mt-1.5">
                             <button type="button" className="cx-btn-row" onClick={() => openDialog({ day: d, editing: e, first: i === 0 })}><Pencil size={14} aria-hidden="true" /> Details</button>
-                            <button type="button" className="text-xs cx-link ml-2" onClick={() => setOpen(is("swap", e.id) ? null : { kind: "swap", id: e.id })}><Repeat size={13} aria-hidden="true" /> Swap</button>
-                            {/* Out of its superset or giant set in one tap (Glenn, 30 Dec 2026); the rest stay together. */}
+                            <button type="button" className="text-sm cx-link ml-2" onClick={() => setOpen(is("swap", e.id) ? null : { kind: "swap", id: e.id })}><Repeat size={15} aria-hidden="true" /> Swap</button>
+                            <span className="flex-1" />
+                            {/* Out of its superset or giant set in one tap (Glenn, 30 Dec 2026); the rest stay together. It saves at once,
+                                so not a link (Swap only opens the choices, so it is one); words beside Details and Swap don't fit a phone's
+                                row, so it is an icon button, Studio's level for an action with no words, beside the bin. */}
                             {size > 1 && (
-                              <button type="button" className="text-xs cx-link ml-2" disabled={busy} data-unlink=""
-                                title={`Take ${e.name} out of the ${groupName(size).toLowerCase()}`}
+                              <button type="button" className="cx-icon-btn" disabled={busy} data-unlink=""
+                                aria-label={`Take ${e.name} out of the ${groupName(size).toLowerCase()}`} title={`Unlink: take it out of the ${groupName(size).toLowerCase()}`}
                                 onClick={async () => { if (await call("PATCH", `/program-exercises/${e.id}`, { unlink: true })) setToast({ message: `${e.name}: out of the ${groupName(size).toLowerCase()}.`, id: Date.now() }); }}>
-                                <Unlink2 size={13} aria-hidden="true" /> Unlink
+                                <Unlink2 size={15} aria-hidden="true" />
                               </button>
                             )}
-                            <span className="flex-1" />
                             <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setTaking({ day: d, exercise: e })} aria-label={`Take ${e.name} out`} title="Take it out"><Trash2 size={15} aria-hidden="true" /></button>
                         </div>}
                       </div>
@@ -777,7 +779,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
             renderItem={(d, i) => (
               <div className={`py-3${i > 0 ? " border-t" : ""}`} style={line}>
                 <span className="block text-sm font-medium">{d.name}</span>
-                <span className="block text-xs" style={muted}>{d.kindLabel} · {plural(d.exercises.length, "exercise")}</span>
+                <span className="block text-xs" style={muted}>{[d.kindLabel, plural(d.exercises.length, "exercise")].filter(Boolean).join(" · ")}</span>
               </div>
             )} />
         </DialogShell>
@@ -840,7 +842,8 @@ function DayForm({ day, dayKinds, minutes, muscleGroups, busy, onSave, onCancel,
       {dayKinds && (
         <label className="grid gap-1 text-xs" style={muted}>What this day trains (Coach IQ suggests from it)
           <Select className="cx-input" value={f.kind} onChange={e => setF(d => ({ ...d, kind: e.target.value }))} style={{ color: "var(--ink)" }}>
-            {dayKinds.map(k => <option key={k.key} value={k.key}>{k.label}</option>)}
+            {/* Not specified first: the day left open (Glenn, 30 Dec 2026). */}
+            {[...dayKinds.filter(k => k.designOnly), ...dayKinds.filter(k => !k.designOnly)].map(k => <option key={k.key} value={k.key}>{k.label}</option>)}
           </Select>
         </label>
       )}

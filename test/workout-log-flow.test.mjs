@@ -165,6 +165,24 @@ test("Unlink takes one out of a giant set; the rest stay together (Glenn, 30 Dec
   assert.ok((await shape()).startsWith("0 1 3 2 4"), await shape());
 });
 
+test("a day can be Not specified: Coach IQ still suggests, upper and lower alike (Glenn, 30 Dec 2026)", async () => {
+  const p = await call("POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "push", minutes: 60 }], level: "intermediate", name: "Open day" });
+  const d = p.body.days[0];
+  const list = (await call("GET", "/programs")).body;
+  assert.ok(list.dayKinds.some(k => k.key === "any" && k.label === "Not specified" && k.designOnly));
+  const r = await call("PATCH", `/program-days/${d.id}`, { kind: "any" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const day = r.body.days.find(x => x.id === d.id);
+  assert.equal(day.kind, "any");
+  assert.equal(day.kindLabel, "");
+  const s = await call("GET", `/program-days/${d.id}/suggestions`);
+  assert.equal(s.status, 200);
+  assert.ok(JSON.stringify(s.body).length > 50, "something suggested");
+  /* Coach IQ won't build a program from a day nobody said the use of. */
+  const b = await call("POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "any", minutes: 60 }], level: "intermediate", name: "No" });
+  assert.equal(b.status, 400);
+});
+
 test("changing a session keeps its new parts", async () => {
   const list = (await call("GET", `/clients/${clientId}/sessions`)).body.sessions;
   const log = list.find(l => l.details.effort === 7);

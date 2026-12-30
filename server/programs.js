@@ -82,7 +82,11 @@ export const DAY_KINDS = {
   circuit: { label: "Circuit", patterns: ["conditioning", "squat", "push-horizontal", "hinge", "pull-horizontal", "plyometric", "core-anti-extension", "carry"] },
   mobility: { label: "Mobility", patterns: ["mobility", "breathing", "balance", "core-anti-extension"] },
 };
-export const dayKindsList = () => Object.entries(DAY_KINDS).map(([key, k]) => ({ key, label: k.label }));
+/* A day left open (Glenn, 30 Dec 2026: "On the 'what this day trains', can we have a 'not specified' or something similar
+   option?"): Coach IQ suggests from every pattern, upper and lower alike, as on a full-body day. Offered in the day's own
+   box, not when Coach IQ builds a program, which needs to know what each day is for. */
+DAY_KINDS.any = { label: "Not specified", designOnly: true, patterns: [...new Set(Object.values(DAY_KINDS).flatMap(k => k.patterns))] };
+export const dayKindsList = () => Object.entries(DAY_KINDS).map(([key, k]) => ({ key, label: k.label, ...(k.designOnly ? { designOnly: true } : {}) }));
 
 /* The kinds of program: what its days train, in turn, and the days a week
    it usually has. */
@@ -903,7 +907,7 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     weeks: program.weeks == null ? null : Number(program.weeks),
     focus: parseList(program.focus), focusLabels: parseList(program.focus).map(f => FOCUS[f]?.label).filter(Boolean),
     /* With the one above means nothing for a day's first exercise. */
-    days: days.map(d => ({ id: d.id, name: d.name, notes: d.notes, kind: d.kind || "full", kindLabel: (DAY_KINDS[d.kind] || DAY_KINDS.full).label,
+    days: days.map(d => ({ id: d.id, name: d.name, notes: d.notes, kind: d.kind || "full", kindLabel: d.kind === "any" ? "" : (DAY_KINDS[d.kind] || DAY_KINDS.full).label,
       minutes: d.minutes == null ? null : Number(d.minutes),
       muscles: parseList(d.muscles).filter(m => GROUPS[m]), muscleLabels: parseList(d.muscles).filter(m => GROUPS[m]).map(m => GROUPS[m].label),
       exercises: rows.filter(r => r.day_id === d.id).map(shape).map((e, i) => (i ? e : { ...e, superset: false })),
@@ -1594,7 +1598,7 @@ export function checkSteps(body = {}) {
   if (body.focus !== undefined && (!Array.isArray(body.focus) || body.focus.some(f => !FOCUS[f]))) return "Choose what else to work on from the list.";
   if (!Array.isArray(body.days) || body.days.length < 1 || body.days.length > 7) return "Choose 1 to 7 days a week.";
   for (const d of body.days) {
-    if (!DAY_KINDS[d?.kind]) return "Choose what each day works.";
+    if (!DAY_KINDS[d?.kind] || DAY_KINDS[d.kind].designOnly) return "Choose what each day works.";
     if (d.muscles !== undefined && (!Array.isArray(d.muscles) || d.muscles.some(m => !GROUPS[m]))) return "Choose the muscle groups from the list.";
     if (!MINUTES[d.minutes]) return "Choose how long each session is.";
   }

@@ -230,7 +230,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
   };
 
   const aim = vocab.aims.find(x => x.key === a.aim);
-  const dayKinds = vocab.dayKinds.map(k => ({ ...k, about: DAY_ABOUT[k.key] }));
+  const dayKinds = vocab.dayKinds.filter(k => !k.designOnly).map(k => ({ ...k, about: DAY_ABOUT[k.key] }));
   const kindLabel = (k) => vocab.dayKinds.find(x => x.key === k)?.label || k;
   const groupLabel = (g) => vocab.muscleGroups.find(x => x.key === g)?.label || g;
   const Ask = ({ children, hint }) => (

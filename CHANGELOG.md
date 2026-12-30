@@ -8,7 +8,9 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
-- Unlink, beside Swap, takes an exercise out of its superset or giant set in one tap; the rest stay together.
+- A day can be Not specified, so Coach IQ suggests from every kind of movement. Unlink is now an icon button beside the bin, and Swap is the size of the app's other links.
+
+- Unlink takes an exercise out of its superset or giant set in one tap; the rest stay together.
 
 - On At a glance, tapping your program under Your training opens the program itself, not your record.
 

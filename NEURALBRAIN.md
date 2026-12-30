@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A day can be Not specified; Unlink and Swap on Studio's button levels** (30 Dec 2026; Glenn, with a picture of the day's box: "On the 'what this day trains', can we have a 'not specified' or something similar option?"; then "For the unlink and swap buttons, can you double check if that's the look we usually do for buttons like that?"). Build 1.0.276.
+
+**Not specified**: a new day kind `any` (`DAY_KINDS.any` in `server/programs.js`), labelled "Not specified", whose movement patterns are every other kind's together, so Coach IQ's suggestions and "What's this day missing?" draw from all of them, with none of the upper-only or lower-only filters (those name the kinds). Its day goal is the program's, as for any day not a circuit or mobility. It is `designOnly`: first in the day's box (`DayForm` in `src/programs/Designer.jsx`), left out of the New program steps (`ProgramSteps.jsx` filters it) and refused by the build (`Choose what each day works.`), since Coach IQ builds each day from what it is for. A day left open sends `kindLabel: ""`, so nothing shows beside its name, nor before the exercise count in Order of the days. Test in test/workout-log-flow.test.mjs (offered in the list, saved, no label, suggestions come, the build refuses it).
+
+**The buttons, checked against Studio's CONTRIBUTING.md "Buttons and links"**: a link "goes somewhere, opens something … changes nothing and sends nothing by itself", drawn `text-sm` with a 15px icon; an action that saves at once and belongs to a row is a row button; an action with no words is an icon button. Swap opens the choices, so it stays a link, but it was `text-xs` with a 13px icon: now `text-sm` and 15px, here and in the warm-up/cool-down lists. Unlink (1.0.275) was a link, but it saves at once: tried first as a row button beside Details ("Details · Unlink · Swap"), which on a phone pushed the bin onto a line of its own under every exercise in a set; so it is an icon button (Unlink2) beside the bin, with "Take Dumbbell fly out of the giant set" as its name and "Unlink: take it out of the giant set" on hover. Checked at 390, dark and light: Details, Swap, unlink and bin on one line. MANUAL 5.2 (Not specified) and 5.x (the unlink button) say so.
+
+Files: server/programs.js, src/programs/Designer.jsx, src/programs/ProgramSteps.jsx, test/workout-log-flow.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **Unlink: one tap to take an exercise out of its superset or giant set** (30 Dec 2026; Glenn, with a picture of a giant set in the designer: "Let's have a way to unlink an exercise from a super set/giant set easily. Just a button next to swap maybe? If unlinking from a giant set, group the remaining exercises together so they stay together and move the unlinked exercise before or after that set."). Build 1.0.275.
 
 **Unlink** (lucide Unlink2, a link like Swap) sits beside Swap on every exercise in a set while editing (`src/programs/Designer.jsx`), and sends `PATCH /program-exercises/:id { unlink: true }`; the toast says "Dumbbell fly: out of the giant set." The server's `unlinkExercise` (`server/programs.js`) finds the set around it, takes it out and puts it back: the set's first stays where it is (so it now comes just before the set), any other goes just after the set's last. Glenn said "before or after"; this picks by where it was, so the exercise moves as little as it can. Then "with the one above" is set afresh: the rest of the set linked to each other (two or more stay a set; one left is a single exercise), the unlinked one on its own. Warm-up and cool-down have no sets, and an exercise in no set is left as it is. Studio has no supersets to copy.
@@ -4424,7 +4432,10 @@ kind of movement (a squat, a hinge, a push, a row …); **Add** works the
 same way. When the day holds about as much as your session length allows,
 it says so. To change what a day trains,
 tap its pencil (**Edit Day A**) and choose under **What this day trains**,
-then **Save changes**.
+then **Save changes**. **Not specified**, at the top of the list, leaves the
+day open: Coach IQ suggests from every kind of movement, upper body and
+lower alike, and nothing is shown beside the day's name. (It isn't offered
+when Coach IQ builds a program, which needs to know what each day is for.)
 
 #### 5.3 Sets, reps and the rest
 
@@ -4590,7 +4601,8 @@ of your own, such as a client's home, is never questioned.
   tick box.) They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more).
-  To take one out, tap **Unlink** beside its **Swap**. It says, for example,
+  To take one out, tap the **unlink** button (a broken chain, beside the
+  bin; it says *Unlink* when you hold the pointer on it). It says, for example,
   *Dumbbell fly: out of the giant set.* The rest stay together (a giant set
   of three becomes a superset; a superset becomes two single exercises).
   The first of the set stays where it is, just before the set; any other

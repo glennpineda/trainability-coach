@@ -2416,7 +2416,10 @@ kind of movement (a squat, a hinge, a push, a row …); **Add** works the
 same way. When the day holds about as much as your session length allows,
 it says so. To change what a day trains,
 tap its pencil (**Edit Day A**) and choose under **What this day trains**,
-then **Save changes**.
+then **Save changes**. **Not specified**, at the top of the list, leaves the
+day open: Coach IQ suggests from every kind of movement, upper body and
+lower alike, and nothing is shown beside the day's name. (It isn't offered
+when Coach IQ builds a program, which needs to know what each day is for.)
 
 ### 5.3 Sets, reps and the rest
 
@@ -2582,7 +2585,8 @@ of your own, such as a client's home, is never questioned.
   tick box.) They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more).
-  To take one out, tap **Unlink** beside its **Swap**. It says, for example,
+  To take one out, tap the **unlink** button (a broken chain, beside the
+  bin; it says *Unlink* when you hold the pointer on it). It says, for example,
   *Dumbbell fly: out of the giant set.* The rest stay together (a giant set
   of three becomes a superset; a superset becomes two single exercises).
   The first of the set stays where it is, just before the set; any other
