@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Exercises done together as one card: columns for a pair, a block per set for more** (30 Dec 2026; Glenn: "is there a way to keep the grouped exercises side by side with columns instead of below each other? That way we can enter the values for the specific sets easier without scrolling. Some concerns i have is that the group can be mix of load/timed, and what if we do one and not the other, lets discuss.", then "Is rounds the same as sets then?" (yes: set n of each, so the rows are Set 1, Set 2, no new word), "Columns for pairs, blocks for bigger groups" and "Build it"). Build 1.0.291.
+
+src/programs/LogSession.jsx. The list draws groups now (`groupStarts`, `groupOf`), not exercises: one on its own is `singleCard(i)`, its card as before; a superset or giant set is `groupCard(a, b)`, one card. Pulled out of the old card so both use them: `infoOf` (tick, the line under the name, last time), `moreMenu` (the exercise's ⋯), `extrasOf` (what was changed, pain, the note; in a group under the card with the exercise's number and name in its colour), `weightBox`, and `amountBox` with a `bare` form. The group card: the heads at the top (tick, number, name and ⋯ for each; side by side for a pair, one under another for more; one chevron; a tap anywhere on them opens the group), then a row per set, where Set n is each exercise's n-th working set and a Warm-up row comes first when any has one. A pair (`data-log-layout="columns"`): a line saying what each column is ("2a reps lb"), then each row the set number, 2a's boxes, 2b's boxes and the set's ⋯; the boxes are bare (no unit inside, Plates moved to the ⋯), which is what fits: at 390 each exercise has about 118px for two boxes. Three or more (`"blocks"`): a block per set, "Set 1" and its ⋯, then a line per exercise with its number and its boxes as before (units, the plates button). Each exercise keeps its own kind of box: seconds or a distance where it is written so, and no weight box for one with none planned and none typed (`weighed`), so a timed hold beside a weighted lift is narrower. The set's ⋯ (Studio's MoreMenu again): "2a: form broke down" / "2a: form was fine" for each that has the set (and its boxes edged amber, with a small warning beside the set's number), "Plates for 2a" for a lift with a bar in a pair, and "Take this set off" (that set off every one of them). Add a set is the group's (`addSet`, from 1.0.289); where one has fewer sets its place in a row is a dashed "Add" that adds one to it alone; a set past the plan's most ("3–4" is 4, `planMax`) is faded with "Not planned" as its title. A warm-up set adds one to each that has none (`addWarmup`). Doing one and not the other: its boxes stay empty and aren't saved, as any set; its tick shows it behind. Nothing saved changes: each exercise's sets are kept as they were.
+
+What I'd said and didn't do: columns for any size on a wide screen. The log is a sheet at most 512px wide even on a computer (`sm:max-w-lg`), so three columns don't fit there either; blocks there too. Found while building: the edit that cut the card into parts split the note, change and pain section in two, which the build caught; put back together.
+
+Checked in Chromium at 390, dark and light, with a superset (2a Arnold press, 2b Dumbbell fly) and a giant set (3a Hollow hold, timed; 3b Barbell bench press; 3c Kettlebell press) put on the sample day: the pair in columns, the set ⋯ with the form and take-off rows, 2b's form flagged, set 2 taken off both, the giant set in blocks with Hollow hold's seconds alone, opening one group closing the other; then End workout, and the saved log read from the database: 2a 8 × 30 lb, 2b 10 × 20 lb with form broken, no set 2, Hollow hold 40 s, bench 8 × 135 lb, kettlebell 10. npm test unchanged (176, the 2 known).
+
+Files: src/programs/LogSession.jsx, MANUAL.md, CHANGELOG.md.
+
 **The reps hint no longer cut off** (30 Dec 2026; Glenn: "Fix the reps hint getting cut off", after 1.0.289's picture showed "6–12" as "6–1" beside "reps"). Build 1.0.290.
 
 At 390 wide a set's reps box left about 26px for its words: 0.75rem on the left and 2.6rem on the right for "reps", while "6–12" at 15px needs about 35. `amountBox` in src/programs/LogSession.jsx now pads 0.5rem on the left and 2.1rem on the right (1.6rem for a short ending such as "s" or "m"), with the ending at 11px and 0.5rem from the edge. A lift with a bar had the narrowest reps box (the columns were .8fr reps and 1.25fr weight, for the plates button); they are now 1fr and 1.15fr, and "135" still fits beside the plates button. Checked in Chromium at 390: "6–12 reps" whole on Kettlebell press and on Barbell bench press, its weight "135" whole beside ⊙ lb.
@@ -4874,16 +4884,14 @@ it.
      colour: a line down its side and its number. The colours are the
      same each time you log that day.
    - Exercises done together share a colour and a number (**3a**, **3b**), with a line above them such as *3a and 3b:
-     done together, one after the other, then 90 s rest*. They open and
-     close together.
+     done together, one after the other, then 90 s rest*. They are one
+     card, and open and close together (below, **Exercises done
+     together**).
 5. As each set is done, tap **Add a set**. A new set comes in with empty
    boxes, showing last time's numbers in grey (or, with no last time, the
    plan's, such as *8–12*). Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. The
    **X** takes a set off.
-   - In exercises done together, **Add a set** on one adds a set to each of
-     the others too, so the whole round is ready. One that already has
-     more sets isn't given another. A set left empty isn't saved.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
@@ -4895,6 +4903,25 @@ it.
    - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
      machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
      button with a small plate on it. Tap it for **Plates**, below.
+   - **Exercises done together** are one card, with each exercise's tick,
+     number, name and **⋯** at the top, and then a row for each set:
+     **Set 1** holds set 1 of each of them.
+     - Two (such as **2a** and **2b**) sit side by side, in two columns.
+       The line above the boxes says what each column is, such as
+       *2a reps lb · 2b reps lb*.
+     - Three or more (such as **3a**, **3b** and **3c**) have a block for
+       each set, with a line for each exercise, its number first.
+     - An exercise written as a time with no weight has only its seconds.
+     - The **⋯** on a set's row has **Form broke down** for each exercise
+       (such as *2b: form broke down*; tap it again, *2b: form was fine*, to
+       take it off), **Plates** for a lift with a bar in two columns, and
+       **Take this set off**, which takes that set off all of them.
+     - **Add a set** adds a set to each of them. Where one has fewer sets,
+       its place in the row has **Add**, to add one to it alone. A set past
+       what its plan asks for is faded.
+     - **A warm-up set** adds one to each.
+     - You can do one and not the other: leave its boxes empty and they
+       aren't saved. Its tick shows it's behind.
 6. The box beside each exercise ticks itself; you don't tap it:
    - **empty**: no sets yet, and the line under the name says the plan;
    - **orange tick**: some of the planned sets are in, such as *2 of 3 sets

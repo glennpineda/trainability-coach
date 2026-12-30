@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- In the log, a superset is one card: two exercises side by side in columns, three or more in a block per set.
+
 - The plan's reps hint in a set's box (such as 6–12) is no longer cut off on a phone.
 
 - In a superset or giant set, Add a set adds a set to the others in it too.

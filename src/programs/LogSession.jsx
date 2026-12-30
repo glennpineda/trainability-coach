@@ -548,20 +548,361 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
   /* The boxes of one set: reps, a time or a distance, as the exercise is written, and the weight. */
-  const amountBox = (r, i, s, k, label) => {
+  const amountBox = (r, i, s, k, label, bare = false) => {
     const m = r.planned.measure;
     const key = m === "time" ? "seconds" : m === "distance" ? "distance" : "reps";
     const tail = m === "time" ? "s" : m === "distance" ? (r.planned.unit || "") : "reps";
     const words = m === "time" ? "seconds" : m === "distance" ? `distance in ${r.planned.unit || "units"}` : "reps";
     return (
       <label className="relative min-w-0">
-        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: tail.length > 2 ? "2.1rem" : "1.6rem" }}
+        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: bare ? "0.4rem" : tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && bare ? { borderColor: "#B7791F" } : {}) }}
           value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
         {/* Small and close to the edge, so a hint as wide as "8–12" fits beside it on a phone (Glenn, 30 Dec 2026: "Fix
             the reps hint getting cut off"). */}
-        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>
+        {!bare && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>}
       </label>
+    );
+  };
+
+  /* What an exercise's head says: its tick, the line under its name and last time. */
+  const infoOf = (i) => {
+    const r = rows[i];
+    const t = ticks[i];
+    const got = asSets(r);
+    const planWords = entryText({ done: true, planned: r.planned, sets: null }, units).replace(/^As planned: /, "");
+    const working = got.filter(x => !x.warmup).length;
+    const summary = t === "swapped" ? [changeText({ ...r, done: true }), got.length ? `${got.length} ${got.length === 1 ? "set" : "sets"}` : ""].filter(Boolean).join(" · ")
+      : t === "none" ? `Plan: ${planWords}`
+      : `${working} of ${plannedSetCount(r.planned)} sets · ${entryText({ done: true, planned: r.planned, sets: got }, units)}`;
+    const tickWords = { none: "no sets yet", part: "some of its sets done", done: "every planned set done", swapped: "done as another exercise" }[t];
+    return { r, t, summary, tickWords, last: r.e.lastTime };
+  };
+  const groupStarts = rows.map((_, i) => i).filter(i => i === 0 || !rows[i].e.superset);
+  /* The most sets its plan allows ("3–4" is 4): a set past it is drawn faded in a group, "not planned". */
+  const planMax = (r) => Math.max(plannedSetCount(r.planned), ...(String(r.planned?.sets || "").match(/\d+/g) || []).map(Number).filter(x => x <= MAX_SETS));
+  /* A warm-up set at the top: 8–10 easy reps at about half the working weight (the warm-up sets principle). */
+  const warmupOf = (r) => {
+    const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
+    const kg = kgFrom(w.weight, units);
+    return { ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false };
+  };
+  const addWarmup = (a, b) => setRows(rs => rs.map((r, j) => (j < a || j > b || r.sets.some(x => x.warmup) || r.sets.length >= MAX_SETS ? r : { ...r, sets: [warmupOf(r), ...r.sets] })));
+  /* The weight box of a set. `bare`: in a pair's columns, with no unit inside it (the column says it) and Plates in
+     the set's ⋯. */
+  const weightBox = (r, i, s, k, label, bare = false) => {
+    const was = lastOf(r, k);
+    return (
+      <label className="relative min-w-0">
+        <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]"
+          style={{ color: "var(--ink)", ...(bare ? { paddingLeft: "0.5rem", paddingRight: "0.4rem" } : { paddingRight: r.e.barbell ? "3.4rem" : "2rem" }), ...(s.form ? { borderColor: "#B7791F" } : {}) }}
+          value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
+          onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${label}, weight in ${unit}`} />
+        {bare ? null : r.e.barbell ? (
+          /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
+          <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
+            style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${label}`} title="Plates"
+            onClick={() => setPlating({ i, k })} data-plates-open="">
+            <Disc size={13} aria-hidden="true" />{unit}
+          </button>
+        ) : <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{unit}</span>}
+      </label>
+    );
+  };
+  /* A timed or distance exercise with no weight in its plan and none typed has no weight box in a group. */
+  const weighed = (r) => r.planned.measure === "reps" || r.planned.weightKg != null || r.sets.some(x => String(x.weight || "").trim() !== "");
+  /* An exercise's ⋯: its note, what was changed, pain and Check with Billy (Studio's MoreMenu). */
+  const moreMenu = (r, i) => (
+    <MoreMenu id={`log-more-${r.e.id}`} label={`More for ${r.e.name}`}>
+      {r.noting
+        ? <button type="button" className="cx-btn-row" onClick={() => set(i, { noting: false, note: "" })}>Take the note off</button>
+        : <button type="button" className="cx-btn-row" onClick={() => { set(i, { noting: true }); openOnly(i); }}>Add a note</button>}
+      {r.changing
+        ? <button type="button" className="cx-btn-row" onClick={() => set(i, { changing: false, change: null })}>Nothing was changed</button>
+        : <button type="button" className="cx-btn-row" onClick={() => { set(i, { changing: true }); openOnly(i); }}>{r.change ? "Change what was changed" : "Something was changed"}</button>}
+      {r.paining
+        ? <button type="button" className="cx-btn-row" onClick={() => set(i, { paining: false, pain: null })}>No pain</button>
+        : <button type="button" className="cx-btn-row" onClick={() => { set(i, { paining: true }); openOnly(i); }}>{r.pain ? "Change the pain" : "Pain"}</button>}
+      {canCheck && (
+        <button type="button" className="cx-btn-row" onClick={() => setChecking(i)} data-check-with-billy="">
+          <Film size={15} aria-hidden="true" /> Check with Billy
+        </button>
+      )}
+    </MoreMenu>
+  );
+  /* What was changed, pain and the note, under the exercise (or, in a group, under the group with its number). */
+  const extrasOf = (i, named = false) => {
+    const r = rows[i];
+    const any = r.changing || r.paining || r.noting || r.change || r.pain;
+    if (!any) return null;
+    return (
+      <div key={r.e.id} data-log-extras={labels[i]?.label}>
+        {named && <p className="text-xs font-semibold mt-2" style={{ color: groupColor[i] }}>{labels[i]?.label} {r.e.name}</p>}
+                  {r.changing && (
+                    <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
+                      <span className="font-medium" style={{ color: "var(--ink)" }}>What was changed?</span>
+                      <Chips label={`${r.e.name}: what was changed`} options={CHANGES} value={r.change?.kind || null}
+                        onChange={(kind) => set(i, { change: kind ? { kind, reason: r.change?.reason || "" } : null })} />
+                      {r.change && CHANGED_TO.has(r.change.kind) && (
+                        <PickExercise base={base} kind={r.change.kind} exerciseId={r.e.exerciseId}
+                          value={r.change.exerciseId ? { id: r.change.exerciseId, name: r.change.exerciseName } : null}
+                          onPick={(x) => set(i, { change: { ...r.change, exerciseId: x?.id || "", exerciseName: x?.name || "" } })} />
+                      )}
+                      {r.change && (
+                        <>
+                          <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>Why?</span>
+                          <Chips label={`${r.e.name}: why it was changed`} options={REASONS} value={r.change.reason || null}
+                            onChange={(reason) => set(i, { change: { ...r.change, reason: reason || "" } })} />
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {r.paining && (
+                    <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
+                      <span className="font-medium" style={{ color: "var(--ink)" }}>Where did it hurt?</span>
+                      <Chips many label={`${r.e.name}: where it hurt`} options={PAIN_JOINTS.map(j => [j, jointWords(j).replace(/^./, c => c.toUpperCase())])}
+                        value={r.pain?.joints || []} onChange={(joints) => set(i, { pain: { ...(r.pain || {}), joints } })} />
+                      <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>How bad, 1 to 10?</span>
+                      <Scale n={10} label={`${r.e.name}: how bad the pain was, 1 to 10`} value={r.pain?.level || null}
+                        onChange={(level) => set(i, { pain: { ...(r.pain || {}), level } })} />
+                    </div>
+                  )}
+                  {r.noting && (
+                    <input className="cx-input text-sm mt-2" style={{ color: "var(--ink)" }} maxLength={300} value={r.note} placeholder="Such as: knee felt fine, go heavier"
+                      onChange={e => set(i, { note: e.target.value })} aria-label={`${r.e.name}, note`} />
+                  )}
+                  {(r.change || r.pain) && !(r.changing || r.paining) && (
+                    <p className="text-xs mt-1" style={{ color: "#B7791F" }}>{[r.change?.kind && changeText({ ...r, done: true }), painText(r)].filter(Boolean).join(" · ")}</p>
+                  )}
+      </div>
+    );
+  };
+  /* An exercise on its own: its card as before. */
+  const singleCard = (i) => {
+    const { r, t, summary, tickWords, last } = infoOf(i);
+    let num = 0;
+    const setLabels = r.sets.map(s => (s.warmup ? "Warm-up" : `Set ${++num}`));
+    return (
+                <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-exercise={labels[i]?.label}>
+                  {/* Tapping anywhere on its row opens it (Glenn, 30 Dec 2026: "Simply tapping anywhere on the exercise row
+                      opens the accordion"); the button inside is for a keyboard and a screen reader. */}
+                  <div className="flex items-start gap-1.5 cursor-pointer" onClick={() => toggle(i)} data-log-head="">
+                    {/* The tick colours itself from the sets (Glenn, 30 Dec 2026); it isn't tapped. */}
+                    <span className={`cx-tick mt-0.5${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
+                      {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                    </span>
+                    <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
+                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open}>
+                      <span className="block text-sm font-medium">{r.e.name}</span>
+                      <span className={`block text-xs${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
+                      {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
+                    </button>
+                    {/* Its note, what was changed, pain and Check with Billy, under a ⋯ (Studio's MoreMenu). */}
+                    <div className="flex-none" onClick={e => e.stopPropagation()} data-log-more="">
+                      {moreMenu(r, i)}
+                    </div>
+                    <ChevronDown size={16} className="flex-none mt-2.5" style={{ ...muted, transform: r.open ? "rotate(180deg)" : undefined }} aria-hidden="true" />
+                  </div>
+                  {r.open && (
+                    <div className="mt-2 grid gap-1.5">
+                      {r.sets.map((s, k) => {
+                        const was = lastOf(r, k);
+                        return (
+                        <div key={k} className={`grid ${r.e.barbell ? "grid-cols-[2.8rem_minmax(0,1fr)_minmax(0,1.15fr)_44px_44px]" : "grid-cols-[3.2rem_minmax(0,1fr)_minmax(0,1fr)_44px_44px]"} items-center gap-1 text-xs`} style={muted}>
+                          <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{setLabels[k]}</span>
+                          {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
+                          <label className="relative min-w-0">
+                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: r.e.barbell ? "3.4rem" : "2rem" }}
+                              value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
+                              onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, weight in ${unit}`} />
+                            {r.e.barbell ? (
+                              /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
+                              <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
+                                style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${setLabels[k].toLowerCase()}`} title="Plates"
+                                onClick={() => setPlating({ i, k })} data-plates-open="">
+                                <Disc size={13} aria-hidden="true" />{unit}
+                              </button>
+                            ) : <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{unit}</span>}
+                          </label>
+                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-pressed={s.form} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}: form broke down`} title="Form broke down"
+                            style={s.form ? { color: "#B7791F", background: "rgba(183,121,31,0.14)" } : undefined}
+                            onClick={() => setSet(i, k, { form: !s.form })}><AlertTriangle size={16} aria-hidden="true" /></button>
+                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-label={`Take off ${setLabels[k].toLowerCase()}`} title="Take off"
+                            onClick={() => set(i, { sets: r.sets.filter((_, x) => x !== k) })}><X size={16} aria-hidden="true" /></button>
+                        </div>
+                        );
+                      })}
+                      {r.sets.length < MAX_SETS && (
+                        <button type="button" className="cx-btn-row w-full mt-0.5" data-log-add-set=""
+                          onClick={() => addSet(i)}>
+                          <Plus size={15} aria-hidden="true" /> Add a set
+                        </button>
+                      )}
+                      <div className="flex flex-wrap gap-x-4">
+                        {r.sets.length < MAX_SETS && !r.sets.some(x => x.warmup) && (
+                          <button type="button" className="cx-link text-xs" onClick={() => {
+                            const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
+                            const kg = kgFrom(w.weight, units);
+                            /* The warm-up sets principle: 8–10 easy reps at about half the working weight. */
+                            set(i, { sets: [{ ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false }, ...r.sets] });
+                          }}>
+                            <Plus size={13} aria-hidden="true" /> A warm-up set
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {extrasOf(i)}
+                </div>
+    );
+  };
+  /* A superset or giant set as one card (Glenn, 30 Dec 2026: "keep the grouped exercises side by side with columns
+     instead of below each other ... we can enter the values for the specific sets easier without scrolling"; then
+     "Columns for pairs, blocks for bigger groups"). The heads of its exercises at the top, then one row per set: a
+     pair side by side in two columns, three or more as a block per set with a line for each. Set n is each one's
+     n-th working set; a warm-up row first when any has one. */
+  const groupCard = (a, b) => {
+    const idx = Array.from({ length: b - a + 1 }, (_, j) => a + j);
+    const pair = idx.length === 2;
+    const open = rows[a].open;
+    const workOf = (r) => r.sets.map((s, k) => [s, k]).filter(([s]) => !s.warmup);
+    const rounds = Math.max(0, ...idx.map(i => workOf(rows[i]).length));
+    const hasWarm = idx.some(i => rows[i].sets.some(x => x.warmup));
+    const at = (i, n) => (n < 0 ? rows[i].sets.map((s, k) => [s, k]).find(([s]) => s.warmup) : workOf(rows[i])[n]) || null;
+    const tails = (r) => (r.planned.measure === "time" ? "s" : r.planned.measure === "distance" ? (r.planned.unit || "") : "reps");
+    /* Take set n off each exercise of the group (n -1: the warm-ups). */
+    const takeOff = (n) => setRows(rs => rs.map((r, j) => {
+      if (j < a || j > b) return r;
+      const hit = n < 0 ? r.sets.findIndex(x => x.warmup) : workOf(r)[n]?.[1];
+      return hit == null || hit < 0 ? r : { ...r, sets: r.sets.filter((_, x) => x !== hit) };
+    }));
+    const addOne = (i) => { setFocusAt({ i, k: rows[i].sets.length }); set(i, { sets: [...rows[i].sets, { ...EMPTY_SET }] }); };
+    /* One exercise's boxes in one set: in a pair, bare boxes in its column; in a block, a line with its number. */
+    const cell = (i, n, label) => {
+      const r = rows[i];
+      const hit = at(i, n);
+      if (!hit) {
+        if (n < 0) return <span key={i} className={pair ? "" : "hidden"} />;
+        return (
+          <button key={i} type="button" className="min-h-[44px] rounded-lg border border-dashed text-xs flex items-center justify-center gap-1" data-log-cell-add={labels[i]?.label}
+            style={{ borderColor: "var(--iron-line)", color: "var(--iron)" }} onClick={() => addOne(i)} aria-label={`Add ${label.toLowerCase()} to ${r.e.name}`}>
+            <Plus size={13} aria-hidden="true" />{pair ? "Add" : `Add ${labels[i]?.label}'s set`}
+          </button>
+        );
+      }
+      const [s, k] = hit;
+      const faded = n >= planMax(r);
+      const boxes = (
+        <div className={`grid ${weighed(r) ? "grid-cols-2" : "grid-cols-1"} gap-1 min-w-0`} style={faded ? { opacity: 0.6 } : undefined}
+          title={faded ? "Not planned" : undefined} data-log-cell={`${labels[i]?.label}:${n < 0 ? "w" : n + 1}`}>
+          {amountBox(r, i, s, k, label.toLowerCase(), pair)}
+          {weighed(r) && weightBox(r, i, s, k, label.toLowerCase(), pair)}
+        </div>
+      );
+      if (pair) return <React.Fragment key={i}>{boxes}</React.Fragment>;
+      return (
+        <div key={i} className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-1">
+          <span className="text-xs font-semibold" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
+          {boxes}
+        </div>
+      );
+    };
+    /* A set's ⋯: Form broke down for each exercise, Plates for a barbell in a pair, and Take this set off. */
+    const setMenu = (n, label) => (
+      <MoreMenu id={`log-set-${rows[a].e.id}-${n}`} label={`More for ${label.toLowerCase()}`} title="More">
+        {idx.map(i => {
+          const hit = at(i, n);
+          if (!hit) return null;
+          const [s, k] = hit;
+          return (
+            <React.Fragment key={i}>
+              <button type="button" className="cx-btn-row" aria-pressed={s.form} onClick={() => setSet(i, k, { form: !s.form })}>
+                <AlertTriangle size={15} aria-hidden="true" style={s.form ? { color: "#B7791F" } : undefined} />
+                {s.form ? `${labels[i]?.label}: form was fine` : `${labels[i]?.label}: form broke down`}
+              </button>
+              {pair && rows[i].e.barbell && weighed(rows[i]) && (
+                <button type="button" className="cx-btn-row" onClick={() => setPlating({ i, k })} data-plates-open="">
+                  <Disc size={15} aria-hidden="true" /> Plates for {labels[i]?.label}
+                </button>
+              )}
+            </React.Fragment>
+          );
+        })}
+        <button type="button" className="cx-btn-row" onClick={() => takeOff(n)}><X size={15} aria-hidden="true" /> Take this set off</button>
+      </MoreMenu>
+    );
+    const setRow = (n) => {
+      const label = n < 0 ? "Warm-up" : `Set ${n + 1}`;
+      const flagged = idx.some(i => at(i, n)?.[0].form);
+      return pair ? (
+        <div key={n} className="grid grid-cols-[2.4rem_minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-1 text-xs" style={muted} data-log-set-row={label}>
+          <span style={n < 0 ? { fontStyle: "italic", fontSize: 11 } : undefined}>{n < 0 ? "Warm-up" : n + 1}{flagged && <AlertTriangle size={11} className="inline ml-0.5 -mt-0.5" style={{ color: "#B7791F" }} aria-label="form broke down" />}</span>
+          {idx.map(i => cell(i, n, label))}
+          {setMenu(n, label)}
+        </div>
+      ) : (
+        <div key={n} className="rounded-lg border p-1.5 grid gap-1" style={{ borderColor: "var(--iron-line)" }} data-log-set-row={label}>
+          <div className="flex items-center justify-between text-xs" style={muted}>
+            <span style={n < 0 ? { fontStyle: "italic" } : undefined}>{label}{flagged && <AlertTriangle size={11} className="inline ml-1 -mt-0.5" style={{ color: "#B7791F" }} aria-label="form broke down" />}</span>
+            {setMenu(n, label)}
+          </div>
+          {idx.map(i => cell(i, n, label))}
+        </div>
+      );
+    };
+    return (
+      <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-group={labels[a]?.label} data-log-layout={pair ? "columns" : "blocks"}>
+        {/* The heads: tapping any opens the group. */}
+        <div className="flex items-start gap-1 cursor-pointer" onClick={() => toggle(a)}>
+          <div className={`flex-1 min-w-0 grid ${pair ? "grid-cols-2 gap-2" : "gap-2"}`}>
+            {idx.map(i => {
+              const { r, t, summary, tickWords, last } = infoOf(i);
+              return (
+                <div key={i} className="min-w-0" data-log-exercise={labels[i]?.label} data-log-head="">
+                  <div className="flex items-start gap-1.5">
+                    <span className={`cx-tick flex-none${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
+                      {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                    </span>
+                    <span className="flex-none pt-1 text-xs font-semibold" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
+                    <button type="button" className="flex-1 min-w-0 text-left" aria-expanded={open}>
+                      <span className="block text-sm font-medium leading-snug">{r.e.name}</span>
+                    </button>
+                    <div className="flex-none" onClick={e => e.stopPropagation()} data-log-more="">{moreMenu(r, i)}</div>
+                  </div>
+                  <span className={`block text-xs mt-0.5${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
+                  {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
+                </div>
+              );
+            })}
+          </div>
+          <ChevronDown size={16} className="flex-none mt-2" style={{ ...muted, transform: open ? "rotate(180deg)" : undefined }} aria-hidden="true" />
+        </div>
+        {open && (
+          <div className="mt-2 grid gap-1.5" data-log-sets="">
+            {pair && (
+              <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_minmax(0,1fr)_2rem] gap-1 text-[11px]" style={muted} aria-hidden="true">
+                <span />
+                {idx.map(i => <span key={i} className="grid grid-cols-2 gap-1 min-w-0">
+                  <span className="truncate pl-1"><b style={{ color: groupColor[i] }}>{labels[i]?.label}</b> {tails(rows[i])}</span>
+                  {weighed(rows[i]) && <span className="pl-1">{unit}</span>}
+                </span>)}
+                <span />
+              </div>
+            )}
+            {hasWarm && setRow(-1)}
+            {Array.from({ length: rounds }, (_, n) => setRow(n))}
+            {idx.some(i => rows[i].sets.length < MAX_SETS) && (
+              <button type="button" className="cx-btn-row w-full mt-0.5" data-log-add-set="" onClick={() => addSet(a)}>
+                <Plus size={15} aria-hidden="true" /> Add a set
+              </button>
+            )}
+            {!idx.every(i => rows[i].sets.some(x => x.warmup)) && (
+              <div><button type="button" className="cx-link text-xs" onClick={() => addWarmup(a, b)}><Plus size={13} aria-hidden="true" /> A warm-up set</button></div>
+            )}
+          </div>
+        )}
+        {idx.map(i => extrasOf(i, true))}
+      </div>
     );
   };
 
@@ -649,153 +990,20 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           </div>
 
           <ul hidden={tab !== "exercises"} className="grid gap-2" data-log-part="exercises">
-            {rows.map((r, i) => {
-              let num = 0;
-              const setLabels = r.sets.map(s => (s.warmup ? "Warm-up" : `Set ${++num}`));
-              /* Its line: the plan until a set is in, then how many of the planned sets and how they went. */
-              const t = ticks[i];
-              const got = asSets(r);
-              const planWords = entryText({ done: true, planned: r.planned, sets: null }, units).replace(/^As planned: /, "");
-              const working = got.filter(x => !x.warmup).length;
-              const summary = t === "swapped" ? [changeText({ ...r, done: true }), got.length ? `${got.length} ${got.length === 1 ? "set" : "sets"}` : ""].filter(Boolean).join(" · ")
-                : t === "none" ? `Plan: ${planWords}`
-                : `${working} of ${plannedSetCount(r.planned)} sets · ${entryText({ done: true, planned: r.planned, sets: got }, units)}`;
-              const tickWords = { none: "no sets yet", part: "some of its sets done", done: "every planned set done", swapped: "done as another exercise" }[t];
-              /* Done together (Ideas scout idea 8, as /me marks them): a line down their side, and a line before the first. */
-              const [ga, gb] = groupOf(i);
+            {groupStarts.map((ga) => {
+              const [, gb] = groupOf(ga);
               const together = gb > ga;
               const restWords = rows[gb].e.restText ? `, then ${rows[gb].e.restText} rest` : "";
-              const last = r.e.lastTime;
               return (
-                <React.Fragment key={r.e.id}>
-                  {together && i === ga && (
-                    <li className="text-xs pl-3 -mb-1 border-l-[3px]" style={{ ...muted, borderColor: groupColor[i] }} data-log-together="">
+                <React.Fragment key={rows[ga].e.id}>
+                  {together && (
+                    <li className="text-xs pl-3 -mb-1 border-l-[3px]" style={{ ...muted, borderColor: groupColor[ga] }} data-log-together="">
                       {rows.slice(ga, gb + 1).map((_, j) => labels[ga + j].label).join(gb - ga === 1 ? " and " : ", ")}: done together, one after the other{restWords}
                     </li>
                   )}
-                <li className="pl-3 border-l-[3px]" style={{ borderColor: groupColor[i] }} data-log-group-color={groupColor[i]}>
-                <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-exercise={labels[i]?.label}>
-                  {/* Tapping anywhere on its row opens it (Glenn, 30 Dec 2026: "Simply tapping anywhere on the exercise row
-                      opens the accordion"); the button inside is for a keyboard and a screen reader. */}
-                  <div className="flex items-start gap-1.5 cursor-pointer" onClick={() => toggle(i)} data-log-head="">
-                    {/* The tick colours itself from the sets (Glenn, 30 Dec 2026); it isn't tapped. */}
-                    <span className={`cx-tick mt-0.5${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
-                      {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
-                    </span>
-                    <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>
-                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open}>
-                      <span className="block text-sm font-medium">{r.e.name}</span>
-                      <span className={`block text-xs${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
-                      {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
-                    </button>
-                    {/* Its note, what was changed, pain and Check with Billy, under a ⋯ (Studio's MoreMenu). */}
-                    <div className="flex-none" onClick={e => e.stopPropagation()} data-log-more="">
-                      <MoreMenu id={`log-more-${r.e.id}`} label={`More for ${r.e.name}`}>
-                        {r.noting
-                          ? <button type="button" className="cx-btn-row" onClick={() => set(i, { noting: false, note: "" })}>Take the note off</button>
-                          : <button type="button" className="cx-btn-row" onClick={() => { set(i, { noting: true }); openOnly(i); }}>Add a note</button>}
-                        {r.changing
-                          ? <button type="button" className="cx-btn-row" onClick={() => set(i, { changing: false, change: null })}>Nothing was changed</button>
-                          : <button type="button" className="cx-btn-row" onClick={() => { set(i, { changing: true }); openOnly(i); }}>{r.change ? "Change what was changed" : "Something was changed"}</button>}
-                        {r.paining
-                          ? <button type="button" className="cx-btn-row" onClick={() => set(i, { paining: false, pain: null })}>No pain</button>
-                          : <button type="button" className="cx-btn-row" onClick={() => { set(i, { paining: true }); openOnly(i); }}>{r.pain ? "Change the pain" : "Pain"}</button>}
-                        {canCheck && (
-                          <button type="button" className="cx-btn-row" onClick={() => setChecking(i)} data-check-with-billy="">
-                            <Film size={15} aria-hidden="true" /> Check with Billy
-                          </button>
-                        )}
-                      </MoreMenu>
-                    </div>
-                    <ChevronDown size={16} className="flex-none mt-2.5" style={{ ...muted, transform: r.open ? "rotate(180deg)" : undefined }} aria-hidden="true" />
-                  </div>
-                  {r.open && (
-                    <div className="mt-2 grid gap-1.5">
-                      {r.sets.map((s, k) => {
-                        const was = lastOf(r, k);
-                        return (
-                        <div key={k} className={`grid ${r.e.barbell ? "grid-cols-[2.8rem_minmax(0,1fr)_minmax(0,1.15fr)_44px_44px]" : "grid-cols-[3.2rem_minmax(0,1fr)_minmax(0,1fr)_44px_44px]"} items-center gap-1 text-xs`} style={muted}>
-                          <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{setLabels[k]}</span>
-                          {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
-                          <label className="relative min-w-0">
-                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: r.e.barbell ? "3.4rem" : "2rem" }}
-                              value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
-                              onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, weight in ${unit}`} />
-                            {r.e.barbell ? (
-                              /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
-                              <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
-                                style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${setLabels[k].toLowerCase()}`} title="Plates"
-                                onClick={() => setPlating({ i, k })} data-plates-open="">
-                                <Disc size={13} aria-hidden="true" />{unit}
-                              </button>
-                            ) : <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{unit}</span>}
-                          </label>
-                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-pressed={s.form} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}: form broke down`} title="Form broke down"
-                            style={s.form ? { color: "#B7791F", background: "rgba(183,121,31,0.14)" } : undefined}
-                            onClick={() => setSet(i, k, { form: !s.form })}><AlertTriangle size={16} aria-hidden="true" /></button>
-                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-label={`Take off ${setLabels[k].toLowerCase()}`} title="Take off"
-                            onClick={() => set(i, { sets: r.sets.filter((_, x) => x !== k) })}><X size={16} aria-hidden="true" /></button>
-                        </div>
-                        );
-                      })}
-                      {r.sets.length < MAX_SETS && (
-                        <button type="button" className="cx-btn-row w-full mt-0.5" data-log-add-set=""
-                          onClick={() => addSet(i)}>
-                          <Plus size={15} aria-hidden="true" /> Add a set
-                        </button>
-                      )}
-                      <div className="flex flex-wrap gap-x-4">
-                        {r.sets.length < MAX_SETS && !r.sets.some(x => x.warmup) && (
-                          <button type="button" className="cx-link text-xs" onClick={() => {
-                            const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
-                            const kg = kgFrom(w.weight, units);
-                            /* The warm-up sets principle: 8–10 easy reps at about half the working weight. */
-                            set(i, { sets: [{ ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false }, ...r.sets] });
-                          }}>
-                            <Plus size={13} aria-hidden="true" /> A warm-up set
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  {r.changing && (
-                    <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
-                      <span className="font-medium" style={{ color: "var(--ink)" }}>What was changed?</span>
-                      <Chips label={`${r.e.name}: what was changed`} options={CHANGES} value={r.change?.kind || null}
-                        onChange={(kind) => set(i, { change: kind ? { kind, reason: r.change?.reason || "" } : null })} />
-                      {r.change && CHANGED_TO.has(r.change.kind) && (
-                        <PickExercise base={base} kind={r.change.kind} exerciseId={r.e.exerciseId}
-                          value={r.change.exerciseId ? { id: r.change.exerciseId, name: r.change.exerciseName } : null}
-                          onPick={(x) => set(i, { change: { ...r.change, exerciseId: x?.id || "", exerciseName: x?.name || "" } })} />
-                      )}
-                      {r.change && (
-                        <>
-                          <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>Why?</span>
-                          <Chips label={`${r.e.name}: why it was changed`} options={REASONS} value={r.change.reason || null}
-                            onChange={(reason) => set(i, { change: { ...r.change, reason: reason || "" } })} />
-                        </>
-                      )}
-                    </div>
-                  )}
-                  {r.paining && (
-                    <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
-                      <span className="font-medium" style={{ color: "var(--ink)" }}>Where did it hurt?</span>
-                      <Chips many label={`${r.e.name}: where it hurt`} options={PAIN_JOINTS.map(j => [j, jointWords(j).replace(/^./, c => c.toUpperCase())])}
-                        value={r.pain?.joints || []} onChange={(joints) => set(i, { pain: { ...(r.pain || {}), joints } })} />
-                      <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>How bad, 1 to 10?</span>
-                      <Scale n={10} label={`${r.e.name}: how bad the pain was, 1 to 10`} value={r.pain?.level || null}
-                        onChange={(level) => set(i, { pain: { ...(r.pain || {}), level } })} />
-                    </div>
-                  )}
-                  {r.noting && (
-                    <input className="cx-input text-sm mt-2" style={{ color: "var(--ink)" }} maxLength={300} value={r.note} placeholder="Such as: knee felt fine, go heavier"
-                      onChange={e => set(i, { note: e.target.value })} aria-label={`${r.e.name}, note`} />
-                  )}
-                  {(r.change || r.pain) && !(r.changing || r.paining) && (
-                    <p className="text-xs mt-1" style={{ color: "#B7791F" }}>{[r.change?.kind && changeText({ ...r, done: true }), painText(r)].filter(Boolean).join(" · ")}</p>
-                  )}
-                </div>
-                </li>
+                  <li className="pl-3 border-l-[3px]" style={{ borderColor: groupColor[ga] }} data-log-group-color={groupColor[ga]}>
+                    {together ? groupCard(ga, gb) : singleCard(ga)}
+                  </li>
                 </React.Fragment>
               );
             })}

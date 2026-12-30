@@ -2762,16 +2762,14 @@ it.
      colour: a line down its side and its number. The colours are the
      same each time you log that day.
    - Exercises done together share a colour and a number (**3a**, **3b**), with a line above them such as *3a and 3b:
-     done together, one after the other, then 90 s rest*. They open and
-     close together.
+     done together, one after the other, then 90 s rest*. They are one
+     card, and open and close together (below, **Exercises done
+     together**).
 5. As each set is done, tap **Add a set**. A new set comes in with empty
    boxes, showing last time's numbers in grey (or, with no last time, the
    plan's, such as *8–12*). Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. The
    **X** takes a set off.
-   - In exercises done together, **Add a set** on one adds a set to each of
-     the others too, so the whole round is ready. One that already has
-     more sets isn't given another. A set left empty isn't saved.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
@@ -2783,6 +2781,25 @@ it.
    - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
      machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
      button with a small plate on it. Tap it for **Plates**, below.
+   - **Exercises done together** are one card, with each exercise's tick,
+     number, name and **⋯** at the top, and then a row for each set:
+     **Set 1** holds set 1 of each of them.
+     - Two (such as **2a** and **2b**) sit side by side, in two columns.
+       The line above the boxes says what each column is, such as
+       *2a reps lb · 2b reps lb*.
+     - Three or more (such as **3a**, **3b** and **3c**) have a block for
+       each set, with a line for each exercise, its number first.
+     - An exercise written as a time with no weight has only its seconds.
+     - The **⋯** on a set's row has **Form broke down** for each exercise
+       (such as *2b: form broke down*; tap it again, *2b: form was fine*, to
+       take it off), **Plates** for a lift with a bar in two columns, and
+       **Take this set off**, which takes that set off all of them.
+     - **Add a set** adds a set to each of them. Where one has fewer sets,
+       its place in the row has **Add**, to add one to it alone. A set past
+       what its plan asks for is faded.
+     - **A warm-up set** adds one to each.
+     - You can do one and not the other: leave its boxes empty and they
+       aren't saved. Its tick shows it's behind.
 6. The box beside each exercise ticks itself; you don't tap it:
    - **empty**: no sets yet, and the line under the name says the plan;
    - **orange tick**: some of the planned sets are in, such as *2 of 3 sets
