@@ -318,6 +318,41 @@ export async function lastLogged(ids) {
   return out;
 }
 
+/* Current and hidden, as the screens take them. */
+const marksOf = (r) => ({ ...(Number(r.current) ? { current: true } : {}), ...(Number(r.hidden) ? { hidden: true } : {}) });
+
+/**
+ * The client's current program (Glenn, 30 Dec 2026): at most one per client and trainer, so making one current takes
+ * the mark off their others; `on` false takes it off this one. Nothing else changes, so the list keeps its order.
+ */
+export async function setCurrent(program, on) {
+  if (on) await run(`UPDATE coach_programs SET current = 0 WHERE client_id = ? AND trainer_id = ? AND id <> ?`, [program.client_id, program.trainer_id, program.id]);
+  await run(`UPDATE coach_programs SET current = ? WHERE id = ?`, [on ? 1 : 0, program.id]);
+}
+/** Hidden from the client's page, or shown on it again. */
+export async function setHidden(program, on) {
+  await run(`UPDATE coach_programs SET hidden = ? WHERE id = ?`, [on ? 1 : 0, program.id]);
+}
+
+/**
+ * Which of a client's programs they see, and how (Glenn, 30 Dec 2026): never one hidden; the current one first; with
+ * a current one, the rest marked `earlier` (to look at, not to log); with the trainer's "only current" on, the
+ * current one alone, or none. `rows` are coach_programs rows, newest first, any trainer's; `onlyCurrent(trainerId)`
+ * answers each trainer's setting. Without a current one, everything not hidden, as before.
+ */
+export async function forClientRows(rows, onlyCurrent) {
+  const out = [];
+  const trainers = [...new Set(rows.map(r => r.trainer_id))];
+  for (const t of trainers) {
+    const theirs = rows.filter(r => r.trainer_id === t && !Number(r.hidden));
+    const cur = theirs.find(r => Number(r.current));
+    if (await onlyCurrent(t)) { if (cur) out.push({ row: cur, earlier: false }); continue; }
+    if (cur) out.push({ row: cur, earlier: false });
+    for (const r of theirs) if (r !== cur) out.push({ row: r, earlier: !!cur });
+  }
+  return out;
+}
+
 export async function list(trainerId, { putAway = false } = {}) {
   const rows = await all(`SELECT * FROM coach_programs WHERE trainer_id = ? AND archived = ? ORDER BY updated_at DESC`, [trainerId, putAway ? 1 : 0]);
   /* Days and exercises counted for all of them at once, not two questions a
@@ -328,7 +363,7 @@ export async function list(trainerId, { putAway = false } = {}) {
   /* Put away, how many logged sessions use each: those can't be deleted for good. */
   const logged = putAway ? await counts("coach_workout_logs") : new Map();
   const last = await lastLogged(rows.map(r => r.id));
-  return rows.map(r => ({ id: r.id, name: r.name, clientId: r.client_id, clientName: r.client_name, goal: r.goal, goalLabel: GOALS[r.goal]?.label || r.goal, kindLabel: (KINDS[r.kind] || KINDS.full).label,
+  return rows.map(r => ({ id: r.id, name: r.name, clientId: r.client_id, clientName: r.client_name, ...marksOf(r), goal: r.goal, goalLabel: GOALS[r.goal]?.label || r.goal, kindLabel: (KINDS[r.kind] || KINDS.full).label,
     level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, weeks: r.weeks == null ? null : Number(r.weeks), createdAt: r.created_at, updatedAt: r.updated_at,
     ...(last.get(r.id) ? { lastLogged: last.get(r.id) } : {}), ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
 }
@@ -384,7 +419,8 @@ export async function update(program, body, { client, placeId } = {}) {
 
 /* Archived, not deleted: a client may come back to it. */
 export async function archive(program) {
-  await run(`UPDATE coach_programs SET archived = 1, updated_at = ? WHERE id = ?`, [now(), program.id]);
+  /* Archived, it is no longer anybody's current program. */
+  await run(`UPDATE coach_programs SET archived = 1, current = 0, updated_at = ? WHERE id = ?`, [now(), program.id]);
 }
 
 /** A put-away program of this trainer's back on their list, or false when there is none. */
@@ -904,7 +940,7 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     };
   };
   const out = {
-    id: program.id, name: program.name, clientId: program.client_id, clientName: program.client_name,
+    id: program.id, name: program.name, clientId: program.client_id, clientName: program.client_name, ...marksOf(program),
     placeId: program.place_id, placeName: ctx.place?.name || null, goal: program.goal, goalLabel: GOALS[program.goal]?.label || program.goal,
     level: program.level, notes: program.notes, createdAt: program.created_at, updatedAt: program.updated_at,
     kind: program.kind || "full", kindLabel: (KINDS[program.kind] || KINDS.full).label, minutes: program.minutes == null ? null : Number(program.minutes),

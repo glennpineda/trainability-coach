@@ -786,6 +786,11 @@ const COLUMNS = [
   /* How many weeks it runs (Glenn, 27 Dec 2026, "Program length, as you recommended"): null, the trainer's New
      program every; At a glance says a new one is needed once it has run that long. */
   ["coach_programs", "weeks", "INTEGER NULL"],
+  /* The client's current program, at most one per client and trainer, chosen by the trainer (programs.js setCurrent);
+     and one the trainer hid from the client's page (Glenn, 30 Dec 2026: "the trainer has to be able to assign the client
+     their "current" program", "The client should be able to see past programs, unless the trainer decides to hide it"). */
+  ["coach_programs", "current", "INTEGER NOT NULL DEFAULT 0"],
+  ["coach_programs", "hidden", "INTEGER NOT NULL DEFAULT 0"],
   ["coach_program_days", "kind", "VARCHAR(16) NOT NULL DEFAULT 'full'"],
   /* A place that is one of Studio's (build 1.0.34; Glenn, 18 Oct 2026: "if
      the trainer is connected to a place in Studio, let's get that

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus } from "lucide-react";
+import { ProgramMarks } from "../programs/ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { Designer, DetailsForm, KindForm } from "../programs/Designer";
@@ -39,7 +40,7 @@ export const loggedWords = (last) => (last ? `Last logged ${shortDay(last.doneOn
 function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive, onLog }) {
   const line = (
     <>
-      <span className="block font-semibold truncate">{p.name}</span>
+      <span className="flex items-center gap-2 min-w-0"><span className="font-semibold truncate">{p.name}</span><ProgramMarks p={p} who={p.forYou ? "you" : (p.clientName || "").split(" ")[0]} className="flex-none" /></span>
       <span className="block text-xs" style={muted}>
         For {p.forYou ? "you" : p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}
       </span>

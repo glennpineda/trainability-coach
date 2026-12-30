@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A client's current program, hiding a program from them, and only the current one** (30 Dec 2026; Glenn: "eventually, each client is going to have more than one program (older ones), so the trainer has to be able to assign the client their "current" program they are doing."; to the first plan (a new program current by itself, older ones look-only): "A new program is not necessarily the current program. The client should be able to see past programs, unless the trainer decides to hide it. Maybe a setting on the trainer side as well that only allows current programs as the only visible program would be good."; then "Build it"). Build 1.0.298.
+
+Studio has nothing like it for programs (its `is_current` is a price group's), so designed fresh, in its words and parts.
+
+**Kept.** server/db.js: `coach_programs.current` and `coach_programs.hidden` (INTEGER, 0). server/trainer-settings.js: `only_current` ("1"/"0", off), `onlyCurrentOf`, `setOnlyCurrent`, and `onlyCurrent` in `settingsOf`; PUT /api/my-settings takes `onlyCurrent` (a boolean, else 400 *Choose on or off.*).
+
+**The rule** (server/programs.js). `setCurrent(program, on)`: on, the client's other programs with this trainer lose the mark first, so there is at most one; nothing else is touched, so the list keeps its order. `setHidden`. `archive` also clears `current`. `marksOf` puts `current`/`hidden` on `list` rows and on `full`. `forClientRows(rows, onlyCurrent)`: per trainer, hidden ones never; the current one first; with a current one the rest are `earlier`; with the trainer's setting on, the current one alone (none without one); with no current one, everything not hidden, as before.
+
+**Routes** (server/index.js). POST /api/programs/:id/current and /hidden, `{ on }`, answer the program (`changeable`, so not on a frozen one). `clientView` wraps `forClientRows` with each trainer's setting; `myPrograms` (/me) and GET /api/client-link/programs (Studio's member page) use it and add `current`/`earlier`. `clientMayLog`: POST /api/me/sessions and /api/client-link/sessions answer 404 for a program the client can't see and 409 *That's an earlier program. Log your session on your current one.* (`earlier`). The trainer can log on any. server/today.js: a client's program on Your sessions is the current one, else the one changed last, as before.
+
+**Screens.** src/programs/ProgramMarks.jsx (new): **Current** (`.cx-mark-on`, accent on accent-soft) and **Hidden from Avery** (EyeOff, iron on ghost fill), `.cx-mark` in src/index.css. src/programs/Designer.jsx: the marks under the name; **Make it current** / **Not current any more** (Star) and **Hide from Avery** / **Show to Avery** (EyeOff/Eye) among the links under the details (not Hide on your own record: it would hide it from you). src/tabs/ProgramsTab.jsx: the marks beside the name. src/clients/ClientPrograms.jsx: the marks, the current one first. src/chrome/SettingsDialog.jsx (Units and measurements): **Clients' programs**, a switch, **Clients see only their current program**, with a line saying what each way does; the Settings line adds *· clients see only the current program* when on. src/me/MePage.jsx: **Current** beside the name; programs not `earlier` as before; the earlier ones in a card with Studio's `Fold`, **Earlier programs**, *N to look back at*, each with no **Log this session**.
+
+What turned out differently: Log a session on the Programs list needed nothing, as each row is one program. Studio's member page reads the same route, so docs/STUDIO-PROMPTS.md prompt 16 asks Studio for the label, the fold and no logging on an earlier one.
+
+Checked against a throwaway database: none current, all three shown; Winter made current, then Spring (Winter's mark gone); Autumn hidden; /me *Spring\*, Winter (earlier)*; logging on Winter 409, on Autumn 404; the setting on: Spring alone, and nothing once Spring isn't current; archiving the current one: the rest shown as before. In Chromium at 390, dark and light: the Programs list with **Current**, the program page after **Make it current**, and /me with **Earlier programs** opened and one **Log this session**; no page errors. Not checked with a real client's /me (a client kept in Coach signs in by an emailed code), only the trainer's own page, which is the same code.
+
+Files: server/db.js, server/trainer-settings.js, server/programs.js, server/today.js, server/index.js, src/programs/ProgramMarks.jsx, src/programs/Designer.jsx, src/tabs/ProgramsTab.jsx, src/clients/ClientPrograms.jsx, src/chrome/SettingsDialog.jsx, src/tabs/SettingsTab.jsx, src/me/MePage.jsx, src/index.css, MANUAL.md, docs/STUDIO-PROMPTS.md, CHANGELOG.md.
+
 **How you came in open on the Session tab, no fold** (30 Dec 2026; Glenn, with the folded How you came in: "also on the session tab, lets just remove the accordion on this since we've split it up into 3 tabs already"). Build 1.0.297.
 
 src/programs/LogSession.jsx: the `Fold` around How you came in (folded so the exercises came first, from review phase 4, before the log had tabs) became a group with a 15px semibold heading (Studio's GroupHead, as the other headings in the log), *How you came in* or *How Avery came in*, with the four 1-to-5 rows always showing; the Fold import went with it, as nothing else in the log folds. The fold's summary line ("Sleep, energy, soreness, stress: not given") went too: each row's words under its label already say what was picked. MANUAL.md step 3 no longer says to open it.
@@ -2883,6 +2901,11 @@ with:
        written as a share of a 1RM (5.3) when that 1RM was tested longer ago:
        *Barbell back squat: 75% of a 1RM tested 10 weeks ago, longer than
        your 8-week retest. Retest it so the load is still right.*
+     - **Clients' programs** — **Clients see only their current program**,
+       off at first. Off, a client's page shows the program you made
+       current first, and their others under **Earlier programs**, except
+       any you hid. On, it shows only the current one, and a client with
+       none sees no program until you make one current (5.5).
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
@@ -4828,6 +4851,25 @@ group chosen and the muscle picked), such as *Coach IQ suggests: hamstrings*,
 and its suggestions below. Any muscle on the drawing can be tapped, worked
 that day or not, which helps when one is missing.
 
+**Their current program.** A client can have several programs, older ones
+too. To choose the one they are doing now, tap **Make it current** at the
+top of the program. It is marked **Current** beside its name, here, on the
+Programs list and on their **Programs** tab, where it comes first. A client
+has one current program at a time: making another current takes the mark
+off this one. **Not current any more** takes it off. A new program is never
+made current by itself. Archiving a program takes its mark off too.
+
+On their own page, their current program comes first, with **Log this
+session**; their other programs are under **Earlier programs**, to look back
+at but not to log on. Until you make one current, they see all their
+programs as before.
+
+**Hiding it from the client.** Tap **Hide from Avery** to keep a program off
+their page. It is marked **Hidden from Avery**, and you still see it and can
+log on it. **Show to Avery** puts it back. To have clients see only their
+current program, turn on **Clients see only their current program** in
+Settings (3.5).
+
 **Sending it to the client.** Tap **Send to Avery** at the top of the
 program. Their conversation in Messages opens with the program already
 attached (7.3); write a few words if you like and tap send. If a day has no
@@ -5294,7 +5336,10 @@ you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program
-yet it says *Casey Lane hasn't given you a program here yet.* Under the
+yet it says *Casey Lane hasn't given you a program here yet.* Once you
+have made one current (5.5), it comes first, marked **Current**; the others
+are folded under **Earlier programs** (*1 to look back at*), with no **Log
+this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
 

@@ -139,8 +139,20 @@ export async function setUnits(trainerId, units) {
   return true;
 }
 
+/* Clients see only their current program, off until the trainer turns it on (Glenn, 30 Dec 2026: "Maybe a setting on
+   the trainer side as well that only allows current programs as the only visible program would be good"). */
+export async function onlyCurrentOf(trainerId) {
+  const row = await get(`SELECT value FROM coach_trainer_settings WHERE trainer_id = ? AND name = 'only_current'`, [trainerId]);
+  return row?.value === "1";
+}
+export async function setOnlyCurrent(trainerId, on) {
+  if (typeof on !== "boolean") return false;
+  await put(trainerId, "only_current", on ? "1" : "0");
+  return true;
+}
+
 /** Everything a trainer has set, for the page. */
 export async function settingsOf(trainerId) {
   return { units: await unitsOf(trainerId), measureEvery: await measureEveryOf(trainerId), programEvery: await programEveryOf(trainerId),
-    retestEvery: await retestEveryOf(trainerId) };
+    retestEvery: await retestEveryOf(trainerId), onlyCurrent: await onlyCurrentOf(trainerId) };
 }

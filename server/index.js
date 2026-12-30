@@ -736,6 +736,9 @@ app.put("/api/my-settings", asSignedIn("PUT /my-settings", async (req, res, user
   if (req.body?.retestEvery !== undefined && !await trainerSettings.setRetestEvery(user.id, req.body.retestEvery)) {
     return res.status(400).json({ error: "Choose how many weeks, from 1 to 26, or Off.", code: "invalid" });
   }
+  if (req.body?.onlyCurrent !== undefined && !await trainerSettings.setOnlyCurrent(user.id, req.body.onlyCurrent)) {
+    return res.status(400).json({ error: "Choose on or off.", code: "invalid" });
+  }
   res.json(await trainerSettings.settingsOf(user.id));
 }));
 
@@ -1643,11 +1646,22 @@ const programForClient = (full) => {
     notes: full.notes || "", updatedAt: full.updatedAt,
     days: full.days.map(d => ({ id: d.id, name: d.name, notes: d.notes || "", minutes: d.minutes ?? null, warmup: brief(d.warmup), cooldown: brief(d.cooldown), exercises: d.exercises.map(ex) })) };
 };
+/* What a client sees of their programs (programs.js forClientRows; Glenn, 30 Dec 2026): the current one first, the
+   rest as earlier ones, none hidden, and only the current one where the trainer chose that. */
+const clientView = async (rows) => programs.forClientRows(rows, (t) => trainerSettings.onlyCurrentOf(t));
 const myPrograms = async (c) => {
   const rows = await db.all(`SELECT * FROM coach_programs WHERE client_id = ? AND trainer_id = ? AND archived = 0 ORDER BY updated_at DESC, id`, [c.id, c.trainer_id]);
   const out = [];
-  for (const r of rows) out.push(programForClient(await programs.full(c.trainer_id, r, { withCheck: false })));
+  for (const { row, earlier } of await clientView(rows)) out.push({ ...programForClient(await programs.full(c.trainer_id, row, { withCheck: false })), ...(row.current ? { current: true } : {}), ...(earlier ? { earlier: true } : {}) });
   return out;
+};
+/* Whether a client may log on this program of theirs: 404 when they can't see it, 409 when it is an earlier one. */
+const clientMayLog = async (program) => {
+  const rows = await db.all(`SELECT * FROM coach_programs WHERE client_id = ? AND trainer_id = ? AND archived = 0 ORDER BY updated_at DESC, id`, [program.client_id, program.trainer_id]);
+  const seen = (await clientView(rows)).find(x => x.row.id === program.id);
+  if (!seen) return { status: 404, error: "That program is no longer there.", code: "not_found" };
+  if (seen.earlier) return { status: 409, error: "That's an earlier program. Log your session on your current one.", code: "earlier" };
+  return null;
 };
 /* Who each record behind an address is, for Which one are you and Switch: their name and their trainer's, since two
    trainers may keep the same person (review phase 6). */
@@ -1772,6 +1786,8 @@ app.post("/api/me/sessions", asClient("POST /me/sessions", async (req, res, me) 
   const c = me.client;
   const program = await programs.programOf(c.trainer_id, String(req.body?.programId || ""));
   if (!program || program.client_id !== c.id || Number(program.archived)) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
+  const refused = await clientMayLog(program);
+  if (refused) return res.status(refused.status).json({ error: refused.error, code: refused.code });
   const full = await programs.full(c.trainer_id, program, { withCheck: false });
   const names = new Map();
   for (const e of Array.isArray(req.body?.entries) ? req.body.entries : []) {
@@ -2175,8 +2191,8 @@ app.get("/api/client-link/programs", linkRoute("client-link programs", async (re
   if (!clientId) return;
   const rows = await db.all(`SELECT * FROM coach_programs WHERE client_id = ? AND archived = 0 ORDER BY updated_at DESC, id`, [clientId]);
   const out = [];
-  for (const r of rows) {
-    out.push({ ...programForClient(await programs.full(r.trainer_id, r, { withCheck: false })),
+  for (const { row: r, earlier } of await clientView(rows)) {
+    out.push({ ...programForClient(await programs.full(r.trainer_id, r, { withCheck: false })), ...(r.current ? { current: true } : {}), ...(earlier ? { earlier: true } : {}),
       /* Studio names its own trainers from the id. */
       trainerId: r.trainer_id, units: await trainerSettings.unitsOf(r.trainer_id) });
   }
@@ -2187,6 +2203,8 @@ app.post("/api/client-link/sessions", linkRoute("client-link log", async (req, r
   if (!clientId) return;
   const program = await db.get(`SELECT * FROM coach_programs WHERE id = ? AND client_id = ? AND archived = 0`, [String(req.body?.programId || ""), clientId]);
   if (!program) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
+  const refused = await clientMayLog(program);
+  if (refused) return res.status(refused.status).json({ error: refused.error, code: refused.code });
   const full = await programs.full(program.trainer_id, program, { withCheck: false });
   const names = new Map();
   for (const e of Array.isArray(req.body?.entries) ? req.body.entries : []) {
@@ -3229,6 +3247,20 @@ app.patch("/api/programs/:id", asSignedIn("PATCH /programs", async (req, res, us
   await programs.update(program, req.body, world);
   await sendProgram(res, user, program);
 }));
+
+/* Current, and hidden from the client (Glenn, 30 Dec 2026: "the trainer has to be able to assign the client their
+   "current" program", "The client should be able to see past programs, unless the trainer decides to hide it"):
+   `{ on: true|false }`; answers the program. */
+for (const [mark, set] of [["current", programs.setCurrent], ["hidden", programs.setHidden]]) {
+  app.post(`/api/programs/:id/${mark}`, asSignedIn(`POST /programs/${mark}`, async (req, res, user) => {
+    const program = await programs.programOf(user.id, req.params.id);
+    if (!program) return notFound(res);
+    if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Choose on or off.", code: "invalid" });
+    if (!await changeable(req, res, user, program)) return;
+    await set(program, req.body.on);
+    await sendProgram(res, user, program);
+  }));
+}
 
 app.delete("/api/programs/:id", asSignedIn("DELETE /programs", async (req, res, user) => {
   const program = await programs.programOf(user.id, req.params.id);

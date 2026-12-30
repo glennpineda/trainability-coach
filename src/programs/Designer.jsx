@@ -6,8 +6,9 @@ import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
   ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, Unlink2, X,
-  Copy,
+  Copy, Eye, EyeOff, Star,
 } from "lucide-react";
+import { ProgramMarks } from "./ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { useMySettings, useUnits } from "../hooks/useUnits";
@@ -465,6 +466,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
         {(
           <>
             <h2 className="cx-display text-2xl">{p.name}</h2>
+            <ProgramMarks p={p} who={(clients || []).some(c => c.self && c.id === p.clientId) ? "you" : firstOf(p.clientName)} className="mt-1 mb-0.5" />
             <div className="text-sm" style={muted}>
               For {p.clientName} · {p.goalLabel} · {p.level} · {p.placeName ? `at “${p.placeName}”` : "no place chosen"}
             </div>
@@ -501,6 +503,24 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                   <Send size={15} aria-hidden="true" /> Send to {firstOf(p.clientName)}
                 </button>
               )}
+              {/* The client's current program, and whether they see it (Glenn, 30 Dec 2026: "the trainer has to be able to
+                  assign the client their "current" program", "unless the trainer decides to hide it"). */}
+              {!p.frozen && (() => {
+                const own = (clients || []).some(c => c.self && c.id === p.clientId);
+                const who = own ? "you" : firstOf(p.clientName);
+                return (
+                  <>
+                    <button type="button" className="text-sm cx-link" disabled={busy} data-make-current="" onClick={() => call("POST", `/programs/${p.id}/current`, { on: !p.current }, true)}>
+                      <Star size={15} aria-hidden="true" /> {p.current ? "Not current any more" : "Make it current"}
+                    </button>
+                    {!own && (
+                      <button type="button" className="text-sm cx-link" disabled={busy} data-hide-program="" onClick={() => call("POST", `/programs/${p.id}/hidden`, { on: !p.hidden }, true)}>
+                        {p.hidden ? <><Eye size={15} aria-hidden="true" /> Show to {who}</> : <><EyeOff size={15} aria-hidden="true" /> Hide from {who}</>}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
               {billy?.available && !p.frozen && (
                 <button type="button" className="text-sm cx-link" onClick={() => askBilly(`Look over my program “${p.name}” for ${p.clientName} (${p.id}). What would you change or add next?`)}>
                   <Sparkles size={15} aria-hidden="true" /> Ask Billy about it

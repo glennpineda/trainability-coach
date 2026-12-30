@@ -12,6 +12,7 @@ import badgeMark from "../assets/coach-badge-light.svg";
 import badgeMarkDark from "../assets/coach-badge-dark.svg";
 import badgeMarkBlack from "../assets/coach-badge-black.svg";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
+import { Fold } from "../chrome/Fold";
 import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
 import { LiveWorkout } from "../programs/LiveWorkout";
@@ -259,7 +260,7 @@ function Program({ p, units, onLog, trainerFirst }) {
   return (
     <section className="cx-card p-4 sm:p-5 grid gap-3" data-me-program={p.id} style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>
       <div>
-        <h2 className="cx-display text-xl">{p.name}</h2>
+        <h2 className="cx-display text-xl">{p.name}{p.current && <span className="cx-mark cx-mark-on ml-2 align-middle" data-me-current="">Current</span>}</h2>
         <p className="text-sm" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</p>
         {p.notes && <p className="text-sm mt-1 cx-wrap">{p.notes}</p>}
       </div>
@@ -279,9 +280,12 @@ function Program({ p, units, onLog, trainerFirst }) {
           <h3 className="text-base font-medium" data-me-day-line="">
             {days.length > 1 ? facts.join(" · ") : <>{d.name}{facts.length > 0 && <span className="text-sm font-normal" style={muted}> · {facts.join(" · ")}</span>}</>}
           </h3>
-          <button type="button" className="cx-btn-primary px-3 py-2 text-sm flex items-center gap-1.5 shrink-0" onClick={() => onLog(p, d)}>
-            <NotebookPen size={15} aria-hidden="true" /> Log this session
-          </button>
+          {/* An earlier program is to look at, not to log on (Glenn, 30 Dec 2026). */}
+          {!p.earlier && (
+            <button type="button" className="cx-btn-primary px-3 py-2 text-sm flex items-center gap-1.5 shrink-0" onClick={() => onLog(p, d)}>
+              <NotebookPen size={15} aria-hidden="true" /> Log this session
+            </button>
+          )}
         </div>
         {d.notes && <p className="text-sm cx-wrap mt-1" style={muted}>{d.notes}</p>}
         {d.warmup?.length > 0 && <p className="text-sm mt-2"><span className="font-medium">Warm-up: </span>{partLine(d.warmup)}</p>}
@@ -478,7 +482,18 @@ export function MePage() {
             {me.progress && <Progress self progress={me.progress} units={me.units} />}
             {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}
             <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} backKind={ouraKind} />
-            {me.programs.map(p => <Program key={p.id} p={p} units={me.units} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
+            {/* The current program, or every one when none is current; the others under Earlier programs (Glenn, 30 Dec
+                2026: "The client should be able to see past programs, unless the trainer decides to hide it"). */}
+            {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
+            {me.programs.some(p => p.earlier) && (
+              <div className="cx-card p-4 sm:p-5" data-me-earlier="">
+                <Fold title="Earlier programs" said={`${me.programs.filter(p => p.earlier).length} to look back at`}>
+                  <div className="grid gap-3">
+                    {me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} trainerFirst={null} onLog={() => {}} />)}
+                  </div>
+                </Fold>
+              </div>
+            )}
             <Sessions sessions={me.sessions} trainerName={me.trainerName}
               onDelete={async (log) => {
                 try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }

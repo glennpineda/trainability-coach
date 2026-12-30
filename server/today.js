@@ -68,8 +68,9 @@ export function todayOf({ today, trainerId, appointments = [], locations, client
   const until = addDays(today, DAYS - 1);
   const where = whereOf(locations);
   const clientOf = new Map(clients.map(c => [c.id, c]));
-  /* Their current program: the one changed last. */
+  /* Their current program: the one the trainer made current (Glenn, 30 Dec 2026), else the one changed last. */
   const programOf = new Map();
+  for (const p of programs) if (p.current) programOf.set(p.clientId, { id: p.id, name: p.name });
   for (const p of [...programs].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))) {
     if (!programOf.has(p.clientId)) programOf.set(p.clientId, { id: p.id, name: p.name });
   }

@@ -491,6 +491,18 @@ as it was written.
 
 *Built in Studio as B (Glenn, 29 Dec 2026: "Build as B"): a read-only "Today's habits" card with **Open in Coach**, which hands over to Coach's /me with `to=nutrition` (Coach build 1.0.262 lands it on their habits). Ticking is Coach's. Checked end to end with prompts 8, 10, 11 and 12, Coach build 1.0.262 (NEURALBRAIN, # Test Run Fixes, Run 2).*
 
+## 16. A client's current program on Studio's own member page
+
+*Written 30 Dec 2026, with Coach build 1.0.298.*
+
+> **Studio: show a Coach client's current program first, and earlier ones without logging.**
+>
+> A Coach trainer can now mark one of a client's programs as their **current** program, hide a program from the client, and choose that clients see only the current one. Coach does the choosing: `GET /api/client-link/programs` already leaves out what the client shouldn't see, and lists the current one first. Each program may now carry `current: true`, or `earlier: true` (a client with a current program sees the others as earlier ones). `POST /api/client-link/sessions` on an earlier program answers **409** `{ code: "earlier", error: "That's an earlier program. Log your session on your current one." }`.
+>
+> **The change**, on the member page where Coach's programs show (prompt 8): a program with `current` gets a small **Current** label beside its name, Studio's own small label style. Programs with `earlier` go under a folded **Earlier programs** (Studio's fold), with *N to look back at* on its line, and have no **Log this session**. Nothing else changes; with no `current` or `earlier` on any program, the page is as it is now. Show the 409's `error` as the page shows other errors, should an old page still send one.
+>
+> **After.** Tell Glenn the Studio build. Nothing in Coach.
+
 ## 15. Fix: a new database stops at start-up
 
 *Written 30 Dec 2026, found while checking prompts 8 to 14 with both apps on throwaway databases (Studio 3.2.2779).*

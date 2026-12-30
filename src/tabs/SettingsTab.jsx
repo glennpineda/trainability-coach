@@ -35,7 +35,7 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
   const say = (message) => setToast({ id: Date.now(), message });
   const [payout, setPayout] = useState(null);
   const [payWith, setPayWith] = useState({});
-  const [{ units, measureEvery, programEvery, retestEvery }] = useMySettings();
+  const [{ units, measureEvery, programEvery, retestEvery, onlyCurrent }] = useMySettings();
   useEffect(() => {
     let live = true;
     apiRequest("GET", "/payouts?quick=1").then(got => { if (live) setPayout(got); }).catch(() => {});
@@ -105,7 +105,7 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
 
       <SettingsGroup title="Coaching">
         <SettingsLine title="Units and measurements" icon={Ruler} onClick={() => setOpen("units")}
-          status={`${units === "metric" ? "Metric" : "Imperial"} · measurements ${measureEvery ? `every ${measureEvery} wk` : "off"} · new program ${programEvery ? `every ${programEvery} wk` : "off"} · retest ${retestEvery ? `every ${retestEvery} wk` : "off"}`} />
+          status={`${units === "metric" ? "Metric" : "Imperial"} · measurements ${measureEvery ? `every ${measureEvery} wk` : "off"} · new program ${programEvery ? `every ${programEvery} wk` : "off"} · retest ${retestEvery ? `every ${retestEvery} wk` : "off"}${onlyCurrent ? " · clients see only the current program" : ""}`} />
         {onOpen && <SettingsLine title="My equipment" icon={Dumbbell} status="Your places and what they have" onClick={() => onOpen("equipment")} />}
         {onOpen && <SettingsLine title="My exercises" icon={BookOpen} status="Your own exercises and the names you use" onClick={() => onOpen("exercises")} />}
       </SettingsGroup>

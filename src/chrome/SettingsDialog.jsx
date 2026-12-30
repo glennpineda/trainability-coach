@@ -93,6 +93,21 @@ export function SettingsDialog({ onClose }) {
           </div>
         </div>
 
+        {/* Glenn, 30 Dec 2026: "Maybe a setting on the trainer side as well that only allows current programs as the only
+            visible program would be good". Off: clients see their current program first and the rest as earlier ones. */}
+        <div role="group" aria-label="Clients' programs">
+          <span className="text-sm font-semibold mb-1.5 block">Clients' programs</span>
+          <button type="button" role="switch" aria-checked={!!s.onlyCurrent} className="flex items-center gap-2.5 text-sm text-left" onClick={() => change({ onlyCurrent: !s.onlyCurrent })} data-only-current="">
+            <span className={`cx-switch${s.onlyCurrent ? " cx-switch-on" : ""}`} aria-hidden="true" />
+            <span>Clients see only their current program</span>
+          </button>
+          <div className="text-sm mt-2" style={{ color: "var(--iron)" }}>
+            {s.onlyCurrent
+              ? "Their page shows only the program you made current. A client with no current program sees none until you make one current."
+              : "Their page shows the program you made current first, and their others under Earlier programs, except any you hid."}
+          </div>
+        </div>
+
         <p className="text-xs" style={{ color: "var(--iron)" }}>These are yours; other trainers keep their own.</p>
       </div>
     </div>,

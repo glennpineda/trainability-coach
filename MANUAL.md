@@ -717,6 +717,11 @@ with:
        written as a share of a 1RM (5.3) when that 1RM was tested longer ago:
        *Barbell back squat: 75% of a 1RM tested 10 weeks ago, longer than
        your 8-week retest. Retest it so the load is still right.*
+     - **Clients' programs** — **Clients see only their current program**,
+       off at first. Off, a client's page shows the program you made
+       current first, and their others under **Earlier programs**, except
+       any you hid. On, it shows only the current one, and a client with
+       none sees no program until you make one current (5.5).
 
      Each is saved as soon as you choose it, and is your own; other trainers
      keep theirs. Tap **X**, or anywhere outside the box, to close it.
@@ -2662,6 +2667,25 @@ group chosen and the muscle picked), such as *Coach IQ suggests: hamstrings*,
 and its suggestions below. Any muscle on the drawing can be tapped, worked
 that day or not, which helps when one is missing.
 
+**Their current program.** A client can have several programs, older ones
+too. To choose the one they are doing now, tap **Make it current** at the
+top of the program. It is marked **Current** beside its name, here, on the
+Programs list and on their **Programs** tab, where it comes first. A client
+has one current program at a time: making another current takes the mark
+off this one. **Not current any more** takes it off. A new program is never
+made current by itself. Archiving a program takes its mark off too.
+
+On their own page, their current program comes first, with **Log this
+session**; their other programs are under **Earlier programs**, to look back
+at but not to log on. Until you make one current, they see all their
+programs as before.
+
+**Hiding it from the client.** Tap **Hide from Avery** to keep a program off
+their page. It is marked **Hidden from Avery**, and you still see it and can
+log on it. **Show to Avery** puts it back. To have clients see only their
+current program, turn on **Clients see only their current program** in
+Settings (3.5).
+
 **Sending it to the client.** Tap **Send to Avery** at the top of the
 program. Their conversation in Messages opens with the program already
 attached (7.3); write a few words if you like and tap send. If a day has no
@@ -3128,7 +3152,10 @@ you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program
-yet it says *Casey Lane hasn't given you a program here yet.* Under the
+yet it says *Casey Lane hasn't given you a program here yet.* Once you
+have made one current (5.5), it comes first, marked **Current**; the others
+are folded under **Earlier programs** (*1 to look back at*), with no **Log
+this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
 
