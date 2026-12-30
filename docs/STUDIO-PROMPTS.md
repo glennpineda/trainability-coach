@@ -488,3 +488,17 @@ as it was written.
 > **Tests.** A new regression/pNN.mjs (in run-all.sh) with a stand-in Coach answering the two routes: a member with targets and habits sees both cards with the numbers and the trainer's note; ticking sends `{ clientId, day, on }` for that member only and shows the tick; a failed tick is put back with the message; a member with neither sees no card; Coach not answering (5 seconds) hides the cards and /me still opens; signed out, 401. As client, and check trainer, admin and master see no change.
 >
 > **After.** Tell Glenn the Studio build. Coach's two routes are already there (Coach 1.0.260).
+
+*Built in Studio as B (Glenn, 29 Dec 2026: "Build as B"): a read-only "Today's habits" card with **Open in Coach**, which hands over to Coach's /me with `to=nutrition` (Coach build 1.0.262 lands it on their habits). Ticking is Coach's. Checked end to end with prompts 8, 10, 11 and 12, Coach build 1.0.262 (NEURALBRAIN, # Test Run Fixes, Run 2).*
+
+## 15. Fix: a new database stops at start-up
+
+*Written 30 Dec 2026, found while checking prompts 8 to 14 with both apps on throwaway databases (Studio 3.2.2779).*
+
+> **Studio: a brand-new sqlite database can't start.**
+>
+> Started with `SQLITE_PATH` pointing at a file that doesn't exist yet (and the database variables blank, as the fixture does), the server stops with *Could not initialise the store: no such table: clients*. The stack: `ensureSchema` (server/schema.js, about line 1040) runs `ensureColumn("clients", "store_comp", …)`, from 8b07d91da "Store is complimentary, for a member", among the `users` columns, before `CREATE TABLE IF NOT EXISTS clients` (about line 1352). An existing database already has `clients`, so only a new one fails: a new host, a fresh fixture (`npm run fixture -- --fresh`), a new regression baseline.
+>
+> **The fix.** Move that `ensureColumn("clients", "store_comp", …)` to after the `clients` table is made (with the other `clients` columns), and nothing else. Check: start on a new file and `/api/health` answers `"database":"sqlite"`; start again on it (the column is there, nothing breaks); an existing fixture still starts.
+>
+> **After.** Tell Glenn the Studio build. Nothing in Coach.

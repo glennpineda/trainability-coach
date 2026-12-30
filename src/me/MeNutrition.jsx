@@ -41,7 +41,7 @@ export function MeNutrition({ trainerName, onSignedOut }) {
   return (
     <>
       {n.habits.length > 0 && (
-        <section className="cx-card p-4 sm:p-5" data-me-habits="">
+        <section className="cx-card p-4 sm:p-5" data-me-habits="" style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-semibold text-lg">Today's habits</h2>
             {best >= 2 && <span className="text-sm inline-flex items-center gap-1" style={{ color: "var(--moss)" }}><Flame size={15} aria-hidden="true" /> {best}-day streak</span>}

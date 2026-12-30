@@ -11,7 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 /*
  * A Studio member opening their program in Coach (Studio's Coach prompt 8, as Glenn changed it, 29 Dec 2026), through
  * the real server with a stand-in Studio answering /api/coach-handover/profile: their page made the first time with
- * their look copied, signed in on their program, Back to Studio; their look kept on later hand-overs; tickets used,
+ * their look copied, signed in on their program, Back to Studio; Studio's look again on every hand-over; tickets used,
  * run out or badly signed sign nobody in; a member Studio no longer lets in is sent back with words.
  */
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -130,14 +130,14 @@ test("they log a session on their program, as any client", async () => {
   assert.equal(r.body.sessions.length, 1);
 });
 
-test("a later hand-over keeps the look they chose in Coach; a code sign-in finds the same page without Back to Studio", async () => {
+test("every hand-over brings Studio's look again; a code sign-in finds the same page without Back to Studio", async () => {
   assert.equal((await call("POST", "/me/look", { key: "textSize", value: "small" }, first.cookie)).body.look.textSize, "small");
   assert.equal((await call("POST", "/me/look", { key: "textSize", value: "huge" }, first.cookie)).status, 400);
   profiles[MEMBER].appearance.textSize = "xlarge";
   profiles[MEMBER].phone = "415-555-0178";
   const second = await open(ticket(MEMBER));
   const me = (await call("GET", "/me", null, second.cookie)).body;
-  assert.equal(me.look.textSize, "small");
+  assert.equal(me.look.textSize, "xlarge", "Studio's, on every hand-over (Glenn, 30 Dec 2026)");
   assert.equal(me.look.theme, "dark");
   /* By code, in Coach: the same member, no Back to Studio. */
   await call("POST", "/me/code", { email: "mara.quinn@example.test", channel: "email" }, "");
@@ -150,6 +150,13 @@ test("a later hand-over keeps the look they chose in Coach; a code sign-in finds
   assert.equal(byCode.client.id, MEMBER);
   assert.equal(byCode.backToStudio, undefined);
   assert.equal(byCode.sessions.length, 1);
+});
+
+test("Studio's habits card opens Coach on their habits (Studio's prompt 14, as B)", async () => {
+  const r = await fetch(`${base}/me/studio?ticket=${encodeURIComponent(ticket(MEMBER))}&to=nutrition`, { redirect: "manual" });
+  assert.equal(r.headers.get("location"), "/me?from=studio&to=nutrition");
+  const other = await fetch(`${base}/me/studio?ticket=${encodeURIComponent(ticket(MEMBER))}&to=elsewhere`, { redirect: "manual" });
+  assert.equal(other.headers.get("location"), "/me?from=studio");
 });
 
 test("a member Studio no longer lets in is sent back with words", async () => {

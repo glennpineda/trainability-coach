@@ -51,7 +51,8 @@ const nowIso = () => new Date().toISOString();
 
 /**
  * The client records behind an address who may sign in, oldest first: kept in Coach and not archived, then a member
- * Studio handed over (coach_studio_members; `studio: 1`), whose trainer is the one of their newest program.
+ * Studio handed over (coach_studio_members; `studio: 1`), whose trainer is the one of their newest program (or, with
+ * none, the one who set their nutrition).
  */
 export async function signInClients(email) {
   const key = emailKey(email);
@@ -64,7 +65,9 @@ export async function signInClients(email) {
       WHERE LOWER(TRIM(email)) = ? ORDER BY created_at, studio_client_id`, [key]);
   for (const m of members) {
     m.self = 0; m.studio = 1;
-    m.trainer_id = (await get(`SELECT trainer_id FROM coach_programs WHERE client_id = ? AND archived = 0 ORDER BY updated_at DESC, id LIMIT 1`, [m.id]))?.trainer_id || "";
+    m.trainer_id = (await get(`SELECT trainer_id FROM coach_programs WHERE client_id = ? AND archived = 0 ORDER BY updated_at DESC, id LIMIT 1`, [m.id]))?.trainer_id
+      /* Habits or targets and no program yet: the trainer who set those. */
+      || (await get(`SELECT trainer_id FROM coach_nutrition WHERE client_id = ?`, [m.id]))?.trainer_id || "";
   }
   return [...kept, ...members];
 }

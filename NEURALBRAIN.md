@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's prompts checked, the look on every hand-over, and Open in Coach onto the habits** (30 Dec 2026; Glenn: "Studio is done, check the prompts now", and, during it, "I changed my mind with the handover theme change, can we do it for every handover?"; it had been "Only at creation").
+
+Build 1.0.262. Files: server/studio-handover.js, server/client-portal.js, server/index.js, src/me/MePage.jsx, src/me/MeNutrition.jsx, test/studio-handover.test.mjs, docs/STUDIO-PROMPTS.md (14's note, new 15), MANUAL.md 5.8, README.md, CHANGELOG.md.
+
+- **The check**: both apps run together on throwaway databases (Run 2 under # Test Run Fixes, with the method). All of prompts 8 (as changed: the hand-over), 10, 11, 12 and 14 (as B) work against Studio 3.2.2779; prompt 9 is Studio's own (`/api/me/as-staff` is there); 13 is held and 1 to 6 skipped (Glenn).
+- **What Studio did differently**: prompt 14 was built as B, a read-only card on Studio's page with **Open in Coach**, which asks for the hand-over with `to=nutrition` (Studio's `coach-handover.js` `OPEN_TO`). Coach's `/me/studio` now passes it on (`/me?from=studio&to=nutrition`, nothing else let through), and MePage, seeing it, waits for the habits card (drawn once its own answer is in; up to five seconds) and scrolls to it (`data-me-habits`, with the sticky header's scroll margin) instead of the program.
+- **A member with habits and no program**: their trainer was taken only from their newest program, so a member Studio sent for their habits alone would have had no trainer and no habits. Now, with no program, it is the trainer who set their nutrition (`coach_nutrition.trainer_id`).
+- **The look, every time** (Glenn's change): `memberFrom` copies Studio's appearance on every hand-over now, over whatever they last chose in Coach (merged, so a key Studio leaves out stays). The test now changes Studio's text size after the first hand-over and expects Studio's on the second.
+- **Found in Studio, written as prompt 15**: a brand-new sqlite database stops at start-up (`ensureColumn("clients", "store_comp")` runs before the `clients` table is made). Only new databases; live and existing fixtures are unaffected. Coach changes nothing for it.
+
 **Open your program from Studio: a Studio member's page in Coach** (30 Dec 2026; Glenn pasted Studio's "Prompt for Coach: open a Studio member's program in Coach", written in Studio 29 Dec 2026 after Studio's PR "Open your program in Coach", which is Coach prompt 8 as Glenn changed it: "take them seamlessly to Coach (automatically create their account if they don't have one - connected with their Studio information), and log from there. Just have a back button to go back to Studio. I want to develop the Coach logging even better and don't want a lighter version on Studio." Then: "copy their accessibility settings so it looks like one app we are switching back and forth to", "Only at creation").
 
 Build 1.0.261. Studio's half was on its main (server/coach-handover.js: the card from Coach's `/api/client-link/programs`, the ticket, `GET /api/coach-handover/profile`); its appearance values are Coach's own names (Studio's people.js THEMES, CONTRASTS, MOTIONS, TEXT_SIZES), so they copy straight across (`lookFrom` still maps `reduce` and `x-large` in case).
@@ -1659,6 +1669,26 @@ at the top of this section when it starts, and each fix is written up under it
 as soon as it is made. Problems not yet fixed wait in BRAINSTORM.md under
 **Found in testing**. There are no separate test-run documents; this is the
 one place they live.
+
+## Run 2 — 30 December 2026: Studio's Coach prompts, both apps together
+
+(Glenn: "Studio is done, check the prompts now".) Coach build 1.0.262 and Studio's main at 3.2.2779 (c7031e405), in a cloud session.
+
+**Method**, for the next run like it: Studio's main in a scratch `git worktree` with its own `npm ci` and no `server/.env`, started on a new sqlite file with every database variable blank, `MESSAGES_OFF=on`, `SEED_DEMO_DATA=true` (its demo people: trainer Jordan Reyes `t1`, client Maya Ortiz `c1`), `COACH_ORIGIN` this Coach and a made-up `COACH_LINK_SECRET`, `/api/health` checked for `"database":"sqlite"` first. Coach on a scratch sqlite, `STUDIO_ORIGIN` and `STUDIO_PUBLIC_URL` that Studio, the same secret. A script (kept only in the session's scratchpad) then did each step over HTTP as the people would: a Coach account for Jordan, linked by Link Coach's real steps (Coach's `/api/link/start`, Studio's `/api/coach-link/approve` with a staff session minted on Studio's test database, Coach's `/api/link/done`); a program, targets and a habit for Maya written in Coach; Maya on Studio's /me with a member session minted the same way.
+
+**Results**, every one passing:
+- Link Coach links, and Coach reads Jordan's Studio clients.
+- 8: Studio's card lists Maya's Coach program with "Jordan Reyes"; **Open your program** hands over; Coach asks Studio's profile, makes her page, signs her in on her program with Back to Studio (Studio's /me); the same ticket again is refused.
+- The look: Studio changed to dark and large between two hand-overs; the second brought both (after the change to every hand-over).
+- 14 (as B): Studio's card reads "2,100 kcal · 140 g protein", one habit, by Jordan; Open in Coach lands with `to=nutrition`.
+- 11: Connect Oura opens Coach's consent page (`/oura?t=…&from=studio`).
+- 12: a session's `/api/appointments/:id/oura` asks Coach and gets `{ connected: false }` (no ring on the test).
+- 10: Coach's session numbers read Studio with Jordan's key, `numbers` and `bests` both there (Maya has none in the demo data, so the bests' contents were checked by reading Studio's route against Coach's `cutAnswer`: the same shape).
+- Neither log had an error.
+
+**Found**: Studio's new-database start-up fault (prompt 15). To get past it for the run only, the scratch copy was started once with that one line left out, then again as written. **Fixed in Coach**: Open in Coach onto the habits, and the trainer from nutrition (above, build 1.0.262).
+
+**Not tested**: a real Oura ring's numbers on a Studio session (12 with `connected: true`), new bests with real numbers, Studio's screens themselves (the scratch copy served its API only), and anything on the live sites.
 
 ## Run 1 — 19 October 2026
 
@@ -4756,9 +4786,10 @@ Studio's own member page: on its **Trainers** tab, each program you wrote
 for them has a card with **Open your program**. Tapping it brings them
 straight to their page in Coach, signed in with no code, on their newest
 program, ready to **Log this session**. The first time, Coach makes their
-page from what Studio has (their name, email and phone) and copies how
-Studio looks for them (light or dark, text size and the rest); after that
-they set it in Coach. While they came from Studio, **Back to Studio** at the
+page from what Studio has (their name, email and phone). Each time they
+come from Studio, their page in Coach looks the way Studio does for them
+(light or dark, text size and the rest). **Open in Coach** on Studio's
+habits card brings them the same way, onto their habits. While they came from Studio, **Back to Studio** at the
 top takes them back. They can also sign in at
 **trainabilitycoach.com/me** with a code, like any client. If the link has
 run out, Coach says *That link has run out. Open your program again from

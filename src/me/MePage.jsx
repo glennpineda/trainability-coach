@@ -330,9 +330,11 @@ export function MePage() {
   const [looking, setLooking] = useState(false);
   /* Handed over from Studio's member page (/me/studio): on to their program once it's drawn, and taken off the address. */
   const [fromStudio] = useState(() => {
-    const yes = new URLSearchParams(window.location.search).get("from") === "studio";
+    const q = new URLSearchParams(window.location.search);
+    const yes = q.get("from") === "studio";
     if (yes) { try { window.history.replaceState(null, "", "/me"); } catch { /* kept */ } }
-    return yes;
+    /* Studio's habits card lands on their habits; Open your program on their program. */
+    return yes ? (q.get("to") === "nutrition" ? "habits" : "program") : null;
   });
   /* Back from the tracker's page (server/oura.js, tracker-core.js): said once on its card, and taken off the address. */
   const [[ouraBack, ouraSaid, ouraKind]] = useState(() => {
@@ -367,9 +369,20 @@ export function MePage() {
     applyLook(l); rememberLook(l);
   }, [lookKey]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!fromStudio || !me?.programs?.length) return;
+    if (fromStudio !== "program" || !me?.programs?.length) return;
     requestAnimationFrame(() => document.querySelector("[data-me-program]")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   }, [fromStudio, !!me?.programs?.length]);  // eslint-disable-line react-hooks/exhaustive-deps
+  /* The habits card is drawn once its own answer is in (MeNutrition), so wait for it, a few seconds at most. */
+  useEffect(() => {
+    if (fromStudio !== "habits" || !me?.client) return undefined;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.querySelector("[data-me-habits]");
+      if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (el || ++tries > 25) clearInterval(timer);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [fromStudio, !!me?.client]);  // eslint-disable-line react-hooks/exhaustive-deps
   const signedOut = () => { setLogging(null); setMe(null); };
   const signOut = async () => {
     try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ }

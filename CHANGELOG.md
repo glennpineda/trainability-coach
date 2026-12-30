@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- From Studio: a member's page now takes how Studio looks for them each time they come over, not only the first time. Open in Coach on Studio's habits card lands on their habits. Checked end to end with Studio's builds of prompts 8, 10, 11, 12 and 14. Build 1.0.262.
 - Open your program from Studio: a Studio member taps Open your program on Studio's member page and lands on their page in Coach, signed in, on their program, with Back to Studio. Their page is made the first time, with how Studio looks for them copied once. Every client's page now has Accessibility in its menu. Build 1.0.261.
 - Coach's side of Studio prompts 11 and 14: a member of Trainability Studio can connect their Oura ring from Studio's own member page (Coach's page ends with Back to Trainability), and Studio's member page can show their daily targets and tick their habits, read from Coach. Build 1.0.260.
 - Nutrition: a Nutrition tab on each client with daily targets (calories, protein, carbs, fat and water, or protein and water only), suggested by Coach IQ from their weight, height, age, goal and training days, and habits for them to keep, each with its last seven days, streak and when it is slipping. Clients see their targets and tick their habits on their own page. Coach IQ has a new draft principle, Nutrition, to review. Build 1.0.258.

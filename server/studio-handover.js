@@ -10,7 +10,7 @@ import { looksLikeEmail } from "./email.js";
  * accessibility settings so it looks like one app we are switching back and forth to", "Only at creation").
  *
  * Studio's member page sends them to `/me/studio?ticket=…` (index.js), with prompt 11's ticket. Coach then asks Studio
- * who they are (`profileOf`), makes their member record the first time (`memberFrom`, with their look copied once),
+ * who they are (`profileOf`), makes their member record the first time (`memberFrom`, their look copied from Studio on every hand-over),
  * and opens a /me session marked as Studio's. A ticket opens one session (`spend`).
  */
 
@@ -63,8 +63,8 @@ export function lookFrom(appearance = {}) {
 const clip = (v, n) => String(v || "").trim().slice(0, n);
 
 /**
- * Their member record from Studio's profile: made the first time, with their look copied then and never again
- * (`made`); afterwards their name, email and phone kept as Studio has them. `{ error }` when Studio has no email.
+ * Their member record from Studio's profile: made the first time (`made`), and on every hand-over their name, email,
+ * phone and look as Studio has them. `{ error }` when Studio has no email.
  */
 export async function memberFrom(p) {
   const id = clip(p.clientId, 64);
@@ -75,15 +75,19 @@ export async function memberFrom(p) {
   if (had) {
     await run(`UPDATE coach_studio_members SET email = ?, first_name = ?, last_name = ?, phone = ?, updated_at = ? WHERE studio_client_id = ?`,
       [email, first, last, phone, now, id]);
-    return { id, email, made: false };
+  } else {
+    await run(`INSERT INTO coach_studio_members (studio_client_id, email, first_name, last_name, phone, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
+      [id, email, first, last, phone, now, now]);
   }
-  await run(`INSERT INTO coach_studio_members (studio_client_id, email, first_name, last_name, phone, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
-    [id, email, first, last, phone, now, now]);
+  /* Their look as Studio has it, on every hand-over (Glenn, 30 Dec 2026: "I changed my mind with the handover theme
+     change, can we do it for every handover?"; it had been "Only at creation"): what Studio gives replaces Coach's. */
   const look = lookFrom(p.appearance);
-  if (Object.keys(look).length && !(await get(`SELECT 1 AS y FROM coach_client_looks WHERE client_id = ?`, [id]))) {
-    await run(`INSERT INTO coach_client_looks (client_id, look, updated_at) VALUES (?, ?, ?)`, [id, JSON.stringify(look), now]);
+  if (Object.keys(look).length) {
+    const was = await lookOf(id);
+    if (was) await run(`UPDATE coach_client_looks SET look = ?, updated_at = ? WHERE client_id = ?`, [JSON.stringify({ ...was, ...look }), now, id]);
+    else await run(`INSERT INTO coach_client_looks (client_id, look, updated_at) VALUES (?, ?, ?)`, [id, JSON.stringify(look), now]);
   }
-  return { id, email, made: true };
+  return { id, email, made: !had };
 }
 
 /** A client's own look on /me, or null for the device's. */

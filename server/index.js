@@ -1861,7 +1861,8 @@ app.get("/me/studio", async (req, res, next) => {
     const t = await portal.startSession(req, m.email, m.id, { via: "studio" });
     res.append("Set-Cookie", portal.cookieFor(req, t));
     console.log(`Studio handed over ${m.id}${m.made ? " (their Coach page made)" : ""}`);
-    res.redirect(302, "/me?from=studio");
+    /* Studio's habits card (its prompt 14, "as B") opens Coach on their habits: `to=nutrition`. */
+    res.redirect(302, req.query.to === "nutrition" ? "/me?from=studio&to=nutrition" : "/me?from=studio");
   } catch (err) {
     console.error(`/me/studio failed: ${err.message}`);
     res.redirect(302, "/me/studio?down=1");

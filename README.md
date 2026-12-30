@@ -329,7 +329,9 @@ client with no ring is answered without asking Oura.
 `GET ${STUDIO_ORIGIN}/api/coach-handover/profile?clientId=…` with the
 secret, makes their page the first time (`coach_studio_members`, keyed by
 the Studio client id their programs carry, their look copied into
-`coach_client_looks` once), and signs them in to /me on their program with
+`coach_client_looks` on every hand-over), and signs them in to /me on their
+program (or, with `&to=nutrition`, from Studio's habits card, on their
+habits) with
 **Back to Studio** (`${STUDIO_PUBLIC_URL}/me`). What went wrong is said on
 `/me/studio?gone=1` (run out or used), `?unknown=1` (Studio answered 404),
 `?noemail=1` or `?down=1`.
