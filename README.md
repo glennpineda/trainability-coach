@@ -323,6 +323,17 @@ rate; readiness is kept 10 minutes by client and day; calls arriving
 together for one client go to Oura once, and the key is renewed once; a
 client with no ring is answered without asking Oura.
 
+`/me/studio?ticket=…` is the other page Studio sends a member to: its
+**Open your program** (Studio's Coach prompt 8). The same ticket as
+`/oura/studio`, used once (`coach_used_tickets`); Coach then asks Studio
+`GET ${STUDIO_ORIGIN}/api/coach-handover/profile?clientId=…` with the
+secret, makes their page the first time (`coach_studio_members`, keyed by
+the Studio client id their programs carry, their look copied into
+`coach_client_looks` once), and signs them in to /me on their program with
+**Back to Studio** (`${STUDIO_PUBLIC_URL}/me`). What went wrong is said on
+`/me/studio?gone=1` (run out or used), `?unknown=1` (Studio answered 404),
+`?noemail=1` or `?down=1`.
+
 `/oura/studio?ticket=…` is a page, not a call: Studio's /me sends a member
 there to connect their tracker (prompt 11), with a ticket Studio signed with
 the same secret (`base64url(JSON { clientId, exp })` + `.` + its

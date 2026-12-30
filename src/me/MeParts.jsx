@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, ChevronLeft, ClipboardList, Download, LogOut, MessageCircle, NotebookPen, History, ScanFace, Send, Trash2, UserRound, WifiOff } from "lucide-react";
+import { Accessibility, Bell, ChevronDown, ChevronLeft, ClipboardList, Download, LogOut, MessageCircle, NotebookPen, History, ScanFace, Send, Trash2, UserRound, WifiOff } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { usePoll } from "../hooks/usePoll";
 import { BusyWords } from "../chrome/BusyWords";
@@ -76,7 +76,9 @@ export function MeWelcome({ me, onClose }) {
     <DialogShell title="Welcome to your page" onClose={onClose}
       footer={<button type="button" onClick={onClose} className="cx-btn-primary w-full py-2 text-base">Got it</button>}>
       <div className="text-base space-y-3" data-me-welcome="">
-        <p>Hi {me.client.firstName}. This is your own page with {me.trainerName || "your trainer"}: no password, just a code to your email or phone whenever you sign in.</p>
+        <p>{me.studio
+          ? <>Hi {me.client.firstName}. This is your page in Trainability Coach with {me.trainerName || "your trainer"}, opened from your member page in Studio. Open it from there any time, or sign in here with a code to your email or phone.</>
+          : <>Hi {me.client.firstName}. This is your own page with {me.trainerName || "your trainer"}: no password, just a code to your email or phone whenever you sign in.</>}</p>
         <div className="space-y-2.5">
           {rows.map(([Icon, label, line]) => (
             <div key={label} className="flex items-start gap-3">
@@ -90,7 +92,7 @@ export function MeWelcome({ me, onClose }) {
             </div>
           ))}
         </div>
-        <p className="text-sm" style={muted}>Your name, address and phone are kept by {trainer}: ask them to change any of it.</p>
+        <p className="text-sm" style={muted}>{me.studio ? "Your name, email and phone come from your member record in Studio: change them there." : `Your name, address and phone are kept by ${trainer}: ask them to change any of it.`}</p>
       </div>
     </DialogShell>
   );
@@ -101,7 +103,7 @@ export function MeWelcome({ me, onClose }) {
 /* Their initials in the corner, opening who is signed in and what they can set (Studio's client AccountMenu; Glenn,
    26 Dec 2026: "Account menu"): Notifications, Face ID or fingerprint and Add to Home Screen where this device can,
    switching to another person on the same address, and Log out. */
-export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onFaceId, canFace }) {
+export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onFaceId, canFace, onLook }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const { how, install } = useInstall();
@@ -140,6 +142,7 @@ export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onFaceId, c
             </div>
           </div>
           <div className="my-1 border-t" />
+          {onLook && row(Accessibility, "Accessibility", onLook)}
           {push && row(Bell, "Notifications", onNotifications)}
           {canFace && row(ScanFace, "Face ID or fingerprint", onFaceId)}
           {how && row(Download, "Add to Home Screen", async () => { if (how === "ios") setSteps(true); else await install(); })}

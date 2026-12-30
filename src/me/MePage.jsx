@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { History, KeyRound, NotebookPen, ScanFace, Trash2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
+import { applyLook, lookOf, rememberLook, DEFAULT_LOOK } from "../lib/look";
+import { AccessibilityDialog } from "../chrome/AccessibilityDialog";
 import { HexBackdrop } from "../auth/HexBackdrop";
 import { DriftingHexes } from "../chrome/DriftingHexes";
 import { CoachLockup } from "../auth/CoachLockup";
@@ -237,7 +239,7 @@ function Program({ p, units, onLog, trainerFirst }) {
   if (!d) return null;
   const labels = labelsFor(d.exercises);
   return (
-    <section className="cx-card p-4 sm:p-5 grid gap-3">
+    <section className="cx-card p-4 sm:p-5 grid gap-3" data-me-program={p.id} style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>
       <div>
         <h2 className="cx-display text-xl">{p.name}</h2>
         <p className="text-sm" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</p>
@@ -325,6 +327,13 @@ export function MePage() {
   const [notifying, setNotifying] = useState(false);
   const [faceId, setFaceId] = useState(false);
   const [canFace, setCanFace] = useState(false);
+  const [looking, setLooking] = useState(false);
+  /* Handed over from Studio's member page (/me/studio): on to their program once it's drawn, and taken off the address. */
+  const [fromStudio] = useState(() => {
+    const yes = new URLSearchParams(window.location.search).get("from") === "studio";
+    if (yes) { try { window.history.replaceState(null, "", "/me"); } catch { /* kept */ } }
+    return yes;
+  });
   /* Back from the tracker's page (server/oura.js, tracker-core.js): said once on its card, and taken off the address. */
   const [[ouraBack, ouraSaid, ouraKind]] = useState(() => {
     const q = new URLSearchParams(window.location.search), v = q.get("oura");
@@ -350,8 +359,28 @@ export function MePage() {
     return () => navigator.serviceWorker.removeEventListener("message", on);
   }, []);
   const { push, state: pushState, setState: setPushState } = useMePush(me?.client?.id || null);
+  /* Their own look (Accessibility; a Studio member's copied from Studio once): on the page, and kept on this browser. */
+  const lookKey = JSON.stringify(me?.look || null);
+  useEffect(() => {
+    if (!me?.look) return;
+    const l = lookOf({ ...DEFAULT_LOOK, ...me.look });
+    applyLook(l); rememberLook(l);
+  }, [lookKey]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!fromStudio || !me?.programs?.length) return;
+    requestAnimationFrame(() => document.querySelector("[data-me-program]")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  }, [fromStudio, !!me?.programs?.length]);  // eslint-disable-line react-hooks/exhaustive-deps
   const signedOut = () => { setLogging(null); setMe(null); };
-  const signOut = async () => { try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ } dropDrafts(); signedOut(); };
+  const signOut = async () => {
+    try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ }
+    dropDrafts();
+    if (me?.look) { applyLook(null); rememberLook(null); }
+    signedOut();
+  };
+  const chooseLook = async (key, value) => {
+    const out = await apiRequest("POST", "/me/look", { key, value });
+    setMe(m => (m ? { ...m, look: out.look } : m));
+  };
 
   if (down && !me) {
     return (
@@ -379,12 +408,15 @@ export function MePage() {
         <div className="flex items-center gap-2 max-w-3xl mx-auto" style={{ minHeight: 36 }}>
           {/* Under Black, the header's silver badge (Glenn, 29 Dec 2026: "the logo and wordmark is not following the black theme here"). */}
           <img src={scheme === "black" ? badgeMarkBlack : scheme === "dark" ? badgeMarkDark : badgeMark} alt="" style={{ width: 36, height: 36, display: "block" }} />
-          <span style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
+          {/* With Back to Studio beside it, the wordmark makes way on a phone (large text would push the row off the screen). */}
+          <span className={me.backToStudio ? "hidden sm:inline" : undefined} style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
           <span className="flex-1" />
           {/* A trainer's own page (Glenn, 28 Dec 2026): back to Coach, and no trainer to write to. */}
           {me.self && <a href="/" className="cx-link text-sm px-2">Back to Coach</a>}
+          {/* Handed over from Studio's member page (Studio's Coach prompt 8): back there, in this window. */}
+          {me.backToStudio && <a href={me.backToStudio} className="cx-link text-sm px-1 whitespace-nowrap" data-back-to-studio="">Back to Studio</a>}
           {!me.self && <MessagesButton unread={view === "messages" ? 0 : me.unread} on={view === "messages"} onClick={() => setView(v => (v === "messages" ? "page" : "messages"))} />}
-          <MeMenu me={me} onSwitch={switchTo} onOut={signOut} push={push} onNotifications={() => setNotifying(true)} onFaceId={() => setFaceId(true)} canFace={canFace} />
+          <MeMenu me={me} onSwitch={switchTo} onOut={signOut} push={push} onNotifications={() => setNotifying(true)} onFaceId={() => setFaceId(true)} canFace={canFace} onLook={() => setLooking(true)} />
         </div>
       </header>
       <OfflineBar />
@@ -426,6 +458,7 @@ export function MePage() {
       <MePasskeyAsk clientId={me.client.id} ready={!welcoming && !logging && !notifying && !faceId} />
       {notifying && push && <MeNotifications push={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}
       {faceId && <MeFaceIdDialog me={me} onClose={() => setFaceId(false)} />}
+      {looking && <AccessibilityDialog user={{ ...DEFAULT_LOOK, ...(me.look || {}) }} chooseLook={chooseLook} onClose={() => setLooking(false)} />}
       <Toast toast={toast} onGone={() => setToast(null)} />
     </div>
   );

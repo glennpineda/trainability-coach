@@ -24,10 +24,11 @@ function ChoiceChips({ label, options, value, onPick, disabled = false, children
   return (
     <div role="group" aria-label={label}>
       <div className="text-sm font-semibold mb-1.5">{label}</div>
-      <div className="flex rounded-[10px] p-1 gap-1" style={{ background: "var(--ghost-fill)" }}>
+      {/* Wraps rather than widening the box when large text leaves no room (a phone, Large or X Large). */}
+      <div className="flex flex-wrap rounded-[10px] p-1 gap-1" style={{ background: "var(--ghost-fill)" }}>
         {Object.entries(options).map(([key, text]) => (
           <button key={key} type="button" aria-pressed={value === key} onClick={() => onPick(key)} disabled={disabled}
-            className="cx-chip flex-1 min-w-0 px-1.5 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="cx-chip flex-1 min-w-fit px-1.5 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             style={value === key
               ? { background: "var(--chip-on, var(--chalk))", color: "var(--ink)", boxShadow: "var(--chip-ring, 0 1px 2px rgba(23,42,58,0.15))" }
               : { color: "var(--iron)" }}>
@@ -55,7 +56,7 @@ export function AccessibilityDialog({ user, chooseLook, onClose }) {
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-label="Accessibility" className="cx-card w-full sm:max-w-lg p-5 grid gap-5 overflow-y-auto"
+      <div role="dialog" aria-label="Accessibility" className="cx-card w-full sm:max-w-lg p-5 grid grid-cols-[minmax(0,1fr)] gap-5 overflow-y-auto"
         style={{ maxHeight: "90dvh" }}>
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center gap-3 -mx-5 -mt-5 px-5 py-4 border-b" style={{ borderColor: "var(--iron-line)" }}>

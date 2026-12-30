@@ -706,6 +706,31 @@ const SCHEMA = [
     via VARCHAR(10) NOT NULL,
     expires_at VARCHAR(32) NOT NULL
   )`,
+  /* A member of Trainability Studio with their own page in Coach (Studio's Open your program, its Coach prompt 8; Glenn,
+     29 Dec 2026: "automatically create their account if they don't have one - connected with their Studio
+     information"): made the first time Studio hands them over, keyed by their Studio client id, which their programs
+     already carry. Not one of a trainer's clients: no trainer's list shows it. Signs in on /me as any client does. */
+  `CREATE TABLE IF NOT EXISTS coach_studio_members (
+    studio_client_id VARCHAR(64) PRIMARY KEY,
+    email VARCHAR(190) NOT NULL,
+    first_name VARCHAR(90) NOT NULL,
+    last_name VARCHAR(90) NOT NULL,
+    phone VARCHAR(40) NOT NULL DEFAULT '',
+    welcomed_at VARCHAR(32) NULL,
+    created_at VARCHAR(32) NOT NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
+  /* How a client's own page looks (/me's Accessibility; Studio's six, as a Coach account's): JSON, one row a client. */
+  `CREATE TABLE IF NOT EXISTS coach_client_looks (
+    client_id VARCHAR(64) PRIMARY KEY,
+    look TEXT NOT NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
+  /* A Studio hand-over ticket once used, so it opens one session (kept until it would have run out anyway). */
+  `CREATE TABLE IF NOT EXISTS coach_used_tickets (
+    ticket_hash VARCHAR(64) PRIMARY KEY,
+    expires_at VARCHAR(32) NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_client_sessions (
     token_hash VARCHAR(64) PRIMARY KEY,
     email VARCHAR(190) NOT NULL,
@@ -732,6 +757,8 @@ const COLUMNS = [
      (`team`) or a client's own for /me (`member`, account_id their cli… id), as Studio's client_passkeys. */
   ["coach_clients", "welcomed_at", "VARCHAR(32) NULL"],
   ["coach_client_sessions", "proved_at", "VARCHAR(32) NULL"],
+  /* Where a /me session came from: "studio" for one Studio handed over (Back to Studio shows). */
+  ["coach_client_sessions", "via", "VARCHAR(10) NOT NULL DEFAULT ''"],
   ["coach_passkeys", "whose", "VARCHAR(10) NOT NULL DEFAULT 'team'"],
   /* The library entry a trainer's suggested exercise became (build 1.0.12). */
   ["coach_private_exercises", "accepted_into", "VARCHAR(40) NOT NULL DEFAULT ''"],

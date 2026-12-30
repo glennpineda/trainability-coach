@@ -20,6 +20,7 @@ import * as payouts from "./payouts.js";
 import * as w8ben from "./w8ben.js";
 import * as accounts from "./accounts.js";
 import * as studioLink from "./studio-link.js";
+import * as handover from "./studio-handover.js";
 import * as passkeys from "./passkeys.js";
 import * as coachClients from "./coach-clients.js";
 import * as today from "./today.js";
@@ -1619,7 +1620,7 @@ const asClient = (what, fn, { chosen = true } = {}) => async (req, res) => {
     res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
   }
 };
-const trainerNameOf = async (id) => (await db.get(`SELECT name FROM coach_accounts WHERE id = ? OR studio_user_id = ? LIMIT 1`, [id, id]))?.name || "";
+const trainerNameOf = async (id) => !id ? "" : (await db.get(`SELECT name FROM coach_accounts WHERE id = ? OR studio_user_id = ? LIMIT 1`, [id, id]))?.name || "";
 const meClient = (c) => ({ id: c.id, firstName: c.first_name, lastName: c.last_name });
 /* A session as the client is given it: one their trainer logged comes without the trainer's notes on it, the session's
    or an exercise's, nor how the trainer saw them come in (review phase 6; Glenn, 26 Dec 2026: "Keep it private"). */
@@ -1667,7 +1668,9 @@ const meAnswer = async (me) => {
   return { client: { ...meClient(c), email: me.email }, trainerName: self ? null : await trainerNameOf(c.trainer_id), units,
     ...(self ? { self: true } : {}),
     programs: shown, sessions: logs.map(sessionForClient), ...(progress ? { progress } : {}),
-    welcomed: !!c.welcomed_at, unread,
+    welcomed: !!c.welcomed_at, unread, look: await handover.lookOf(c.id),
+    /* A member Studio handed over (studio-handover.js): back to Studio's own page, while this session came from there. */
+    ...(Number(c.studio) ? { studio: true } : {}), ...(me.via === "studio" ? { backToStudio: `${STUDIO_PUBLIC}/me` } : {}),
     ...(me.choices.length > 1 ? { others: await meChoices(me) } : {}) };
 };
 
@@ -1828,8 +1831,42 @@ app.post("/api/client-link/habits/:key/tick", linkRoute("client-link habit tick"
 }));
 app.post("/api/me/welcomed", asClient("POST /me/welcomed", async (req, res, me) => {
   await db.run(`UPDATE coach_clients SET welcomed_at = ? WHERE id = ? AND welcomed_at IS NULL`, [new Date().toISOString(), me.client.id]);
+  await db.run(`UPDATE coach_studio_members SET welcomed_at = ? WHERE studio_client_id = ? AND welcomed_at IS NULL`, [new Date().toISOString(), me.client.id]);
   res.json({ ok: true });
 }));
+
+/* How their page looks (/me's Accessibility, Studio's six as a Coach account's; 30 Dec 2026, with the hand-over from
+   Studio, whose member's look is copied once): `{ look }` back. */
+app.post("/api/me/look", asClient("POST /me/look", async (req, res, me) => {
+  const look = await handover.setLook(me.client.id, String(req.body?.key || ""), req.body?.value);
+  if (!look) return res.status(400).json({ error: "That is not one of the choices for how a screen looks", code: "invalid" });
+  res.json({ look });
+}));
+
+/* Studio's Open your program (studio-handover.js; Studio's Coach prompt 8): its ticket (prompt 11's, studioTicket),
+   who they are from Studio, their member record made the first time, and a /me session marked as Studio's, on their
+   program. A ticket opens one session. What went wrong is said on /me/studio (me/StudioGone.jsx), with Back to Studio. */
+app.get("/me/studio", async (req, res, next) => {
+  const ticket = String(req.query.ticket || "");
+  if (!ticket) return next();
+  res.set("Cache-Control", "private, no-store");
+  try {
+    const clientId = studioTicket(ticket);
+    if (!clientId || !await handover.spend(ticket)) return res.redirect(302, "/me/studio?gone=1");
+    const p = await handover.profileOf(STUDIO_ORIGIN, LINK_SECRET(), clientId);
+    if (p.gone) return res.redirect(302, "/me/studio?unknown=1");
+    if (p.down) return res.redirect(302, "/me/studio?down=1");
+    const m = await handover.memberFrom(p.profile);
+    if (m.error) return res.redirect(302, "/me/studio?noemail=1");
+    const t = await portal.startSession(req, m.email, m.id, { via: "studio" });
+    res.append("Set-Cookie", portal.cookieFor(req, t));
+    console.log(`Studio handed over ${m.id}${m.made ? " (their Coach page made)" : ""}`);
+    res.redirect(302, "/me?from=studio");
+  } catch (err) {
+    console.error(`/me/studio failed: ${err.message}`);
+    res.redirect(302, "/me/studio?down=1");
+  }
+});
 
 /* Messages with their trainer, on their own page (review phase 6; Glenn, 26 Dec 2026: "Messages with trainer"): the
    one conversation a client kept in Coach has, read as Studio's /me reads its chat (only what's new with ?after=), and
@@ -1997,6 +2034,7 @@ app.get("/api/me/messages", asClient("GET /me/messages", async (req, res, me) =>
 }));
 app.post("/api/me/messages", asClient("POST /me/messages", async (req, res, me) => {
   const c = me.client;
+  if (!c.trainer_id) return res.status(400).json({ error: "There's no trainer to write to here yet.", code: "no_trainer" });
   const bad = messages.checkMessage({ text: req.body?.text });
   if (bad) return res.status(400).json({ error: bad === "Write a message or attach something." ? "Write a message." : bad, code: "invalid" });
   const name = `${c.first_name} ${c.last_name}`.trim();
@@ -2099,7 +2137,8 @@ app.post("/api/me/passkey", async (req, res) => {
   try {
     const out = await passkeys.signIn(req, req.body?.answer, passkeys.MEMBER);
     if (out.error) return res.status(out.statusCode).json({ error: out.error, code: out.code });
-    const c = await db.get(`SELECT id, email FROM coach_clients WHERE id = ? AND archived = 0`, [out.accountId]);
+    const c = await db.get(`SELECT id, email FROM coach_clients WHERE id = ? AND archived = 0`, [out.accountId])
+      || await db.get(`SELECT studio_client_id AS id, email FROM coach_studio_members WHERE studio_client_id = ?`, [out.accountId]);
     if (!c || !(await portal.signInClients(c.email)).some(x => x.id === c.id)) {
       return res.status(401).json({ error: "This device isn't set up for your page any more. Sign in with a code, then set it up again.", code: "passkey_unknown" });
     }

@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Open your program from Studio: a Studio member's page in Coach** (30 Dec 2026; Glenn pasted Studio's "Prompt for Coach: open a Studio member's program in Coach", written in Studio 29 Dec 2026 after Studio's PR "Open your program in Coach", which is Coach prompt 8 as Glenn changed it: "take them seamlessly to Coach (automatically create their account if they don't have one - connected with their Studio information), and log from there. Just have a back button to go back to Studio. I want to develop the Coach logging even better and don't want a lighter version on Studio." Then: "copy their accessibility settings so it looks like one app we are switching back and forth to", "Only at creation").
+
+Build 1.0.261. Studio's half was on its main (server/coach-handover.js: the card from Coach's `/api/client-link/programs`, the ticket, `GET /api/coach-handover/profile`); its appearance values are Coach's own names (Studio's people.js THEMES, CONTRASTS, MOTIONS, TEXT_SIZES), so they copy straight across (`lookFrom` still maps `reduce` and `x-large` in case).
+
+- **The member's page** (server/studio-handover.js, new; tables in server/db.js): Coach's /me was only for clients kept in Coach (`coach_clients`, one trainer each), and putting a Studio client there would have made them a Coach-kept client in their trainer's lists and moved their messages off Studio's page. So a new table, `coach_studio_members`, keyed by the Studio client id their programs already carry (no new id prefix), with name, email, phone and welcomed_at. `client-portal.signInClients(email)` now returns these too (`studio: 1`), with the trainer of their newest program as `trainer_id`, so every /me route (programs, logging, messages, nutrition, tracker, passkeys, codes) works for them unchanged, and a code sign-in in Coach finds the same page. No trainer's list shows them. Several trainers: /me shows the newest program's trainer's programs (a client kept in Coach has one trainer too); the others' wait for /me to show more than one trainer.
+- **The hand-over**, `GET /me/studio?ticket=…` (server/index.js): prompt 11's `studioTicket`, then `handover.spend` (a ticket once: `coach_used_tickets`, by hash, kept 16 minutes), then Studio's profile (5 seconds; 404 → `/me/studio?unknown=1`, anything else → `?down=1`), then the record made or its name, email and phone refreshed (`memberFrom`; no email → `?noemail=1`), then `portal.startSession(…, { via: "studio" })` (not proved, so Face ID set-up still asks a code; new column `coach_client_sessions.via`) and on to `/me?from=studio`. A bad, used or run-out ticket goes to `/me/studio?gone=1` without asking Studio. `src/me/StudioGone.jsx` says each in words (Studio's for run out: *That link has run out. Open your program again from your member page.*) with **Back to Studio** (STUDIO_URL + `me`), in OuraLinkPage's look.
+- **Their look**: /me had no Accessibility of its own (it followed the device, or what the browser last had). Now `coach_client_looks` (JSON, one row a client), `POST /api/me/look { key, value }` (Coach's six, `accounts.LOOK`'s choices), `look` in the /me answer, applied and remembered by MePage and forgotten on Log out, and **Accessibility** in the /me account menu, the trainer's AccessibilityDialog. A member's Studio look is copied once, when their record is made; later hand-overs never copy it again.
+- **Back to Studio**: `backToStudio` (`${STUDIO_PUBLIC_URL}/me`) in the /me answer only for a session that came from Studio; a link in the header, same window. Signing out of one doesn't sign out of the other. On a phone the COACH wordmark makes way for it (at Large text the row ran off the screen).
+- **Landing on their program**: MePage scrolls to the first program (`data-me-program`, with a scroll margin for the sticky header) when it came with `?from=studio`, then takes it off the address.
+- **The welcome** for a member says the page was opened from Studio and that their name, email and phone come from Studio (a Coach-kept client's says their trainer keeps them).
+- **Found while testing**: the AccessibilityDialog, at Large text on a phone, was wider than the screen (a grid with an auto column, and six theme chips that couldn't shrink). Its rows now wrap and its column is `minmax(0,1fr)`; trainers get the fix too. `trainerNameOf("")` would have matched an account with no Studio id; it now answers "" for no id. /me's Messages refuses with *There's no trainer to write to here yet.* when there is no trainer.
+- Tests: test/studio-handover.test.mjs (new, a stand-in Studio): bad, run-out and made-up tickets sign nobody in and Studio isn't asked; the first hand-over makes the page with the look copied (dark, reduced motion, large), lands on the program with Back to Studio, and the ticket can't be used again; the trainer's Clients list doesn't show them; they log a session; they change text size in Coach, Studio's changes, a second hand-over keeps Coach's; a code sign-in finds the same page without Back to Studio; Studio's 404 and no email said. Browser: the hand-over at 375 in the copied dark, large look (welcome, program, menu, Accessibility, run out), no page errors. MANUAL 5.8 (Open your program, Accessibility in the menu), README.
+- Untested here: Studio's real card and its ticket against this (a stand-in Studio only); Glenn tries it from his own member page in Studio on a program written for him, as Studio's prompt says.
+
 **Coach's half of Studio prompts 11 and 14** (30 Dec 2026; Glenn: "I'm building all the prompts in studio now").
 
 Build 1.0.260. Of the prompts in docs/STUDIO-PROMPTS.md, two waited on Coach: 11 (Connect Oura from Studio's own member page) and 14 (nutrition on Studio's /me). Both built now so Studio's work meets a Coach that answers. Told Glenn: 13 (WHOOP and Fitbit on sessions) stays held while Coach offers only Oura, and 6 (paying trainers outside the team) says not to build before talking it through; the rest (1–5, 8–10, 12) need nothing more from Coach, or Coach's side waits on Studio's as their notes say.
@@ -4735,8 +4749,20 @@ more.* Tap **Hide the heaviest sets** to put it away.
 A client kept in Coach (a Coach account's clients) has a page of their own
 at **trainabilitycoach.com/me**. On it they see the programs you have
 designed for them and log the sessions they train on their own, in the
-same box you use (5.7). A client a Trainability trainer keeps in Studio
-uses Studio's own page instead.
+same box you use (5.7).
+
+**A client of your Trainability account** (kept in Studio) opens it from
+Studio's own member page: on its **Trainers** tab, each program you wrote
+for them has a card with **Open your program**. Tapping it brings them
+straight to their page in Coach, signed in with no code, on their newest
+program, ready to **Log this session**. The first time, Coach makes their
+page from what Studio has (their name, email and phone) and copies how
+Studio looks for them (light or dark, text size and the rest); after that
+they set it in Coach. While they came from Studio, **Back to Studio** at the
+top takes them back. They can also sign in at
+**trainabilitycoach.com/me** with a code, like any client. If the link has
+run out, Coach says *That link has run out. Open your program again from
+your member page.*
 
 ![Habits and daily targets on a client's own page](docs/images/07-nutrition-me.png)
 
@@ -4780,7 +4806,8 @@ again.
 **At the top of their page** are **Messages** (7.4), with a number when you
 have written something they haven't read, and their initials. Tapping
 their initials opens their menu: their name and email, then
-**Notifications** (where this server sends them), **Face ID or
+**Accessibility** (light or dark, theme, contrast, color, motion and text
+size, as yours in 3.6), **Notifications** (where this server sends them), **Face ID or
 fingerprint** (where their device can), **Add to Home Screen** (where their
 phone offers it), **Switch to …** for anybody else using the same email, and
 **Log out**.

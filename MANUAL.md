@@ -2888,8 +2888,20 @@ more.* Tap **Hide the heaviest sets** to put it away.
 A client kept in Coach (a Coach account's clients) has a page of their own
 at **trainabilitycoach.com/me**. On it they see the programs you have
 designed for them and log the sessions they train on their own, in the
-same box you use (5.7). A client a Trainability trainer keeps in Studio
-uses Studio's own page instead.
+same box you use (5.7).
+
+**A client of your Trainability account** (kept in Studio) opens it from
+Studio's own member page: on its **Trainers** tab, each program you wrote
+for them has a card with **Open your program**. Tapping it brings them
+straight to their page in Coach, signed in with no code, on their newest
+program, ready to **Log this session**. The first time, Coach makes their
+page from what Studio has (their name, email and phone) and copies how
+Studio looks for them (light or dark, text size and the rest); after that
+they set it in Coach. While they came from Studio, **Back to Studio** at the
+top takes them back. They can also sign in at
+**trainabilitycoach.com/me** with a code, like any client. If the link has
+run out, Coach says *That link has run out. Open your program again from
+your member page.*
 
 ![Habits and daily targets on a client's own page](docs/images/07-nutrition-me.png)
 
@@ -2933,7 +2945,8 @@ again.
 **At the top of their page** are **Messages** (7.4), with a number when you
 have written something they haven't read, and their initials. Tapping
 their initials opens their menu: their name and email, then
-**Notifications** (where this server sends them), **Face ID or
+**Accessibility** (light or dark, theme, contrast, color, motion and text
+size, as yours in 3.6), **Notifications** (where this server sends them), **Face ID or
 fingerprint** (where their device can), **Add to Home Screen** (where their
 phone offers it), **Switch to …** for anybody else using the same email, and
 **Log out**.
