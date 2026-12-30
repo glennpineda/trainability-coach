@@ -28,6 +28,7 @@ import { MeOura } from "../oura/MeOura";
 import { MeNutrition } from "./MeNutrition";
 import { Lifting } from "../clients/Lifting";
 import { HowToLink, HowToSheet } from "./HowTo";
+import { SegRow } from "../chrome/SegRow";
 import { MeFaceIdDialog, MeMenu, MeMessages, MeNotifications, MePasskeyAsk, MessagesButton, MeWelcome, OfflineBar, useMePush } from "./MeParts";
 
 /**
@@ -248,15 +249,15 @@ function Program({ p, units, onLog, trainerFirst }) {
         <p className="text-sm" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</p>
         {p.notes && <p className="text-sm mt-1 cx-wrap">{p.notes}</p>}
       </div>
+      {/* The days on a band of tabs, as the trainer's program page (Studio's SegRow; Glenn, 30 Dec 2026: "Let's keep
+          the days here in a tab band instead"). */}
       {days.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label={`${p.name}: days`}>
-          {days.map((x, i) => (
-            <button key={x.id} type="button" role="tab" aria-selected={x === d} className="rounded-full px-3 py-1.5 text-sm whitespace-nowrap"
-              style={x === d ? { background: "var(--accent)", color: "#fff" } : { background: "var(--ghost-fill)", color: "var(--ink)" }} onClick={() => setAt(i)}>{x.name}</button>
-          ))}
+        <div className="overflow-x-auto" data-me-day-tabs="">
+          <SegRow pick fit className="min-w-max" label={`${p.name}: days`} value={d.id} onPick={(k) => setAt(days.findIndex(x => x.id === k))}
+            panelId={`me-day-${p.id}`} idOf={(key) => `me-day-tab-${key}`} items={days.map(x => ({ key: x.id, label: x.name }))} />
         </div>
       )}
-      <div>
+      <div id={`me-day-${p.id}`} role="tabpanel" aria-labelledby={`me-day-tab-${d.id}`}>
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-medium">{d.name}{d.minutes ? <span className="text-sm font-normal" style={muted}> · {d.minutes} min</span> : null}</h3>
           <button type="button" className="cx-btn-primary px-3 py-2 text-sm flex items-center gap-1.5 shrink-0" onClick={() => onLog(p, d)}>
