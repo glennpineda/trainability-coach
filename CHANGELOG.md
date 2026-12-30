@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The log is in three tabs, Session, Exercises and How it went; a workout opens on Exercises.
+
 - The log's how-to is behind an (i) beside its title.
 
 - Start workout counts down 3, 2, 1 inside growing rings before the log opens.

@@ -10,6 +10,7 @@ import {
   plannedOf, setsToFill, kgFrom, shownWeight, entryText, changeText, painText, minutesBetween, MAX_SETS,
   CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount,
 } from "../lib/workout-log";
+import { SegRow } from "../chrome/SegRow";
 import { readLive, startLive, patchLive, clearLive, askToOpen, elapsedText, clockText, hhmmOf, msOf } from "../lib/live-workout";
 import { sessionSeconds, partSeconds } from "../lib/session-time";
 import { LiftCheckDialog } from "../billy/LiftCheck";
@@ -273,7 +274,6 @@ function StartAsk({ day, who, plannedMins, sets, busy, error, onStart, onMark, o
 
 /* A small heading inside the form. */
 /* Studio's GroupHead: sentence case, 15px semibold, in ink. */
-const Part = ({ children }) => <h3 className="text-[15px] font-semibold mt-1" style={{ color: "var(--ink)" }}>{children}</h3>;
 
 function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, self = false, onClose, onSaved, onSignedOut }) {
   const first = (program.clientName || "").split(" ")[0] || "the client";
@@ -356,6 +356,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   }));
   const tick = (r) => tickOf({ planned: r.planned, working: filled(r).filter(x => !x.warmup).length, change: r.change });
   const ticks = rows.map(tick);
+  /* On the Exercises tab: how many are done, once one is. */
+  const doneCount = ticks.filter(t => t === "done" || t === "swapped").length;
 
   /* The clock: from when it started (Started moves it), every second while the workout goes on. */
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -403,6 +405,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return () => patchLive({ open: false }, keyOf);
   }, [live]);  // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* Which part is open: a workout started opens on its exercises; a session written afterwards, on its day and times. */
+  const [tab, setTab] = useState(() => (mode === "live" || mode === "start" ? "exercises" : "session"));
+  const bodyRef = useRef(null);
+  const pickTab = (k) => { setTab(k); if (bodyRef.current) bodyRef.current.scrollTop = 0; };
   /* The how-to under the title, opened by its (i). */
   const [about, setAbout] = useState(false);
   /* Shown once the countdown ends: the log grows in behind the rings. */
@@ -521,7 +527,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
       <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start" || mode === "count"}
-        className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" ? { display: "none" } : {}) }}>
+        className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ height: "92dvh", maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" ? { display: "none" } : {}) }}>
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
           {/* Its how-to behind an (i) beside the title, Studio's Intro (its primitives.jsx; Glenn, 30 Dec 2026: "Let's put
@@ -536,7 +542,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             ? <button type="button" className="cx-icon-btn" onClick={putAway} aria-label="Put it away; the workout keeps going" title="Put it away; the workout keeps going" data-log-away=""><ChevronDown size={18} aria-hidden="true" /></button>
             : <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>}
         </div>
-        <div className="overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0">
+        {/* Three parts on a band of tabs under the title (Glenn, 30 Dec 2026: "Let's create a tab band ... Where we split
+            the current dialog into 3. (1) All the stuff above the exercises, (2) the exercises, and (3) how it went. When we
+            start a workout. Let's default to going to the exercises right away"): Studio's SegRow, as the program's days. */}
+        <div className="px-4 pt-3 flex-none" data-log-tabs="">
+          <SegRow pick fit label="Parts of the log" value={tab} onPick={pickTab} panelId="log-part" idOf={(k) => `log-tab-${k}`}
+            items={[{ key: "session", label: "Session" }, { key: "exercises", label: "Exercises", figure: doneCount ? `${doneCount}/${rows.length}` : null }, { key: "went", label: "How it went" }]} />
+        </div>
+        <div ref={bodyRef} id="log-part" role="tabpanel" aria-labelledby={`log-tab-${tab}`} className="overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0 content-start">
           {offer && (
             <div className="cx-note p-3 grid gap-2" data-log-kept="">
               <p className="text-sm font-semibold">{self ? "You were logging" : `You were logging ${first}'s`} {day.name}</p>
@@ -547,6 +560,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               </div>
             </div>
           )}
+          <div hidden={tab !== "session"} className="grid gap-3 min-w-0" data-log-part="session">
           {about && <p className="text-sm" style={muted} data-log-about="">
             {program.name}{self ? "" : ` · ${first}`}. {live ? "Add each set as it's done." : "Add the sets that were done."} An exercise ticks itself when its sets are in. Everything else is optional.
           </p>}
@@ -590,9 +604,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               ))}
             </div>
           </Fold>
+          </div>
 
-          <Part>The exercises</Part>
-          <ul className="grid gap-2">
+          <ul hidden={tab !== "exercises"} className="grid gap-2" data-log-part="exercises">
             {rows.map((r, i) => {
               let num = 0;
               const setLabels = r.sets.map(s => (s.warmup ? "Warm-up" : `Set ${++num}`));
@@ -739,7 +753,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             })}
           </ul>
 
-          <Part>How it went</Part>
+          <div hidden={tab !== "went"} className="grid gap-3 min-w-0" data-log-part="went">
           <div className="grid gap-1.5 text-xs" style={muted}>
             <span><span className="font-medium" style={{ color: "var(--ink)" }}>How hard was the whole session?</span>{details.effort ? ` ${details.effort}: ${EFFORT[details.effort]}` : " 1 very easy · 10 as hard as it gets"}</span>
             <Scale n={10} label="How hard the whole session was, 1 to 10" value={details.effort} words={(v) => EFFORT[v]} onChange={(effort) => setDetail({ effort })} />
@@ -750,6 +764,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             <textarea className="cx-input text-sm" rows={2} maxLength={1000} style={{ color: "var(--ink)" }} value={note}
               placeholder="Such as: tired today, slept badly" onChange={e => setNote(e.target.value)} />
           </label>
+          </div>
         </div>
         {/* The workout's clock with the rest between sets (Ideas scout idea 8), always in sight; folded, the clock alone,
             smaller (Glenn, 30 Dec 2026: "Have this time with the rest timer panel so it's always visible, have that panel
@@ -789,7 +804,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       </form>
       {mode === "start" && (
         <StartAsk day={day} who={self ? "" : first} plannedMins={plannedMins} sets={rows.reduce((t, r) => t + plannedSetCount(r.planned), 0)} busy={busy} error={error}
-          onStart={() => setMode("count")} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); }} onCancel={onClose} />
+          onStart={() => setMode("count")} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); setTab("session"); }} onCancel={onClose} />
       )}
       {mode === "count" && <Countdown onGo={() => { begin(); setRevealed(true); }} />}
       {ending && (

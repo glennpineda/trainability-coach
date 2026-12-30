@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The log in three tabs: Session, Exercises, How it went** (30 Dec 2026; Glenn, the space under Log Push circled: "Let's create a tab band that it's gonna be places where i circled on screenshot. Where we split the current dialog into 3. (1) All the stuff above the exercises, (2) the exercises, and (3) how it went. When we start a workout. Let's default to going to the exercises right away"). Build 1.0.284.
+
+Studio's SegRow (src/chrome/SegRow.jsx, already Coach's copy of Studio's segmented tabs, as on the program's days in /me) on a band of its own under the log's title (`data-log-tabs`, `fit`, the WAI-ARIA tabs it brings): **Session** (the kept-workout offer, the (i)'s how-to, Day of the session, Started and Finished, Took, How … came in), **Exercises** (the list; its figure counts the exercises done or swapped, "2/5", once one is) and **How it went** (how hard, how it was for them, the note). Each part stays mounted and is hidden (`hidden`, `data-log-part`), so nothing typed is lost and a rest timer or film keeps going across tabs. The scrolling body is the tab panel (`#log-part`) and goes back to the top on a change of tab. A workout started (and one carried on) opens on **Exercises**; a session written afterwards (It was on another day, or Change the session) on **Session**, where its day and times are. The "The exercises" and "How it went" headings went (the tabs say them), and with them the `Part` heading. What turned out differently: with the short tabs the sheet shrank and jumped, so it now holds its height, 92dvh, the most it could grow to before. Checked in Chromium at 390, dark and light, on each tab: opens on Exercises; Session and How it went fill the same sheet. npm test unchanged.
+
+Files: src/programs/LogSession.jsx, MANUAL.md, CHANGELOG.md.
+
 **The log's how-to behind an (i)** (30 Dec 2026; Glenn, the paragraph under Log Push circled: "Let's put all of these in an (i) next to the title"). Build 1.0.283.
 
 Studio's way (its `Intro` and `IntroSlot`, src/components/primitives.jsx: a tab's or a dialog's explanation folded behind an (i) beside its heading, Info 16, iron, the accent while open, "What this is" / "Hide what this is"). Coach has no copy of Intro, and this is the only place, so it is written in place in src/programs/LogSession.jsx: the title and the (i) (`data-log-info`) share the head's left side, the title truncating; the paragraph ("Standard Build · Avery. Add each set as it's done. An exercise ticks itself when its sets are in. Everything else is optional.", or "Add the sets that were done." for a past one) shows only while it is open (`data-log-about`), where it always was. Closed each time the log opens. Checked in Chromium at 390, dark and light, closed and open. MANUAL says where it is.
@@ -4800,10 +4806,15 @@ it.
 
 **While it goes on.**
 
-1. The **Log Day A** box opens. **Day of the session** is today, **Started**
-   is the time the countdown ended (change it if you started
-   earlier or later; the clock counts from there) and **Finished** says
-   *When you end it*.
+1. The **Log Day A** box opens on its **Exercises** tab. The band of tabs
+   under its title splits it in three: **Session** (the day, the times and
+   how Avery came in), **Exercises** (with how many are done, such as
+   *2/5*, once one is) and **How it went**. Tap a tab to go to it; what you
+   wrote on the others stays.
+   - On **Session**, **Day of the session** is today, **Started**
+     is the time the countdown ended (change it if you started earlier or
+     later; the clock counts from there) and **Finished** says *When you
+     end it*.
 2. At the foot is the workout's clock, always in sight: a green dot, the
    time since it started (such as *31:07*), *On-going* and *should end
    about 7:28 PM*, with the rest bar under it (**Resting between sets**,
@@ -4811,7 +4822,7 @@ it.
    with the clock alone. Tap the **⌃** to have the rest bar back. The
    phone remembers which you chose. A rest still counts and chimes while
    it is small.
-3. **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
+3. On **Session**, **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
    **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
    none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
    take it off. Folded, its line shows what you tapped.
@@ -4861,7 +4872,7 @@ it.
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
    - **Check with Billy** films a set and has Billy check the form (6.4).
-8. **How it went**: **How hard was the whole session?** from 1 (very easy)
+8. On the **How it went** tab: **How hard was the whole session?** from 1 (very easy)
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
    you like.
@@ -4895,7 +4906,7 @@ going**.
 
 **A session on another day.** From **It was on another day**, or when
 changing a session already saved (4.3), the box has no clock and no rest
-bar. Choose the **Day of the session**, type **Started** and **Finished**
+bar, and it opens on its **Session** tab. Choose the **Day of the session**, type **Started** and **Finished**
 (with both, it says how long it took beside the plan, such as *Took 64 min ·
 the plan is about 60 min*), add the sets as above, and tap **Save the
 session**. It says *Saving…*, then *Day A logged.* **Cancel** (or the **×**,
