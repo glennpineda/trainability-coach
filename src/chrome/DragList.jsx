@@ -33,6 +33,10 @@ export function DragList({ items, onMove, renderItem, disabled = false, label = 
     if (disabled) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    /* It feels picked up: a tap on the phone, and no text chosen while it moves (Glenn, 30 Dec 2026: "it kinda makes
+       me feel like it's about to select text rather than moving the row"). */
+    try { navigator.vibrate?.(10); } catch { /* none */ }
+    document.documentElement.dataset.dragging = "";
     setDragging(id);
   };
   const move = (e) => {
@@ -57,6 +61,7 @@ export function DragList({ items, onMove, renderItem, disabled = false, label = 
   const end = () => {
     if (!dragging) return;
     const id = dragging;
+    delete document.documentElement.dataset.dragging;
     setDragging(null);
     const to = order.findIndex(i => i.id === id);
     if (to !== committed.current.findIndex(i => i.id === id)) {
@@ -84,13 +89,12 @@ export function DragList({ items, onMove, renderItem, disabled = false, label = 
     <Tag onPointerMove={move} onPointerUp={end} onPointerCancel={end} className={className || undefined}>
       {order.map(item => (
         <Row key={item.id} ref={el => { if (el) rows.current.set(item.id, el); else rows.current.delete(item.id); }}
-          className="flex items-stretch" data-drag-row=""
-          style={dragging === item.id ? { opacity: 0.9, background: "var(--accent-soft)", borderRadius: 8 } : undefined}>
+          className="flex items-stretch cx-drag-row" data-drag-row="" data-lifted={dragging === item.id ? "" : undefined}>
           {!disabled && (
             <button type="button" aria-label={`Move ${label(item)}: drag, or use the up and down arrow keys`} title="Drag to move"
               onPointerDown={e => start(e, item.id)} onKeyDown={e => byKey(e, item)}
-              className="flex items-start pt-3 pr-1 -ml-1 flex-none" style={{ cursor: "grab", touchAction: "none", color: "var(--iron)" }} data-grip="">
-              <GripVertical size={16} aria-hidden="true" />
+              className="cx-grip flex-none -ml-2 mr-0.5" data-grip="">
+              <GripVertical size={20} aria-hidden="true" />
             </button>
           )}
           <div className="flex-1 min-w-0">{renderItem(item, order.indexOf(item))}</div>

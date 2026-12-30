@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The grip for moving a row is bigger, in a grey square; held, the row lifts with a blue edge and a shadow, and no text is selected while it moves.
+
 - Logging a session as it happens: Start the workout? (with when it should end, Mark it done, and It was on another day); every exercise starts empty, with Add a set; ticks that colour themselves (green all sets, orange some, red done as another); the workout's clock with the rest timer, folding small; End workout; and a Workout on-going card on every page back to the log.
 
 - Make an exercise your own from the program's Add an exercise box when the search finds nothing. Coach IQ asks before saving one the library seems to have (Use the library's, or Mine is different). On Suggestions the Primary Master can also link one to a library exercise or say it isn't for the library, and the trainer is told.

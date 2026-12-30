@@ -2569,8 +2569,9 @@ of your own, such as a client's home, is never questioned.
   its exercises. A day
   with exercises asks first: *Take Day A out of the program? Its 5 exercises
   go with it.* Tap **Take it out**, or **Keep it**.
-- To move an exercise, drag it by its grip (the dots on its left) up or
-  down the day and let go. On a keyboard, tap the grip and press the up or
+- To move an exercise, press its grip (the dots in a grey square on its
+  left): the row lifts, with a blue edge. Drag it up or down the day and
+  let go. On a keyboard, tap the grip and press the up or
   down arrow. The bin takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
   reps, load and note go with it.*
 - **A superset or a giant set**: in its box (**Details**), tick **Done

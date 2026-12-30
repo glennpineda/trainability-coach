@@ -1025,3 +1025,25 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 @keyframes cx-live-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--tick-done) 8%, transparent); } }
 :root[data-still] .cx-live-dot { animation: none; }
 @media (prefers-reduced-motion: reduce) { .cx-live-dot { animation: none; } }
+
+/* The drag grip (DragList): a bigger handle that reads as one to hold, not text to select (Glenn, 30 Dec 2026: "make
+   the sort button slightly bigger and make it feel like we are about to move it"). Pressed, it fills; held, the row
+   lifts off the list with a shadow, and nothing on the page is selected while it moves. */
+.cx-grip {
+  width: 32px; height: 44px; align-self: flex-start; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; color: var(--iron); cursor: grab; touch-action: none;
+  background: color-mix(in srgb, var(--iron) 10%, transparent);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color .12s ease, color .12s ease;
+}
+.cx-grip:hover { color: var(--ink); background: var(--accent-soft); }
+.cx-grip:active, [data-lifted] > .cx-grip { color: var(--accent); background: var(--accent-soft); cursor: grabbing; }
+.cx-drag-row { border-radius: 12px; transition: box-shadow .15s ease, transform .15s ease, background-color .15s ease; }
+.cx-drag-row[data-lifted] {
+  position: relative; z-index: 5; background: var(--chalk); transform: scale(1.015);
+  box-shadow: 0 0 0 1.5px var(--accent), 0 14px 30px -10px rgba(0,0,0,.45);
+}
+:root[data-dragging], :root[data-dragging] * { user-select: none !important; -webkit-user-select: none !important; cursor: grabbing !important; }
+:root[data-still] .cx-drag-row, :root[data-still] .cx-grip { transition: none; }
+:root[data-still] .cx-drag-row[data-lifted] { transform: none; }
+@media (prefers-reduced-motion: reduce) { .cx-drag-row, .cx-grip { transition: none; } .cx-drag-row[data-lifted] { transform: none; } }

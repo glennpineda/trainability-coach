@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A grip that feels like moving the row, not choosing text** (30 Dec 2026; Glenn, with a picture of a day being designed on his phone: "Can we make the sort button slightly bigger and make it feel like we are about to move it? On the phone it kinda makes me feel like it's about to select text rather than moving the row"). Build 1.0.272.
+
+The grip in `src/chrome/DragList.jsx` (Studio's DragList, whose grip is the same bare 16px GripVertical; nothing newer in Studio to copy) is now a handle: the icon at 20px in a 32 × 44 rounded square with a soft grey fill (`.cx-grip` in `src/index.css`, the iron colour at 10%), so it reads as something to hold. Pressed, it turns the accent colour on the accent's soft fill. Held, the row lifts: `data-lifted` on the row gives it the card's surface, a 1.5px accent edge, a shadow and a slight scale (no scale or easing under reduced motion or `data-still`). Nothing on the page can be selected, and the cursor is a closed hand, while it moves (`data-dragging` on the page's root, set on press and taken off on release), and the grip turns off the phone's long-press callout and tap highlight. A 10 ms vibration on press, where the phone allows it. The first try let the grip stretch the whole row's height, so its pressed fill was a tall bar; it now sits at the top, a fixed square. Used by the Designer's exercises, warm-up and cool-down lists and the Order of the days. Checked in Chromium with touch at 390, light and dark: at rest, held (no text selected), and let go (the page's drag mark gone). MANUAL 5.x's line on moving an exercise names the grey square and the lift.
+
+Files: src/chrome/DragList.jsx, src/index.css, MANUAL.md, CHANGELOG.md.
+
 **Logging a workout as it happens: empty sets, ticks that colour themselves, Start, End, the clock and the on-going card** (30 Dec 2026; Glenn, with a picture of the log: "we need to redesign how we log workout sessions: 1. all exercises need to start empty, as in no sets. The user adds the sets as they go, setting each rep/time field etc then. 2. the exercises shouldnt be ticked by default. It should become a green tick if the planned sets are done, orange if at least one but not all is done, and red tick if it was replaced by a different exercise. 3. We should set the start time as when we clicked the log button (but still editable if they started earlier or later) 4. We should have an \"end workout\" that saves and sets the end time for the workout."; then "Let's also have a timely for how long you've worked out. Then if the user clicks to something else on the app, lets have a card sticky on the bottom of the screen that can take them back to the workout logging. Show the timer on this card and something that indicates that's it's \"on-going\""; of the mock-up: "Remove the back to it and just show a chevron on the right", "Have this time with the rest timer panel so it's always visible, have that panel to be collapsible to a smaller version that only shows the timer with smaller font", "And lastly, when we click the log button, lets have a \"start workout\" version of this dialog as well. Show the expected end time based on what we think the workout should take"; "Build it"; and, while it was being built, "Optionally, when we click the log button, maybe on the start workout dialog, have an option to just \"log\" that we've done the workout without setting any values for the exercises. An indicator that we've done it only."). Build 1.0.271.
 
 Mocked up first in five screens (the start question, the log going on, the end ask, the on-going card, the folded clock), changed three times on Glenn's marks, then built. Studio has no live workout logging to copy from (its /me logs after the fact), so this is Coach's own; the dialogs are Coach's ConfirmDialog, the buttons on Studio's levels.
@@ -4547,8 +4553,9 @@ of your own, such as a client's home, is never questioned.
   its exercises. A day
   with exercises asks first: *Take Day A out of the program? Its 5 exercises
   go with it.* Tap **Take it out**, or **Keep it**.
-- To move an exercise, drag it by its grip (the dots on its left) up or
-  down the day and let go. On a keyboard, tap the grip and press the up or
+- To move an exercise, press its grip (the dots in a grey square on its
+  left): the row lifts, with a blue edge. Drag it up or down the day and
+  let go. On a keyboard, tap the grip and press the up or
   down arrow. The bin takes it out, after asking: *Take Goblet squat out of Day A? Its sets,
   reps, load and note go with it.*
 - **A superset or a giant set**: in its box (**Details**), tick **Done
