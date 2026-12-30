@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**No number on the day tabs** (30 Dec 2026; Glenn, asking "What's the number after the workout day name?", told it counted Coach IQ's points to stop at or take care with on that day: "Let's remove it from the tab band and just keep it inside its tab instead"). Build 1.0.295.
+
+src/programs/Designer.jsx: the day tabs' SegRow items lost their `figure` (the day's checks with a level other than note); each tab is the day's name alone. The points themselves still show inside the day, under its name and on their exercises, and in Coach IQ's check on the program's card. MANUAL.md's line on the tab number now says a day's points are inside it. Built; a wording and look change, so no test.
+
+Files: src/programs/Designer.jsx, MANUAL.md, CHANGELOG.md.
+
 **Log this session at the top beside Edit; Resume workout; your own workout's card in the app** (30 Dec 2026; Glenn, a program day on his iPad: "Let's move the log button to the left of the edit button on top instead."; then, of *A workout is on-going*: "First rename the get back to it button to "resume workout", then when I click on this button nothing happens. Also, when I have an ongoing workout (like this one) we should have that sticky card we created earlier already showing"). Build 1.0.294.
 
 The button: in src/programs/Designer.jsx, Log this session left the foot of the day for the day's top row, left of Edit, as `cx-btn-primary` at Edit's size (40px, text-sm, px-3.5, a 15 icon); still hidden while the day is edited (Done showing) and for a frozen program or a day with no exercises. The empty Sessions line in src/clients/ClientPrograms.jsx now says "on a day", not "under a day".
@@ -4720,7 +4726,7 @@ of your own, such as a client's home, is never questioned.
 - **One day at a time.** A program with more than one day shows its days as
   tabs in a band above them (**Upper A**, **Lower A**, **Upper B** …); tap one
   to see that day. On a phone, slide the band sideways to reach the rest. A
-  tab with a number has that many points to stop at or take care with (5.4).
+  day's points to stop at or take care with (5.4) are inside it.
   The day you were on stays picked while you go to other pages.
 - **Add a day**, at the bottom, adds the next day in the program's turn:
   Upper C after Lower B, Day D after Day C, and shows it.

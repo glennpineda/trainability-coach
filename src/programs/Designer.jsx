@@ -577,9 +577,9 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
           {tabsStuck && <div className="text-xs font-semibold truncate mb-1 px-1" style={{ color: "var(--ink)" }}>{p.name}</div>}
           <div className="overflow-x-auto">
             <SegRow pick fit className="min-w-max" label="Days" value={shown?.id} onPick={(k) => { setDayId(k); if (tabsStuck) tabsRef.current?.scrollIntoView?.({ block: "start" }); }} panelId="day-panel" idOf={(key) => `day-tab-${key}`}
-              items={p.days.map(d => ({ key: d.id, label: d.name,
-                /* What there is to stop at or take care with on a day, so a day out of sight still says so. */
-                figure: p.check.filter(c => c.day === d.id && c.level !== "note").length || null }))} />
+              /* Only the day's name: its warnings stay inside it (Glenn, 30 Dec 2026: "Let's remove it from the tab band and
+                 just keep it inside its tab instead"). */
+              items={p.days.map(d => ({ key: d.id, label: d.name }))} />
           </div>
         </div>
       )}

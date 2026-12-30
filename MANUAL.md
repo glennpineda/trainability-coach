@@ -2576,7 +2576,7 @@ of your own, such as a client's home, is never questioned.
 - **One day at a time.** A program with more than one day shows its days as
   tabs in a band above them (**Upper A**, **Lower A**, **Upper B** …); tap one
   to see that day. On a phone, slide the band sideways to reach the rest. A
-  tab with a number has that many points to stop at or take care with (5.4).
+  day's points to stop at or take care with (5.4) are inside it.
   The day you were on stays picked while you go to other pages.
 - **Add a day**, at the bottom, adds the next day in the program's turn:
   Upper C after Lower B, Day D after Day C, and shows it.

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A program's day tabs show only the day's name; its Coach IQ points are inside the day.
+
 - Log this session sits at the top of a program day, beside Edit. Resume workout (was Go back to it) now works for a workout started on your own page, whose card shows in the app too.
 
 - In the log, an exercise's number and name share a line, with its plan under them and the tick as tall as both.
