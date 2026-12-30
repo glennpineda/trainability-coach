@@ -335,6 +335,7 @@
 .cx-picker-list { background: var(--chalk); color: var(--ink); border: 1px solid var(--iron-line); border-radius: 8px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, .18); overscroll-behavior: contain; }
 .cx-picker-list [role="option"] + [role="option"] { border-top: 1px solid var(--iron-line); }
+.cx-swap-option:hover, .cx-swap-option:focus-visible { background: var(--paper); }
 
 /* The two ways to start a program (Glenn, 29 Dec 2026: "two big buttons to choose from if they want to create one
    using Coach IQ or start from blank"): row buttons made big, an icon over a title and a line, left-aligned. */

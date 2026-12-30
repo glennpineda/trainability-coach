@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Swap's choices float over the list** (30 Dec 2026; Glenn, with a picture of the choices open under Hammer curl, pushing the day down: "Let's make the swap options pop up as a submenu layer instead so it doesn't push down the list"). Build 1.0.277.
+
+`Swaps` (`src/programs/Designer.jsx`) is now drawn in a portal over the page, in the app's dropdown look (`cx-picker-list`, from Studio's Picker): "Swap for" and a × at the top (kept in place as it scrolls), then each choice a full-width row with a small swap icon, tapped to use it (it was a "Use it" button on each). It hangs under the exercise's row of buttons (`data-swap-row`, on the main list's row and on a warm-up's Swap-and-bin pair), as wide as that row but at least 320px and never off the screen. Placed by its own reckoning, not Picker's `useFloatingList`: it stops 8px above the bottom bar (`.cx-navslot`, when that is at the foot) and opens upward when there is more room above, under the header, and scrolls inside (160–420px). A tap outside, the × or Escape closes it; tapping Swap again does too. Checked in Chromium (390 dark and light, 820): the exercise below doesn't move when it opens, a tap outside closes it, and a choice swaps the exercise in. MANUAL 5.2's Swap says it.
+
+Files: src/programs/Designer.jsx, src/index.css, MANUAL.md, CHANGELOG.md.
+
 **A day can be Not specified; Unlink and Swap on Studio's button levels** (30 Dec 2026; Glenn, with a picture of the day's box: "On the 'what this day trains', can we have a 'not specified' or something similar option?"; then "For the unlink and swap buttons, can you double check if that's the look we usually do for buttons like that?"). Build 1.0.276.
 
 **Not specified**: a new day kind `any` (`DAY_KINDS.any` in `server/programs.js`), labelled "Not specified", whose movement patterns are every other kind's together, so Coach IQ's suggestions and "What's this day missing?" draw from all of them, with none of the upper-only or lower-only filters (those name the kinds). Its day goal is the program's, as for any day not a circuit or mobility. It is `designOnly`: first in the day's box (`DayForm` in `src/programs/Designer.jsx`), left out of the New program steps (`ProgramSteps.jsx` filters it) and refused by the build (`Choose what each day works.`), since Coach IQ builds each day from what it is for. A day left open sends `kindLabel: ""`, so nothing shows beside its name, nor before the exercise count in Order of the days. Test in test/workout-log-flow.test.mjs (offered in the list, saved, no label, suggestions come, the build refuses it).
@@ -4557,8 +4563,10 @@ one they haven't done in eight weeks or more (*Avery hasn't done it in 10
 weeks.*), and, a little, something new altogether (*New for Avery.*); and a
 little away from what was in their last program.
 
-**Swap**, under an exercise, lists exercises that could stand in for it,
-already fitting the place, the level and the limitations. Tap **Use it**.
+**Swap**, under an exercise, opens **Swap for** over the list: exercises
+that could stand in for it, already fitting the place, the level and the
+limitations. Tap one to use it; its sets, reps and place in the day stay.
+Tap outside it, the **×**, or press Escape to close it.
 
 **Ask Billy about it**, at the top, and **Ask Billy about** a day, open
 Billy's panel with the question asked. He reads the program, its check and

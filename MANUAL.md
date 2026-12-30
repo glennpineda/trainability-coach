@@ -2541,8 +2541,10 @@ one they haven't done in eight weeks or more (*Avery hasn't done it in 10
 weeks.*), and, a little, something new altogether (*New for Avery.*); and a
 little away from what was in their last program.
 
-**Swap**, under an exercise, lists exercises that could stand in for it,
-already fitting the place, the level and the limitations. Tap **Use it**.
+**Swap**, under an exercise, opens **Swap for** over the list: exercises
+that could stand in for it, already fitting the place, the level and the
+limitations. Tap one to use it; its sets, reps and place in the day stay.
+Tap outside it, the **×**, or press Escape to close it.
 
 **Ask Billy about it**, at the top, and **Ask Billy about** a day, open
 Billy's panel with the question asked. He reads the program, its check and

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BackRow } from "../chrome/BackRow";
 import { BodyMap, scaleOf } from "./BodyMap";
 import { loadLine, percentOf } from "../lib/one-rm";
@@ -174,37 +175,73 @@ function Points({ list }) {
 const checkWords = (placeName, list) => `Check ${placeName ? `“${placeName}”` : "the place"} has ${kindsWords(list)}.`;
 
 /* Alternatives for one exercise, fitted to this program. */
+/* The swap choices float over the list, under the exercise's buttons, as the app's dropdowns do (Glenn, 30 Dec 2026:
+   "Let's make the swap options pop up as a submenu layer instead so it doesn't push down the list"). A tap on a choice
+   uses it; a tap outside, the ×, or Escape closes it. */
 function Swaps({ peId, onPick, onCancel, busy, placeName }) {
   const [out, setOut] = useState(null);
+  const panel = useRef(null);
+  const anchor = useMemo(() => ({ get current() { return document.querySelector(`[data-swap-row="${peId}"]`); } }), [peId]);
+  /* Placed as the app's dropdowns are, but kept clear of the bottom bar: down if there's room above the bar, else up. */
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const place = () => {
+      const r = anchor.current?.getBoundingClientRect();
+      if (!r) return;
+      const bar = document.querySelector(".cx-navslot")?.getBoundingClientRect();
+      const floor = bar && bar.top > window.innerHeight / 2 ? bar.top - 8 : window.innerHeight - 8;
+      const below = floor - r.bottom - 4, above = r.top - 8 - (document.querySelector("header")?.getBoundingClientRect().bottom || 0);
+      const up = below < 280 && above > below;
+      setBox({ position: "fixed", zIndex: 80, maxHeight: Math.max(160, Math.min(420, up ? above : below)),
+        ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => { window.removeEventListener("scroll", place, true); window.removeEventListener("resize", place); };
+  }, [anchor]);
   useEffect(() => {
     let alive = true;
     apiRequest("GET", `/program-exercises/${peId}/swaps`).then(o => alive && setOut(o)).catch(() => alive && setOut({ alternatives: [] }));
     return () => { alive = false; };
   }, [peId]);
-  return (
-    <div className="mt-2 p-3 rounded-[10px] border grid gap-2" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }}>
-      <div className="flex items-center justify-between">
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape") onCancel(); };
+    const away = (e) => { if (!panel.current?.contains(e.target) && !e.target.closest?.(`[data-swap-row="${peId}"]`)) onCancel(); };
+    window.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", away, true);
+    return () => { window.removeEventListener("keydown", key); document.removeEventListener("pointerdown", away, true); };
+  }, [onCancel, peId]);
+  if (!box) return null;
+  /* As wide as the exercise's buttons, at least 320px (a warm-up's are a narrow pair), and never off the screen. */
+  const r = anchor.current?.getBoundingClientRect();
+  const w = Math.min(Math.max(r?.width || 0, 320), window.innerWidth - 16);
+  const left = Math.max(8, Math.min(r?.left ?? 8, window.innerWidth - w - 8));
+  return createPortal(
+    <div ref={panel} role="dialog" aria-label="Swap for" className="cx-picker-list overflow-y-auto" data-swap-menu=""
+      style={{ ...box, left, width: w, minWidth: 0, maxWidth: "calc(100vw - 16px)" }}>
+      <div className="flex items-center justify-between gap-2 pl-3 pr-1.5 py-1.5 sticky top-0" style={{ background: "var(--chalk)", borderBottom: "1px solid var(--iron-line)" }}>
         <span className="text-sm font-medium">Swap for</span>
         <button type="button" className="cx-icon-btn" onClick={onCancel} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
       </div>
-      {!out ? <p className="text-xs" style={muted}>Looking…</p> : out.alternatives.length === 0 ? (
-        <p className="text-xs" style={muted}>{out.note || "Nothing in the library passes the place, the level and the limitations for this one."}</p>
+      {!out ? <p className="text-sm px-3 py-2.5" style={muted}>Looking…</p> : out.alternatives.length === 0 ? (
+        <p className="text-sm px-3 py-2.5" style={muted}>{out.note || "Nothing in the library passes the place, the level and the limitations for this one."}</p>
       ) : (
-        <ul className="grid gap-1">
+        <div role="listbox" aria-label="Swap for">
           {out.alternatives.map(a => (
-            <li key={a.id} className="flex items-start justify-between gap-2">
-              <span className="min-w-0 text-sm">
+            <button key={a.id} type="button" role="option" aria-selected="false" disabled={busy} onClick={() => onPick(a)}
+              className="w-full text-left px-3 py-2.5 flex items-center gap-2 cx-swap-option">
+              <span className="min-w-0 flex-1 text-sm">
                 <span className="font-medium">{a.name}</span> <span className="text-xs" style={muted}>· {a.level} · {a.why}</span>
                 {a.askFirst && <span className="block text-xs" style={muted}>{checkWords(placeName, a.askFirst)}</span>}
                 {a.modifyFor && <span className="block text-xs" style={{ color: "#B7791F" }}>Make easier for: {a.modifyFor.join(", ")}</span>}
               </span>
-              <button type="button" className="cx-btn-row flex-none" disabled={busy} onClick={() => onPick(a)}>Use it</button>
-            </li>
+              <Repeat size={15} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+            </button>
           ))}
-        </ul>
+        </div>
       )}
-    </div>
-  );
+    </div>, document.body);
 }
 
 /* What could come next on a day. */
@@ -239,7 +276,7 @@ function PartList({ part, day, list, points, busy, frozen, units, onOpen, onCall
                     {e.note && <span className="block text-xs cx-wrap" style={muted}>{e.note}</span>}
                   </button>
                   {!frozen && (
-                    <span className="flex items-center flex-none">
+                    <span className="flex items-center flex-none" data-swap-row={e.id}>
                       <button type="button" className="text-sm cx-link mr-1" onClick={() => onSwap(e.id)}><Repeat size={15} aria-hidden="true" /> Swap</button>
                       <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => onTake({ day, exercise: e })} aria-label={`Take ${e.name} out`} title="Take it out"><Trash2 size={15} aria-hidden="true" /></button>
                     </span>
@@ -656,7 +693,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                         )}
                         {mine.length > 0 && <Points list={mine} />}
                         {is("swap", e.id) && <Swaps peId={e.id} busy={busy} placeName={p.placeName} onCancel={() => setOpen(null)} onPick={(a) => call("PATCH", `/program-exercises/${e.id}`, { exerciseId: a.id })} />}
-                        {editing && <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                        {editing && <div className="flex flex-wrap items-center gap-1 mt-1.5" data-swap-row={e.id}>
                             <button type="button" className="cx-btn-row" onClick={() => openDialog({ day: d, editing: e, first: i === 0 })}><Pencil size={14} aria-hidden="true" /> Details</button>
                             <button type="button" className="text-sm cx-link ml-2" onClick={() => setOpen(is("swap", e.id) ? null : { kind: "swap", id: e.id })}><Repeat size={15} aria-hidden="true" /> Swap</button>
                             <span className="flex-1" />
