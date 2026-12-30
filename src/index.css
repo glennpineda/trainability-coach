@@ -8,6 +8,18 @@
    the tokens below (src/lib/look.js). */
 @import "./look.css";
 
+/* iPhone and iPad: Safari gives a date or time box its own width and ignores the one it is given, so in the log
+   Started ran under Finished (Glenn, 30 Dec 2026: "Fix the start and end fields.. They look overlapping"). Studio's
+   rule (its src/index.css, 19 Nov 2026), only on Apple's touch screens, where the picker is the system's own; the
+   words follow the box's own alignment, not Safari's centring, and an empty box keeps a full box's height. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"] {
+    -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; box-sizing: border-box;
+    min-height: calc(1.5em + 1.2rem + 2px);
+  }
+  input::-webkit-date-and-time-value { text-align: inherit; }
+}
+
 /* Coach's colors, from the logo kit (brand/README.txt). Studio's screens are
    built on the same token names (--ink, --paper, --chalk, --iron …) so a
    component lifted from one app reads correctly in the other. */
