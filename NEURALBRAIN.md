@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**+ Warm-up and + Cool-down: the day's add row on one line** (30 Dec 2026; Glenn: "Can we shorten the name of the warm up and cool down button to + warm-up and + cool-down? To get it into one row?")
+
+Build 1.0.265. Not from Next up. Files: src/programs/Designer.jsx, MANUAL.md (5.2 twice), CHANGELOG.md.
+
+The two links beside **Add an exercise** in a day's edit mode now read **Warm-up** and **Cool-down** after their plus icon, with `aria-label` "Add a warm-up" / "Add a cool-down" so a screen reader still hears what they do. Measured in the scratch server at 390 wide: Add an exercise 163px, Warm-up 77px, Cool-down 88px, gaps 16px each, so the three need about 360px against a row of about 325px, and **Cool-down** still wraps to a second line on a phone. Glenn's screenshot was from his iPad, where the row is about 545px: before, Add an exercise, Add a warm-up and Add a cool-down filled it and **Ask Billy about Push** wrapped; with the short words all four come to about 530px and fit on one line. Billy is off in the scratch server (no key), so that one was reckoned from the widths, not seen. Not made narrower for phones (such as **+ Exercise** for the main button) without asking Glenn. The setup question *Add a warm-up, cool-down or stretching?* in the program questions is a different place and kept its words.
+
 **Editing a day: Coach IQ's equipment dropdown ticks one, its Add opens the box first, Add an exercise is the main button under a line, and no Log while editing** (30 Dec 2026; Glenn, four messages from his iPad in the black theme: "Clicking an option on the equipment drowndown selects everything by default"; "I think the log session button should be hidden when we are on edit mode."; "After adding a workout through coach IQ, instead of adding standard reps/sets, lets go to edit mode setting them first before addint"; and, circling the row of add buttons, "Then let's make the add an exercise button as a main button during edit and maybe out a line above that row of buttons to make it visible that it's the next step of the edit")
 
 Build 1.0.264. Not from Next up. Files: src/programs/NextHelper.jsx, src/programs/Designer.jsx, src/programs/ExerciseDialog.jsx, MANUAL.md (5.2), CHANGELOG.md.
@@ -4193,7 +4199,7 @@ folded under **What Day A works** (tap it to open), and **Log this
 session** at the foot. To change the day, tap **Edit** at its top right.
 **Details**, **Swap** and the bin come back under each exercise. Under a
 line below them comes the next step: the blue **Add an exercise** button,
-with **Add a warm-up** and **Add a cool-down** beside it. Coach IQ's **Next
+with **+ Warm-up** and **+ Cool-down** beside it, all on one row. Coach IQ's **Next
 exercise** helper, the day's pencil and bin, and **Add a day** come back too.
 **Log this session** is hidden while you edit. Tap **Done** to go back to the
 clean view, where it is at the foot again. A day with no exercises yet opens
@@ -4477,8 +4483,8 @@ grip and the bin work as for any exercise. **Add to the warm-up** (or **Add
 to the cool-down**) opens the **Add an exercise** box, where Coach IQ suggests
 what fits that part of the day, such as *Open book (thoracic rotation): Moves
 the upper back and chest, which the day works.*, with a dose of its own (a
-few minutes, 8–10 moves, or a 30-second hold). On a day without them, **Add a
-warm-up** and **Add a cool-down** sit beside **Add an exercise**. They count
+few minutes, 8–10 moves, or a 30-second hold). On a day without them, **+ Warm-up**
+and **+ Cool-down** sit beside **Add an exercise**. They count
 towards the session's length, as everything does: under the day's name,
 *60-minute session · about 55 min planned* is the whole day, timed as in 5.1.
 Coach IQ checks them only for the place, the client's level and their
