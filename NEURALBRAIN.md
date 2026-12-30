@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Adding an exercise the library doesn't have: on the spot, Coach IQ's "one like it", and the Primary Master's three answers** (30 Dec 2026; Glenn: "While designing a program, what if we can't find the exercise we want to add? Can we add on the fly? How to trainers vs masters add exercises? Do masters approve trainers exercises? Links them to existing exercises wiith same or different names?", then of the mockup "Mock up all three", then "Build it"). Build 1.0.270.
+
+What was there: a trainer could only add their own exercise on My exercises, so the program's Add an exercise box said "Nothing by that name. Try another word, or add it on My exercises." and they had to leave the program. An own exercise was saved whatever it was, even when the library had the same thing under another name. A suggestion for the library had one answer, Add to the library (a new version); the Primary Master couldn't say "that's our X" or "no", and the trainer never heard either way. Studio has no exercise library, so nothing was copied from it; the yellow Coach IQ card, the button levels and the notification are Coach's own, as elsewhere.
+
+1. **On the spot.** In ExerciseDialog's search, when nothing is found, "+ Make "X" my own" (a cx-btn-row, with what was typed, its first letter capital) opens a step "own" in the same box: My exercises' own form (OwnForm, now exported from ExercisesTab.jsx with `saveLabel`, `cancelLabel` and `onUseLibrary`), with Ask Billy to fill it in when Billy is set up (GET /assistant), loaded with GET /my-exercises for the kinds and families. **Save and add to (day)** POSTs /my-exercises/own, which now answers `added` (the new id); the box then picks it and goes on to the details step, as a picked library exercise would. **Back** returns to the search.
+2. **Same as one in the library?** Before saving a new own exercise, the server asks Coach IQ (`likeFor` in server/library.js) for the library's likeliest match. With one, POST /my-exercises/own answers 409 `{code:"like", like, error}` and saves nothing; OwnForm shows LikeCard (the yellow cx-nut-iq card): "Coach IQ found one like it" (or "The library has it already" for the very same name), the library's exercise with what else it is called, its family and level, and **Use the library's** / **Mine is different** shared across the row (cx-btn-share). Use the library's POSTs the new /my-exercises/use-library `{name, exerciseId, fromName?}`: the trainer's word is saved as their name for it (`nameForLibrary`, which saves nothing when the word is already one of the library's names) and the answer carries `added: exerciseId`, so in a program it goes straight on to the details. Mine is different re-sends with `checked: true`, which skips the check. Changing the name, or asking Billy again, clears the answer. Billy's fill now also returns `like` (by the same name first, else the library id Billy names as "same" from a shortlist of 12 Coach IQ gives him in the prompt), shown in the same card; the old line "The library already has X: you could find it there instead." is gone.
+   - **The match** (`likeScores`): name words of 4 letters or more, not generic ones (GENERIC: press, curl, squat, raise, hold and the like), that hit a word of a version's names; a rare word (in 2 versions or fewer, WORD_COUNTS, rebuilt with the library) scores 4, a common one 1; every word hitting adds 4; the same family 3; each main muscle shared 2; each kind of equipment shared 1. It needs a word hit, or the family and a muscle, and 7 or more. Checked by hand against: "Bulgarians off the box" → Rear-foot-elevated split squat; "Sled push, heavy" → Sled push; "Hip thrust off bench" → Hip thrust; "Goblet squat to box" → Kettlebell goblet squat; and nothing for "Landmine rotation", "Landmine 180", "Zercher carry" or "Seal row". The first try matched Landmine rotation to Pallof press through "rotation", which is why rare words count for more and the bar is 7.
+3. **The Primary Master's answers** (Review Coach IQ, Suggestions). Each suggestion shows "Looks like one the library has" (or "The library has one by that name") with the match, and three outlined buttons:
+   - **Add to the library**, as before; the trainer is now told.
+   - **Same as a library exercise** (SameAs in ReviewTab.jsx): the match filled in, **Change** opens LibraryPicker (searching from the trainer's name); a tick, on unless it is the very same name, "Add "X" to what it is also called, so Billy knows it by that name for everybody"; **Link them** POSTs /coach-iq/library/suggestions/:id/same `{exerciseId, alias}`. With the tick, a store.change adds the alias to the version (so it shows in Changes and can be undone); then `acceptSuggestion(id, exerciseId, "same")` moves the trainer's names and programs to it, saves the own exercise's name as theirs for it, and archives it with `accepted_into`, `decided_at` and `decided_how`.
+   - **Not for the library** (Decline): "A word to Jordan (optional)", up to 300 letters; **Not for the library** POSTs …/decline `{note}` (`declineSuggestion`: clears suggested_at, sets declined_at, decline_note and declined_by_name); **Keep it waiting** cancels. It stays the trainer's, as it is. Suggesting it again clears the answer.
+   - Anybody else gets 404 on both routes, as on the add route.
+4. **What the trainer sees.** Each decision sends the push "library_answer" (new kind "Your library suggestions", ticked for trainers by default on new devices; devices on before 1.0.270 tick it themselves, the manual says) with "(name): added to the library as …" / "the same as the library's …" / "not added to the library", opening My exercises (`?open=exercises`, Shell.jsx). On My exercises, a declined one shows "Not added to the library, (day)." in amber with the Primary Master's word quoted under it; those taken in show for 60 days under **Now in the library** (`takenIn` from `exercisesOf`): "The same as the library's …" or "Added to the library as …", "(day). Your names and programs use it now." in green.
+
+New columns on coach_private_exercises: decided_at, decided_how, declined_at, decline_note, declined_by_name. Test: test/own-exercises.test.mjs (the match; the 409 and nothing saved; use-library and its name; saving at once with nothing like it; Mine is different; the decline with its note and who; suggesting again clearing it; a bad id; Same as with the alias, the trainer's copy leaving their list, takenIn, and their word finding the library's in search). test/me-flow.test.mjs expects the new kind. Screenshots at phone width, light and dark, were sent to Glenn. MANUAL 3.4 (notifications), 3.8, 3.9 and 5.2.
+
+Files: server/library.js, server/index.js, server/db.js, server/push.js, src/tabs/ExercisesTab.jsx, src/programs/ExerciseDialog.jsx, src/tabs/ReviewTab.jsx, src/Shell.jsx, test/own-exercises.test.mjs, test/me-flow.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **Add a warm-up and Add a cool-down are row buttons, not links** (30 Dec 2026; Glenn: "Can you double check the designing on the warm-up and cool-down button? Doesn't look right")
 
 Build 1.0.269. Not from Next up. Files: src/programs/Designer.jsx, CHANGELOG.md.
@@ -2693,9 +2711,12 @@ each one you want told.
      who, and the start of what they wrote.*
    - **Pain in a client's own log**: *When a client logs pain of 4 or more
      out of 10 themselves, or pain on the same exercise twice running.*
+   - **Your library suggestions**: *When an exercise you suggested is added
+     to the library, linked to one it has, or not added.*
 
    If you turned notifications on before 1.0.181, only messages are
-   ticked: open **Settings for this device** and tick the pain one.
+   ticked: open **Settings for this device** and tick the pain one. Before
+   1.0.270, tick **Your library suggestions** there too.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
    seconds.*
 
@@ -2966,6 +2987,14 @@ names when he talks to you. Like your equipment, it is yours alone.
    an exercise of my own**, then fill in **Its name**, **The movement it is
    closest to (optional)**, **What it needs**, **What it mainly works** and
    **How it's done (optional)**. Tap **Save**. To change one, tap its name.
+   You can also make one while adding an exercise to a program (5.2).
+   - If the library seems to have it already, Coach IQ asks before saving,
+     in a yellow card: **Coach IQ found one like it**, with the library's
+     exercise and what else it is called. Tap **Use the library's** and the
+     name you wrote becomes your name for it, under **My names**, so you can
+     still search by it. If yours is a different exercise, tap **Mine is
+     different**, then **Save** again. If the library has one by exactly
+     that name, the card says **The library has it already**.
    - To stop using one, tap the **archive** box at its top right. It asks
      first: *Archive Landmine rotation?*, with *It goes from your list and
      can't be put in a new program.* and which programs have it, such as *1
@@ -2976,17 +3005,24 @@ names when he talks to you. Like your equipment, it is yours alone.
      in**. While he looks, the button says **Billy is looking…**. When he is
      done, it says **Billy filled in what he found. Check it, then Save.**
      Nothing is saved until you tap **Save**, so change anything he got wrong
-     first. If the library already has an exercise by that name, he says so:
-     you could find it there instead. If he can't tell what the exercise is,
+     first. If the library has one like it, Coach IQ's card (above) asks
+     straight away. If he can't tell what the exercise is,
      he says so, and you can check the name or fill it in yourself. The button
      is there only when Billy is set up, and also when you tap **Keep it as my
      own**.
 5. If one of your own exercises belongs in everybody's library, tap **Suggest
    for the library**, say why if you like (**Why it belongs in the library
    (optional)**), and tap **Suggest it**. It then says **Suggested for the
-   library on** the day. To change your mind, tap **Take back**. If the
-   Primary Master adds it to the library, your names and your programs move
-   to the library's exercise, and yours leaves your list.
+   library on** the day. To change your mind, tap **Take back**. The Primary
+   Master then decides, and you get a notification (if you have them on)
+   with what they decided:
+   - **Added to the library**, or found to be **the same** as one the library
+     has: your names and your programs move to the library's exercise, and
+     yours leaves your list. For 60 days it shows under **Now in the
+     library**, such as *The same as the library's Hip Thrust — Bench,
+     Barbell, Dec 30, 2026. Your names and programs use it now.*
+   - **Not added to the library**: it stays yours, as it is, with the day and
+     any word from the Primary Master under it. You can suggest it again.
 
 A name Billy wrote down from something you told him says **Noted by Billy**.
 If you had tied that name to a different exercise yourself, he asks you
@@ -3075,9 +3111,20 @@ tap **Save** again, or tap **Cancel**.
    stars on each side are bold. **+ Add a topic**, at the foot of the list,
    starts a new one.
 8. **Suggestions** shows exercises trainers have suggested for everybody's
-   library, who suggested each, and why. Tap **Add to the library**, choose
-   its family and fill in its details, then tap **Add to the library** again.
-   The trainer's names for it now mean the library's exercise.
+   library, who suggested each, and why. If the library seems to have it
+   already, a yellow card says **Looks like one the library has** and which.
+   Each suggestion has three choices, and the trainer is told which you took:
+   - **Add to the library**: choose its family and fill in its details, then
+     tap **Add to the library** again. The trainer's names for it now mean
+     the library's exercise.
+   - **Same as a library exercise**: Coach IQ's match is filled in; tap
+     **Change** to search for another. Leave **Add "Hip thrust off bench" to
+     what it is also called** ticked so Billy knows it by that name for
+     everybody. Tap **Link them**. The trainer's names and programs move to
+     the library's exercise, and their own copy leaves their list.
+   - **Not for the library**: it stays the trainer's own. Write **A word to
+     Jordan (optional)**, such as which library exercise to use instead, and
+     tap **Not for the library**. **Keep it waiting** leaves it in the list.
 9. **Changes** lists every change to the library, newest first, with who made
    it and when. **Undo** puts back what a change touched. If something it
    touched has changed since, undo the later change first.
@@ -4259,6 +4306,13 @@ ready to edit.
    your own exercises, or the library's name, and tap it in the list. Before
    you type, the box lists what **Coach IQ suggests** for that day, with why;
    tap one of those instead if you like.
+   - If the search finds nothing, it says *Nothing by that name. Try another
+     word, or make it one of your own.* To add it there and then, tap **+ Make
+     "Landmine rotation" my own** (with what you typed). Fill it in as on My
+     exercises (3.8), or tap **Ask Billy to fill it in**, then tap **Save and
+     add to Legs** (with the day's name). If the library has one like it,
+     Coach IQ asks first, as in 3.8. Once saved, the box goes on to the next
+     step with it. **Back** takes you back to the search.
 4. The box now shows the exercise: its name, its full name in the library,
    its **Level**, what it **Works** and what it **Needs**, and anything Coach
    IQ has to say about it for this client and place, with the same marks as

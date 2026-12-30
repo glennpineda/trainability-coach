@@ -751,9 +751,12 @@ each one you want told.
      who, and the start of what they wrote.*
    - **Pain in a client's own log**: *When a client logs pain of 4 or more
      out of 10 themselves, or pain on the same exercise twice running.*
+   - **Your library suggestions**: *When an exercise you suggested is added
+     to the library, linked to one it has, or not added.*
 
    If you turned notifications on before 1.0.181, only messages are
-   ticked: open **Settings for this device** and tick the pain one.
+   ticked: open **Settings for this device** and tick the pain one. Before
+   1.0.270, tick **Your library suggestions** there too.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
    seconds.*
 
@@ -1024,6 +1027,14 @@ names when he talks to you. Like your equipment, it is yours alone.
    an exercise of my own**, then fill in **Its name**, **The movement it is
    closest to (optional)**, **What it needs**, **What it mainly works** and
    **How it's done (optional)**. Tap **Save**. To change one, tap its name.
+   You can also make one while adding an exercise to a program (5.2).
+   - If the library seems to have it already, Coach IQ asks before saving,
+     in a yellow card: **Coach IQ found one like it**, with the library's
+     exercise and what else it is called. Tap **Use the library's** and the
+     name you wrote becomes your name for it, under **My names**, so you can
+     still search by it. If yours is a different exercise, tap **Mine is
+     different**, then **Save** again. If the library has one by exactly
+     that name, the card says **The library has it already**.
    - To stop using one, tap the **archive** box at its top right. It asks
      first: *Archive Landmine rotation?*, with *It goes from your list and
      can't be put in a new program.* and which programs have it, such as *1
@@ -1034,17 +1045,24 @@ names when he talks to you. Like your equipment, it is yours alone.
      in**. While he looks, the button says **Billy is looking…**. When he is
      done, it says **Billy filled in what he found. Check it, then Save.**
      Nothing is saved until you tap **Save**, so change anything he got wrong
-     first. If the library already has an exercise by that name, he says so:
-     you could find it there instead. If he can't tell what the exercise is,
+     first. If the library has one like it, Coach IQ's card (above) asks
+     straight away. If he can't tell what the exercise is,
      he says so, and you can check the name or fill it in yourself. The button
      is there only when Billy is set up, and also when you tap **Keep it as my
      own**.
 5. If one of your own exercises belongs in everybody's library, tap **Suggest
    for the library**, say why if you like (**Why it belongs in the library
    (optional)**), and tap **Suggest it**. It then says **Suggested for the
-   library on** the day. To change your mind, tap **Take back**. If the
-   Primary Master adds it to the library, your names and your programs move
-   to the library's exercise, and yours leaves your list.
+   library on** the day. To change your mind, tap **Take back**. The Primary
+   Master then decides, and you get a notification (if you have them on)
+   with what they decided:
+   - **Added to the library**, or found to be **the same** as one the library
+     has: your names and your programs move to the library's exercise, and
+     yours leaves your list. For 60 days it shows under **Now in the
+     library**, such as *The same as the library's Hip Thrust — Bench,
+     Barbell, Dec 30, 2026. Your names and programs use it now.*
+   - **Not added to the library**: it stays yours, as it is, with the day and
+     any word from the Primary Master under it. You can suggest it again.
 
 A name Billy wrote down from something you told him says **Noted by Billy**.
 If you had tied that name to a different exercise yourself, he asks you
@@ -1133,9 +1151,20 @@ tap **Save** again, or tap **Cancel**.
    stars on each side are bold. **+ Add a topic**, at the foot of the list,
    starts a new one.
 8. **Suggestions** shows exercises trainers have suggested for everybody's
-   library, who suggested each, and why. Tap **Add to the library**, choose
-   its family and fill in its details, then tap **Add to the library** again.
-   The trainer's names for it now mean the library's exercise.
+   library, who suggested each, and why. If the library seems to have it
+   already, a yellow card says **Looks like one the library has** and which.
+   Each suggestion has three choices, and the trainer is told which you took:
+   - **Add to the library**: choose its family and fill in its details, then
+     tap **Add to the library** again. The trainer's names for it now mean
+     the library's exercise.
+   - **Same as a library exercise**: Coach IQ's match is filled in; tap
+     **Change** to search for another. Leave **Add "Hip thrust off bench" to
+     what it is also called** ticked so Billy knows it by that name for
+     everybody. Tap **Link them**. The trainer's names and programs move to
+     the library's exercise, and their own copy leaves their list.
+   - **Not for the library**: it stays the trainer's own. Write **A word to
+     Jordan (optional)**, such as which library exercise to use instead, and
+     tap **Not for the library**. **Keep it waiting** leaves it in the list.
 9. **Changes** lists every change to the library, newest first, with who made
    it and when. **Undo** puts back what a change touched. If something it
    touched has changed since, undo the later change first.
@@ -2317,6 +2346,13 @@ ready to edit.
    your own exercises, or the library's name, and tap it in the list. Before
    you type, the box lists what **Coach IQ suggests** for that day, with why;
    tap one of those instead if you like.
+   - If the search finds nothing, it says *Nothing by that name. Try another
+     word, or make it one of your own.* To add it there and then, tap **+ Make
+     "Landmine rotation" my own** (with what you typed). Fill it in as on My
+     exercises (3.8), or tap **Ask Billy to fill it in**, then tap **Save and
+     add to Legs** (with the day's name). If the library has one like it,
+     Coach IQ asks first, as in 3.8. Once saved, the box goes on to the next
+     step with it. **Back** takes you back to the search.
 4. The box now shows the exercise: its name, its full name in the library,
    its **Level**, what it **Works** and what it **Needs**, and anything Coach
    IQ has to say about it for this client and place, with the same marks as

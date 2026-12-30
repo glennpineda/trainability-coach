@@ -81,7 +81,7 @@ test("a trainer with a phone to tell, a client and a program", async () => {
   const sub = { endpoint: `${pushSvc.url}/device-1`, keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url") } };
   const on = await call("trainer", "PUT", "/push", { subscription: sub });
   assert.equal(on.status, 200, JSON.stringify(on.body));
-  assert.deepEqual(on.body.kinds, ["client_message", "client_pain"], "a Coach account's device carries messages from clients and pain alerts");
+  assert.deepEqual(on.body.kinds, ["client_message", "client_pain", "library_answer"], "a Coach account's device carries messages from clients, pain alerts and library answers");
   const c = await call("trainer", "POST", "/clients", { firstName: "Avery", lastName: "Stone", email: "Avery@Example.test", phone: "415-555-0144" });
   clientId = c.body.clientId;
   program = (await call("trainer", "POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "full", minutes: 45 }], level: "beginner", name: "Home block" })).body;

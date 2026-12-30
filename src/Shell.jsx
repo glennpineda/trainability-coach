@@ -114,6 +114,8 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
     let at;
     try { at = new URL(href, window.location.origin); } catch { return; }
     const where = at.searchParams.get("open");
+    /* A library answer (Glenn, 30 Dec 2026): My exercises, where it says what happened. */
+    if (where === "exercises") { open("exercises"); return; }
     if (where !== "messages") return;
     const client = at.searchParams.get("client");
     try { client ? sessionStorage.setItem("coach-thread", client) : sessionStorage.removeItem("coach-thread"); } catch { /* not kept */ }

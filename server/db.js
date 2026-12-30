@@ -762,6 +762,13 @@ const COLUMNS = [
   ["coach_passkeys", "whose", "VARCHAR(10) NOT NULL DEFAULT 'team'"],
   /* The library entry a trainer's suggested exercise became (build 1.0.12). */
   ["coach_private_exercises", "accepted_into", "VARCHAR(40) NOT NULL DEFAULT ''"],
+  /* How a suggestion was decided (Glenn, 30 Dec 2026): added or linked to a library exercise ("added", "same", with
+     when), or Not for the library (when, the Primary Master's word and name); a declined one stays the trainer's. */
+  ["coach_private_exercises", "decided_at", "VARCHAR(32) NULL"],
+  ["coach_private_exercises", "decided_how", "VARCHAR(10) NOT NULL DEFAULT ''"],
+  ["coach_private_exercises", "declined_at", "VARCHAR(32) NULL"],
+  ["coach_private_exercises", "decline_note", "VARCHAR(300) NOT NULL DEFAULT ''"],
+  ["coach_private_exercises", "declined_by_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
   ["coach_iq_books", "pdf_path", "VARCHAR(500) NOT NULL DEFAULT ''"],
   /* What kind of program, asked before it is made (build 1.0.25; Glenn, 17
      Oct 2026: "ask what kind of program they are think of creating"): its

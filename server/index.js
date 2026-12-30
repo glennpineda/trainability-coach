@@ -2635,9 +2635,27 @@ app.post("/api/my-exercises/own", asSignedIn("POST /my-exercises/own", async (re
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
   const from = req.body.fromName ? await library.nameById(user.id, req.body.fromName) : null;
   if (req.body.fromName && !from) return res.status(404).json({ error: "Not found", code: "not_found" });
+  /* Before a new one is saved, the library version it most likely is, under another name (Glenn, 30 Dec 2026). The
+     page asks "Is it the same thing?"; Mine is different sends it again with `checked`. */
+  if (!req.body.checked) {
+    const like = library.likeFor(req.body);
+    if (like) return res.status(409).json({ error: `Coach IQ found one like it: ${like.name}.`, code: "like", like });
+  }
   const id = await library.addPrivate(user.id, req.body);
   if (from) await library.saveName(user.id, { name: from.name, exerciseId: id });
-  res.json(await library.exercisesOf(user.id));
+  res.json({ ...await library.exercisesOf(user.id), added: id });
+}));
+
+/* Use the library's instead: the trainer's word becomes their name for it (unless it is one of its names already). */
+app.post("/api/my-exercises/use-library", asSignedIn("POST /my-exercises/use-library", async (req, res, user) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const exerciseId = String(req.body?.exerciseId || "");
+  if (!name || name.length > 120) return res.status(400).json({ error: "Write the exercise's name first.", code: "invalid" });
+  if (!library.isExercise(exerciseId)) return res.status(404).json({ error: "Not found", code: "not_found" });
+  const from = req.body.fromName ? await library.nameById(user.id, req.body.fromName) : null;
+  if (from) await library.saveName(user.id, { name: from.name, exerciseId });
+  else await library.nameForLibrary(user.id, name, exerciseId);
+  res.json({ ...await library.exercisesOf(user.id), added: exerciseId });
 }));
 
 /* Billy fills in a new exercise from its name (library.fillPrivate). What
@@ -2985,8 +3003,48 @@ app.post("/api/coach-iq/library/suggestions/:id", asPrimary("POST /coach-iq/libr
     await store.change([{ kind: "exercise", id, after }, ...edit.easierChanges(store.current().exercises, id, req.body?.easier)], user,
       `Added ${after.name} to ${family.label}, suggested by ${suggestion.by || "a trainer"}`);
   } catch (err) { return refused(res, err); }
-  await library.acceptSuggestion(suggestion.id, id);
+  const row = await library.acceptSuggestion(suggestion.id, id);
+  tellDecided(row, `added to the library as ${after.name}`);
   res.json({ id, family: after.movement, suggestions: await library.suggestions() });
+}));
+
+/* The trainer whose suggestion was decided hears so, on the devices where they turned it on (push.js, library_answer). */
+function tellDecided(row, words) {
+  if (!row?.trainer_id) return;
+  push.pushTo(row.trainer_id, "library_answer", { title: `${row.name}: ${words}`, body: "Open My exercises to see.", url: "/?open=exercises", tag: `library-${row.id}` });
+}
+
+/* Same as a library exercise (Glenn, 30 Dec 2026): the trainer's names and programs move to it, as for Add to the
+   library, and with `alias` their name for it becomes one of its names for everybody. */
+app.post("/api/coach-iq/library/suggestions/:id/same", asPrimary("POST /coach-iq/library/suggestions/same", async (req, res, user) => {
+  const suggestion = await library.suggestionById(req.params.id);
+  if (!suggestion) return res.status(404).json({ error: "Not found", code: "not_found" });
+  const target = library.exerciseById(String(req.body?.exerciseId || ""));
+  if (!target || target.status === "retired") return res.status(400).json({ error: "Choose the library exercise it is.", code: "invalid" });
+  if (req.body?.alias) {
+    const had = store.current().exercises.find(x => x.id === target.id);
+    const names = [had.name, ...(had.aliases || []), ...(had.formerNames || [])].map(n => n.toLowerCase());
+    if (!names.includes(suggestion.name.toLowerCase())) {
+      try {
+        await store.change([{ kind: "exercise", id: target.id, after: { ...had, aliases: [...(had.aliases || []), suggestion.name] } }], user,
+          `${suggestion.name}, suggested by ${suggestion.by || "a trainer"}, is ${target.name}: added to what it is also called`);
+      } catch (err) { return refused(res, err); }
+    }
+  }
+  const row = await library.acceptSuggestion(suggestion.id, target.id, "same");
+  tellDecided(row, `now the library's ${target.name}`);
+  res.json({ id: target.id, family: target.movement, suggestions: await library.suggestions() });
+}));
+
+/* Not for the library: it stays the trainer's own, as it is, with a word from the Primary Master. */
+app.post("/api/coach-iq/library/suggestions/:id/decline", asPrimary("POST /coach-iq/library/suggestions/decline", async (req, res, user) => {
+  const suggestion = await library.suggestionById(req.params.id);
+  if (!suggestion) return res.status(404).json({ error: "Not found", code: "not_found" });
+  const note = req.body?.note ?? "";
+  if (typeof note !== "string" || note.length > 300) return res.status(400).json({ error: "Keep the note short.", code: "invalid" });
+  const row = await library.declineSuggestion(suggestion.id, { note, by: user.name || "" });
+  tellDecided(row, "not added to the library");
+  res.json({ suggestions: await library.suggestions() });
 }));
 
 /* What changed, newest first: all of it, or one row's. */

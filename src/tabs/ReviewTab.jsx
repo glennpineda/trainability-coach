@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { scrollPageTo } from "../lib/scroll";
-import { Check, Flag, Undo2, Download, ChevronRight, Pencil, History, Archive, Plus } from "lucide-react";
+import { Check, Flag, Undo2, Download, ChevronRight, Pencil, History, Archive, Plus, Link2, X } from "lucide-react";
 import { API, apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
 import { VersionForm, FamilyForm, HowToForm, ConditionForm, PrincipleForm, ChangeList, AddButton } from "../review/LibraryEditor";
@@ -10,6 +10,8 @@ import { SegRow } from "../chrome/SegRow";
 import { fmtDay } from "../lib/date";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { Select } from "../chrome/Picker";
+import { LibraryPicker } from "./ExercisesTab";
+import { CoachIQIcon } from "../chrome/CoachIQIcon";
 
 const muted = { color: "var(--iron)" };
 const line = { borderColor: "var(--iron-line)" };
@@ -78,6 +80,59 @@ function Marker({ mark, onMark, busy }) {
 }
 
 /* A card's own row of actions: Edit, History, and Retire or Bring back. */
+/* Same as a library exercise (Glenn, 30 Dec 2026): which one, Coach IQ's match filled in; whether the trainer's
+   name becomes one of its names. The trainer's names and programs move to it. */
+function SameAs({ x, busy, error, onSave, onCancel, onSignedOut }) {
+  const [target, setTarget] = useState(x.like ? { id: x.like.id, name: x.like.name, master: x.like.master } : null);
+  const [alias, setAlias] = useState(!x.like?.sameName);
+  return (
+    <div className="grid gap-2 mt-3" data-same-as="">
+      <div className="text-sm font-medium">Which library exercise is it?</div>
+      {target ? (
+        <div className="flex items-start justify-between gap-2 rounded-lg px-3 py-2 border" style={{ borderColor: "var(--iron-line)" }}>
+          <div className="min-w-0"><div className="text-sm font-medium">{target.name}</div><div className="text-xs" style={muted}>{target.master}</div></div>
+          <button type="button" className="text-sm cx-link flex-none" onClick={() => setTarget(null)}>Change</button>
+        </div>
+      ) : (
+        <LibraryPicker onPick={(e) => setTarget(e)} onCancel={onCancel} busy={busy} onSignedOut={onSignedOut} initial={x.name} />
+      )}
+      {!x.like?.sameName && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={alias} onChange={(e) => setAlias(e.target.checked)} />
+          <span>Add “{x.name}” to what it is also called, so Billy knows it by that name for everybody</span>
+        </label>
+      )}
+      <p className="text-xs" style={muted}>{x.by || "The trainer"}'s names and programs with it move to the library's exercise, and their own copy leaves their list.</p>
+      {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error.message}</p>}
+      <div className="flex gap-2">
+        <button type="button" className="cx-btn-primary px-5 py-2 text-sm" disabled={busy || !target} aria-busy={busy}
+          onClick={() => onSave({ exerciseId: target.id, alias: !x.like?.sameName && alias })}>{busy ? "Linking…" : "Link them"}</button>
+        <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/* Not for the library: it stays the trainer's own, as it is, with a word for them. */
+function Decline({ x, busy, error, onSave, onCancel }) {
+  const [note, setNote] = useState("");
+  return (
+    <div className="grid gap-2 mt-3" data-decline="">
+      <p className="text-sm"><b className="font-semibold">{x.name}</b> stays {x.by ? `${x.by}'s` : "the trainer's"} own exercise, as it is. Their programs don't change.</p>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">A word to {x.by ? x.by.split(" ")[0] : "them"} (optional)</span>
+        <textarea className="cx-input text-sm" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)}
+          placeholder="Such as which library exercise to use instead" />
+      </label>
+      {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error.message}</p>}
+      <div className="flex gap-2">
+        <button type="button" className="cx-btn-primary px-5 py-2 text-sm" disabled={busy} aria-busy={busy} onClick={() => onSave({ note: note.trim() })}>{busy ? "Saving…" : "Not for the library"}</button>
+        <button type="button" className="cx-quiet px-3 py-2 text-sm" onClick={onCancel}>Keep it waiting</button>
+      </div>
+    </div>
+  );
+}
+
 function CardActions({ children }) {
   return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">{children}</div>;
 }
@@ -507,13 +562,31 @@ export function ReviewTab({ onSignedOut }) {
                       <Fact label="Needs">{x.needs}</Fact>
                       <Fact label="How it's done">{x.note}</Fact>
                       <Fact label="Why">{x.suggestNote}</Fact>
+                      {/* The library version it most likely is (Glenn, 30 Dec 2026). */}
+                      {x.like && (
+                        <div className="cx-nut-iq grid gap-1.5 text-sm mt-2" data-suggestion-like="">
+                          <div className="font-medium inline-flex items-center gap-1.5"><CoachIQIcon size={15} aria-hidden="true" /> {x.like.sameName ? "The library has one by that name" : "Looks like one the library has"}</div>
+                          <div className="rounded-lg px-3 py-2" style={{ background: "var(--chalk)", color: "var(--ink)", border: "1px solid var(--iq-card-line)" }}>
+                            <div className="font-medium">{x.like.master || x.like.name}</div>
+                            {x.like.also?.length > 0 && <div className="text-xs" style={muted}>Also called: {x.like.also.join(", ")}</div>}
+                          </div>
+                        </div>
+                      )}
                       {is("suggestion", x.id) ? (
                         <VersionForm initial={{ name: x.name, movement: x.familyId || "", primary: x.primary }} families={families}
                           busy={busy} error={formError} word="Add to the library" onCancel={() => open(null)}
                           onSave={(body) => save("POST", `/coach-iq/library/suggestions/${x.id}`, body, (out) => { setSection("exercises"); setFamilyId(out.family); loadFamily(out.family); })} />
+                      ) : is("same", x.id) ? (
+                        <SameAs x={x} busy={busy} error={formError} onCancel={() => open(null)} onSignedOut={onSignedOut}
+                          onSave={(body) => save("POST", `/coach-iq/library/suggestions/${x.id}/same`, body)} />
+                      ) : is("decline", x.id) ? (
+                        <Decline x={x} busy={busy} error={formError} onCancel={() => open(null)}
+                          onSave={(body) => save("POST", `/coach-iq/library/suggestions/${x.id}/decline`, body)} />
                       ) : (
                         <CardActions>
                           <button type="button" className="cx-btn-row" onClick={() => open("suggestion", x.id)}><Plus size={15} aria-hidden="true" /> Add to the library</button>
+                          <button type="button" className="cx-btn-row" onClick={() => open("same", x.id)}><Link2 size={15} aria-hidden="true" /> Same as a library exercise</button>
+                          <button type="button" className="cx-btn-row" onClick={() => open("decline", x.id)}><X size={15} aria-hidden="true" /> Not for the library</button>
                         </CardActions>
                       )}
                     </article>

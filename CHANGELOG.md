@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Make an exercise your own from the program's Add an exercise box when the search finds nothing. Coach IQ asks before saving one the library seems to have (Use the library's, or Mine is different). On Suggestions the Primary Master can also link one to a library exercise or say it isn't for the library, and the trainer is told.
+
 - Editing a day: Add an exercise, Add a warm-up and Add a cool-down on one row where they fit; on a phone, Add an exercise is full width with the other two sharing the row below. Add a warm-up and Add a cool-down are buttons now, not links.
 - Editing a day: Coach IQ's Equipment dropdown ticks only what you tap (it ticked them all), Coach IQ's Add opens the exercise's box to set sets, reps and rest before it goes on, Add an exercise is the main button under a line, and Log this session is hidden while you edit.
 - Your lifting: what a client lifted in the last 6 months, by month and muscle, their most improved lifts, heaviest lift, most logged exercise and equipment, at the top of their page and on their Programs tab. Your own month is a line in Your training on At a glance. Build 1.0.263.

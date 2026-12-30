@@ -37,11 +37,13 @@ let FAMILIES, BODYWEIGHT_ONLY, LIVE, ALL, BY_ID, KEYS, EASIER;
 const loose = (name) => nameKey(name).split(" ").map(w => w.replace(/s$/, "")).join(" ");
 const master = (x) => masterName(x, FAMILIES, BODYWEIGHT_ONLY);
 
+const WORD_COUNTS = new Map();
 function rebuild({ movements, exercises }) {
   FAMILIES = movements;
   ALL = exercises;
   BODYWEIGHT_ONLY = bodyweightFamilies(exercises);
   LIVE = exercises.filter(x => x.status !== "retired");
+  WORD_COUNTS.clear();
   BY_ID = new Map(exercises.map(x => [x.id, x]));
   KEYS = new Map(exercises.map(x => [x.id, [master(x), x.name, ...(x.aliases || []), ...(x.formerNames || [])].map(loose)]));
   /* Easier steps are never stored (ideas audit, 11): a version is easier
@@ -161,6 +163,7 @@ const shapePrivate = (r) => ({
   id: r.id, name: r.name, family: FAMILIES[r.family_id]?.label || null, familyId: r.family_id || null,
   needs: parse(r.needs), primary: parse(r.primary_muscles), note: r.note || "",
   suggestedAt: r.suggested_at || null, suggestNote: r.suggest_note || "", createdAt: r.created_at,
+  ...(r.declined_at ? { declined: { at: r.declined_at, note: r.decline_note || "", by: r.declined_by_name || "" } } : {}),
 });
 /* One of their own exercises, as Billy is shown it. */
 const briefOwn = (p, theirName) => ({
@@ -174,7 +177,12 @@ export async function exercisesOf(trainerId) {
   const names = await all(`SELECT * FROM coach_own_names WHERE trainer_id = ? ORDER BY name`, [trainerId]);
   const own = await all(`SELECT * FROM coach_private_exercises WHERE trainer_id = ? AND archived = 0 ORDER BY name`, [trainerId]);
   const privates = own.map(shapePrivate);
+  /* Their suggestions the library took in the last 60 days, and what each became (Not for the library stays in `exercises`). */
+  const taken = await all(`SELECT * FROM coach_private_exercises WHERE trainer_id = ? AND archived = 1 AND accepted_into <> '' AND decided_at >= ? ORDER BY decided_at DESC`,
+    [trainerId, new Date(Date.now() - 60 * 86_400_000).toISOString()]);
   return {
+    takenIn: taken.map(r => ({ id: r.id, name: r.name, at: r.decided_at, how: r.decided_how || "added", library: BY_ID.get(r.accepted_into) ? likeShape(BY_ID.get(r.accepted_into)) : null }))
+      .filter(t => t.library),
     names: names.map(r => {
       const n = shapeName(r);
       const p = privates.find(p => p.id === r.exercise_id);
@@ -271,6 +279,7 @@ export async function archivePrivate(trainerId, id) {
  * exercise by that name, it says which, so the trainer can use that instead.
  */
 export async function fillPrivate(name) {
+  const near = likeShortlist({ name }, 12);
   if (!billyHere()) { const e = new Error("Billy is not set up on this server."); e.code = "not_configured"; throw e; }
   const families = Object.entries(FAMILIES).map(([id, f]) => ({ id, label: f.label }));
   const reply = await anthropic().messages.create({
@@ -292,6 +301,11 @@ export async function fillPrivate(name) {
         "Answer with only a JSON object, no prose, shaped exactly:",
         '{"family":"…","needs":["…"],"primary":["…"],"note":"…"}',
         'If you can\'t tell what the exercise is, answer {"unknown":true}.',
+        ...(near.length ? [
+          "",
+          "Also: if it is the same exercise as one of these from Coach's library, under another name, add \"same\" with its id. Only when it is truly the same movement done the same way; otherwise leave \"same\" out.",
+          ...near.map(x => `  ${x.id}: ${x.master}${x.also.length ? ` (also called ${x.also.join(", ")})` : ""}`),
+        ] : []),
       ].join("\n"),
     }],
   });
@@ -303,26 +317,89 @@ export async function fillPrivate(name) {
     e.code = "no_answer"; throw e;
   }
   const list = (v) => (Array.isArray(v) ? [...new Set(v.map(String))] : []);
-  const same = searchLibrary(name, 1).find(x => KEYS.get(x.id).includes(loose(name)));
-  return {
+  const filled = {
     familyId: FAMILIES[parsed.family] ? parsed.family : "",
     needs: list(parsed.needs).filter(isCategory),
     primary: list(parsed.primary).filter(m => MUSCLES.includes(m)).slice(0, 3),
     note: String(parsed.note || "").trim().slice(0, 300),
-    ...(same ? { library: same.name } : {}),
   };
+  /* The library's by that very name first; then the one Billy says it is the same as. Not choosing one is his answer that it is different. */
+  const byName = likeFor({ name });
+  const billysPick = near.find(x => x.id === parsed.same);
+  const like = byName?.sameName ? byName : billysPick || null;
+  return { ...filled, ...(like ? { like } : {}) };
+}
+
+/**
+ * The library version a trainer's own exercise most likely is, under another name (Glenn, 30 Dec 2026, of adding
+ * exercises while designing: "Links them to existing exercises wiith same or different names?"). The same name is
+ * the answer straight away. Otherwise every live version is scored on what is known: a word of the name in one of
+ * its names (3 each), the same movement (3), each main muscle shared (2) and each kind of equipment shared (1). It
+ * needs a word of the name, or the movement with a muscle, and 5 in all, so a loose likeness says nothing.
+ * `shortlist` gives the best few, for Billy to choose from.
+ */
+const GENERIC = new Set(["with", "the", "and", "off", "from", "for", "one", "arm", "leg", "single", "double", "heavy", "light"]);
+/* How many live versions have a word starting so in one of their names, kept as asked (WORD_COUNTS, by rebuild). */
+function wordCount(w) {
+  if (!WORD_COUNTS.has(w)) WORD_COUNTS.set(w, LIVE.filter(x => KEYS.get(x.id).some(k => k.split(" ").some(kw => kw.startsWith(w)))).length);
+  return WORD_COUNTS.get(w);
+}
+function likeScores({ name = "", familyId = "", needs = [], primary = [] } = {}) {
+  const words = loose(name).split(" ").filter(w => w.length >= 4 && !GENERIC.has(w));
+  const out = [];
+  for (const x of LIVE) {
+    const keyWords = new Set(KEYS.get(x.id).flatMap(k => k.split(" ")));
+    const hit = words.filter(w => [...keyWords].some(k => k.startsWith(w) || w.startsWith(k) && k.length >= 4));
+    /* A word few versions have (bulgarian, zercher) says much; one many have (press, row, rotation) little. */
+    const words4 = hit.reduce((t, w) => t + (wordCount(w) <= 2 ? 4 : 1), 0);
+    const family = familyId && x.movement === familyId ? 1 : 0;
+    const muscles = (x.primary || []).filter(m => primary.includes(m)).length;
+    const kit = equipmentFor(x, FAMILIES[x.movement]).needs.filter(k => needs.includes(k)).length;
+    if (!hit.length && !(family && muscles)) continue;
+    /* Every word of the name found in its names is as good as the same name in another order. */
+    const all = words.length > 0 && hit.length === words.length ? 4 : 0;
+    const score = words4 + all + family * 3 + muscles * 2 + kit;
+    if (score >= 7) out.push({ x, score });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+const likeShape = (x) => ({ id: x.id, name: x.name, master: master(x), also: x.aliases || [], family: FAMILIES[x.movement]?.label || "", level: x.level });
+export function likeFor(own = {}) {
+  const want = loose(own.name || "");
+  if (!want) return null;
+  const same = LIVE.find(x => KEYS.get(x.id).includes(want));
+  if (same) return { ...likeShape(same), sameName: true };
+  const best = likeScores(own)[0];
+  return best ? likeShape(best.x) : null;
+}
+export const likeShortlist = (own = {}, n = 10) => likeScores(own).slice(0, n).map(({ x }) => likeShape(x));
+
+/* A trainer's word for a library exercise: kept as their own name for it, unless it is already one of its names. */
+export async function nameForLibrary(trainerId, name, exerciseId) {
+  if (!isExercise(exerciseId) || !String(name || "").trim()) return;
+  if (KEYS.get(exerciseId).includes(loose(name))) return;
+  const had = await nameOf(trainerId, name);
+  if (had) await run(`UPDATE coach_own_names SET exercise_id = ? WHERE id = ?`, [exerciseId, had.id]);
+  else await saveName(trainerId, { name: String(name).trim(), exerciseId });
 }
 
 /** Suggested to Glenn for the shared library, with a word on why; or taken back. */
 export async function suggestPrivate(trainer, id, note) {
-  await run(`UPDATE coach_private_exercises SET suggested_at = ?, suggest_note = ?, suggested_by_name = ? WHERE id = ? AND trainer_id = ?`,
+  await run(`UPDATE coach_private_exercises SET suggested_at = ?, suggest_note = ?, suggested_by_name = ?${note === null ? "" : ", declined_at = NULL, decline_note = '', declined_by_name = ''"} WHERE id = ? AND trainer_id = ?`,
     [note === null ? null : now(), note === null ? "" : String(note).trim().slice(0, 300), note === null ? "" : trainer.name || "", id, trainer.id]);
 }
 
-/** Every trainer's suggestions, for the Primary Master's review. */
+/** Every trainer's suggestions, for the Primary Master's review, each with the library version it most likely is. */
 export async function suggestions() {
   const rows = await all(`SELECT * FROM coach_private_exercises WHERE suggested_at IS NOT NULL AND archived = 0 ORDER BY suggested_at`);
-  return rows.map(r => ({ ...shapePrivate(r), by: r.suggested_by_name || "" }));
+  return rows.map(r => { const p = shapePrivate(r); return { ...p, by: r.suggested_by_name || "", like: likeFor(p) }; });
+}
+
+/** Not for the library: it leaves Suggestions and stays the trainer's own, as it is, with the Primary Master's word. */
+export async function declineSuggestion(privateId, { note = "", by = "" } = {}) {
+  await run(`UPDATE coach_private_exercises SET suggested_at = NULL, declined_at = ?, decline_note = ?, declined_by_name = ? WHERE id = ?`,
+    [now(), String(note || "").trim().slice(0, 300), String(by || "").slice(0, 120), privateId]);
+  return get(`SELECT * FROM coach_private_exercises WHERE id = ?`, [privateId]);
 }
 
 /* -------------------------------------------------------- Billy's tools */
@@ -549,11 +626,15 @@ export const familyById = (id) => FAMILIES[id] || null;
  * names they had tied to their own are tied to the library's, and theirs is
  * archived, so they see the library's from now on.
  */
-export async function acceptSuggestion(privateId, exerciseId) {
+export async function acceptSuggestion(privateId, exerciseId, how = "added") {
+  const was = await get(`SELECT * FROM coach_private_exercises WHERE id = ?`, [privateId]);
   await run(`UPDATE coach_own_names SET exercise_id = ? WHERE exercise_id = ?`, [exerciseId, privateId]);
+  /* Their word for it stays theirs, now meaning the library's (unless it is one of the library's names already). */
+  if (was) await nameForLibrary(was.trainer_id, was.name, exerciseId);
   /* Their programs move to the library's too, rather than naming one no longer there (review phase 7). */
   await run(`UPDATE coach_program_exercises SET exercise_id = ? WHERE exercise_id = ?`, [exerciseId, privateId]);
-  await run(`UPDATE coach_private_exercises SET archived = 1, accepted_into = ? WHERE id = ?`, [exerciseId, privateId]);
+  await run(`UPDATE coach_private_exercises SET archived = 1, accepted_into = ?, decided_at = ?, decided_how = ? WHERE id = ?`, [exerciseId, now(), how, privateId]);
+  return was;
 }
 
 /** The programs still in use that have one of a trainer's own exercises in them, for the question before it is removed (review phase 7). */

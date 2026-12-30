@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, Info, OctagonAlert, Search, Sparkles, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Info, OctagonAlert, Plus, Search, Sparkles, TriangleAlert, X } from "lucide-react";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { percentOf, kgAt, weightText, oneRmText, unreadPercent } from "../lib/one-rm";
@@ -12,6 +12,7 @@ import { DiscardDialog } from "../chrome/ConfirmDialog";
 import { SearchBox } from "../chrome/ListParts";
 import { Fold } from "../chrome/Fold";
 import { Select } from "../chrome/Picker";
+import { OwnForm } from "../tabs/ExercisesTab";
 
 /**
  * Adding an exercise to a day, or changing one, in a dialog of its own (Glenn,
@@ -87,6 +88,29 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
 
   const set = (k) => (e) => { setTouched(true); setDirty(true); setF(d => ({ ...d, [k]: e.target.value })); };
   const choose = (x) => { if (editing && x.id !== editing.exerciseId) setDirty(true); setPick({ id: x.id }); setStep("details"); };
+  /* Not in the search: made one of their own here, without leaving the program (Glenn, 30 Dec 2026: "While designing a
+     program, what if we can't find the exercise we want to add? Can we add on the fly?"). My exercises' own form, with
+     Coach IQ's question when the library has one like it; saved, or the library's taken, it goes on to the details. */
+  const [own, setOwn] = useState(null);       // { name, data, billy, busy, error }
+  async function makeOwn(name) {
+    setStep("own"); setOwn({ name, data: null, billy: false, busy: false, error: "" });
+    try {
+      const [data, assistant] = await Promise.all([apiRequest("GET", "/my-exercises"), apiRequest("GET", "/assistant").catch(() => ({}))]);
+      setOwn(o => o && { ...o, data, billy: !!assistant.available });
+    } catch (err) { setOwn(o => o && { ...o, error: err.status ? err.message : "Couldn't reach Coach. Check your connection and try again." }); }
+  }
+  async function ownCall(path, body) {
+    setOwn(o => ({ ...o, busy: true, error: "" }));
+    try {
+      const out = await apiRequest("POST", path, body);
+      setOwn(null); setDirty(true); choose({ id: out.added });
+      return out;
+    } catch (err) {
+      if (err.status === 409 && err.code === "like") { setOwn(o => ({ ...o, busy: false })); return { like: err.data.like }; }
+      setOwn(o => ({ ...o, busy: false, error: err.status ? err.message : "Couldn't reach Coach. Check your connection and try again." }));
+      return null;
+    }
+  }
   /* The load is shown in the trainer's own units, as the day shows it ("45 lb"
      reads "20 kg" to a metric trainer; Run 1, B-7), and goes back as it was
      written unless they changed it, so saving rounds nothing. */
@@ -168,8 +192,21 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
           <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
         </div>
 
-        {step === "pick" ? (
+        {step === "own" && own ? (
+          <div className="overflow-y-auto p-4 grid gap-2" style={{ overscrollBehavior: "contain" }} data-own-here="">
+            <p className="text-sm" style={{ color: "var(--iron)" }}>Your own exercise: only you see it. You can suggest it for everybody's library later, on My exercises.</p>
+            {own.error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{own.error}</p>}
+            {!own.data ? (!own.error && <LoadingLine />) : (
+              <OwnForm initial={{ name: own.name }} data={own.data} busy={own.busy} billy={own.billy}
+                saveLabel={`Save and add to ${dayName}`} cancelLabel="Back"
+                onCancel={() => { setOwn(null); setStep("pick"); }}
+                onSave={(f) => ownCall("/my-exercises/own", f)}
+                onUseLibrary={(like, name) => ownCall("/my-exercises/use-library", { name, exerciseId: like.id })} />
+            )}
+          </div>
+        ) : step === "pick" ? (
           <Pick dayId={dayId} dayName={dayName} part={part} vocab={vocab} muscle={muscle} remembered={remembered} onRemember={onRemember} onPick={choose} onBack={pick ? () => setStep("details") : null}
+            onMakeOwn={makeOwn}
             onAskBilly={onAskBilly ? (words) => { onClose(); onAskBilly(words); } : null} />
         ) : (
           <form onSubmit={save} className="flex flex-col min-h-0">
@@ -308,7 +345,10 @@ function Chips({ options, value, onChange, many = false, label, iq = false }) {
 
 /* Step 1: what we are working on (optional), then by name, or from what
    Coach IQ suggests, narrowed to it. */
-function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, remembered, onRemember, muscle = null }) {
+/* "landmine rotation" as typed, written as a name: its first letter capital. */
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+
+function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, remembered, onRemember, muscle = null, onMakeOwn }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState(null);
   const [next, setNext] = useState(null);
@@ -390,7 +430,16 @@ function Pick({ dayId, dayName, part = "", vocab, onPick, onBack, onAskBilly, re
         <span className="font-medium" aria-hidden="true">Which exercise?</span>
         <SearchBox id="exercise-search" label="Which exercise?" className="" autoFocus value={q} maxLength={120} placeholder="Any name you use for it" onChange={setQ} />
       </div>
-      {found ? (found.length === 0 ? <p className="text-sm" style={muted}>Nothing by that name. Try another word, or add it on My exercises.</p> : (
+      {found ? (found.length === 0 ? (
+        <div className="grid gap-1.5" data-make-own="">
+          <p className="text-sm" style={muted}>Nothing by that name. Try another word, or make it one of your own.</p>
+          {onMakeOwn && (
+            <button type="button" className="cx-btn-row w-full" onClick={() => onMakeOwn(cap(q.trim()))}>
+              <Plus size={15} aria-hidden="true" /> Make “{cap(q.trim())}” my own
+            </button>
+          )}
+        </div>
+      ) : (
         <ul className="rounded-lg overflow-hidden border" style={line}>
           {found.map(x => row(x, x.theirOwnExercise ? "Your own exercise" : `${x.master}${x.level ? ` · ${x.level}` : ""}`))}
         </ul>
