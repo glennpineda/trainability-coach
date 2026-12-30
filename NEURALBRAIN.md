@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Logging a workout as it happens: empty sets, ticks that colour themselves, Start, End, the clock and the on-going card** (30 Dec 2026; Glenn, with a picture of the log: "we need to redesign how we log workout sessions: 1. all exercises need to start empty, as in no sets. The user adds the sets as they go, setting each rep/time field etc then. 2. the exercises shouldnt be ticked by default. It should become a green tick if the planned sets are done, orange if at least one but not all is done, and red tick if it was replaced by a different exercise. 3. We should set the start time as when we clicked the log button (but still editable if they started earlier or later) 4. We should have an \"end workout\" that saves and sets the end time for the workout."; then "Let's also have a timely for how long you've worked out. Then if the user clicks to something else on the app, lets have a card sticky on the bottom of the screen that can take them back to the workout logging. Show the timer on this card and something that indicates that's it's \"on-going\""; of the mock-up: "Remove the back to it and just show a chevron on the right", "Have this time with the rest timer panel so it's always visible, have that panel to be collapsible to a smaller version that only shows the timer with smaller font", "And lastly, when we click the log button, lets have a \"start workout\" version of this dialog as well. Show the expected end time based on what we think the workout should take"; "Build it"; and, while it was being built, "Optionally, when we click the log button, maybe on the start workout dialog, have an option to just \"log\" that we've done the workout without setting any values for the exercises. An indicator that we've done it only."). Build 1.0.271.
+
+Mocked up first in five screens (the start question, the log going on, the end ask, the on-going card, the folded clock), changed three times on Glenn's marks, then built. Studio has no live workout logging to copy from (its /me logs after the fact), so this is Coach's own; the dialogs are Coach's ConfirmDialog, the buttons on Studio's levels.
+
+- **Start the workout?** (`StartAsk` in `src/programs/LogSession.jsx`): opens over the log for a new session of today. The day · client, **Starts** now, **Should end about** now plus the plan's minutes (`day.minutes`, else the exercises', warm-up's and cool-down's own seconds, as the Took line has always used), "N exercises, M sets, with the rests the plan gives." (sets from `plannedSetCount`). **Start workout** (primary) with **Cancel**; under a line, **Mark it done** (outlined row button, Glenn's mid-build ask) with "Saves it as done today, with nothing written about the exercises.", and the link **It was on another day**. A log opened for a past date (from a booked session) or a saved session skips the question and opens in the past mode.
+- **Mark it done**: posts `details: { marked: true }` and every entry. The server (`server/workout-logs.js` `checkDetails`, `check`) keeps `marked` only as `true`, and with it stores every entry as not done, no sets, no note, whatever was sent, and the session note empty, so a marked session can never carry numbers. `lastByExercise` and `historyOf` skip marked sessions, so they give no Last time, no Next time, no 1RM. Billy's session list says "Marked as done, with nothing written about the exercises". The lists (`doneLine` in `src/lib/workout-log.js`, used by ClientPrograms and MePage) say "marked as done" in place of "N of M done", and an opened one says "Marked as done. Nothing was written about the exercises."
+- **Empty exercises, Add a set**: every exercise starts with no sets; the first one opens. **Add a set** (a full-width outlined row button) adds a set with every box empty, and focuses its amount box. The boxes show last time's numbers in grey, or, with no last time, the plan's (`planHint`: "8–12" reps, the plan's seconds or distance, its weight). A set counts once its reps, seconds or distance is in; empty ones are left out on save (`asSets`). The X can now take off the last working set (there need be none). A warm-up set with no working set yet starts from the plan's weight. Saving sends `done` = some sets in, or done as another exercise; nothing else decides it. A saved session opened to change shows its sets; an older one saved "as planned" (sets null, done) shows the plan's sets filled in, so it can be edited; a marked one opens empty.
+- **The ticks** (`tickOf`): red ("swapped") when the change is Swapped for another, Made easier or Made harder (`CHANGED_TO`), whatever its sets; green ("done") with working sets ≥ the plan's set count (the first number of "3–4", so 3); orange ("part") with some; empty with none. They are no longer buttons: a `role="img"` with words ("every planned set done", "some of its sets done", "done as another exercise", "no sets yet"). Colours as CSS variables in `src/index.css` (`--tick-done` #2E7D4F, `--tick-part` #C76A00, `--tick-swapped` #C2412D, the words a shade darker for orange in light; dark: #8FCB8A, #FFB454, #FF8F80, the tick mark dark). The line under the name follows: "Plan: 3–4 × 6–12" (empty), "2 of 3 sets · 12, 11" (orange/green, in the tick's colour), "Swapped for X: reason · 2 sets" (red). Something was changed, Pain and Check with Billy no longer wait for a tick.
+- **Going on (live)**: Start workout sets Started to now (still editable; changing it moves the clock's start, `moveStart`), Finished reads "When you end it", the Took line hides. The clock panel at the foot (Glenn: with the rest timer, always visible): a green pulsing dot (`.cx-live-dot`, still under reduced motion), the time since the start ("31:07", "1:02:15", `elapsedText`), "On-going" and "should end about 7:28 PM", and a ⌄ that folds it to one thin row, clock at 17px, with ⌃ to open; the fold is remembered (`coach-clock-folded`). The RestBar stays mounted while folded (hidden), so a rest counts down and chimes. The footer: "Kept on this phone as you type, until you end it.", **End workout** (primary), Cancel.
+- **End workout**: Finished becomes now. With every exercise green or red it saves straight away; otherwise **End the workout?** "It finishes at 7:31 PM (49 min). 1 exercise has fewer sets than planned and 1 has none: they're kept as they are." (singular and plural worked out), **End workout** / **Keep going**. Enter in a box no longer saves while live. **Cancel** asks **Cancel the workout?** "Nothing of it is saved, and the clock stops." with **Cancel the workout** / **Keep going** (red, it throws work away).
+- **Put away, and the card** (`src/programs/LiveWorkout.jsx`, `src/lib/live-workout.js`): while live the header's × is a ⌄ ("Put it away; the workout keeps going"); it and Escape close the box and leave the workout going. The on-going workout is one record in localStorage (`cx-live-workout`: key, program, day, day name, client, self, since, done/total, open, the rest's end and length), kept a day, with a window event so every part hears a change. The card shows when it isn't open: Cerulean, the green dot, "Workout on-going", "Day · first name", "2 of 4 exercises done", the clock, and a chevron (Glenn: no "Back to it"). Tapping it loads the program (`GET /programs/:id` in the app; on /me, from their programs) and opens the log just as it was: LogForm sees the live record for its own key and opens live, from its kept draft, without the Carry on offer. It sits above the bottom bar in the app (Shell, at the bar's own bottom plus 72px; z 31, over the bar's 30) and at the foot on /me. Reloading or reopening the app shows the card (the open flag is reset on load). A rest left running chimes from the card's own second tick if it ran out under 5 s ago. One at a time: logging another day while one goes on shows **A workout is on-going** "Day A · Avery started at 6:42 PM. End it, or cancel it, before starting another." with **Go back to it** / **Close**. Logging out (useAuth, /me) clears it with the drafts.
+- **Past mode**: It was on another day, a past date, or changing a saved session: no clock, no rest bar, both times typed, the Took line, **Save the session**, the old Discard ask and draft offer, as before.
+- RestBar takes `kept`/`onKeep` so its rest survives the box closing; `wake` and `chime` are exported for the card.
+
+Turned out differently: the Start question needed the form already mounted under it (hidden), so that the draft, the rows and the live keys exist from the first frame and Start just flips the mode; the card resets `open` on load, as a log left on screen when the app was killed would otherwise never show its card again. Tested in Chromium (phone 390 light and dark, iPad 820): Start, two sets typed (orange, "2 of 3 sets · 12, 11"), fold, put away, the card on Clients, the card after a reload, back in with the sets kept, the End ask, saved with start/end and only the filled sets, the card gone, then Mark it done saved `marked: true`. New tests: `tickOf`, `plannedSetCount`, `doneLine` (test/workout-log.test.mjs) and the server keeping nothing of a marked session (test/workout-log-flow.test.mjs). npm test 170 pass, the 2 known Studio-fixture failures. The /me card was built but not clicked through (a client's sign-in code can't be had in the cloud). MANUAL 5.7 rewritten (Starting it, While it goes on, Going to another page, Ending it, A session on another day) and 6.x's "When they log a session".
+
+Files: src/programs/LogSession.jsx, src/programs/LiveWorkout.jsx (new), src/lib/live-workout.js (new), src/lib/workout-log.js, src/programs/RestBar.jsx, src/Shell.jsx, src/me/MePage.jsx, src/clients/ClientPrograms.jsx, src/hooks/useAuth.js, src/index.css, server/workout-logs.js, server/index.js, test/workout-log.test.mjs, test/workout-log-flow.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **Adding an exercise the library doesn't have: on the spot, Coach IQ's "one like it", and the Primary Master's three answers** (30 Dec 2026; Glenn: "While designing a program, what if we can't find the exercise we want to add? Can we add on the fly? How to trainers vs masters add exercises? Do masters approve trainers exercises? Links them to existing exercises wiith same or different names?", then of the mockup "Mock up all three", then "Build it"). Build 1.0.270.
 
 What was there: a trainer could only add their own exercise on My exercises, so the program's Add an exercise box said "Nothing by that name. Try another word, or add it on My exercises." and they had to leave the program. An own exercise was saved whatever it was, even when the library had the same thing under another name. A suggestion for the library had one answer, Add to the library (a new version); the Primary Master couldn't say "that's our X" or "no", and the trainer never heard either way. Studio has no exercise library, so nothing was copied from it; the yellow Coach IQ card, the button levels and the notification are Coach's own, as elsewhere.
@@ -4625,44 +4643,72 @@ copy didn't keep the muscles.
 
 #### 5.7 Logging a session
 
-After a session, write down how it went: what was done, and, where you
-like, each set as it went, what was changed, any pain, how the client came
-in and how hard the session was. Only the ticks are needed; everything else
-is optional. Every trainer of the client sees it, with
+Log a session as it happens: start it, add each set as it's done, and end
+it. Where you like, write what was changed, any pain, how the client came
+in and how hard the session was; all of that is optional. A session done on
+another day can be written afterwards, and one you only want to note as done
+can be marked done in one tap. Every trainer of the client sees it, with
 who logged it. Only the trainer who logged a session can change or delete
 it.
 
-1. Open the program (5.1) and find the day you trained.
-2. At the foot of the day, tap **Log this session**. The **Log Day A** box
-   opens. (From the **Programs** list it is quicker: tap **Log a session**
-   on the program's row. A program with one day opens that day's box
-   straight away; with more, **Which day was it?** asks first: tap the day.
-   Each row also says when the program was last logged, such as *Last
-   logged Dec 22 · Day A*, or *Not logged yet*; when it was last changed is
-   on the program itself, under its details.) **Day of the session** starts on today; change it if it was
-   another day. Under it, **Started** and **Finished** are the times of the
-   session. With both, it says how long it took beside the plan, such as *Took 64 min ·
-   the plan is about 60 min*.
+**Starting it.**
+
+1. Open the program (5.1) and find the day you're training. At the foot of
+   the day, tap **Log this session**. (From the **Programs** list it is
+   quicker: tap **Log a session** on the program's row. A program with one
+   day goes straight on; with more, **Which day was it?** asks first: tap
+   the day. Each row also says when the program was last logged, such as
+   *Last logged Dec 22 · Day A*, or *Not logged yet*; when it was last
+   changed is on the program itself, under its details.)
+2. **Start the workout?** asks first, with the day and the client, such as
+   *Day A · Avery*. It shows **Starts** at the time now, and **Should end
+   about** the time the plan's length gives, such as *7:28 PM, about 46
+   min*, and what is in it, such as *4 exercises, 14 sets, with the rests
+   the plan gives.*
+3. Choose one:
+   - **Start workout** starts it now (below).
+   - **Mark it done** saves it straight away as done today, with nothing
+     written about the exercises (*Saves it as done today, with nothing
+     written about the exercises.*). It says *Day A logged.*, and the
+     session's line says *marked as done*.
+   - **It was on another day** opens the log without a clock, to write a
+     past session (below, **A session on another day**).
+   - **Cancel** leaves it.
+
+**While it goes on.**
+
+1. The **Log Day A** box opens. **Day of the session** is today, **Started**
+   is the time you tapped **Start workout** (change it if you started
+   earlier or later; the clock counts from there) and **Finished** says
+   *When you end it*.
+2. At the foot is the workout's clock, always in sight: a green dot, the
+   time since it started (such as *31:07*), *On-going* and *should end
+   about 7:28 PM*, with the rest bar under it (**Resting between sets**,
+   below). Tap the **⌄** beside the clock to make it smaller: one thin row
+   with the clock alone. Tap the **⌃** to have the rest bar back. The
+   phone remembers which you chose. A rest still counts and chimes while
+   it is small.
 3. **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
    **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
    none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
    take it off. Folded, its line shows what you tapped.
-4. Each exercise starts ticked, done as planned, with its number from the
-   program before its name and the plan under it, such as *As planned: 3 × 8
-   at 135 lb*. Where it was logged before, the line under that says what
-   was done last time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. For an
-   exercise that wasn't done, tap the tick to take it off; it shows *Not
-   done*.
+4. Each exercise starts empty, with no sets, its number from the program
+   before its name and the plan under it, such as *Plan: 3 × 8 at 135 lb*.
+   Where it was logged before, the line under that says what was done last
+   time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. The first exercise
+   starts open; tap an exercise's name to open or close it.
    - Exercises done together have a blue line down their side and share a
      number (**3a**, **3b**), with a line above them such as *3a and 3b:
      done together, one after the other, then 90 s rest*.
-5. To write what was actually done, tap the exercise's name. It opens set
-   by set, each filled in from the plan: change any set's **reps** or
-   weight, tap **Another set** for one more, or the **X** to take one off.
-   An exercise written as a time (such as *30–45 s*) asks for each set's
-   seconds, and one written as a distance (such as *500 m*) its distance.
-   A box left empty shows last time's number for that set in grey; it is
-   only a reminder, and isn't saved unless you type it.
+5. As each set is done, tap **Add a set**. A new set comes in with empty
+   boxes, showing last time's numbers in grey (or, with no last time, the
+   plan's, such as *8–12*). Type the **reps** and the weight. The grey
+   numbers are only a reminder, and aren't saved unless you type them. The
+   **X** takes a set off.
+   - An exercise written as a time (such as *30–45 s*) asks for each set's
+     seconds, and one written as a distance (such as *500 m*) its distance.
+   - A set counts once its reps (or time, or distance) is in. One left
+     empty is left out when it is saved.
    - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
@@ -4670,7 +4716,16 @@ it.
    - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
      machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
      button with a small plate on it. Tap it for **Plates**, below.
-6. Under each exercise:
+6. The box beside each exercise ticks itself; you don't tap it:
+   - **empty**: no sets yet, and the line under the name says the plan;
+   - **orange tick**: some of the planned sets are in, such as *2 of 3 sets
+     · 12, 11*;
+   - **green tick**: every planned set is in, such as *3 of 3 sets · 3 × 8
+     at 135 lb*;
+   - **red tick**: it was done as another exercise (**Swapped for
+     another**, **Made easier** or **Made harder**, below), such as
+     *Swapped for Goblet squat: equipment busy · 2 sets*.
+7. Under each exercise:
    - **Something was changed**: tap what (**Swapped for another**, **Made
      easier**, **Made harder**, **Less range**, **Different tempo** or
      **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
@@ -4683,13 +4738,47 @@ it.
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
    - **Check with Billy** films a set and has Billy check the form (6.4).
-7. **How it went**: **How hard was the whole session?** from 1 (very easy)
+8. **How it went**: **How hard was the whole session?** from 1 (very easy)
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
    you like.
-8. Tap **Save the session**. It says *Saving…*, then *Day A logged.*
-   **Cancel** (or the **×**, or Escape) leaves without saving; with
-   something changed it asks *Discard what you've changed?* first.
+
+**Going to another page while it goes on.** Tap the **⌄** at the top right
+of the box. The box goes, and the workout keeps going: a blue card sits
+above the bottom bar on every page, with a green dot, *Workout on-going*,
+the day and the client (such as *Day A · Avery*), how far along it is (such
+as *2 of 4 exercises done*) and the clock. Tap the card to go back to the
+log, just as you left it. A rest that runs out while you're on another page
+still chimes. Closing the app, or the phone, doesn't stop it: the card is
+there when you open Coach again on that phone.
+
+There is one workout on-going at a time. Logging another day while one goes
+on says *A workout is on-going*, with when it started: tap **Go back to it**,
+or **Close**.
+
+**Ending it.**
+
+1. Tap **End workout**. **Finished** is the time now.
+2. With every exercise green or red, it saves straight away. With any
+   exercise short of its plan, it asks first, such as **End the workout?**
+   *It finishes at 7:31 PM (49 min). 1 exercise has fewer sets than planned
+   and 1 has none: they're kept as they are.* Tap **End workout**, or **Keep
+   going** to carry on.
+3. It says *Saving…*, then *Day A logged.*, and the card goes.
+
+**Cancel** at the foot asks **Cancel the workout?** (*Nothing of it is
+saved, and the clock stops.*): tap **Cancel the workout**, or **Keep
+going**.
+
+**A session on another day.** From **It was on another day**, or when
+changing a session already saved (4.3), the box has no clock and no rest
+bar. Choose the **Day of the session**, type **Started** and **Finished**
+(with both, it says how long it took beside the plan, such as *Took 64 min ·
+the plan is about 60 min*), add the sets as above, and tap **Save the
+session**. It says *Saving…*, then *Day A logged.* **Cancel** (or the **×**,
+or Escape) leaves without saving; with something changed it asks *Discard
+what you've changed?* first. An older session, logged as done as planned,
+opens with the plan's sets filled in.
 
 **Plates.** Works out the plates for a weight, or the weight of the plates
 you load:
@@ -4715,8 +4804,9 @@ you load:
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
 
-**Resting between sets.** At the foot of the box, above **Save the session**,
-is the rest bar (not when changing a session already saved):
+**Resting between sets.** At the foot of the box, under the workout's
+clock and above **End workout**, is the rest bar (only while a workout goes
+on):
 
 1. Tap **0:30**, **1:00**, **1:30**, **2:00** or **3:00** to start a rest.
    The one with a ring around it is the program's rest for the exercise you
@@ -4729,11 +4819,13 @@ is the rest bar (not when changing a session already saved):
    remembers it. Some phones don't sound it with the ring switch on silent.
 
 **If the phone closes before you save.** What you type is kept on the
-phone as you type it (it says *Kept on this phone as you type, until you
-save it. Not saved within a day, it's forgotten.*), so a reload, a call or
-a closed app loses nothing:
+phone as you type it. While a workout goes on it says *Kept on this phone as
+you type, until you end it.*: the card brings it all back (above). For a
+session on another day it says *Kept on this phone as you type, until you
+save it. Not saved within a day, it's forgotten.*, so a reload, a call or a
+closed app loses nothing:
 
-1. Open the same day's log again (**Log this session**).
+1. Open the same day's log again, and tap **It was on another day**.
 2. At the top it says *You were logging Avery's Day A*, when you started
    and what you had written, such as *Started at 9:42 AM on this phone and
    not saved: 3 of 6 exercises written, and a note about pain.*
@@ -4741,7 +4833,8 @@ a closed app loses nothing:
    forget it.
 
 It is kept only on that phone, for a day. Saving, **Discard** and logging
-out forget it, since it can hold pain and notes on a shared phone.
+out forget it (logging out also ends a workout on-going, unsaved), since it
+can hold pain and notes on a shared phone.
 
 **What it is used for.**
 
@@ -5038,13 +5131,13 @@ back to signing in.
 
 **When they log a session.**
 
-1. They tap **Log this session** under a day. The box is the one you use
-   (5.7), with their words: *How you came in* and *For you, the session
-   was*.
-2. They tap **Save the session**. It says *Day A logged.*
-   What they type is kept on their phone until they save, for a day; if
-   the page closes first, opening the day again offers **Carry on with Day
-   A** (5.7).
+1. They tap **Log this session** under a day. It asks **Start the
+   workout?** as it does for you, and the box is the one you use (5.7),
+   with their words: *How you came in* and *For you, the session was*.
+2. They tap **End workout** (or **Mark it done**, or **Save the session**
+   for another day). It says *Day A logged.* Put away with the **⌄**, the
+   workout keeps going, with the same *Workout on-going* card at the foot
+   of their page to go back to it (5.7).
 3. On their page it shows under **Your sessions**, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
    it**). They can't change or delete one you logged.

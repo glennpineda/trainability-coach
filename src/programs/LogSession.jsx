@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, Disc, Film, Plus, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Disc, Film, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
-import { DiscardDialog } from "../chrome/ConfirmDialog";
+import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
 import { Fold } from "../chrome/Fold";
 import { BusyWords } from "../chrome/BusyWords";
 import {
   plannedOf, setsToFill, kgFrom, shownWeight, entryText, changeText, painText, minutesBetween, MAX_SETS,
-  CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT,
+  CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount,
 } from "../lib/workout-log";
+import { readLive, startLive, patchLive, clearLive, askToOpen, elapsedText, clockText, hhmmOf, msOf } from "../lib/live-workout";
 import { sessionSeconds, partSeconds } from "../lib/session-time";
 import { LiftCheckDialog } from "../billy/LiftCheck";
 import { labelsFor } from "./Designer";
@@ -32,6 +33,15 @@ import { draftKey, readDraft, writeDraft, dropDraft, dropDrafts, draftSummary, s
  *   start          its start, minutes after midnight, and
  *   duration       its length in minutes, to fill in the times
  *
+ * Logged as it happens (Glenn, 30 Dec 2026, shown the mock-up, then "Build it"): "all exercises need to start empty,
+ * as in no sets. The user adds the sets as they go"; each ticks itself, green with every planned set in, orange with
+ * some, red when it was done as another exercise; Log asks Start the workout? first (it starts now, and should end
+ * about the plan's minutes later), with Mark it done (Glenn: "an option to just 'log' that we've done the workout
+ * without setting any values") and It was on another day; the workout's clock sits with the rest timer at the foot,
+ * folding to the clock alone; End workout saves it with the time it ended. Put away with the ⌄, it goes on, with a
+ * card on every page to come back (LiveWorkout.jsx, lib/live-workout.js). A past day, or a session being changed,
+ * has no clock: both times are typed, and Save the session.
+ *
  * The fuller log (phase 1; Glenn, 3 Dec 2026), every part of it optional:
  * how they came in, each set's reps, time or distance with warm-up sets and
  * the form, what was changed and why, pain, how hard the whole session was
@@ -48,7 +58,20 @@ export function LogSession(props) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [day, onClose]);
-  if (day) return <LogForm {...props} day={day} />;
+  if (day) {
+    /* One workout at a time: another on-going asks to go back to it first. */
+    const live = props.existing ? null : readLive();
+    const mine = draftKey({ programId: program.id, dayId: day.id, existingId: null, self: !!props.self });
+    if (live && live.key !== mine) {
+      return (
+        <ConfirmDialog title="A workout is on-going" yes="Go back to it" no="Close" danger={false}
+          onYes={() => { onClose(); askToOpen(); }} onNo={onClose}>
+          {live.dayName}{live.clientName && !live.self ? ` · ${live.clientName.split(" ")[0]}` : ""} started at {clockText(live.since)}. End it, or cancel it, before starting another.
+        </ConfirmDialog>
+      );
+    }
+    return <LogForm {...props} day={day} />;
+  }
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
       <div role="dialog" aria-modal="true" aria-label="Which day was it?" className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)" }}>
@@ -72,6 +95,15 @@ export function LogSession(props) {
     document.body,
   );
 }
+
+/* A set just added: every box empty, the plan (or last time) shown faintly in them. */
+const EMPTY_SET = { reps: "", weight: "", seconds: "", distance: "", warmup: false, form: false };
+/* What the plan says for one box of a set, shown faintly: "8–12", "45", "400". */
+const planHint = (r, key) => {
+  if (key === "reps") return r.planned.measure === "reps" && r.planned.reps ? String(r.planned.reps) : undefined;
+  const v = setsToFill(r.planned)[0]?.[key];
+  return v == null ? undefined : String(v);
+};
 
 const hhmm = (mins) => (mins == null ? "" : `${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`);
 const muted = { color: "var(--iron)" };
@@ -156,6 +188,60 @@ function PickExercise({ kind, exerciseId, value, onPick, base = "" }) {
   );
 }
 
+/**
+ * Start the workout? (Glenn, 30 Dec 2026: "when we click the log button, lets have a 'start workout' version of this
+ * dialog as well. Show the expected end time based on what we think the workout should take"): it starts now and
+ * should end about the plan's minutes later. Mark it done saves it as done with nothing written (Glenn: "an option to
+ * just 'log' that we've done the workout without setting any values for the exercises"); It was on another day opens
+ * the log for a day gone, without a clock.
+ */
+function StartAsk({ day, who, plannedMins, sets, busy, error, onStart, onMark, onPast, onCancel }) {
+  const [at] = useState(() => Date.now());
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape") onCancel(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onCancel]);
+  const box = { borderColor: "var(--iron-line)" };
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="cx-start-title" className="cx-card w-full sm:max-w-sm" style={{ color: "var(--ink)" }} data-log-start="">
+      <div className="p-4 grid gap-3">
+        <div>
+          <h2 id="cx-start-title" className="cx-display text-lg">Start the workout?</h2>
+          <p className="text-sm" style={muted}>{day.name}{who ? ` · ${who}` : ""}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-[10px] border px-3 py-2" style={box}>
+            <span className="block text-xs" style={muted}>Starts</span>
+            <span className="block text-lg font-medium tabular-nums">{clockText(at)}</span>
+            <span className="block text-xs" style={muted}>now</span>
+          </div>
+          {plannedMins > 0 && (
+            <div className="rounded-[10px] border px-3 py-2" style={box} data-log-ends="">
+              <span className="block text-xs" style={muted}>Should end about</span>
+              <span className="block text-lg font-medium tabular-nums">{clockText(at + plannedMins * 60000)}</span>
+              <span className="block text-xs" style={muted}>about {plannedMins} min</span>
+            </div>
+          )}
+        </div>
+        <p className="text-sm" style={muted}>{day.exercises.length} {day.exercises.length === 1 ? "exercise" : "exercises"}, {sets} {sets === 1 ? "set" : "sets"}, with the rests the plan gives.</p>
+        {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+        <div className="cx-btn-share">
+          <button type="button" className="cx-btn-primary py-2.5 text-sm" disabled={busy} onClick={onStart} data-log-begin="">Start workout</button>
+          <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onCancel}>Cancel</button>
+        </div>
+        <div className="grid gap-1 pt-1 border-t" style={box}>
+          <button type="button" className="cx-btn-row w-full mt-2" disabled={busy} aria-busy={busy} onClick={onMark} data-log-mark="">
+            <Check size={15} aria-hidden="true" /> {busy ? <BusyWords>Saving…</BusyWords> : "Mark it done"}
+          </button>
+          <p className="text-xs" style={muted}>Saves it as done today, with nothing written about the exercises.</p>
+          <button type="button" className="cx-link text-sm justify-self-start mt-1" onClick={onPast} data-log-past="">It was on another day</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* A small heading inside the form. */
 /* Studio's GroupHead: sentence case, 15px semibold, in ink. */
 const Part = ({ children }) => <h3 className="text-[15px] font-semibold mt-1" style={{ color: "var(--ink)" }}>{children}</h3>;
@@ -165,10 +251,21 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* The client logging their own session on /me (phase 3): the same form, said to them, through /me's routes. */
   const base = self ? "/me" : "";
   const was = new Map((existing?.entries || []).map(e => [e.peId, e]));
-  const [doneOn, setDoneOn] = useState(existing?.doneOn || date || todayIso());
-  const [note, setNote] = useState(existing?.note || "");
+  const keyOf = draftKey({ programId: program.id, dayId: day.id, existingId: existing?.id, self });
+  /* "start" asks Start the workout?; "live" is the workout going on now, with its clock; "past" is a day gone, or a
+     session being changed: no clock, both times typed. Coming back to the one on-going opens straight into it. */
+  const [resumed] = useState(() => {
+    const live = existing ? null : readLive();
+    const kept = live?.key === keyOf ? readDraft(keyOf) : null;
+    return live?.key === keyOf ? { live, data: kept?.data || null } : null;
+  });
+  const [mode, setMode] = useState(existing ? "past" : resumed ? "live" : date && date !== todayIso() ? "past" : "start");
+  const [since, setSince] = useState(resumed?.live.since || null);
+  const k0 = resumed?.data || null;
+  const [doneOn, setDoneOn] = useState(k0?.doneOn || existing?.doneOn || date || todayIso());
+  const [note, setNote] = useState(k0?.note ?? existing?.note ?? "");
   const old = existing?.details || {};
-  const [details, setDetails] = useState({
+  const [details, setDetails] = useState(k0?.details ? { readiness: {}, ...k0.details } : {
     readiness: { ...(old.readiness || {}) }, effort: old.effort ?? null, felt: old.felt || null,
     start: old.start || (existing ? "" : hhmm(start)), end: old.end || (existing ? "" : start != null && duration ? hhmm(start + duration) : ""),
   });
@@ -179,22 +276,27 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     seconds: s.seconds == null ? "" : String(s.seconds), distance: s.distance == null ? "" : String(s.distance),
     warmup: !!s.warmup, form: !!s.form,
   });
-  const [rows, setRows] = useState(() => day.exercises.map(e => {
+  /* Each exercise starts with no sets (Glenn, 30 Dec 2026: "all exercises need to start empty"), the first opened. A
+     session being changed shows its sets; one logged as done as planned (before 1.0.271) shows the plan's. */
+  const keptRows = new Map((k0?.rows || []).map(({ peId, ...r }) => [peId, r]));
+  const [rows, setRows] = useState(() => day.exercises.map((e, i) => {
     const o = was.get(e.id);
     const planned = o?.planned?.measure ? o.planned : { ...plannedOf(e), ...(o?.planned || {}), measure: plannedOf(e).measure, unit: plannedOf(e).unit };
-    return {
-      e, planned, done: o ? o.done : true, note: o?.note || "", noting: !!o?.note,
-      open: !!o?.sets?.length,
-      sets: (o?.sets?.length ? o.sets : setsToFill(planned)).map(toBox),
+    const fresh = {
+      e, planned, note: o?.note || "", noting: !!o?.note,
+      open: existing ? false : i === 0,
+      sets: (o?.sets?.length ? o.sets : o?.done && !existing?.details?.marked ? setsToFill(planned) : []).map(toBox),
       change: o?.change || null, changing: !!o?.change,
       pain: o?.pain || null, paining: !!o?.pain,
     };
+    return keptRows.has(e.id) ? { ...fresh, ...keptRows.get(e.id), e } : fresh;
   }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   /* Pairs as /me numbers them (3a, 3b), the set last written in (for the rest bar) and the set Plates is open for. */
   const labels = labelsFor(day.exercises);
   const [touched, setTouched] = useState(null);
+  const [focusAt, setFocusAt] = useState(null);
   const [plating, setPlating] = useState(null);
   /* Check with Billy (billy/LiftCheck.jsx; Glenn, 28 Dec 2026: "Billy, and the session log"): trainers only, where
      Billy is set up. `checking` the row being checked. */
@@ -212,20 +314,45 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const unit = units === "metric" ? "kg" : "lb";
   const took = minutesBetween(details.start, details.end);
   const plannedMins = day.minutes || Math.round((sessionSeconds(day.exercises) + partSeconds(day.warmup) + partSeconds(day.cooldown)) / 60);
+  const live = mode === "live";
+
+  /* A set counts once its reps, time or distance is written; the others are left out when it is saved. */
+  const amountKey = (r) => (r.planned.measure === "time" ? "seconds" : r.planned.measure === "distance" ? "distance" : "reps");
+  const filled = (r) => r.sets.filter(x => String(x[amountKey(r)] ?? "").trim() !== "");
+  const n = (v) => (v === "" || v == null ? null : Number(v));
+  const asSets = (r) => filled(r).map(x => ({
+    reps: n(x.reps), weightKg: kgFrom(x.weight, units),
+    ...(r.planned.measure === "time" ? { seconds: n(x.seconds) } : r.planned.measure === "distance" ? { distance: n(String(x.distance).replace(",", ".")) } : {}),
+    ...(x.warmup ? { warmup: true } : {}), ...(x.form ? { form: true } : {}),
+  }));
+  const tick = (r) => tickOf({ planned: r.planned, working: filled(r).filter(x => !x.warmup).length, change: r.change });
+  const ticks = rows.map(tick);
+
+  /* The clock: from when it started (Started moves it), every second while the workout goes on. */
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!live) return undefined;
+    const id = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [live]);
+  const startedMs = since ?? msOf(doneOn, details.start);
+  const endsAbout = startedMs && plannedMins ? startedMs + plannedMins * 60000 : null;
+  const [folded, setFolded] = useState(() => { try { return localStorage.getItem("coach-clock-folded") === "on"; } catch { return false; } });
+  const fold = (on) => { setFolded(on); try { localStorage.setItem("coach-clock-folded", on ? "on" : "off"); } catch { /* not kept */ } };
 
   /* Closing with something changed asks first (Studio's DiscardDialog), the
      ×, Cancel and Escape alike (review phase 4). */
   const now = JSON.stringify({ doneOn, note, details, rows: rows.map(({ e, ...r }) => r) });
   const [opened] = useState(now);
   const [asking, setAsking] = useState(false);
-  const tryClose = () => { if (busy || asking) return; if (now !== opened) setAsking(true); else onClose(); };
+  const tryClose = () => { if (busy || asking) return; if (now !== opened || mode === "live") setAsking(true); else onClose(); };
 
   /* Kept on the phone as it is typed (lib/log-drafts.js; Glenn, 29 Dec 2026: a day, "Build it"): reopening a log that
      wasn't saved offers it back. While the offer is up nothing is written over it. */
-  const keyOf = draftKey({ programId: program.id, dayId: day.id, existingId: existing?.id, self });
   const snapshot = () => ({ doneOn, note, details, rows: rows.map(({ e, ...r }) => ({ ...r, peId: e.id })) });
   const [offer, setOffer] = useState(() => {
     dropDrafts({ oldOnly: true });
+    if (resumed) return null;
     const kept = readDraft(keyOf);
     if (!kept) return null;
     const fresh = snapshot();
@@ -234,8 +361,34 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   });
   useEffect(() => {
     if (offer) return;
-    if (now === opened) dropDraft(keyOf); else writeDraft(keyOf, snapshot());
-  }, [now, offer]);  // eslint-disable-line react-hooks/exhaustive-deps
+    if (live) writeDraft(keyOf, snapshot());
+    else if (now === opened) dropDraft(keyOf); else writeDraft(keyOf, snapshot());
+  }, [now, offer, live]);  // eslint-disable-line react-hooks/exhaustive-deps
+  /* The card on other pages: how far along, and whether the log is on screen. */
+  useEffect(() => {
+    if (live) patchLive({ done: ticks.filter(t => t === "done" || t === "swapped").length, total: rows.length }, keyOf);
+  }, [live, ticks.join()]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!live) return undefined;
+    patchLive({ open: true }, keyOf);
+    return () => patchLive({ open: false }, keyOf);
+  }, [live]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Start the workout? (Glenn, 30 Dec 2026): it starts now. */
+  function begin() {
+    const t = Date.now();
+    setSince(t); setDoneOn(todayIso()); setDetail({ start: hhmmOf(t), end: "" });
+    startLive({ key: keyOf, programId: program.id, dayId: day.id, dayName: day.name, clientName: program.clientName || "", clientId: program.clientId, self, since: t, plannedMins, done: 0, total: rows.length });
+    setMode("live");
+  }
+  /* Started changed while it goes on: the clock counts from there. */
+  const moveStart = (v) => {
+    setDetail({ start: v });
+    const ms = msOf(doneOn, v);
+    if (live && ms) { setSince(ms); patchLive({ since: ms }, keyOf); }
+  };
+  /* Put away (the ⌄): it goes on, with the card on every page to come back. */
+  const putAway = () => { patchLive({ open: false }, keyOf); onClose(); };
   const carryOn = () => {
     const k = offer.data, byId = new Map(k.rows.map(({ peId, ...r }) => [peId, r]));
     setDoneOn(k.doneOn || doneOn); setNote(k.note || ""); setDetails(d => ({ ...d, ...(k.details || {}) }));
@@ -244,29 +397,32 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   };
   const startAgain = () => { dropDraft(keyOf); setOffer(null); };
   useEffect(() => {
-    const key = (e) => { if (e.key === "Escape" && plating == null) tryClose(); };
+    const key = (e) => { if (e.key === "Escape" && plating == null && !ending && mode !== "start") { if (live) putAway(); else tryClose(); } };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  const n = (v) => (v === "" ? null : Number(v));
-  async function save(e) {
-    e.preventDefault();
+  /* `extra` adds to the details: the time it ended (End workout), or marked (Mark it done). */
+  async function save(e, extra = {}) {
+    e?.preventDefault?.();
+    if (live && !extra.end) return;   // Enter in a box doesn't end the workout
     setBusy(true); setError("");
-    const entries = rows.map(r => ({
-      peId: r.e.id, done: r.done, note: r.note,
-      sets: r.done && r.open ? r.sets.map(s => ({
-        reps: n(s.reps), weightKg: kgFrom(s.weight, units),
-        ...(r.planned.measure === "time" ? { seconds: n(s.seconds) } : r.planned.measure === "distance" ? { distance: n(String(s.distance).replace(",", ".")) } : {}),
-        ...(s.warmup ? { warmup: true } : {}), ...(s.form ? { form: true } : {}),
-      })) : null,
-      ...(r.done && r.change?.kind ? { change: r.change } : {}),
-      ...(r.pain && (r.pain.joints?.length || r.pain.level) ? { pain: r.pain } : {}),
-    }));
+    const marked = !!extra.marked;
+    const entries = rows.map(r => {
+      const sets = marked ? [] : asSets(r);
+      const done = sets.length > 0 || !!r.change?.kind;
+      return {
+        peId: r.e.id, done, note: marked ? "" : r.note, sets: sets.length ? sets : null,
+        ...(!marked && done && r.change?.kind ? { change: r.change } : {}),
+        ...(!marked && r.pain && (r.pain.joints?.length || r.pain.level) ? { pain: r.pain } : {}),
+      };
+    });
     try {
-      const body = { programId: program.id, dayId: day.id, doneOn, note, units, entries, details, ...(appointmentId ? { appointmentId } : {}) };
+      const body = { programId: program.id, dayId: day.id, doneOn, note: marked ? "" : note, units, entries,
+        details: marked ? { marked: true } : { ...details, ...extra }, ...(appointmentId ? { appointmentId } : {}) };
       const out = self ? await apiRequest("POST", "/me/sessions", body)
         : existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
       dropDraft(keyOf);
+      clearLive(keyOf);
       onSaved?.(out, day);
     } catch (err) {
       if (err.status === 401 && onSignedOut) onSignedOut();
@@ -275,6 +431,13 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       setBusy(false);
     }
   }
+  /* End workout: it ends now. With exercises short of their plan, it asks first. */
+  const [ending, setEnding] = useState(null);
+  const endWorkout = () => {
+    const short = ticks.filter(t => t === "part").length, none = ticks.filter(t => t === "none").length;
+    const at = Date.now();
+    if (short || none) setEnding({ at, short, none }); else save(null, { end: hhmmOf(at) });
+  };
 
   /* Last time, from the program (Ideas scout idea 8): its working sets, to show greyed in the boxes left empty. */
   const lastSets = (r) => (r.e.lastTime?.entry?.sets || []).filter(x => !x.warmup);
@@ -314,7 +477,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return (
       <label className="relative min-w-0">
         <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: "2.6rem" }}
-          value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : undefined} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
+          value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
         <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{tail}</span>
       </label>
@@ -324,12 +487,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* Sent to the page's body, as every other dialog is (ExerciseDialog). */
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
-      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save}
-        className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)" }}>
+      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start"}
+        className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" ? { display: "none" } : {}) }}>
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
           <h2 className="cx-display text-xl min-w-0">{existing ? "Change the session" : `Log ${day.name}`}</h2>
-          <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
+          {live
+            ? <button type="button" className="cx-icon-btn" onClick={putAway} aria-label="Put it away; the workout keeps going" title="Put it away; the workout keeps going" data-log-away=""><ChevronDown size={18} aria-hidden="true" /></button>
+            : <button type="button" className="cx-icon-btn" onClick={tryClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>}
         </div>
         <div className="overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0">
           {offer && (
@@ -343,20 +508,26 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             </div>
           )}
           <p className="text-sm" style={muted}>
-            {program.name}{self ? "" : ` · ${first}`}. Each exercise is ticked as done as planned; untick one that wasn&apos;t done, or tap it to write each set as it went. Everything else is optional.
+            {program.name}{self ? "" : ` · ${first}`}. {live ? "Add each set as it's done." : "Add the sets that were done."} An exercise ticks itself when its sets are in. Everything else is optional.
           </p>
           <label className="grid gap-1 text-xs" style={muted}>Day of the session
             <input type="date" className="cx-input" style={{ color: "var(--ink)" }} max={todayIso()} value={doneOn} onChange={e => setDoneOn(e.target.value)} />
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="grid gap-1 text-xs min-w-0" style={muted}>Started
-              <input type="time" className="cx-input min-w-0 w-full" style={{ color: "var(--ink)" }} value={details.start} onChange={e => setDetail({ start: e.target.value })} />
+              <input type="time" className="cx-input min-w-0 w-full" style={{ color: "var(--ink)" }} value={details.start} onChange={e => moveStart(e.target.value)} />
             </label>
-            <label className="grid gap-1 text-xs min-w-0" style={muted}>Finished
-              <input type="time" className="cx-input min-w-0 w-full" style={{ color: "var(--ink)" }} value={details.end} onChange={e => setDetail({ end: e.target.value })} />
-            </label>
+            {live ? (
+              <div className="grid gap-1 text-xs min-w-0" style={muted}>Finished
+                <div className="cx-input min-w-0 w-full flex items-center" style={{ color: "var(--iron)" }} data-log-finished="">When you end it</div>
+              </div>
+            ) : (
+              <label className="grid gap-1 text-xs min-w-0" style={muted}>Finished
+                <input type="time" className="cx-input min-w-0 w-full" style={{ color: "var(--ink)" }} value={details.end} onChange={e => setDetail({ end: e.target.value })} />
+              </label>
+            )}
           </div>
-          {(took || plannedMins > 0) && (
+          {!live && (took || plannedMins > 0) && (
             <p className="text-xs -mt-1" style={muted}>
               {took ? `Took ${took} min` : "Add the times to see how long it took"}{plannedMins > 0 ? ` · the plan is about ${plannedMins} min` : ""}
             </p>
@@ -385,7 +556,15 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             {rows.map((r, i) => {
               let num = 0;
               const setLabels = r.sets.map(s => (s.warmup ? "Warm-up" : `Set ${++num}`));
-              const summary = !r.done ? "Not done" : r.open ? "Set by set" : entryText({ done: true, planned: r.planned, sets: null }, units);
+              /* Its line: the plan until a set is in, then how many of the planned sets and how they went. */
+              const t = ticks[i];
+              const got = asSets(r);
+              const planWords = entryText({ done: true, planned: r.planned, sets: null }, units).replace(/^As planned: /, "");
+              const working = got.filter(x => !x.warmup).length;
+              const summary = t === "swapped" ? [changeText({ ...r, done: true }), got.length ? `${got.length} ${got.length === 1 ? "set" : "sets"}` : ""].filter(Boolean).join(" · ")
+                : t === "none" ? `Plan: ${planWords}`
+                : `${working} of ${plannedSetCount(r.planned)} sets · ${entryText({ done: true, planned: r.planned, sets: got }, units)}`;
+              const tickWords = { none: "no sets yet", part: "some of its sets done", done: "every planned set done", swapped: "done as another exercise" }[t];
               /* Done together (Ideas scout idea 8, as /me marks them): a line down their side, and a line before the first. */
               const [ga, gb] = groupOf(i);
               const together = gb > ga;
@@ -401,23 +580,20 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                 <li className={together ? "pl-3 border-l-[3px]" : undefined} style={together ? { borderColor: "var(--accent)" } : undefined}>
                 <div className="rounded-[10px] border p-2.5" style={{ borderColor: "var(--iron-line)", background: "var(--chalk)" }} data-log-exercise={labels[i]?.label}>
                   <div className="flex items-start gap-1.5">
-                    <button type="button" role="checkbox" aria-checked={r.done} aria-label={`${r.e.name}: done`} onClick={() => set(i, { done: !r.done })}
-                      className="flex-none -m-2 w-11 h-11 flex items-center justify-center">
-                      <span className="w-7 h-7 rounded-md flex items-center justify-center border"
-                        style={r.done ? { background: "var(--fill-cerulean)", borderColor: "var(--fill-cerulean)" } : { background: "var(--chalk)", borderColor: "var(--iron)" }}>
-                        {r.done && <Check size={16} strokeWidth={3} style={{ color: "#fff" }} aria-hidden="true" />}
-                      </span>
-                    </button>
+                    {/* The tick colours itself from the sets (Glenn, 30 Dec 2026); it isn't tapped. */}
+                    <span className={`cx-tick mt-0.5${t === "none" ? "" : ` cx-tick-${t}`}`} role="img" aria-label={`${r.e.name}: ${tickWords}`} data-log-tick={t}>
+                      {t !== "none" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                    </span>
                     <span className="flex-none w-7 pt-1 text-xs font-semibold text-center" style={{ color: "var(--accent)" }} aria-hidden="true">{labels[i]?.label}</span>
-                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open} disabled={!r.done}
+                    <button type="button" className="flex-1 min-w-0 text-left min-h-[44px]" aria-expanded={r.open}
                       onClick={() => set(i, { open: !r.open })}>
-                      <span className="block text-sm font-medium" style={r.done ? undefined : { color: "var(--iron)", textDecoration: "line-through" }}>{r.e.name}</span>
-                      <span className="block text-xs" style={muted}>{summary}</span>
+                      <span className="block text-sm font-medium">{r.e.name}</span>
+                      <span className={`block text-xs${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
                       {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                     </button>
-                    {r.done && <ChevronDown size={16} className="flex-none mt-1" style={{ ...muted, transform: r.open ? "rotate(180deg)" : undefined }} aria-hidden="true" />}
+                    <ChevronDown size={16} className="flex-none mt-1" style={{ ...muted, transform: r.open ? "rotate(180deg)" : undefined }} aria-hidden="true" />
                   </div>
-                  {r.done && r.open && (
+                  {r.open && (
                     <div className="mt-2 grid gap-1.5">
                       {r.sets.map((s, k) => {
                         const was = lastOf(r, k);
@@ -427,7 +603,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                           {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
                           <label className="relative min-w-0">
                             <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: r.e.barbell ? "3.4rem" : "2rem" }}
-                              value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : undefined}
+                              value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
                               onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, weight in ${unit}`} />
                             {r.e.barbell ? (
                               /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
@@ -441,20 +617,21 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                           <button type="button" className="cx-icon-btn !w-11 !h-11" aria-pressed={s.form} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}: form broke down`} title="Form broke down"
                             style={s.form ? { color: "#B7791F", background: "rgba(183,121,31,0.14)" } : undefined}
                             onClick={() => setSet(i, k, { form: !s.form })}><AlertTriangle size={16} aria-hidden="true" /></button>
-                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-label={`Take off ${setLabels[k].toLowerCase()}`} title="Take off" disabled={r.sets.filter(x => !x.warmup).length === 1 && !s.warmup}
+                          <button type="button" className="cx-icon-btn !w-11 !h-11" aria-label={`Take off ${setLabels[k].toLowerCase()}`} title="Take off"
                             onClick={() => set(i, { sets: r.sets.filter((_, x) => x !== k) })}><X size={16} aria-hidden="true" /></button>
                         </div>
                         );
                       })}
+                      {r.sets.length < MAX_SETS && (
+                        <button type="button" className="cx-btn-row w-full mt-0.5" data-log-add-set=""
+                          onClick={() => { setFocusAt({ i, k: r.sets.length }); set(i, { sets: [...r.sets, { ...EMPTY_SET }] }); }}>
+                          <Plus size={15} aria-hidden="true" /> Add a set
+                        </button>
+                      )}
                       <div className="flex flex-wrap gap-x-4">
-                        {r.sets.length < MAX_SETS && (
-                          <button type="button" className="cx-link text-xs" onClick={() => set(i, { sets: [...r.sets, { ...r.sets[r.sets.length - 1], warmup: false, form: false }] })}>
-                            <Plus size={13} aria-hidden="true" /> Another set
-                          </button>
-                        )}
                         {r.sets.length < MAX_SETS && !r.sets.some(x => x.warmup) && (
                           <button type="button" className="cx-link text-xs" onClick={() => {
-                            const w = r.sets.find(x => !x.warmup) || {};
+                            const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
                             const kg = kgFrom(w.weight, units);
                             /* The warm-up sets principle: 8–10 easy reps at about half the working weight. */
                             set(i, { sets: [{ ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false }, ...r.sets] });
@@ -465,7 +642,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       </div>
                     </div>
                   )}
-                  {r.done && r.changing && (
+                  {r.changing && (
                     <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
                       <span className="font-medium" style={{ color: "var(--ink)" }}>What was changed?</span>
                       <Chips label={`${r.e.name}: what was changed`} options={CHANGES} value={r.change?.kind || null}
@@ -499,17 +676,17 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       onChange={e => set(i, { note: e.target.value })} aria-label={`${r.e.name}, note`} />
                   )}
                   {(r.change || r.pain) && !(r.changing || r.paining) && (
-                    <p className="text-xs mt-1" style={{ color: "#B7791F" }}>{[r.done && changeText(r), painText(r)].filter(Boolean).join(" · ")}</p>
+                    <p className="text-xs mt-1" style={{ color: "#B7791F" }}>{[r.change?.kind && changeText({ ...r, done: true }), painText(r)].filter(Boolean).join(" · ")}</p>
                   )}
                   <div className="flex flex-wrap gap-x-4 mt-1">
                     {!r.noting && <button type="button" className="cx-link text-xs" onClick={() => set(i, { noting: true })}>Add a note</button>}
-                    {r.done && (r.changing
+                    {r.changing
                       ? <button type="button" className="cx-link text-xs" onClick={() => set(i, { changing: false, change: null })}>Nothing was changed</button>
-                      : <button type="button" className="cx-link text-xs" onClick={() => set(i, { changing: true })}>{r.change ? "Change what was changed" : "Something was changed"}</button>)}
+                      : <button type="button" className="cx-link text-xs" onClick={() => set(i, { changing: true })}>{r.change ? "Change what was changed" : "Something was changed"}</button>}
                     {r.paining
                       ? <button type="button" className="cx-link text-xs" onClick={() => set(i, { paining: false, pain: null })}>No pain</button>
                       : <button type="button" className="cx-link text-xs" onClick={() => set(i, { paining: true })}>{r.pain ? "Change the pain" : "Pain"}</button>}
-                    {canCheck && r.done && (
+                    {canCheck && (
                       <button type="button" className="cx-link text-xs" onClick={() => setChecking(i)} data-check-with-billy="">
                         <Film size={13} aria-hidden="true" /> Check with Billy
                       </button>
@@ -534,24 +711,64 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               placeholder="Such as: tired today, slept badly" onChange={e => setNote(e.target.value)} />
           </label>
         </div>
-        {/* The rest between sets, while logging as it happens (Ideas scout idea 8); not when changing a past session. */}
-        {!existing && <div className="border-t flex-none" style={{ borderColor: "var(--iron-line)" }}><RestBar planned={restInfo.planned} next={restInfo.next} /></div>}
-        <div className={`p-4 grid gap-2 flex-none${existing ? " border-t" : ""}`} style={{ borderColor: "var(--iron-line)" }}>
+        {/* The workout's clock with the rest between sets (Ideas scout idea 8), always in sight; folded, the clock alone,
+            smaller (Glenn, 30 Dec 2026: "Have this time with the rest timer panel so it's always visible, have that panel
+            to be collapsible to a smaller version that only shows the timer with smaller font"). The rest timer stays
+            running, and chimes, while folded. */}
+        {live && (
+          <div className="border-t flex-none" style={{ borderColor: "var(--iron-line)" }} data-live-panel={folded ? "folded" : "open"}>
+            <div className={`flex items-center gap-2.5 px-4 ${folded ? "py-2" : "pt-2.5 pb-1"}`}>
+              <span className="cx-live-dot" aria-hidden="true" />
+              <span className={`${folded ? "text-[17px]" : "text-[28px] leading-tight"} font-medium tabular-nums`} role="timer" aria-live="off"
+                aria-label={`Worked out for ${elapsedText(clockNow - (startedMs || clockNow))}`} data-live-clock="">{elapsedText(clockNow - (startedMs || clockNow))}</span>
+              <span className="min-w-0 text-xs leading-snug">
+                <span className="block cx-tick-word-done">On-going</span>
+                {!folded && endsAbout && <span className="block" style={muted}>should end about {clockText(endsAbout)}</span>}
+              </span>
+              <button type="button" className="cx-icon-btn ml-auto" onClick={() => fold(!folded)} aria-expanded={!folded}
+                aria-label={folded ? "Show the rest timer" : "Make it smaller"} title={folded ? "Show the rest timer" : "Make it smaller"} data-live-fold="">
+                {folded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+              </button>
+            </div>
+            <div hidden={folded}>
+              <RestBar planned={restInfo.planned} next={restInfo.next} kept={readLive()} onKeep={(patch) => patchLive(patch, keyOf)} />
+            </div>
+          </div>
+        )}
+        <div className="p-4 grid gap-2 flex-none border-t" style={{ borderColor: "var(--iron-line)" }}>
           {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
-          <p className="text-xs" style={muted}>Kept on this phone as you type, until you save it. Not saved within a day, it&apos;s forgotten.</p>
+          <p className="text-xs" style={muted}>{live ? "Kept on this phone as you type, until you end it." : "Kept on this phone as you type, until you save it. Not saved within a day, it's forgotten."}</p>
           {/* The action first, then its way out, sharing one row (Studio's footer). */}
           <div className="cx-btn-share">
-            <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? <BusyWords>Saving…</BusyWords> : "Save the session"}</button>
+            {live
+              ? <button type="button" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy} onClick={endWorkout} data-log-end="">{busy ? <BusyWords>Saving…</BusyWords> : "End workout"}</button>
+              : <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? <BusyWords>Saving…</BusyWords> : "Save the session"}</button>}
             <button type="button" className="cx-quiet py-2.5 text-sm" onClick={tryClose}>Cancel</button>
           </div>
         </div>
       </form>
+      {mode === "start" && (
+        <StartAsk day={day} who={self ? "" : first} plannedMins={plannedMins} sets={rows.reduce((t, r) => t + plannedSetCount(r.planned), 0)} busy={busy} error={error}
+          onStart={begin} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); }} onCancel={onClose} />
+      )}
+      {ending && (
+        <ConfirmDialog title="End the workout?" yes="End workout" no="Keep going" danger={false} busy={busy}
+          onYes={() => { const at = ending.at; setEnding(null); save(null, { end: hhmmOf(at) }); }} onNo={() => setEnding(null)}>
+          It finishes at {clockText(ending.at)}{startedMs ? ` (${Math.max(0, Math.round((ending.at - startedMs) / 60000))} min)` : ""}.{" "}
+          {[ending.short ? `${ending.short} ${ending.short === 1 ? "exercise has" : "exercises have"} fewer sets than planned` : "",
+            ending.none ? `${ending.none} ${ending.none === 1 ? "has" : "have"} none` : ""].filter(Boolean).join(" and ")}: {ending.short + ending.none === 1 ? "it's" : "they're"} kept as {ending.short + ending.none === 1 ? "it is" : "they are"}.
+        </ConfirmDialog>
+      )}
       {plating && rows[plating.i] && (
         <Plates units={units} start={rows[plating.i].sets[plating.k]?.weight || ""}
           label={`${rows[plating.i].e.name} · ${(() => { let m = 0; return rows[plating.i].sets.map(x => (x.warmup ? "warm-up" : `set ${++m}`))[plating.k]; })()}`}
           onUse={(w) => { setSet(plating.i, plating.k, { weight: w }); setPlating(null); }} onClose={() => setPlating(null)} />
       )}
-      {asking && <DiscardDialog onDiscard={() => { dropDraft(keyOf); setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />}
+      {asking && (live
+        ? <ConfirmDialog title="Cancel the workout?" yes="Cancel the workout" no="Keep going" onYes={() => { dropDraft(keyOf); clearLive(keyOf); setAsking(false); onClose(); }} onNo={() => setAsking(false)}>
+            Nothing of it is saved, and the clock stops.
+          </ConfirmDialog>
+        : <DiscardDialog onDiscard={() => { dropDraft(keyOf); setAsking(false); onClose(); }} onKeep={() => setAsking(false)} />)}
       {checking != null && rows[checking] && (() => {
         const r = rows[checking];
         let k = 0;

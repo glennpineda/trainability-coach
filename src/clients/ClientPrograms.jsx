@@ -4,7 +4,7 @@ import { apiRequest } from "../lib/api";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { LogSession } from "../programs/LogSession";
-import { entryText, setsDone, doneExerciseId, doneExerciseName, changeText, painText, detailsWords, EFFORT, READINESS } from "../lib/workout-log";
+import { entryText, doneLine, setsDone, doneExerciseId, doneExerciseName, changeText, painText, detailsWords, EFFORT, READINESS } from "../lib/workout-log";
 import { Trend } from "./Trend";
 import { Progress } from "./Progress";
 import { Lifting } from "./Lifting";
@@ -116,7 +116,6 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
       ) : (
         <ul className="grid gap-2">
           {data.sessions.map(log => {
-            const done = log.entries.filter(e => e.done).length;
             const isOpen = open === log.id;
             return (
               /* Studio's FoldGroup: 10px, the faint edge, the card's own white. */
@@ -127,7 +126,7 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
                     <span className="block font-semibold text-[15px]">{dayText(log.doneOn)}</span>
                     <span className="block text-xs" style={muted}>
                       {log.fromSessions ? <>{log.entries.length === 1 ? "1 exercise" : `${log.entries.length} exercises`} · from sessions</> : <>
-                        {log.programName}, {log.dayName} · {done} of {log.entries.length} done{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
+                        {log.programName}, {log.dayName} · {doneLine(log)}{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
                         {log.entries.some(e => e.pain) ? " · pain" : ""} · {log.byClient ? `logged by ${log.loggedBy.split(" ")[0]} on their page` : `logged by ${log.mine ? "you" : log.loggedBy}`}
                       </>}
                     </span>
@@ -136,8 +135,9 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
                 </button>
                 {isOpen && (
                   <div className="mt-2 ml-7">
+                    {log.details?.marked && <p className="text-xs mb-1" style={muted}>Marked as done. Nothing was written about the exercises.</p>}
                     <ul className="grid gap-1">
-                      {log.entries.map(e => (
+                      {!log.details?.marked && log.entries.map(e => (
                         <li key={e.peId}>
                           <span className="font-medium" style={e.done ? undefined : muted}>{e.name}</span>
                           <span style={muted}> · {entryText(e, log.units || units)}</span>

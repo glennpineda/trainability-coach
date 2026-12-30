@@ -2665,44 +2665,72 @@ copy didn't keep the muscles.
 
 ### 5.7 Logging a session
 
-After a session, write down how it went: what was done, and, where you
-like, each set as it went, what was changed, any pain, how the client came
-in and how hard the session was. Only the ticks are needed; everything else
-is optional. Every trainer of the client sees it, with
+Log a session as it happens: start it, add each set as it's done, and end
+it. Where you like, write what was changed, any pain, how the client came
+in and how hard the session was; all of that is optional. A session done on
+another day can be written afterwards, and one you only want to note as done
+can be marked done in one tap. Every trainer of the client sees it, with
 who logged it. Only the trainer who logged a session can change or delete
 it.
 
-1. Open the program (5.1) and find the day you trained.
-2. At the foot of the day, tap **Log this session**. The **Log Day A** box
-   opens. (From the **Programs** list it is quicker: tap **Log a session**
-   on the program's row. A program with one day opens that day's box
-   straight away; with more, **Which day was it?** asks first: tap the day.
-   Each row also says when the program was last logged, such as *Last
-   logged Dec 22 · Day A*, or *Not logged yet*; when it was last changed is
-   on the program itself, under its details.) **Day of the session** starts on today; change it if it was
-   another day. Under it, **Started** and **Finished** are the times of the
-   session. With both, it says how long it took beside the plan, such as *Took 64 min ·
-   the plan is about 60 min*.
+**Starting it.**
+
+1. Open the program (5.1) and find the day you're training. At the foot of
+   the day, tap **Log this session**. (From the **Programs** list it is
+   quicker: tap **Log a session** on the program's row. A program with one
+   day goes straight on; with more, **Which day was it?** asks first: tap
+   the day. Each row also says when the program was last logged, such as
+   *Last logged Dec 22 · Day A*, or *Not logged yet*; when it was last
+   changed is on the program itself, under its details.)
+2. **Start the workout?** asks first, with the day and the client, such as
+   *Day A · Avery*. It shows **Starts** at the time now, and **Should end
+   about** the time the plan's length gives, such as *7:28 PM, about 46
+   min*, and what is in it, such as *4 exercises, 14 sets, with the rests
+   the plan gives.*
+3. Choose one:
+   - **Start workout** starts it now (below).
+   - **Mark it done** saves it straight away as done today, with nothing
+     written about the exercises (*Saves it as done today, with nothing
+     written about the exercises.*). It says *Day A logged.*, and the
+     session's line says *marked as done*.
+   - **It was on another day** opens the log without a clock, to write a
+     past session (below, **A session on another day**).
+   - **Cancel** leaves it.
+
+**While it goes on.**
+
+1. The **Log Day A** box opens. **Day of the session** is today, **Started**
+   is the time you tapped **Start workout** (change it if you started
+   earlier or later; the clock counts from there) and **Finished** says
+   *When you end it*.
+2. At the foot is the workout's clock, always in sight: a green dot, the
+   time since it started (such as *31:07*), *On-going* and *should end
+   about 7:28 PM*, with the rest bar under it (**Resting between sets**,
+   below). Tap the **⌄** beside the clock to make it smaller: one thin row
+   with the clock alone. Tap the **⌃** to have the rest bar back. The
+   phone remembers which you chose. A rest still counts and chimes while
+   it is small.
 3. **How Avery came in** is folded: tap it to open it, then tap 1 to 5 for
    **Sleep** (1 poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1
    none, 5 very sore) and **Stress** (1 low, 5 high). Tap a number again to
    take it off. Folded, its line shows what you tapped.
-4. Each exercise starts ticked, done as planned, with its number from the
-   program before its name and the plan under it, such as *As planned: 3 × 8
-   at 135 lb*. Where it was logged before, the line under that says what
-   was done last time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. For an
-   exercise that wasn't done, tap the tick to take it off; it shows *Not
-   done*.
+4. Each exercise starts empty, with no sets, its number from the program
+   before its name and the plan under it, such as *Plan: 3 × 8 at 135 lb*.
+   Where it was logged before, the line under that says what was done last
+   time, such as *Last time, Dec 22: 3 × 10 at 45 lb*. The first exercise
+   starts open; tap an exercise's name to open or close it.
    - Exercises done together have a blue line down their side and share a
      number (**3a**, **3b**), with a line above them such as *3a and 3b:
      done together, one after the other, then 90 s rest*.
-5. To write what was actually done, tap the exercise's name. It opens set
-   by set, each filled in from the plan: change any set's **reps** or
-   weight, tap **Another set** for one more, or the **X** to take one off.
-   An exercise written as a time (such as *30–45 s*) asks for each set's
-   seconds, and one written as a distance (such as *500 m*) its distance.
-   A box left empty shows last time's number for that set in grey; it is
-   only a reminder, and isn't saved unless you type it.
+5. As each set is done, tap **Add a set**. A new set comes in with empty
+   boxes, showing last time's numbers in grey (or, with no last time, the
+   plan's, such as *8–12*). Type the **reps** and the weight. The grey
+   numbers are only a reminder, and aren't saved unless you type them. The
+   **X** takes a set off.
+   - An exercise written as a time (such as *30–45 s*) asks for each set's
+     seconds, and one written as a distance (such as *500 m*) its distance.
+   - A set counts once its reps (or time, or distance) is in. One left
+     empty is left out when it is saved.
    - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
@@ -2710,7 +2738,16 @@ it.
    - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
      machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
      button with a small plate on it. Tap it for **Plates**, below.
-6. Under each exercise:
+6. The box beside each exercise ticks itself; you don't tap it:
+   - **empty**: no sets yet, and the line under the name says the plan;
+   - **orange tick**: some of the planned sets are in, such as *2 of 3 sets
+     · 12, 11*;
+   - **green tick**: every planned set is in, such as *3 of 3 sets · 3 × 8
+     at 135 lb*;
+   - **red tick**: it was done as another exercise (**Swapped for
+     another**, **Made easier** or **Made harder**, below), such as
+     *Swapped for Goblet squat: equipment busy · 2 sets*.
+7. Under each exercise:
    - **Something was changed**: tap what (**Swapped for another**, **Made
      easier**, **Made harder**, **Less range**, **Different tempo** or
      **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
@@ -2723,13 +2760,47 @@ it.
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
    - **Check with Billy** films a set and has Billy check the form (6.4).
-7. **How it went**: **How hard was the whole session?** from 1 (very easy)
+8. **How it went**: **How hard was the whole session?** from 1 (very easy)
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
    you like.
-8. Tap **Save the session**. It says *Saving…*, then *Day A logged.*
-   **Cancel** (or the **×**, or Escape) leaves without saving; with
-   something changed it asks *Discard what you've changed?* first.
+
+**Going to another page while it goes on.** Tap the **⌄** at the top right
+of the box. The box goes, and the workout keeps going: a blue card sits
+above the bottom bar on every page, with a green dot, *Workout on-going*,
+the day and the client (such as *Day A · Avery*), how far along it is (such
+as *2 of 4 exercises done*) and the clock. Tap the card to go back to the
+log, just as you left it. A rest that runs out while you're on another page
+still chimes. Closing the app, or the phone, doesn't stop it: the card is
+there when you open Coach again on that phone.
+
+There is one workout on-going at a time. Logging another day while one goes
+on says *A workout is on-going*, with when it started: tap **Go back to it**,
+or **Close**.
+
+**Ending it.**
+
+1. Tap **End workout**. **Finished** is the time now.
+2. With every exercise green or red, it saves straight away. With any
+   exercise short of its plan, it asks first, such as **End the workout?**
+   *It finishes at 7:31 PM (49 min). 1 exercise has fewer sets than planned
+   and 1 has none: they're kept as they are.* Tap **End workout**, or **Keep
+   going** to carry on.
+3. It says *Saving…*, then *Day A logged.*, and the card goes.
+
+**Cancel** at the foot asks **Cancel the workout?** (*Nothing of it is
+saved, and the clock stops.*): tap **Cancel the workout**, or **Keep
+going**.
+
+**A session on another day.** From **It was on another day**, or when
+changing a session already saved (4.3), the box has no clock and no rest
+bar. Choose the **Day of the session**, type **Started** and **Finished**
+(with both, it says how long it took beside the plan, such as *Took 64 min ·
+the plan is about 60 min*), add the sets as above, and tap **Save the
+session**. It says *Saving…*, then *Day A logged.* **Cancel** (or the **×**,
+or Escape) leaves without saving; with something changed it asks *Discard
+what you've changed?* first. An older session, logged as done as planned,
+opens with the plan's sets filled in.
 
 **Plates.** Works out the plates for a weight, or the weight of the plates
 you load:
@@ -2755,8 +2826,9 @@ you load:
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
 
-**Resting between sets.** At the foot of the box, above **Save the session**,
-is the rest bar (not when changing a session already saved):
+**Resting between sets.** At the foot of the box, under the workout's
+clock and above **End workout**, is the rest bar (only while a workout goes
+on):
 
 1. Tap **0:30**, **1:00**, **1:30**, **2:00** or **3:00** to start a rest.
    The one with a ring around it is the program's rest for the exercise you
@@ -2769,11 +2841,13 @@ is the rest bar (not when changing a session already saved):
    remembers it. Some phones don't sound it with the ring switch on silent.
 
 **If the phone closes before you save.** What you type is kept on the
-phone as you type it (it says *Kept on this phone as you type, until you
-save it. Not saved within a day, it's forgotten.*), so a reload, a call or
-a closed app loses nothing:
+phone as you type it. While a workout goes on it says *Kept on this phone as
+you type, until you end it.*: the card brings it all back (above). For a
+session on another day it says *Kept on this phone as you type, until you
+save it. Not saved within a day, it's forgotten.*, so a reload, a call or a
+closed app loses nothing:
 
-1. Open the same day's log again (**Log this session**).
+1. Open the same day's log again, and tap **It was on another day**.
 2. At the top it says *You were logging Avery's Day A*, when you started
    and what you had written, such as *Started at 9:42 AM on this phone and
    not saved: 3 of 6 exercises written, and a note about pain.*
@@ -2781,7 +2855,8 @@ a closed app loses nothing:
    forget it.
 
 It is kept only on that phone, for a day. Saving, **Discard** and logging
-out forget it, since it can hold pain and notes on a shared phone.
+out forget it (logging out also ends a workout on-going, unsaved), since it
+can hold pain and notes on a shared phone.
 
 **What it is used for.**
 
@@ -3078,13 +3153,13 @@ back to signing in.
 
 **When they log a session.**
 
-1. They tap **Log this session** under a day. The box is the one you use
-   (5.7), with their words: *How you came in* and *For you, the session
-   was*.
-2. They tap **Save the session**. It says *Day A logged.*
-   What they type is kept on their phone until they save, for a day; if
-   the page closes first, opening the day again offers **Carry on with Day
-   A** (5.7).
+1. They tap **Log this session** under a day. It asks **Start the
+   workout?** as it does for you, and the box is the one you use (5.7),
+   with their words: *How you came in* and *For you, the session was*.
+2. They tap **End workout** (or **Mark it done**, or **Save the session**
+   for another day). It says *Day A logged.* Put away with the **⌄**, the
+   workout keeps going, with the same *Workout on-going* card at the foot
+   of their page to go back to it (5.7).
 3. On their page it shows under **Your sessions**, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
    it**). They can't change or delete one you logged.

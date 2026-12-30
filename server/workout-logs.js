@@ -53,6 +53,7 @@ export async function loggedAppointments(ids) {
 export async function lastByExercise(clientId, studio = []) {
   const out = new Map();
   for (const log of together(await logsOf(clientId, null), studio, { forHistory: true })) {
+    if (log.details?.marked) continue;
     for (const e of log.entries) {
       const id = e.done ? doneExerciseId(e) : e.exerciseId;
       if (id && !out.has(id)) out.set(id, { doneOn: log.doneOn, entry: e, units: log.units, ...(log.byClient ? { byClient: true } : {}), ...(log.fromSessions ? { fromSessions: true } : {}) });
@@ -72,6 +73,7 @@ export async function historyOf(clientId, studio = []) {
   const byExercise = new Map(), byPe = new Map();
   const push = (map, key, item, most) => { const list = map.get(key) || []; if (list.length < most) list.push(item); map.set(key, list); };
   for (const log of logs) {
+    if (log.details?.marked) continue;
     for (const e of log.entries) {
       const item = { doneOn: log.doneOn, entry: e, units: log.units };
       if (e.done && doneExerciseId(e)) push(byExercise, doneExerciseId(e), item, 6);
@@ -108,6 +110,9 @@ export function checkDetails(d = {}, day = null) {
     if (!has(FELT, d.felt)) return { error: "How it went: choose one of the three." };
     out.felt = d.felt;
   }
+  /* Marked as done only (Glenn, 30 Dec 2026: "an option to just 'log' that we've done the workout without setting any
+     values for the exercises. An indicator that we've done it only."): no sets, so nothing to read as Last time. */
+  if (d?.marked === true) out.marked = true;
   for (const k of ["start", "end"]) {
     if (!d?.[k]) continue;
     if (!HHMM.test(String(d[k]))) return { error: "Write the times as hours and minutes." };
@@ -187,8 +192,10 @@ export function check(body = {}, program, names = new Map()) {
   if (!entries.length) return { error: "This day has no exercises to log." };
   const checked = checkDetails(body.details || {}, day);
   if (checked.error) return { error: checked.error };
+  /* Marked as done: each exercise kept by name only, nothing about how it went. */
+  const kept = checked.details.marked ? entries.map(({ peId, exerciseId, name, planned }) => ({ peId, exerciseId, name, planned, done: false, sets: null, note: "" })) : entries;
   return { row: {
-    programId: program.id, programName: program.name, dayId: day.id, dayName: day.name, doneOn, entries, details: checked.details,
+    programId: program.id, programName: program.name, dayId: day.id, dayName: day.name, doneOn, entries: kept, details: checked.details,
     appointmentId: typeof body.appointmentId === "string" ? body.appointmentId.slice(0, 64) : "",
     note: typeof body.note === "string" ? body.note.trim().slice(0, 1000) : "", units: body.units === "metric" ? "metric" : "imperial",
   } };

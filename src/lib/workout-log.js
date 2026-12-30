@@ -125,6 +125,24 @@ export function setsToFill(planned) {
   }));
 }
 
+/** How many working sets were planned: the first number of "3–4", at least 1. */
+export const plannedSetCount = (planned) => Math.min(MAX_SETS, Math.max(1, Number(/\d+/.exec(String(planned?.sets || ""))?.[0]) || 1));
+
+/**
+ * An exercise's tick as it is logged (Glenn, 30 Dec 2026: "It should become a green tick if the planned sets are done,
+ * orange if at least one but not all is done, and red tick if it was replaced by a different exercise"):
+ * "swapped" when it was done as another exercise (swapped, or made easier or harder), "done" with every planned set
+ * in, "part" with some, "none" with none. `working` is the number of working sets written in.
+ */
+export function tickOf({ planned, working = 0, change = null }) {
+  if (change?.kind && CHANGED_TO.has(change.kind)) return "swapped";
+  if (working >= plannedSetCount(planned)) return "done";
+  return working > 0 ? "part" : "none";
+}
+
+/** A logged session's line in a list: "3 of 4 done", or "marked as done" when nothing was written. */
+export const doneLine = (log) => (log.details?.marked ? "marked as done" : `${log.entries.filter(e => e.done).length} of ${log.entries.length} done`);
+
 /** A weight as typed, in the trainer's units, back to kg; null when empty. */
 export const kgFrom = (typed, units) => {
   const v = Number(String(typed ?? "").replace(",", "."));

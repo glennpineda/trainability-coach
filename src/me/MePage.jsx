@@ -14,13 +14,15 @@ import badgeMarkBlack from "../assets/coach-badge-black.svg";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
+import { LiveWorkout } from "../programs/LiveWorkout";
 import { dropDrafts } from "../lib/log-drafts";
+import { clearLive } from "../lib/live-workout";
 import { labelsFor, SetsReps } from "../programs/Designer";
 import { convertText } from "../lib/units";
 import { Progress } from "../clients/Progress";
 import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
-import { entryText, painText, changeText } from "../lib/workout-log";
+import { entryText, painText, changeText, doneLine } from "../lib/workout-log";
 import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
 import { MeOura } from "../oura/MeOura";
 import { MeNutrition } from "./MeNutrition";
@@ -285,13 +287,12 @@ function Sessions({ sessions, trainerName, onDelete }) {
       <Problem>{problem}</Problem>
       <ul>
         {(all ? sessions : sessions.slice(0, SESSIONS_FIRST)).map(log => {
-          const done = log.entries.filter(e => e.done).length;
           return (
             <li key={log.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: "1px solid var(--iron-line)" }}>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{dayText(log.doneOn)}</span>
                 <span className="block text-xs" style={muted}>
-                  {log.programName}, {log.dayName} · {done} of {log.entries.length} done{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
+                  {log.programName}, {log.dayName} · {doneLine(log)}{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
                   {log.entries.some(e => e.pain) ? " · pain" : ""} · logged by {log.byClient ? "you" : (log.loggedBy || trainerName)}
                 </span>
               </span>
@@ -387,7 +388,7 @@ export function MePage() {
   const signedOut = () => { setLogging(null); setMe(null); };
   const signOut = async () => {
     try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ }
-    dropDrafts();
+    dropDrafts(); clearLive();
     if (me?.look) { applyLook(null); rememberLook(null); }
     signedOut();
   };
@@ -470,6 +471,14 @@ export function MePage() {
         <LogSession self program={logging.program} day={logging.day} units={me.units} onClose={() => setLogging(null)} onSignedOut={signedOut}
           onSaved={(out) => { setMe(out); setLogging(null); setToast({ message: `${logging.day.name} logged.`, id: Date.now() }); }} />
       )}
+      {/* Their workout on-going, back from anywhere on the page (Glenn, 30 Dec 2026). */}
+      <LiveWorkout self units={me.units} onSignedOut={signedOut} bottom="max(16px, env(safe-area-inset-bottom, 0px))"
+        load={async (l) => {
+          const pp = me.programs.find(x => x.id === l.programId);
+          if (!pp) throw Object.assign(new Error("That program isn't on your page any more."), { status: 404 });
+          return program(pp);
+        }}
+        onSaved={(out) => setMe(out)} />
       {welcoming && <MeWelcome me={me} onClose={() => { setWelcomeGone(true); apiRequest("POST", "/me/welcomed").catch(() => {}); }} />}
       <MePasskeyAsk clientId={me.client.id} ready={!welcoming && !logging && !notifying && !faceId} />
       {notifying && push && <MeNotifications push={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}

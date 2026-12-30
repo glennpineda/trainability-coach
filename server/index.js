@@ -3533,7 +3533,7 @@ app.post("/api/assistant", async (req, res) => {
           sessions: (await workoutLogs.logsOf(client.id, user.id)).slice(0, 12).map(l => ({
             doneOn: l.doneOn, program: l.programName, day: l.dayName, loggedBy: l.mine ? "the trainer" : l.loggedBy, ...(l.note ? { note: l.note } : {}),
             ...detailsWords(l.details),
-            exercises: l.entries.map(e => ({
+            exercises: l.details?.marked ? "Marked as done, with nothing written about the exercises" : l.entries.map(e => ({
               [e.name]: entryText(e, u), ...(e.note ? { note: e.note } : {}),
               ...(e.change ? { changed: changeText(e) } : {}), ...(e.pain ? { pain: painText(e) } : {}),
             })),

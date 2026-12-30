@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   measureOf, topAmount, plannedOf, setsToFill, entryText, changeText, painText, detailsWords, minutesBetween,
-  setsDone, nextLoadKg, doneExerciseId, PAIN_JOINTS,
+  setsDone, nextLoadKg, doneExerciseId, PAIN_JOINTS, tickOf, plannedSetCount, doneLine,
 } from "../src/lib/workout-log.js";
 import { JOINTS } from "../server/coach-iq.js";
 
@@ -72,4 +72,22 @@ test("pain, the session's details and the time it took, in words", () => {
 
 test("the page's joints are the ones Limitations knows", () => {
   assert.deepEqual(PAIN_JOINTS, JOINTS);
+});
+
+test("an exercise ticks itself from its sets (Glenn, 30 Dec 2026)", () => {
+  const planned = { sets: "3–4", reps: "8", measure: "reps" };
+  assert.equal(plannedSetCount(planned), 3);
+  assert.equal(plannedSetCount({ sets: "" }), 1);
+  assert.equal(tickOf({ planned, working: 0 }), "none");
+  assert.equal(tickOf({ planned, working: 2 }), "part");
+  assert.equal(tickOf({ planned, working: 3 }), "done");
+  assert.equal(tickOf({ planned, working: 0, change: { kind: "swapped" } }), "swapped");
+  assert.equal(tickOf({ planned, working: 3, change: { kind: "easier" } }), "swapped");
+  /* A change that keeps the exercise (less range) doesn't make it red. */
+  assert.equal(tickOf({ planned, working: 3, change: { kind: "range" } }), "done");
+});
+
+test("a session marked as done says so in the lists", () => {
+  assert.equal(doneLine({ details: { marked: true }, entries: [{ done: false }] }), "marked as done");
+  assert.equal(doneLine({ details: {}, entries: [{ done: true }, { done: false }] }), "1 of 2 done");
 });

@@ -1,4 +1,5 @@
 import { dropDrafts } from "../lib/log-drafts";
+import { clearLive } from "../lib/live-workout";
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../lib/api";
 import { ROUTE, CHOICES } from "../lib/look";
@@ -72,6 +73,7 @@ export function useAuth() {
          goes with them, so the next person on this tab starts at Home (Run 1, B-3). */
       try { for (const k of ["coach-tab", "coach-program", "coach-client", "coach-thread"]) sessionStorage.removeItem(k); } catch { /* not kept */ }
       dropDrafts(); /* and any session log kept unsaved on this phone (lib/log-drafts.js) */
+      clearLive(); /* and the workout on-going (lib/live-workout.js) */
       setExpired(false); setUser(null);
     }
   }, []);

@@ -134,6 +134,19 @@ test("what doesn't make sense is refused, in words", async () => {
   assert.equal((await send({})).status, 200);
 });
 
+test("Mark it done keeps that it was done, and nothing about the exercises (Glenn, 30 Dec 2026)", async () => {
+  const r = await call("POST", `/clients/${clientId}/sessions`, {
+    programId: program.id, dayId: day.id, doneOn: "2026-12-03", units: "metric", note: "dropped",
+    details: { marked: true, effort: 9 },
+    entries: day.exercises.map(e => ({ peId: e.id, done: true, sets: [{ reps: 5, weightKg: 200 }], note: "dropped" })),
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const log = r.body.sessions.find(l => l.doneOn === "2026-12-03");
+  assert.equal(log.details.marked, true);
+  assert.equal(log.entries.length, day.exercises.length);
+  for (const e of log.entries) { assert.equal(e.done, false); assert.equal(e.sets, null); assert.equal(e.note, ""); }
+});
+
 test("changing a session keeps its new parts", async () => {
   const list = (await call("GET", `/clients/${clientId}/sessions`)).body.sessions;
   const log = list.find(l => l.details.effort === 7);

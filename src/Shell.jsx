@@ -23,6 +23,8 @@ import { useClients } from "./hooks/useClients";
 import { useBilly } from "./hooks/useBilly";
 import { SECTIONS } from "./tabs/sections";
 import { usePoll } from "./hooks/usePoll";
+import { useUnits } from "./hooks/useUnits";
+import { LiveWorkout } from "./programs/LiveWorkout";
 
 const TABS = [
   /* Studio's name for its first tab (Glenn, 25 Dec 2026: "At a glance heading"). */
@@ -54,6 +56,7 @@ const isPrimaryMaster = (user) => !!user?.isPrimary && user?.role === "master";
    so it never sits stale, but not more than every 30 seconds: it was asked
    for on every tap of the bar (Run 1, O-13). */
 export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onUser }) {
+  const [liveUnits] = useUnits();
   const [tab, setTab] = useState(() => {
     /* Only a page this person may open: Review and Installation are the
        Primary Master's, and somebody else signing in on the same tab was
@@ -208,6 +211,9 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
       </main>
       </div>
       <BottomNav tabs={tabsFor(user, billy.available).map(t => (t.id === "messages" ? { ...t, count: unread, countWord: "new" } : t))} activeTab={tab} onChange={open} />
+      {/* The workout on-going, from any page (Glenn, 30 Dec 2026): a card over the bottom bar back to its log. */}
+      <LiveWorkout load={(l) => apiRequest("GET", `/programs/${l.programId}`)} units={liveUnits} onSignedOut={onSignedOut}
+        bottom="calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)) + 72px)" />
       </div>
     </div>
   );

@@ -1006,3 +1006,22 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 @keyframes cx-ring-core { 0%, 100% { transform: scale(.2); } 50% { transform: scale(.25); } }
 :root[data-still] .cx-loading-ring { animation: none; transform: scale(var(--still-scale)); opacity: var(--still-alpha); }
 :root[data-still] .cx-loading-core { animation: none; }
+
+/* The session log's ticks (Glenn, 30 Dec 2026): green with every planned set in, orange with some, red when it was done
+   as another exercise; filled, with the tick in the page's own colour. */
+:root { --tick-done: #2E7D4F; --tick-part: #C76A00; --tick-swapped: #C2412D; --tick-mark: #fff; --tick-part-word: #9A4E00; }
+:root[data-scheme="dark"] { --tick-done: #8FCB8A; --tick-part: #FFB454; --tick-swapped: #FF8F80; --tick-mark: #0B1620; --tick-part-word: #FFB454; }
+.cx-tick { width: 28px; height: 28px; border-radius: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--iron); color: var(--tick-mark); }
+.cx-tick-done { background: var(--tick-done); border-color: var(--tick-done); }
+.cx-tick-part { background: var(--tick-part); border-color: var(--tick-part); }
+.cx-tick-swapped { background: var(--tick-swapped); border-color: var(--tick-swapped); }
+.cx-tick-word-done { color: var(--tick-done); }
+.cx-tick-word-part { color: var(--tick-part-word); }
+.cx-tick-word-swapped { color: var(--tick-swapped); }
+/* The workout's clock, beside the rest timer at the log's foot. */
+.cx-live-dot { width: 9px; height: 9px; border-radius: 99px; flex: none; background: var(--tick-done);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tick-done) 25%, transparent); animation: cx-live-pulse 2s ease-in-out infinite; }
+@keyframes cx-live-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--tick-done) 8%, transparent); } }
+:root[data-still] .cx-live-dot { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cx-live-dot { animation: none; } }

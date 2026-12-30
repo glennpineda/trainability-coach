@@ -18,7 +18,7 @@ const chimeKept = () => { try { return localStorage.getItem(CHIME_KEY) !== "off"
 
 /* One audio context, made on the tap that starts a rest: a phone plays sound only after a tap. */
 let audio = null;
-function wake() {
+export function wake() {
   try {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
@@ -28,7 +28,7 @@ function wake() {
   } catch { return null; }
 }
 /* Two soft rising notes, about half a second. */
-function chime() {
+export function chime() {
   const a = wake();
   if (!a) return;
   const t = a.currentTime + 0.02;
@@ -43,9 +43,16 @@ function chime() {
   });
 }
 
-export function RestBar({ planned = null, next = "" }) {
-  const [endAt, setEndAt] = useState(null);
-  const [length, setLength] = useState(0);
+export function RestBar({ planned = null, next = "", kept = null, onKeep = null }) {
+  /* A workout on-going (lib/live-workout.js) keeps the rest running while the log is put away: `kept` is
+     { restEnd, restLength } as left, and `onKeep` is told of each change. */
+  const [endAt, setEndAtOnly] = useState(() => (kept?.restEnd && kept.restEnd > Date.now() ? kept.restEnd : null));
+  const [length, setLength] = useState(() => kept?.restLength || 0);
+  const setEndAt = (v) => setEndAtOnly(e => {
+    const next = typeof v === "function" ? v(e) : v;
+    onKeep?.({ restEnd: next, restLength: next ? undefined : 0 });
+    return next;
+  });
   const [now, setNow] = useState(() => Date.now());
   const [ring, setRing] = useState(chimeKept);
   const lock = useRef(null);
@@ -59,10 +66,10 @@ export function RestBar({ planned = null, next = "" }) {
   const stop = () => { setEndAt(null); keepAwake(false); };
   const start = (s) => {
     if (ring) wake();
-    setLength(s); setNow(Date.now()); setEndAt(Date.now() + s * 1000);
+    setLength(s); setNow(Date.now()); setEndAt(Date.now() + s * 1000); onKeep?.({ restEnd: Date.now() + s * 1000, restLength: s });
     keepAwake(true);
   };
-  const more = () => { setEndAt(e => e + 15000); setLength(l => l + 15); };
+  const more = () => { setEndAt(e => e + 15000); setLength(l => { onKeep?.({ restLength: l + 15 }); return l + 15; }); };
 
   useEffect(() => {
     if (!endAt) return undefined;
