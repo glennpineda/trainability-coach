@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Log this session at the top beside Edit; Resume workout; your own workout's card in the app** (30 Dec 2026; Glenn, a program day on his iPad: "Let's move the log button to the left of the edit button on top instead."; then, of *A workout is on-going*: "First rename the get back to it button to "resume workout", then when I click on this button nothing happens. Also, when I have an ongoing workout (like this one) we should have that sticky card we created earlier already showing"). Build 1.0.294.
+
+The button: in src/programs/Designer.jsx, Log this session left the foot of the day for the day's top row, left of Edit, as `cx-btn-primary` at Edit's size (40px, text-sm, px-3.5, a 15 icon); still hidden while the day is edited (Done showing) and for a frozen program or a day with no exercises. The empty Sessions line in src/clients/ClientPrograms.jsx now says "on a day", not "under a day".
+
+The bug: Glenn's workout was started on his own page (/me, `self`), and he was in the app. The app's card (src/programs/LiveWorkout.jsx, mounted by Shell.jsx without `self`) showed only the app's own workouts, and its open() returned at once for a `self` one, so neither the card nor "Go back to it" (which asks the card to open, `askToOpen`) did anything. The same program and day were what raised the dialog: the draft key differs only by `self`. Now the app's card shows your own workout too (its line without a client's name), and tapping it, or Resume workout, sets a short-lived mark (`resumeOnArrival` in src/lib/live-workout.js, `cx-live-workout-resume`, good for a minute) and opens your page (`openOwnPage`, src/lib/own-page.js); /me's card takes the mark as it mounts (`takeResume`) and opens the log. /me still shows only its own. The dialog's button is **Resume workout** (src/programs/LogSession.jsx), and the card's spoken label ends "Resume workout".
+
+Checked in Chromium at 390, dark and light: Log this session beside Edit, gone in edit mode, opening the log; a workout started on /me, then the app's Programs: the card showing, Log this session raising *A workout is on-going* with Resume workout | Close, Resume workout landing on /me with the log open; the card's own tap the same; no page errors. Not checked on Glenn's iPad.
+
+Files: src/programs/Designer.jsx, src/programs/LiveWorkout.jsx, src/programs/LogSession.jsx, src/lib/live-workout.js, src/clients/ClientPrograms.jsx, MANUAL.md, CHANGELOG.md.
+
 **Every group as blocks, no columns** (30 Dec 2026; Glenn, on 1.0.292's pictures: "Maybe we should just design them all as the 3 or more block. It looks cleaner than the columns"). Build 1.0.293.
 
 `groupCard` in src/programs/LogSession.jsx draws a superset of two as a giant set's: a block per set ("Set 1" and its ⋯), a line for each exercise with its number and its boxes, with their units and a lift with a bar's plates button. The columns' code went: the `pair` branches, the line naming the columns, the bare boxes (`weightBox` lost `bare`; `amountBox`'s `bare` became `flag`, which only edges a set with form broken in amber), Plates in the set's ⋯ (the plates button is on the box again). Checked in Chromium at 390, dark and light: 2a·2b in blocks, the set's ⋯ (2a: form broke down, 2b: form broke down, Take this set off), and End workout saving 2a 8 × 30 lb, 2b 10 × 20 lb with form broken, set 2 taken off, the giant set as before.
@@ -4448,7 +4458,7 @@ with **Add a warm-up** and **Add a cool-down** beside it. On a phone, **Add an
 exercise** is the full width, with the other two sharing the row below it. Coach IQ's **Next
 exercise** helper, the day's pencil and bin, and **Add a day** come back too.
 **Log this session** is hidden while you edit. Tap **Done** to go back to the
-clean view, where it is at the foot again. A day with no exercises yet opens
+clean view, where it is at the top again, beside **Edit**. A day with no exercises yet opens
 ready to edit.
 
 1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
@@ -4838,8 +4848,8 @@ it.
 
 **Starting it.**
 
-1. Open the program (5.1) and find the day you're training. At the foot of
-   the day, tap **Log this session**. (From the **Programs** list it is
+1. Open the program (5.1) and find the day you're training. At the top of
+   the day, beside **Edit**, tap **Log this session**. (From the **Programs** list it is
    quicker: tap **Log a session** on the program's row. A program with one
    day goes straight on; with more, **Which day was it?** asks first: tap
    the day. Each row also says when the program was last logged, such as
@@ -4965,10 +4975,12 @@ the day and the client (such as *Day A · Avery*), how far along it is (such
 as *2 of 4 exercises done*) and the clock. Tap the card to go back to the
 log, just as you left it. A rest that runs out while you're on another page
 still chimes. Closing the app, or the phone, doesn't stop it: the card is
-there when you open Coach again on that phone.
+there when you open Coach again on that phone. A workout of your own,
+started on **My training page**, shows its card in the app too; tapping it
+takes you to your page with the log open.
 
 There is one workout on-going at a time. Logging another day while one goes
-on says *A workout is on-going*, with when it started: tap **Go back to it**,
+on says *A workout is on-going*, with when it started: tap **Resume workout**,
 or **Close**.
 
 **Ending it.**
@@ -5139,7 +5151,7 @@ Tap one to see each exercise as it went, what was changed, any pain, the
 notes, and **Came in**, **Effort**, **For them** and **Took**. Yours
 have **Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
-program and tap Log this session under a day.*
+program and tap Log this session on a day.*
 
 **From Studio sessions.** For a client you train in Studio, the numbers
 you write down on their Studio sessions come into Coach too. They are

@@ -112,7 +112,7 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
       )}
       {chart && <LiftProgress sessions={data.sessions} units={units} />}
       {data.sessions.length === 0 ? (
-        <p className="text-sm" style={muted}>None logged yet. Open a program and tap <strong>Log this session</strong> under a day.</p>
+        <p className="text-sm" style={muted}>None logged yet. Open a program and tap <strong>Log this session</strong> on a day.</p>
       ) : (
         <ul className="grid gap-2">
           {data.sessions.map(log => {

@@ -48,9 +48,21 @@ export function onLive(fn) {
   return () => { window.removeEventListener(EVENT, fn); window.removeEventListener("storage", other); };
 }
 
-/** Asking the page to open the on-going workout's log (the card, or "Go back to it"). */
+/** Asking the page to open the on-going workout's log (the card, or "Resume workout"). */
 export const OPEN_EVENT = "cx-live-workout-open";
 export const askToOpen = () => { try { window.dispatchEvent(new CustomEvent(OPEN_EVENT)); } catch { /* none */ } };
+
+/* A workout of your own, started on your own page (/me) and resumed from the app: the app opens /me with this set,
+   and /me's card opens the log as it arrives (Glenn, 30 Dec 2026: "when I click on this button nothing happens"). */
+const RESUME = "cx-live-workout-resume";
+export const resumeOnArrival = () => { try { store()?.setItem(RESUME, String(Date.now())); } catch { /* none */ } };
+export function takeResume() {
+  try {
+    const s = store(); const at = Number(s?.getItem(RESUME) || 0);
+    s?.removeItem(RESUME);
+    return at > 0 && Date.now() - at < 60 * 1000;
+  } catch { return false; }
+}
 
 /** "31:07", or "1:02:15" past the hour. */
 export function elapsedText(ms) {

@@ -66,8 +66,8 @@ export function LogSession(props) {
     const mine = draftKey({ programId: program.id, dayId: day.id, existingId: null, self: !!props.self });
     if (live && live.key !== mine) {
       return (
-        <ConfirmDialog title="A workout is on-going" yes="Go back to it" no="Close" danger={false}
-          onYes={() => { onClose(); askToOpen(); }} onNo={onClose}>
+        <ConfirmDialog title="A workout is on-going" yes="Resume workout" no="Close" danger={false}
+          onYes={() => { onClose(); askToOpen(); }} /* Glenn, 30 Dec 2026: "rename the get back to it button to "resume workout"" */ onNo={onClose}>
           {live.dayName}{live.clientName && !live.self ? ` · ${live.clientName.split(" ")[0]}` : ""} started at {clockText(live.since)}. End it, or cancel it, before starting another.
         </ConfirmDialog>
       );

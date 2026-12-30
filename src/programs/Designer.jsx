@@ -601,6 +601,14 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 {editing && <button type="button" className="cx-icon-btn" disabled={busy}
                   onClick={() => (d.exercises.length + (d.warmup?.length || 0) + (d.cooldown?.length || 0) === 0 ? call("DELETE", `/program-days/${d.id}`) : setTaking({ day: d }))}
                   aria-label={`Take ${d.name} out`} title="Take the day out"><Trash2 size={16} aria-hidden="true" /></button>}
+                {/* Log this session, at the top left of Edit (Glenn, 30 Dec 2026: "Let's move the log button to the left of the
+                    edit button on top instead"); not while the day is being edited ("I think the log session button should
+                    be hidden when we are on edit mode"). */}
+                {!p.frozen && !editing && d.exercises.length > 0 && p.clientId && (
+                  <button type="button" className="cx-btn-primary min-h-[40px] inline-flex items-center gap-1.5 px-3.5 text-sm" onClick={() => setLogging(d)} data-log-day="">
+                    <ClipboardCheck size={15} aria-hidden="true" /> Log this session
+                  </button>
+                )}
                 {!p.frozen && d.exercises.length > 0 && (
                   <button type="button" className="cx-btn-row min-h-[40px] ml-1" onClick={() => { setEditMode(m => !m); setOpen(null); }} aria-pressed={editMode} data-day-edit="">
                     {editMode ? <><Check size={15} aria-hidden="true" /> Done</> : <><Pencil size={14} aria-hidden="true" /> Edit</>}
@@ -749,13 +757,6 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                   )}
                 </div>
             </div>}
-            {/* Log this session, clear at the foot; not while the day is being edited (Glenn, 30 Dec 2026: "I think the
-                log session button should be hidden when we are on edit mode"). */}
-            {!p.frozen && !editing && d.exercises.length > 0 && p.clientId && (
-              <button type="button" className="cx-btn-primary w-full mt-3 min-h-[48px] inline-flex items-center justify-center gap-2" onClick={() => setLogging(d)} data-log-day="">
-                <ClipboardCheck size={18} aria-hidden="true" /> Log this session
-              </button>
-            )}
           </section>
           {/* Coach IQ's Next exercise helper: beside the day on a wide screen, under it on a phone (NextHelper.jsx). */}
           {editing && <NextHelper day={d} version={version} units={units} placeName={p.placeName} busy={busy}

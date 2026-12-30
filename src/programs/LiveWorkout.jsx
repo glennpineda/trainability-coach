@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { LogSession } from "./LogSession";
 import { Toast } from "../chrome/Toast";
-import { readLive, patchLive, onLive, OPEN_EVENT, elapsedText } from "../lib/live-workout";
+import { readLive, patchLive, onLive, OPEN_EVENT, elapsedText, resumeOnArrival, takeResume } from "../lib/live-workout";
+import { openOwnPage } from "../lib/own-page";
 import { chime } from "./RestBar";
 
 /**
@@ -27,7 +28,9 @@ export function LiveWorkout({ self = false, load, units = "imperial", onSaved, o
   /* Nothing is on screen as the app opens: a log left open when the app was closed shows as the card. */
   useEffect(() => { patchLive({ open: false }); setLive(readLive()); }, []);
   useEffect(() => onLive(() => setLive(readLive())), []);
-  const mine = live && !!live.self === !!self ? live : null;
+  /* The app shows your own workout too, started on your own page (Glenn, 30 Dec 2026: "when I have an ongoing workout
+     (like this one) we should have that sticky card we created earlier already showing"); tapping it takes you there. */
+  const mine = live && (!!live.self === !!self || (!self && live.self)) ? live : null;
 
   useEffect(() => {
     if (!mine) return undefined;
@@ -47,8 +50,10 @@ export function LiveWorkout({ self = false, load, units = "imperial", onSaved, o
 
   const open = useCallback(async () => {
     const l = readLive();
-    if (!l || !!l.self !== !!self) return;
+    if (!l) return;
     try {
+      if (l.self && !self) { resumeOnArrival(); await openOwnPage(); return; }
+      if (!!l.self !== !!self) return;
       const program = await load(l);
       const day = program?.days?.find(d => d.id === l.dayId);
       if (day) setOpened({ program, day });
@@ -58,6 +63,8 @@ export function LiveWorkout({ self = false, load, units = "imperial", onSaved, o
       else setToast({ message: err?.status ? err.message : "Couldn't reach Coach. Check your connection and try again.", id: Date.now() });
     }
   }, [load, self, onSignedOut]);
+  /* Arrived from the app's card or Resume workout: open the log straight away. */
+  useEffect(() => { if (self && takeResume() && readLive()?.self) open(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     window.addEventListener(OPEN_EVENT, open);
     return () => window.removeEventListener(OPEN_EVENT, open);
@@ -67,13 +74,13 @@ export function LiveWorkout({ self = false, load, units = "imperial", onSaved, o
     <>
       {mine && !mine.open && !opened && (
         <button type="button" onClick={open} data-live-card=""
-          aria-label={`Workout on-going: ${mine.dayName}${mine.clientName && !self ? `, ${mine.clientName}` : ""}, ${elapsedText(now - mine.since)}. Go back to it`}
+          aria-label={`Workout on-going: ${mine.dayName}${mine.clientName && !mine.self ? `, ${mine.clientName}` : ""}, ${elapsedText(now - mine.since)}. Resume workout`}
           className="fixed left-0 right-0 mx-auto w-[calc(100%-20px)] max-w-md flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left"
           style={{ bottom, zIndex: 31, background: "var(--fill-cerulean)", color: "#fff", boxShadow: "0 10px 28px -8px rgba(0,0,0,.45)" }}>
           <span className="cx-live-dot" style={{ background: "#B8F0B2" }} aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-xs" style={{ opacity: 0.9 }}>Workout on-going</span>
-            <span className="block text-[15px] font-medium truncate">{mine.dayName}{mine.clientName && !self ? ` · ${mine.clientName.split(" ")[0]}` : ""}</span>
+            <span className="block text-[15px] font-medium truncate">{mine.dayName}{mine.clientName && !mine.self ? ` · ${mine.clientName.split(" ")[0]}` : ""}</span>
             {mine.total > 0 && <span className="block text-xs" style={{ opacity: 0.85 }}>{mine.done || 0} of {mine.total} exercises done</span>}
           </span>
           <span className="text-[22px] font-medium tabular-nums flex-none" data-live-card-clock="">{elapsedText(now - mine.since)}</span>

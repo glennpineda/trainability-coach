@@ -2314,7 +2314,7 @@ with **Add a warm-up** and **Add a cool-down** beside it. On a phone, **Add an
 exercise** is the full width, with the other two sharing the row below it. Coach IQ's **Next
 exercise** helper, the day's pencil and bin, and **Add a day** come back too.
 **Log this session** is hidden while you edit. Tap **Done** to go back to the
-clean view, where it is at the foot again. A day with no exercises yet opens
+clean view, where it is at the top again, beside **Edit**. A day with no exercises yet opens
 ready to edit.
 
 1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
@@ -2704,8 +2704,8 @@ it.
 
 **Starting it.**
 
-1. Open the program (5.1) and find the day you're training. At the foot of
-   the day, tap **Log this session**. (From the **Programs** list it is
+1. Open the program (5.1) and find the day you're training. At the top of
+   the day, beside **Edit**, tap **Log this session**. (From the **Programs** list it is
    quicker: tap **Log a session** on the program's row. A program with one
    day goes straight on; with more, **Which day was it?** asks first: tap
    the day. Each row also says when the program was last logged, such as
@@ -2831,10 +2831,12 @@ the day and the client (such as *Day A · Avery*), how far along it is (such
 as *2 of 4 exercises done*) and the clock. Tap the card to go back to the
 log, just as you left it. A rest that runs out while you're on another page
 still chimes. Closing the app, or the phone, doesn't stop it: the card is
-there when you open Coach again on that phone.
+there when you open Coach again on that phone. A workout of your own,
+started on **My training page**, shows its card in the app too; tapping it
+takes you to your page with the log open.
 
 There is one workout on-going at a time. Logging another day while one goes
-on says *A workout is on-going*, with when it started: tap **Go back to it**,
+on says *A workout is on-going*, with when it started: tap **Resume workout**,
 or **Close**.
 
 **Ending it.**
@@ -3005,7 +3007,7 @@ Tap one to see each exercise as it went, what was changed, any pain, the
 notes, and **Came in**, **Effort**, **For them** and **Took**. Yours
 have **Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
-program and tap Log this session under a day.*
+program and tap Log this session on a day.*
 
 **From Studio sessions.** For a client you train in Studio, the numbers
 you write down on their Studio sessions come into Coach too. They are
