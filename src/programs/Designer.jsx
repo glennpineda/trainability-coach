@@ -677,15 +677,16 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 button during edit and maybe put a line above that row of buttons to make it visible that it's the next step
                 of the edit"). */}
             {editing && <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--iron-line)" }} data-add-row="">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" aria-label="Add an exercise" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Exercise</button>
-                  {/* Short, so the row fits on one line on a phone (Glenn, 30 Dec 2026: "Can we shorten the name of the warm up and
-                      cool down button to + warm-up and + cool-down? To get it into one row?"; then, of Add an exercise, "Yeah change it
-                      to + exercise"). */}
+                {/* Full names: Add an exercise on its own row, the warm-up and cool-down on the row below (Glenn, 30 Dec 2026,
+                    after trying + Exercise, + Warm-up and + Cool-down on one row: "Actually lets out that back to add full
+                    names, keep add an exercise in its own row and the other two on the row below"). */}
+                <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
+                {(!(d.warmup?.length || d.cooldown?.length) || billy?.available) && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
                   {!d.warmup?.length && !d.cooldown?.length && (
                     <>
-                      <button type="button" className="text-sm cx-link" aria-label="Add a warm-up" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Warm-up</button>
-                      <button type="button" className="text-sm cx-link" aria-label="Add a cool-down" onClick={() => openDialog({ day: d, part: "cooldown" })}><Plus size={15} aria-hidden="true" /> Cool-down</button>
+                      <button type="button" className="text-sm cx-link" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Add a warm-up</button>
+                      <button type="button" className="text-sm cx-link" onClick={() => openDialog({ day: d, part: "cooldown" })}><Plus size={15} aria-hidden="true" /> Add a cool-down</button>
                     </>
                   )}
                   {billy?.available && (
@@ -694,6 +695,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                     </button>
                   )}
                 </div>
+                )}
             </div>}
             {/* Log this session, clear at the foot; not while the day is being edited (Glenn, 30 Dec 2026: "I think the
                 log session button should be hidden when we are on edit mode"). */}
