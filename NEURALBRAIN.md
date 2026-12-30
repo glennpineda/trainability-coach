@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Add a set adds one across the group** (30 Dec 2026; Glenn: "When we add a set to one exercise, and it's in a group, lets add a set to other exercise(s) as well."). Build 1.0.289.
+
+`addSet(i)` in src/programs/LogSession.jsx, in place of Add a set's own line: the exercise gets its new empty set (the cursor goes to it, as before), and every other exercise of its group (`groupOf`: the superset or giant set) gets one too, but only while it has fewer working sets than the one tapped will have, so an exercise already ahead isn't pushed further; none past MAX_SETS. A set left empty is left out when saved, as every set, so one that isn't done costs nothing. A warm-up set stays the one exercise's. Tried in Chromium with a superset put on the sample day: Add a set on 2a gave 2a and 2b one each; on 2b, both two; twice on 2a, both four; an exercise on its own only itself. Seen in the picture, not changed: the plan's hint in the reps box ("6–12") is cut to "6–1" beside "reps" at phone width.
+
+Files: src/programs/LogSession.jsx, MANUAL.md, CHANGELOG.md.
+
 **A colour for each exercise or group in the log** (30 Dec 2026; Glenn, the log's supersets circled on his phone: "Can we also have each exercise or superset/giant set group get its own (random) color (but each exercise or group is unique with its color) so we can see it clearly that it's a separate exercise?", then, while it was being built: "I mean each group not each exercise"). Build 1.0.288.
 
 A group is what the log already groups by (`groupOf`, the 3a/3b labels, one-open-at-a-time): a superset or a giant set, the exercises marked done with the one above; an exercise on its own is a group of one. Every group's cards have a 3px line down their side in its colour, and the number (1, 2a, 2b) is in it; the "done together" line above a group too. Before, only exercises done together had a line, in the accent blue. `groupColor` in src/programs/LogSession.jsx numbers the groups in order and gives each a colour from an order of the eight shuffled from the day's id (a small seeded shuffle), so it looks random, a day keeps its colours from one workout to the next, and no two of a day's first eight groups share one. The colours are `--grp-0` … `--grp-7` at the foot of src/index.css: blue, teal, green, amber, red, pink, violet, olive, deeper on light and lighter on dark; all the quiet grey with reduced colour. First tried with ten; in light, amber beside orange and indigo beside violet looked alike, so orange and indigo went. Checked in Chromium at 390, dark and light, with supersets put on the sample day (2a·2b and a giant set 3a·3b·3c): each group one colour, its exercises opening and closing together.
@@ -4869,6 +4875,9 @@ it.
    plan's, such as *8–12*). Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. The
    **X** takes a set off.
+   - In exercises done together, **Add a set** on one adds a set to each of
+     the others too, so the whole round is ready. One that already has
+     more sets isn't given another. A set left empty isn't saved.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left

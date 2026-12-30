@@ -2769,6 +2769,9 @@ it.
    plan's, such as *8–12*). Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. The
    **X** takes a set off.
+   - In exercises done together, **Add a set** on one adds a set to each of
+     the others too, so the whole round is ready. One that already has
+     more sets isn't given another. A set left empty isn't saved.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left

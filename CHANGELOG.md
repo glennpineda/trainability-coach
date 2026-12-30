@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- In a superset or giant set, Add a set adds a set to the others in it too.
+
 - In the log, each exercise or superset has its own colour down its side and on its number.
 
 - In the log, an exercise's note, changes, pain and Check with Billy are under its ⋯, and one exercise (or superset) is open at a time; tap anywhere on its row to open it.

@@ -508,6 +508,21 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     day.exercises.forEach((x, i) => { if (i === 0 || !x.superset) g++; of.push(`var(--grp-${order[g % order.length]})`); });
     return of;
   })();
+  /* Add a set: in a superset or giant set, the others in the group get one too, so the round is laid out (Glenn,
+     30 Dec 2026: "When we add a set to one exercise, and it's in a group, lets add a set to other exercise(s) as
+     well"). Only up to the same number of working sets, so one already ahead isn't pushed further; a set left empty
+     is left out when it is saved. */
+  const addSet = (i) => {
+    const [a, b] = groupOf(i);
+    const working = (r) => r.sets.filter(x => !x.warmup).length;
+    const want = working(rows[i]) + 1;
+    setFocusAt({ i, k: rows[i].sets.length });
+    setRows(rs => rs.map((r, j) => {
+      if (j < a || j > b || r.sets.length >= MAX_SETS) return r;
+      if (j !== i && working(r) >= want) return r;
+      return { ...r, sets: [...r.sets, { ...EMPTY_SET }] };
+    }));
+  };
   /* One exercise open at a time, or one superset or giant set (Glenn, 30 Dec 2026: "lets just have one exercise or
      supersets/giant sets open at a time, collapsing all other exercises"): opening one closes the rest. */
   const openOnly = (i) => { const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
@@ -723,7 +738,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       })}
                       {r.sets.length < MAX_SETS && (
                         <button type="button" className="cx-btn-row w-full mt-0.5" data-log-add-set=""
-                          onClick={() => { setFocusAt({ i, k: r.sets.length }); set(i, { sets: [...r.sets, { ...EMPTY_SET }] }); }}>
+                          onClick={() => addSet(i)}>
                           <Plus size={15} aria-hidden="true" /> Add a set
                         </button>
                       )}
