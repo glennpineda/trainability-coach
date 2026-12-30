@@ -3358,6 +3358,7 @@ app.patch("/api/program-exercises/:id", asSignedIn("PATCH /program-exercises", a
   }
   if (req.body?.move) await programs.moveExercise(req.params.id, program.id, Number(req.body.move));
   if (req.body?.to !== undefined) await programs.placeExercise(req.params.id, program.id, Number(req.body.to));
+  if (req.body?.unlink === true) await programs.unlinkExercise(req.params.id, program.id);
   const dose = programs.doseFrom(req.body || {});
   if (dose.error) return res.status(400).json({ error: dose.error, code: "invalid" });
   const was = await programs.exerciseRow(req.params.id);

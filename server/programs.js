@@ -608,6 +608,36 @@ export async function placeExercise(peId, programId, to) {
 }
 
 /**
+ * Take an exercise out of its superset or giant set (Glenn, 30 Dec 2026: "Let's have a way to unlink an exercise from a
+ * super set/giant set easily. Just a button next to swap maybe? If unlinking from a giant set, group the remaining
+ * exercises together so they stay together and move the unlinked exercise before or after that set."). The first of
+ * the set stays where it is, now before the set; any other goes just after it. The rest stay one set (two or more), or
+ * a single exercise when one is left. Nothing happens to an exercise in no set.
+ */
+export async function unlinkExercise(peId, programId) {
+  const e = await get(`SELECT day_id, part FROM coach_program_exercises WHERE id = ?`, [peId]);
+  if (!e || (e.part || "")) return;
+  const rows = await all(`SELECT id, part, superset FROM coach_program_exercises WHERE day_id = ? ORDER BY pos, id`, [e.day_id]);
+  const main = rows.filter(r => !(r.part || ""));
+  const at = main.findIndex(r => r.id === peId);
+  let start = at, end = at;
+  while (start > 0 && Number(main[start].superset)) start--;
+  while (end + 1 < main.length && Number(main[end + 1].superset)) end++;
+  if (start === end) return;
+  const set = new Set(main.slice(start, end + 1).map(r => r.id).filter(id => id !== peId));
+  const [m] = main.splice(at, 1);
+  main.splice(at === start ? start : end, 0, m);
+  const slots = rows.map((r, i) => (!(r.part || "") ? i : -1)).filter(i => i !== -1);
+  slots.forEach((slot, k) => { rows[slot] = main[k]; });
+  for (let i = 0; i < rows.length; i++) await run(`UPDATE coach_program_exercises SET pos = ? WHERE id = ?`, [i + 1, rows[i].id]);
+  for (let i = 0; i < main.length; i++) {
+    const link = i > 0 && set.has(main[i].id) && set.has(main[i - 1].id);
+    if (link !== !!Number(main[i].superset)) await run(`UPDATE coach_program_exercises SET superset = ? WHERE id = ?`, [link ? 1 : 0, main[i].id]);
+  }
+  await touch(programId);
+}
+
+/**
  * Supersets and giant sets kept whole through a move (Glenn, 30 Dec 2026: "Dip was the 3rd exercise of that giant set,
  * i wanted to put it as the first exercise, but once i reordered it to be on top, it became a superset of the exercise
  * above it rather than part of this giant set"). A group is stored as "with the one above" on each exercise after its

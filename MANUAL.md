@@ -2582,6 +2582,11 @@ of your own, such as a client's home, is never questioned.
   tick box.) They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more).
+  To take one out, tap **Unlink** beside its **Swap**. It says, for example,
+  *Dumbbell fly: out of the giant set.* The rest stay together (a giant set
+  of three becomes a superset; a superset becomes two single exercises).
+  The first of the set stays where it is, just before the set; any other
+  moves to just after it.
 - **A drop set or a pyramid**: in its box, open **More** and choose **How the sets go**:
   **Straight sets** (the same each set), **Drop set** (to failure, then about
   20–30% lighter at once and on to failure again; choose how many **Drops**,

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Unlink, beside Swap, takes an exercise out of its superset or giant set in one tap; the rest stay together.
+
 - On At a glance, tapping your program under Your training opens the program itself, not your record.
 
 - Moving an exercise within a superset or a giant set keeps it in the set (moved to the top, it becomes the set's first, not a superset with the exercise above).

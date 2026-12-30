@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Unlink: one tap to take an exercise out of its superset or giant set** (30 Dec 2026; Glenn, with a picture of a giant set in the designer: "Let's have a way to unlink an exercise from a super set/giant set easily. Just a button next to swap maybe? If unlinking from a giant set, group the remaining exercises together so they stay together and move the unlinked exercise before or after that set."). Build 1.0.275.
+
+**Unlink** (lucide Unlink2, a link like Swap) sits beside Swap on every exercise in a set while editing (`src/programs/Designer.jsx`), and sends `PATCH /program-exercises/:id { unlink: true }`; the toast says "Dumbbell fly: out of the giant set." The server's `unlinkExercise` (`server/programs.js`) finds the set around it, takes it out and puts it back: the set's first stays where it is (so it now comes just before the set), any other goes just after the set's last. Glenn said "before or after"; this picks by where it was, so the exercise moves as little as it can. Then "with the one above" is set afresh: the rest of the set linked to each other (two or more stay a set; one left is a single exercise), the unlinked one on its own. Warm-up and cool-down have no sets, and an exercise in no set is left as it is. Studio has no supersets to copy.
+
+Glenn also asked, while it was being built, "Actually i think we should hide the swap button when we are editing the workout as well. Isn't that for logging only?". Answered, not changed: the designer's Swap changes the exercise in the program for a similar one (its sets, reps and place kept), and shows only while editing; logging's own swap is "Something was changed → Swapped for another" in the log. Left for Glenn to say whether he still wants it hidden.
+
+Test: test/workout-log-flow.test.mjs, through the real server (a giant set's middle one goes after it and the other two stay a superset; a superset's first stays before and the other is single; one in no set is unchanged). Checked in Chromium at 390, dark and light. MANUAL 5.x's superset step says it.
+
+Files: server/programs.js, server/index.js, src/programs/Designer.jsx, test/workout-log-flow.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **Your training's program opens the program** (30 Dec 2026; Glenn, with a picture of At a glance: "I would be better if we click the program under your training that it takes you directly to the program rather than your profile page"). Build 1.0.274.
 
 The program line on At a glance's Your training card (`src/tabs/HomeTab.jsx`) opened your own record; it now calls `onOpenProgram(p.id)`, which Shell already passed to HomeTab (and Clients uses): it keeps the id in `coach-program` and opens Programs, which opens that program. With no program yet the line still opens your record, where a program is made. The measured line, the lifting line and Programs and measurements still open the record. Checked in Chromium (390, dark): a new trainer's own program, tapped on At a glance, opened Standard Build in Programs with its Edit. MANUAL 3.4's Your training says so.
@@ -4580,6 +4590,11 @@ of your own, such as a client's home, is never questioned.
   tick box.) They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more).
+  To take one out, tap **Unlink** beside its **Swap**. It says, for example,
+  *Dumbbell fly: out of the giant set.* The rest stay together (a giant set
+  of three becomes a superset; a superset becomes two single exercises).
+  The first of the set stays where it is, just before the set; any other
+  moves to just after it.
 - **A drop set or a pyramid**: in its box, open **More** and choose **How the sets go**:
   **Straight sets** (the same each set), **Drop set** (to failure, then about
   20–30% lighter at once and on to failure again; choose how many **Drops**,

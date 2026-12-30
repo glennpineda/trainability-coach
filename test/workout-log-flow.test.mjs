@@ -147,6 +147,24 @@ test("Mark it done keeps that it was done, and nothing about the exercises (Glen
   for (const e of log.entries) { assert.equal(e.done, false); assert.equal(e.sets, null); assert.equal(e.note, ""); }
 });
 
+test("Unlink takes one out of a giant set; the rest stay together (Glenn, 30 Dec 2026)", async () => {
+  const p = await call("POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "push", minutes: 60 }], level: "intermediate", name: "Unlink" });
+  const ex = p.body.days[0].exercises;
+  assert.ok(ex.length >= 5);
+  for (const k of [2, 3]) assert.equal((await call("PATCH", `/program-exercises/${ex[k].id}`, { superset: true })).status, 200);
+  const shape = async () => (await call("GET", `/programs/${p.body.id}`)).body.days[0].exercises.map(e => (e.superset ? "+" : "") + ex.findIndex(x => x.id === e.id)).join(" ");
+  assert.ok((await shape()).startsWith("0 1 +2 +3 4"));
+  /* The middle one goes just after the set; the other two stay a superset. */
+  assert.equal((await call("PATCH", `/program-exercises/${ex[2].id}`, { unlink: true })).status, 200);
+  assert.ok((await shape()).startsWith("0 1 +3 2 4"), await shape());
+  /* The first of a superset stays before it, and the one left is on its own. */
+  await call("PATCH", `/program-exercises/${ex[1].id}`, { unlink: true });
+  assert.ok((await shape()).startsWith("0 1 3 2 4"), await shape());
+  /* One in no set: nothing changes. */
+  await call("PATCH", `/program-exercises/${ex[4].id}`, { unlink: true });
+  assert.ok((await shape()).startsWith("0 1 3 2 4"), await shape());
+});
+
 test("changing a session keeps its new parts", async () => {
   const list = (await call("GET", `/clients/${clientId}/sessions`)).body.sessions;
   const log = list.find(l => l.details.effort === 7);

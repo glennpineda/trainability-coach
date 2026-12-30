@@ -4,7 +4,7 @@ import { BodyMap, scaleOf } from "./BodyMap";
 import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
-  ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, X,
+  ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, Unlink2, X,
   Copy,
 } from "lucide-react";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
@@ -659,6 +659,14 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                         {editing && <div className="flex flex-wrap items-center gap-1 mt-1.5">
                             <button type="button" className="cx-btn-row" onClick={() => openDialog({ day: d, editing: e, first: i === 0 })}><Pencil size={14} aria-hidden="true" /> Details</button>
                             <button type="button" className="text-xs cx-link ml-2" onClick={() => setOpen(is("swap", e.id) ? null : { kind: "swap", id: e.id })}><Repeat size={13} aria-hidden="true" /> Swap</button>
+                            {/* Out of its superset or giant set in one tap (Glenn, 30 Dec 2026); the rest stay together. */}
+                            {size > 1 && (
+                              <button type="button" className="text-xs cx-link ml-2" disabled={busy} data-unlink=""
+                                title={`Take ${e.name} out of the ${groupName(size).toLowerCase()}`}
+                                onClick={async () => { if (await call("PATCH", `/program-exercises/${e.id}`, { unlink: true })) setToast({ message: `${e.name}: out of the ${groupName(size).toLowerCase()}.`, id: Date.now() }); }}>
+                                <Unlink2 size={13} aria-hidden="true" /> Unlink
+                              </button>
+                            )}
                             <span className="flex-1" />
                             <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setTaking({ day: d, exercise: e })} aria-label={`Take ${e.name} out`} title="Take it out"><Trash2 size={15} aria-hidden="true" /></button>
                         </div>}
