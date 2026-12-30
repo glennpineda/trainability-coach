@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Editing a day: Coach IQ's equipment dropdown ticks one, its Add opens the box first, Add an exercise is the main button under a line, and no Log while editing** (30 Dec 2026; Glenn, four messages from his iPad in the black theme: "Clicking an option on the equipment drowndown selects everything by default"; "I think the log session button should be hidden when we are on edit mode."; "After adding a workout through coach IQ, instead of adding standard reps/sets, lets go to edit mode setting them first before addint"; and, circling the row of add buttons, "Then let's make the add an exercise button as a main button during edit and maybe out a line above that row of buttons to make it visible that it's the next step of the edit")
+
+Build 1.0.264. Not from Next up. Files: src/programs/NextHelper.jsx, src/programs/Designer.jsx, src/programs/ExerciseDialog.jsx, MANUAL.md (5.2), CHANGELOG.md.
+
+- **The equipment dropdown.** Coach IQ · Next exercise's **Equipment** is a `MultiPicker` (src/chrome/Picker.jsx), which reads each option's `value`. The server's helper (`programs.helperFor`, server/programs.js) names each equipment choice `{ key, label }`, so every option had `value` undefined: tapping one added `undefined` to the ticked list, and since every row's value was `undefined` every row read as ticked. The box said "Barbell, Dumbbell, …" and the server got nothing it knew, so nothing was narrowed either. Muscle and Which part were built with `value` already, which is why only Equipment did it. Fixed in NextHelper by mapping `{ value: e.key, label: e.label }`. The choices are kept in localStorage, so a trainer who had tapped it before had `null` kept there: the kept list is now filtered to real strings on load. Checked in the browser: tapping **Barbell** ticks only Barbell, the box says *Barbell*, and all three suggestions are barbell lifts (Upper chest · chest press · barbell, Lower chest · chest press · barbell, Upper chest · overhead press · barbell).
+- **Log this session while editing.** The day's **Log this session** button had been left on in edit mode on purpose ("clear at the foot, editing or not"). It is now shown only when the day is not being edited (`!editing` in Designer.jsx); **Done** brings it back. A day with no exercises had none anyway.
+- **Coach IQ's Add.** It used to POST the exercise straight onto the day with Coach IQ's starting sets, reps and rest and show *(name) added.*, leaving the trainer to tap **Details** to change them. Now NextHelper's `add` calls `onPick(s, { superset })` and the Designer opens the same *Add an exercise to (day)* box (ExerciseDialog) on that exercise, with `suggested`. The box already knew how to open on a suggested exercise at its details step with the dose filled in (written for the gap suggestions), so nothing new was needed in it except one thing: Coach IQ's **Superset with (the exercise above)** switch now carries into the box as its own *Done together with the exercise above* tick (`superset: !!suggested.superset` in the box's starting fields) rather than as a second, hidden way to send it. The add happens on **Add to (day)**, through the Designer's usual `saveDialog`, which lights the new exercise; **Cancel** adds nothing. The *(name) added.* toast went with the old path (the dialog path never had one). The helper's own `adding` state went too. Checked in the browser: Add on *Incline barbell press* opened the box with 3–4 and 6–12 filled in, 5 typed into Sets was what was kept (coach_program_exercises sets "5"), and the box closed on save.
+- **Add an exercise.** In edit mode it was a `cx-btn-row` (the outlined level) beside two links. It is now `cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2`, the size most main buttons in the app use (a first try without padding looked squeezed in the screenshot), and the row sits under a hairline (`border-top: 1px solid var(--iron-line)`, mt-3 pt-3, `data-add-row`). With Log this session hidden while editing, it is the one primary button on the day then, so check-ui is satisfied without an exception.
+- Checked at phone width (390) in the scratch server: no page errors; Log this session absent in edit mode and back after Done. The two known npm test failures are unchanged.
+
 **Your lifting: six months of lifting on the client's page, their Programs tab and At a glance** (30 Dec 2026; Glenn, sending two screenshots of another workout app's year-in-review screens (total volume lifted by month, volume by muscle group, most improved exercises by 1RM, best rep, most logged exercise and equipment, "Top 10%"): "I just saw these screenshots from another workout logging app, can you research this and see how we can incorporate these data into our app?"; then "Can we have that as part of their glance (client or trainer's own account) and wait with the Your year since we haven't released it yet."; then, of the mockup, "Build it").
 
 Build 1.0.263. Not from Next up. Studio has nothing like it (its /me Progress is new bests only), so designed fresh, in Coach's colours.
@@ -4181,11 +4191,13 @@ stays archived.
 exercise with its sets, *Last time* and Coach IQ's next step, the drawing
 folded under **What Day A works** (tap it to open), and **Log this
 session** at the foot. To change the day, tap **Edit** at its top right.
-**Details**, **Swap** and the bin come back under each exercise, the
-buttons below (**Add an exercise**, **Add a warm-up**, **Add a
-cool-down**), Coach IQ's **Next exercise** helper, the day's pencil and bin, and
-**Add a day** under it. Tap **Done** to go back to the clean view. A day
-with no exercises yet opens ready to edit.
+**Details**, **Swap** and the bin come back under each exercise. Under a
+line below them comes the next step: the blue **Add an exercise** button,
+with **Add a warm-up** and **Add a cool-down** beside it. Coach IQ's **Next
+exercise** helper, the day's pencil and bin, and **Add a day** come back too.
+**Log this session** is hidden while you edit. Tap **Done** to go back to the
+clean view, where it is at the foot again. A day with no exercises yet opens
+ready to edit.
 
 1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
    Day A*.
@@ -4255,13 +4267,15 @@ stays in view as you scroll.
    not yet worked come first, taking turns. Every one fits the place's
    equipment, the client's level and their limitations; a line in orange
    says what to make easier for the client.
-5. Tap **Add** on one. It goes straight onto the day with that starting
-   point, lit pale blue for a moment, and *(name) added.* shows at the foot.
-   The card stays, with new suggestions, ready for the next one. To change
-   its sets, reps or rest, tap **Details** on the exercise.
+5. Tap **Add** on one. The *Add an exercise to Day A* box opens on it, with
+   Coach IQ's starting point already in **Sets**, **Reps** and rest. Change
+   them, add a load or a note if you like, then tap **Add to Day A**. It
+   goes onto the day, lit pale blue for a moment. Tap **Cancel** and nothing
+   is added. The card stays, with new suggestions, ready for the next one.
 
 **Superset with (the exercise above).** Turn this on before you tap **Add**
-and the new exercise is joined to the last one on the day as a superset
+and the box opens with *Done together with the exercise above* ticked, so
+the new exercise is joined to the last one on the day as a superset
 (5.5). With no muscle chosen, Coach IQ suggests ones for the opposite
 muscles (a press after a row, say). It turns itself off after each add.
 

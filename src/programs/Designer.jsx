@@ -673,9 +673,12 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 onSwap={(id) => setOpen(id ? { kind: "swap", id } : null)} />
             )}
 
-            {editing && <div className="mt-2">
+            {/* The next step of editing, under a line (Glenn, 30 Dec 2026: "let's make the add an exercise button as a main
+                button during edit and maybe put a line above that row of buttons to make it visible that it's the next step
+                of the edit"). */}
+            {editing && <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--iron-line)" }} data-add-row="">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className="cx-btn-row" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
+                  <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
                   {!d.warmup?.length && !d.cooldown?.length && (
                     <>
                       <button type="button" className="text-sm cx-link" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Add a warm-up</button>
@@ -689,8 +692,9 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                   )}
                 </div>
             </div>}
-            {/* Log this session, clear at the foot, editing or not. */}
-            {!p.frozen && d.exercises.length > 0 && p.clientId && (
+            {/* Log this session, clear at the foot; not while the day is being edited (Glenn, 30 Dec 2026: "I think the
+                log session button should be hidden when we are on edit mode"). */}
+            {!p.frozen && !editing && d.exercises.length > 0 && p.clientId && (
               <button type="button" className="cx-btn-primary w-full mt-3 min-h-[48px] inline-flex items-center justify-center gap-2" onClick={() => setLogging(d)} data-log-day="">
                 <ClipboardCheck size={18} aria-hidden="true" /> Log this session
               </button>
@@ -699,12 +703,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
           {/* Coach IQ's Next exercise helper: beside the day on a wide screen, under it on a phone (NextHelper.jsx). */}
           {editing && <NextHelper day={d} version={version} units={units} placeName={p.placeName} busy={busy}
             onError={(err) => (err.status === 401 ? onSignedOut?.() : setError(err.message))}
-            onAdded={(out, s) => {
-              const before = new Set(d.exercises.map(e => e.id));
-              const now = out.days.find(x => x.id === d.id);
-              setFlash(now?.exercises.find(e => !before.has(e.id))?.id || null);
-              setP(out); setVersion(v => v + 1); setToast({ message: `${s.name} added.`, id: Date.now() });
-            }} />}
+            onPick={(s, { superset }) => { setDialogError(""); setDialog({ day: d, suggested: { ...s, superset } }); }} />}
           </div>
         );
       })}

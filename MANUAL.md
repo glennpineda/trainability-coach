@@ -2279,11 +2279,13 @@ stays archived.
 exercise with its sets, *Last time* and Coach IQ's next step, the drawing
 folded under **What Day A works** (tap it to open), and **Log this
 session** at the foot. To change the day, tap **Edit** at its top right.
-**Details**, **Swap** and the bin come back under each exercise, the
-buttons below (**Add an exercise**, **Add a warm-up**, **Add a
-cool-down**), Coach IQ's **Next exercise** helper, the day's pencil and bin, and
-**Add a day** under it. Tap **Done** to go back to the clean view. A day
-with no exercises yet opens ready to edit.
+**Details**, **Swap** and the bin come back under each exercise. Under a
+line below them comes the next step: the blue **Add an exercise** button,
+with **Add a warm-up** and **Add a cool-down** beside it. Coach IQ's **Next
+exercise** helper, the day's pencil and bin, and **Add a day** come back too.
+**Log this session** is hidden while you edit. Tap **Done** to go back to the
+clean view, where it is at the foot again. A day with no exercises yet opens
+ready to edit.
 
 1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
    Day A*.
@@ -2353,13 +2355,15 @@ stays in view as you scroll.
    not yet worked come first, taking turns. Every one fits the place's
    equipment, the client's level and their limitations; a line in orange
    says what to make easier for the client.
-5. Tap **Add** on one. It goes straight onto the day with that starting
-   point, lit pale blue for a moment, and *(name) added.* shows at the foot.
-   The card stays, with new suggestions, ready for the next one. To change
-   its sets, reps or rest, tap **Details** on the exercise.
+5. Tap **Add** on one. The *Add an exercise to Day A* box opens on it, with
+   Coach IQ's starting point already in **Sets**, **Reps** and rest. Change
+   them, add a load or a note if you like, then tap **Add to Day A**. It
+   goes onto the day, lit pale blue for a moment. Tap **Cancel** and nothing
+   is added. The card stays, with new suggestions, ready for the next one.
 
 **Superset with (the exercise above).** Turn this on before you tap **Add**
-and the new exercise is joined to the last one on the day as a superset
+and the box opens with *Done together with the exercise above* ticked, so
+the new exercise is joined to the last one on the day as a superset
 (5.5). With no muscle chosen, Coach IQ suggests ones for the opposite
 muscles (a press after a row, say). It turns itself off after each add.
 

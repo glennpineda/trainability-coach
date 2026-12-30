@@ -39,15 +39,15 @@ function Suggestion({ s, units, placeName, busy, onAdd }) {
   );
 }
 
-export function NextHelper({ day, version, units, placeName, busy, onAdded, onError }) {
+export function NextHelper({ day, version, units, placeName, busy, onPick, onError }) {
   const start = kept();
   const [groups, setGroups] = useState(start.groups || []);
   const [parts, setParts] = useState(start.parts || []);
-  const [kit, setKit] = useState(start.kit || []);
+  /* Only real keys: a tap that ticked every row (below) kept `null` here, which must not come back. */
+  const [kit, setKit] = useState((start.kit || []).filter(k => typeof k === "string" && k));
   const [superset, setSuperset] = useState(false);
   const [out, setOut] = useState(null);
   const [gaps, setGaps] = useState(null);
-  const [adding, setAdding] = useState(false);
   const hasExercises = day.exercises.length > 0;
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ groups, parts, kit })); } catch { /* not kept */ } }, [groups, parts, kit]);
   useEffect(() => {
@@ -58,15 +58,12 @@ export function NextHelper({ day, version, units, placeName, busy, onAdded, onEr
   }, [day.id, version, groups.join(","), parts.join(","), kit.join(","), superset, hasExercises]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setGaps(null); }, [day.id, version]);
 
-  const add = async (s) => {
-    setAdding(true);
-    try {
-      const program = await apiRequest("POST", `/program-days/${day.id}/exercises`, {
-        exerciseId: s.id, sets: s.dose.sets || "", reps: s.dose.reps || "", rest: s.dose.restText || "", ...(superset && hasExercises ? { superset: true } : {}),
-      });
-      setSuperset(false);
-      onAdded(program, s);
-    } catch (err) { onError(err); } finally { setAdding(false); }
+  /* Add opens the exercise's box with Coach IQ's sets, reps and rest filled in, to set before it goes on the day
+     (Glenn, 30 Dec 2026: "After adding a workout through coach IQ, instead of adding standard reps/sets, lets go to
+     edit mode setting them first before adding"). The Designer adds it on Save. */
+  const add = (s) => {
+    onPick(s, { superset: superset && hasExercises });
+    setSuperset(false);
   };
   const showGaps = async () => {
     try { setGaps(await apiRequest("GET", `/program-days/${day.id}/suggestions`)); } catch (err) { onError(err); }
@@ -88,7 +85,9 @@ export function NextHelper({ day, version, units, placeName, busy, onAdded, onEr
         <MultiPicker label="Muscle" options={groupOptions} values={groups} placeholder="Choose"
           onChange={(v) => { setGroups(v); setParts(parts.filter(p => (out?.parts || []).some(x => x.key === p))); }} />
         <MultiPicker label="Which part" options={partOptions} values={parts} placeholder="Any" disabled={!groups.length} onChange={setParts} />
-        <MultiPicker label="Equipment" options={out?.equipment || []} values={kit} placeholder="Any" disabled={!aiming} onChange={setKit} />
+        {/* The server names each by `key`; the picker reads `value` (Glenn, 30 Dec 2026: "Clicking an option on the
+            equipment dropdown selects everything by default": with no value, every row matched the one tapped). */}
+        <MultiPicker label="Equipment" options={(out?.equipment || []).map(e => ({ value: e.key, label: e.label }))} values={kit} placeholder="Any" disabled={!aiming} onChange={setKit} />
       </div>
       {hasExercises && out?.supersetWith && (
         <button type="button" role="switch" aria-checked={superset} className="flex items-center gap-2.5 text-sm text-left" onClick={() => setSuperset(v => !v)} data-helper-superset="">
@@ -102,7 +101,7 @@ export function NextHelper({ day, version, units, placeName, busy, onAdded, onEr
           {gaps?.full && <p className="text-sm" style={muted}>{gaps.full}</p>}
           {!gaps ? <button type="button" className="text-sm cx-link justify-self-start" onClick={showGaps} data-helper-gaps="">What's this day missing?</button> : (
             gaps.suggestions.length ? (
-              <ul className="grid gap-2">{gaps.suggestions.map(s => <Suggestion key={s.id} s={s} units={units} placeName={placeName} busy={busy || adding} onAdd={add} />)}</ul>
+              <ul className="grid gap-2">{gaps.suggestions.map(s => <Suggestion key={s.id} s={s} units={units} placeName={placeName} busy={busy} onAdd={add} />)}</ul>
             ) : <p className="text-sm" style={muted}>Nothing more to suggest for this day.</p>
           )}
         </div>
@@ -112,7 +111,7 @@ export function NextHelper({ day, version, units, placeName, busy, onAdded, onEr
             <p className="cx-next-already">Already today for that: {out.already.map((a, i) => <React.Fragment key={a.name}>{i > 0 && "; "}<b className="font-semibold">{a.name}</b> ({a.about})</React.Fragment>)}.</p>
           )}
           {out.suggestions.length > 0 ? (
-            <ul className="grid gap-2">{out.suggestions.map(s => <Suggestion key={s.id} s={s} units={units} placeName={placeName} busy={busy || adding} onAdd={add} />)}</ul>
+            <ul className="grid gap-2">{out.suggestions.map(s => <Suggestion key={s.id} s={s} units={units} placeName={placeName} busy={busy} onAdd={add} />)}</ul>
           ) : <p className="text-sm">{out.none || "Nothing more to suggest for that."}</p>}
           {out.weekly && <p className="text-xs" style={{ opacity: 0.85 }}>{out.weekly}</p>}
         </>

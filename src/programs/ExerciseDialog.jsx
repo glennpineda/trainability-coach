@@ -49,7 +49,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
   const [info, setInfo] = useState(null);
   const [f, setF] = useState(() => (editing
     ? { sets: editing.sets || "", reps: editing.reps || "", load: convertText(editing.load || "", units), effort: editing.effort || "", tempo: editing.tempo || "", rest: editing.restText || "", note: editing.note || "", superset: !!editing.superset, technique: editing.technique || "", drops: editing.drops ? String(editing.drops) : "" }
-    : suggested ? { ...blank, sets: suggested.dose.sets || "", reps: suggested.dose.reps || "", rest: suggested.dose.restText || "" } : blank));
+    : suggested ? { ...blank, sets: suggested.dose.sets || "", reps: suggested.dose.reps || "", rest: suggested.dose.restText || "", superset: !!suggested.superset } : blank));
   const [touched, setTouched] = useState(!!editing || !!suggested);
   /* Changed by the trainer: closing then asks first (Studio's DiscardDialog),
      Escape, the × and Cancel alike (review phase 4). */
