@@ -677,25 +677,25 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 button during edit and maybe put a line above that row of buttons to make it visible that it's the next step
                 of the edit"). */}
             {editing && <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--iron-line)" }} data-add-row="">
-                {/* Full names: Add an exercise on its own row, the warm-up and cool-down on the row below (Glenn, 30 Dec 2026,
-                    after trying + Exercise, + Warm-up and + Cool-down on one row: "Actually lets out that back to add full
-                    names, keep add an exercise in its own row and the other two on the row below"). */}
-                <button type="button" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
-                {(!(d.warmup?.length || d.cooldown?.length) || billy?.available) && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
+                {/* Full names (Glenn, 30 Dec 2026: "Actually lets out that back to add full names, keep add an exercise in its
+                    own row and the other two on the row below"). On a phone Add an exercise is full width and the two below
+                    share the width; wider, all of them on one row when they fit (Glenn, 30 Dec 2026: "Can you do a full width
+                    of the button of add an exercise for phones? And share the width between the two buttons below. But always
+                    have one row when possible"). */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2">
+                  <button type="button" className="cx-btn-primary w-full sm:w-auto px-5 py-2 text-sm inline-flex items-center justify-center gap-2" onClick={() => openDialog({ day: d, first: d.exercises.length === 0 })}><Plus size={15} aria-hidden="true" /> Add an exercise</button>
                   {!d.warmup?.length && !d.cooldown?.length && (
-                    <>
-                      <button type="button" className="text-sm cx-link" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Add a warm-up</button>
-                      <button type="button" className="text-sm cx-link" onClick={() => openDialog({ day: d, part: "cooldown" })}><Plus size={15} aria-hidden="true" /> Add a cool-down</button>
-                    </>
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-x-4" data-add-parts="">
+                      <button type="button" className="text-sm cx-link justify-center sm:justify-start" onClick={() => openDialog({ day: d, part: "warmup" })}><Plus size={15} aria-hidden="true" /> Add a warm-up</button>
+                      <button type="button" className="text-sm cx-link justify-center sm:justify-start" onClick={() => openDialog({ day: d, part: "cooldown" })}><Plus size={15} aria-hidden="true" /> Add a cool-down</button>
+                    </div>
                   )}
                   {billy?.available && (
-                    <button type="button" className="text-sm cx-link" onClick={() => askBilly(`In my program “${p.name}” for ${p.clientName} (${p.id}), what should come next on ${d.name}?`)}>
+                    <button type="button" className="text-sm cx-link justify-center sm:justify-start" onClick={() => askBilly(`In my program “${p.name}” for ${p.clientName} (${p.id}), what should come next on ${d.name}?`)}>
                       <Sparkles size={15} aria-hidden="true" /> Ask Billy about {d.name}
                     </button>
                   )}
                 </div>
-                )}
             </div>}
             {/* Log this session, clear at the foot; not while the day is being edited (Glenn, 30 Dec 2026: "I think the
                 log session button should be hidden when we are on edit mode"). */}

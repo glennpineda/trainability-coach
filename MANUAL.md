@@ -2281,7 +2281,8 @@ folded under **What Day A works** (tap it to open), and **Log this
 session** at the foot. To change the day, tap **Edit** at its top right.
 **Details**, **Swap** and the bin come back under each exercise. Under a
 line below them comes the next step: the blue **Add an exercise** button,
-with **Add a warm-up** and **Add a cool-down** on the row below it. Coach IQ's **Next
+with **Add a warm-up** and **Add a cool-down** beside it. On a phone, **Add an
+exercise** is the full width, with the other two sharing the row below it. Coach IQ's **Next
 exercise** helper, the day's pencil and bin, and **Add a day** come back too.
 **Log this session** is hidden while you edit. Tap **Done** to go back to the
 clean view, where it is at the foot again. A day with no exercises yet opens
@@ -2566,7 +2567,7 @@ to the cool-down**) opens the **Add an exercise** box, where Coach IQ suggests
 what fits that part of the day, such as *Open book (thoracic rotation): Moves
 the upper back and chest, which the day works.*, with a dose of its own (a
 few minutes, 8–10 moves, or a 30-second hold). On a day without them, **Add a warm-up**
-and **Add a cool-down** sit under **Add an exercise**. They count
+and **Add a cool-down** sit beside **Add an exercise** (under it on a phone). They count
 towards the session's length, as everything does: under the day's name,
 *60-minute session · about 55 min planned* is the whole day, timed as in 5.1.
 Coach IQ checks them only for the place, the client's level and their
