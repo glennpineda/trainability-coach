@@ -702,17 +702,18 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 {editing && <button type="button" className="cx-icon-btn" disabled={busy}
                   onClick={() => (d.exercises.length + (d.warmup?.length || 0) + (d.cooldown?.length || 0) === 0 ? call("DELETE", `/program-days/${d.id}`) : setTaking({ day: d }))}
                   aria-label={`Take ${d.name} out`} title="Take the day out"><Trash2 size={16} aria-hidden="true" /></button>}
-                {/* Log this session, at the top left of Edit (Glenn, 30 Dec 2026: "Let's move the log button to the left of the
-                    edit button on top instead"); not while the day is being edited ("I think the log session button should
-                    be hidden when we are on edit mode"). */}
-                {!p.frozen && !editing && d.exercises.length > 0 && p.clientId && (
-                  <button type="button" className="cx-btn-primary min-h-[40px] inline-flex items-center gap-1.5 px-3.5 text-sm" onClick={() => setLogging(d)} data-log-day="">
-                    <ClipboardCheck size={15} aria-hidden="true" /> Log this session
+                {!p.frozen && d.exercises.length > 0 && (
+                  <button type="button" className="cx-btn-row min-h-[40px]" onClick={() => { setEditMode(m => !m); setOpen(null); }} aria-pressed={editMode} data-day-edit="">
+                    {editMode ? <><Check size={15} aria-hidden="true" /> Done</> : <><Pencil size={14} aria-hidden="true" /> Edit</>}
                   </button>
                 )}
-                {!p.frozen && d.exercises.length > 0 && (
-                  <button type="button" className="cx-btn-row min-h-[40px] ml-1" onClick={() => { setEditMode(m => !m); setOpen(null); }} aria-pressed={editMode} data-day-edit="">
-                    {editMode ? <><Check size={15} aria-hidden="true" /> Done</> : <><Pencil size={14} aria-hidden="true" /> Edit</>}
+                {/* Log this session, at the top, to the right of Edit (Glenn, 30 Dec 2026: "Let's move the log button to the
+                    left of the edit button on top instead"; 31 Dec 2026: "let's put the "log" button to the right and the edit
+                    button to the left"); not while the day is being edited ("I think the log session button should
+                    be hidden when we are on edit mode"). */}
+                {!p.frozen && !editing && d.exercises.length > 0 && p.clientId && (
+                  <button type="button" className="cx-btn-primary min-h-[40px] ml-1 inline-flex items-center gap-1.5 px-3.5 text-sm" onClick={() => setLogging(d)} data-log-day="">
+                    <ClipboardCheck size={15} aria-hidden="true" /> Log this session
                   </button>
                 )}
               </div>

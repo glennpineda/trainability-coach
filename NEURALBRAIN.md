@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A day's Edit on the left, Log this session on the right** (31 Dec 2026; Glenn: "put the edit button to the left and
+more button to the right of that row of buttons. The same with the workout day buttons, let's put the "log" button to
+the right and the edit button to the left").
+
+Build 1.0.336.
+
+How it was done. The program card already had **Edit** then **⋯** (1.0.335), so nothing changed there. On each day
+(`src/programs/Designer.jsx`, the day's head), **Edit** / **Done** (`data-day-edit`) now comes first and **Log this
+session** (`data-log-day`, the primary button) after it, with the `ml-1` gap moved onto Log. This turns round the
+30 Dec order ("Let's move the log button to the left of the edit button"). While a day is being edited, Log is hidden
+as before. The manual says **Log this session** is to the right of **Edit** (5.2 and 6.1).
+
+Checks: check-ui, build, `npm test` 201 pass. Screenshots: phone dark and light, computer dark.
+
+Files: src/programs/Designer.jsx, MANUAL.md, package.json, package-lock.json.
+
 **The program's Edit and ⋯ at the card's top right; Send into ⋯** (31 Dec 2026; Glenn, with a screenshot of the menu
 open: "can we have the edit the details and the more button on the top right corner of that card like we do for the
 workout day card below? rename edit the details to just "edit", and move the send to avery link inside the more
@@ -5032,7 +5048,7 @@ with **Add a warm-up** and **Add a cool-down** beside it. On a phone, **Add an
 exercise** is the full width, with the other two sharing the row below it. Coach IQ's **Next
 exercise** helper, the day's pencil and bin, and **Add a day** come back too.
 **Log this session** is hidden while you edit. Tap **Done** to go back to the
-clean view, where it is at the top again, beside **Edit**. A day with no exercises yet opens
+clean view, where it is at the top again, to the right of **Edit**. A day with no exercises yet opens
 ready to edit.
 
 1. Under a day (in **Edit**), tap **Add an exercise**. A box opens: *Add an exercise to
@@ -5448,7 +5464,7 @@ it.
 **Starting it.**
 
 1. Open the program (5.1) and find the day you're training. At the top of
-   the day, beside **Edit**, tap **Log this session**. (From the **Programs** list it is
+   the day, to the right of **Edit**, tap **Log this session**. (From the **Programs** list it is
    quicker: tap **Log a session** on the program's row. A program with one
    day goes straight on; with more, **Which day was it?** asks first: tap
    the day. Each row also says when the program was last logged, such as
