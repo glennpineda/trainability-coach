@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Weigh them on Start workout** (31 Dec 2026; Glenn: "Together with that note, let's have a reminder on the "start workout" dialog to weigh themselves (and input it there) if we dont have a measurement or the last one was more than a week ago."). Build 1.0.304.
+
+server/measurements.js `latestWeightOn` (the day of the latest weight); server/index.js `testsAnswer` adds `latestWeightOn` beside `latestWeightKg`. src/programs/LogSession.jsx: the log already fetched the latest weight for Plates (build 1.0.302); it now keeps its day too (`bodyOn`), and `StartAsk` takes `weighing` when there is none or it is more than 7 days old: a box in the accent's soft colour under How Avery came in, *Weigh Avery?* · optional, *Last weighed Dec 20: 180 lb, 11 days ago.* (or *No weight in their Measurements yet.*) and *It goes into Measurements, and with any set done at body weight.*, and a box for today's weight in the trainer's units, the last one greyed in it. **Start workout** with a weight typed first POSTs it to /clients/:id/measurements for today (the phone's date), then sets it as the body weight the sets keep (build 1.0.303), then counts down; an error shows in the dialog and doesn't start. Empty, it starts as before. Trainer's side only, as the body weight is (not /me, not the trainer's own).
+
+**Checked** on a throwaway database, Avery last weighed Dec 20 at 180 lb: the box showed with *11 days ago*; 178 typed and Start workout; their Measurements gained Dec 31, 80.74 kg; the two sets at BW + 25 lb kept `bodyKg: 80.7`; the next Start workout, weighed today, had no box. Dark at 390; no page errors. npm test: 176 pass, the same 2 known failures. Not checked on the iPhone.
+
+Files: server/measurements.js, server/index.js, src/programs/LogSession.jsx, MANUAL.md (5.7, Start the workout), CHANGELOG.md.
+
 **A body-weight set keeps their body weight then** (31 Dec 2026; Glenn: "When we save BW, and we have had a measurement, can we save the current weight (last weight measurement) that we have. It will be good for reference."). Build 1.0.303.
 
 src/programs/LogSession.jsx `asSets`: a set at body weight is saved with `bodyKg`, the client's latest weight from Measurements (the `bodyKg` the log already fetches for Plates, build 1.0.302), or, for a log saved before and reopened, the one the set already kept (`toBox` brings it back), so changing a session later doesn't move it to a newer measurement. None without a measurement, and none on /me or the trainer's own log (they don't fetch it). server/workout-logs.js keeps it when it is a body-weight set and between 20 and 400 kg, to 0.1 kg. src/lib/workout-log.js `setsText` puts it in the words: *2 × 10 at body weight (180 lb) + 25 lb*; sets with different kept weights are worded one by one.
@@ -4993,6 +5001,12 @@ it.
      **Sleep**, **Energy**, **Soreness** and **Stress**, 1 to 5. Tap a
      number, or tap it again to take it off. The answers carry into the
      log, under **Session**.
+   - **Weigh Avery?** (*optional*) shows when there is no weight in their
+     Measurements, or the last is more than a week old, such as *Last
+     weighed Dec 20: 180 lb, 11 days ago.* Type today's weight in the box.
+     On **Start workout** it goes into their Measurements for today, and
+     with any set they do at body weight (below, **Body weight**). Leave it
+     empty to skip it.
 3. Choose one:
    - **Start workout** starts it now (below). The screen dims and counts
      down **3**, **2**, **1** inside growing rings, then the log opens. Tap

@@ -2235,7 +2235,7 @@ app.delete("/api/client-link/sessions/:id", linkRoute("client-link log delete", 
    and deleted only by the one who did them. */
 const testsAnswer = async (clientId, user) => ({
   tests: await fitnessTests.testsOf(clientId, user.id), units: await trainerSettings.unitsOf(user.id),
-  latestWeightKg: await measurements.latestWeight(clientId),
+  latestWeightKg: await measurements.latestWeight(clientId), latestWeightOn: await measurements.latestWeightOn(clientId),
 });
 app.get("/api/clients/:client/tests", asSignedIn("GET /clients/tests", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;

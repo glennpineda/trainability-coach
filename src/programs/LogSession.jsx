@@ -248,7 +248,7 @@ function MorningCard({ m }) {
   );
 }
 
-function StartAsk({ day, who, plannedMins, sets, busy, error, morning, readiness, onReady, onStart, onMark, onPast, onCancel }) {
+function StartAsk({ day, who, plannedMins, sets, busy, error, morning, readiness, weighing = null, onReady, onStart, onMark, onPast, onCancel }) {
   const [at] = useState(() => Date.now());
   useEffect(() => {
     const key = (e) => { if (e.key === "Escape") onCancel(); };
@@ -298,9 +298,30 @@ function StartAsk({ day, who, plannedMins, sets, busy, error, morning, readiness
             </div>
           ))}
         </div>
+        {weighing && (() => {
+          /* No weight in their Measurements, or none in the last week: weigh them now, if you like. */
+          const u = weighing.units === "metric" ? "kg" : "lb";
+          const days = weighing.on ? Math.round((Date.now() - new Date(`${weighing.on}T00:00:00`).getTime()) / 86400000) : null;
+          const when = weighing.on ? new Date(`${weighing.on}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+          return (
+            <div className="rounded-[10px] border px-3 py-2.5 grid gap-1.5" style={{ borderColor: "color-mix(in srgb, var(--accent) 45%, transparent)", background: "var(--accent-soft)" }} data-log-weigh="">
+              <span className="text-sm font-medium">{who ? `Weigh ${who}?` : "Weigh yourself?"} <span className="text-xs font-normal" style={muted}>· optional</span></span>
+              <span className="text-xs" style={muted}>
+                {weighing.on ? `Last weighed ${when}: ${shownWeight(weighing.kg, weighing.units)} ${u}, ${days} days ago.` : "No weight in their Measurements yet."} It goes into Measurements, and with any set done at body weight.
+              </span>
+              <label className="relative">
+                <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-h-[44px]" style={{ color: "var(--ink)", paddingRight: "2.2rem" }}
+                  value={weighing.value} placeholder={weighing.kg ? shownWeight(weighing.kg, weighing.units) : ""}
+                  onChange={(e) => weighing.set(e.target.value.replace(",", ".").replace(/[^\d.]/g, "").slice(0, 6))}
+                  aria-label={`${who ? `${who}'s` : "Your"} weight today, in ${u}`} data-log-weigh-input="" />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style={muted} aria-hidden="true">{u}</span>
+              </label>
+            </div>
+          );
+        })()}
         {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
         <div className="cx-btn-share">
-          <button type="button" className="cx-btn-primary py-2.5 text-sm" disabled={busy} onClick={onStart} data-log-begin="">Start workout</button>
+          <button type="button" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy} onClick={onStart} data-log-begin="">Start workout</button>
           <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onCancel}>Cancel</button>
         </div>
         <div className="grid gap-1 pt-1 border-t" style={box}>
@@ -386,10 +407,18 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* The client's latest body weight (Measurements), shown in Plates beside BW; the trainer's view only (/me can't
      read a client's measurements this way). */
   const [bodyKg, setBodyKg] = useState(null);
+  /* When it was taken ("2026-12-20"), and today's weight typed on Start workout (Glenn, 31 Dec 2026: "let's have a
+     reminder on the "start workout" dialog to weigh themselves (and input it there) if we dont have a measurement or
+     the last one was more than a week ago"). `weigh` is null until the trainer's side has asked. */
+  const [bodyOn, setBodyOn] = useState(null);
+  const [weigh, setWeigh] = useState(null);
   useEffect(() => {
     if (self || !program.clientId) return undefined;
     let alive = true;
-    apiRequest("GET", `/clients/${program.clientId}/tests`).then(d => { if (alive) setBodyKg(d.latestWeightKg ?? null); }).catch(() => {});
+    apiRequest("GET", `/clients/${program.clientId}/tests`).then(d => {
+      if (!alive) return;
+      setBodyKg(d.latestWeightKg ?? null); setBodyOn(d.latestWeightOn ?? null); setWeigh("");
+    }).catch(() => {});
     return () => { alive = false; };
   }, [self, program.clientId]);
   /* Quick picks on a set's reps (Glenn, 31 Dec 2026: "Make it possible to click the reps text on the reps field so I can
@@ -1152,7 +1181,27 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       {mode === "start" && (
         <StartAsk day={day} who={self ? "" : first} plannedMins={plannedMins} sets={rows.reduce((t, r) => t + plannedSetCount(r.planned), 0)} busy={busy} error={error}
           morning={morning} readiness={details.readiness} onReady={setReadiness}
-          onStart={() => setMode("count")} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); setTab("session"); }} onCancel={onClose} />
+          weighing={weigh != null && (!bodyOn || (Date.now() - new Date(`${bodyOn}T00:00:00`).getTime()) / 86400000 > 7)
+            ? { kg: bodyKg, on: bodyOn, units, value: weigh, set: setWeigh } : null}
+          onStart={async () => {
+            /* Today's weight, if typed, goes into their Measurements first, so it is the one the sets keep. */
+            const w = String(weigh || "").trim();
+            if (w) {
+              setBusy(true); setError("");
+              try {
+                const t = new Date(); const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+                await apiRequest("POST", `/clients/${program.clientId}/measurements`, { units, takenOn: today, values: { weight: w } });
+                setBodyKg(kgFrom(w, units)); setBodyOn(today); setWeigh("");
+              } catch (err) {
+                setBusy(false);
+                if (err.status === 401) { onSignedOut?.(); return; }
+                setError(err.status ? err.message : "Couldn't reach Coach. Check your connection and try again.");
+                return;
+              }
+              setBusy(false);
+            }
+            setMode("count");
+          }} onMark={() => save(null, { marked: true })} onPast={() => { setError(""); setMode("past"); setTab("session"); }} onCancel={onClose} />
       )}
       {mode === "count" && <Countdown onGo={() => { begin(); setRevealed(true); }} />}
       {ending && (

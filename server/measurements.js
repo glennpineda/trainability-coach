@@ -38,6 +38,12 @@ export async function latestWeight(clientId) {
   return r ? Number(r.weight) : null;
 }
 
+/** The day of their latest weight ("2026-12-20"), or null: for the Start workout reminder to weigh them. */
+export async function latestWeightOn(clientId) {
+  const r = await get(`SELECT taken_on FROM coach_measurements WHERE client_id = ? AND weight IS NOT NULL ORDER BY taken_on DESC, created_at DESC LIMIT 1`, [clientId]);
+  return r ? String(r.taken_on).slice(0, 10) : null;
+}
+
 /** Their latest height in cm, or null: for Coach IQ's nutrition targets (nutrition.js). */
 export async function latestHeight(clientId) {
   const r = await get(`SELECT height FROM coach_measurements WHERE client_id = ? AND height IS NOT NULL ORDER BY taken_on DESC, created_at DESC LIMIT 1`, [clientId]);

@@ -2751,6 +2751,12 @@ it.
      **Sleep**, **Energy**, **Soreness** and **Stress**, 1 to 5. Tap a
      number, or tap it again to take it off. The answers carry into the
      log, under **Session**.
+   - **Weigh Avery?** (*optional*) shows when there is no weight in their
+     Measurements, or the last is more than a week old, such as *Last
+     weighed Dec 20: 180 lb, 11 days ago.* Type today's weight in the box.
+     On **Start workout** it goes into their Measurements for today, and
+     with any set they do at body weight (below, **Body weight**). Leave it
+     empty to skip it.
 3. Choose one:
    - **Start workout** starts it now (below). The screen dims and counts
      down **3**, **2**, **1** inside growing rings, then the log opens. Tap
