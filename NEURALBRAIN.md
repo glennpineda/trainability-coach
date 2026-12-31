@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Body-weight sets aren't a weight to progress** (31 Dec 2026; Glenn: "Fix the Next time body-weight bug", the open item from the body-weight button, builds 1.0.302 and 1.0.303). Build 1.0.322.
+
+The bug: a set logged at body weight (the BW button) keeps in `weightKg` only what was added on a belt or vest (*body weight + 25 lb*), with `bodyweight: true`. Coach IQ read that `weightKg` as the weight lifted, so a pull-up at body weight + 25 lb with every rep at the top got *up* to about 30 lb, a "missed" when the added weight was under the plan's, and a 1RM of 25 lb × reps; Progress, Lifting's heaviest lift and monthly totals and the designer's "has it been weighed" check did the same. The Workout done summary (compare.js, LogSession) already left them out.
+
+src/lib/next-time.js: `loaded(s)` (not at body weight) and `atBodyWeight(entry)`; `weightOf` takes the heaviest loaded set, and an entry done at body weight has no plan weight to fall back on (0), so nextTime goes the body-weight way (2 more reps after every set at the top, then the harder version) and startSet keeps BW with reps only; `howItWent`'s "missed" for a set under the plan's weight and the 1RM estimate skip body-weight sets. src/lib/progress.js (best 1RM per lift), src/lib/lifting.js (earlier months' and this window's kg, the heaviest lift) and server/programs.js (`weighted`, whether an exercise has been done with a weight) skip them too. src/lib/workout-log.js `nextLoadKg` returns null for an entry done at body weight (no load to raise). The words of a set (*at body weight (180 lb) + 25 lb*) are unchanged.
+
+Test: test/start-set.test.mjs, "body weight with 25 lb added: reps go up, never a weight": 3 × 10 at BW + 25 lb in a 6–10 range gives no *up* and no weight, startSet BW and 12 reps; 8, 7, 7 gives 9. `npm test` 189 pass, 0 fail; build clean.
+
+Files: src/lib/next-time.js, src/lib/progress.js, src/lib/lifting.js, src/lib/workout-log.js, server/programs.js, test/start-set.test.mjs, CHANGELOG.md.
+
 **Padlocks for linking** (31 Dec 2026; Glenn: "the linking icons I think would look better with a locked and unlocked padlock, it doesnt really look linked that icon"). Build 1.0.320.
 
 src/programs/Designer.jsx, the buttons on the line between exercises (builds 1.0.317 and 1.0.318): LockOpen (grey) where they are apart, tapping it locks them together; Lock (in the accent colour) where they are together, tapping it opens them. The words, aria labels, titles and toasts are unchanged. Left as they were: the Link2 beside a set's letter (*1b*) and the Unlink2 beside the bin (that one takes the exercise out of the set and moves it, a different thing). Checked in Chromium at 390, dark and light: the closed blue lock between 1a and 1b, open grey ones elsewhere, both still work; no page errors.

@@ -72,8 +72,12 @@ export function percentForReps(top) {
   return pct >= 40 ? Math.min(pct, 90) : null;
 }
 
-/* The heaviest working weight of an entry, or its plan's when ticked as planned. */
-const weightOf = (entry) => Math.max(0, ...setsDone(entry).map(s => s.weightKg || 0)) || entry.planned?.weightKg || 0;
+/* The heaviest working weight of an entry, or its plan's when ticked as planned. A set at body weight (BW) has only
+   what was added on a belt or vest in weightKg: not the weight lifted, so it isn't one (Glenn's body-weight button,
+   31 Dec 2026). An entry done at body weight reads as weightless: reps go up, then the harder version. */
+const loaded = (s) => !s.bodyweight;
+const atBodyWeight = (entry) => setsDone(entry).some(s => s.bodyweight);
+const weightOf = (entry) => Math.max(0, ...setsDone(entry).filter(loaded).map(s => s.weightKg || 0)) || (atBodyWeight(entry) ? 0 : entry.planned?.weightKg || 0);
 const workingSets = (entry) => (entry.sets?.length ? entry.sets.filter(s => !s.warmup) : null);
 
 /* Whether a logged entry reached the top of its plan, missed, or neither. */
@@ -92,7 +96,7 @@ function howItWent(entry) {
   if (!entry.sets?.length) return top === bottom && top ? "top" : "met";   // ticked as planned: a fixed number was reached, a range only met
   if (!top) return "met";
   if (done.length < want || done.some(s => (s.reps ?? 0) < (bottom || top))) return "missed";
-  if (p.weightKg && done.some(s => (s.weightKg ?? 0) < p.weightKg - 0.01)) return "missed";
+  if (p.weightKg && done.some(s => loaded(s) && (s.weightKg ?? 0) < p.weightKg - 0.01)) return "missed";
   return done.every(s => (s.reps ?? 0) >= top) ? "top" : "met";
 }
 
@@ -178,7 +182,7 @@ export function nextTime({ e, goal = "general", history = [], oneRmKg = null, ha
     let why;
     const isStrength = ["strength", "power"].includes(goal);
     const pct = percentForReps(top);
-    const est = isStrength ? Math.max(oneRmKg || 0, ...h.slice(0, 3).flatMap(x => setsDone(x.entry)).filter(s => s.weightKg && s.reps && s.reps <= MAX_REPS).map(s => brzycki(s.weightKg, s.reps))) : 0;
+    const est = isStrength ? Math.max(oneRmKg || 0, ...h.slice(0, 3).flatMap(x => setsDone(x.entry)).filter(s => loaded(s) && s.weightKg && s.reps && s.reps <= MAX_REPS).map(s => brzycki(s.weightKg, s.reps))) : 0;
     if (isStrength && est && pct) {
       kg = est * pct / 100;
       why = `Every set reached ${top} at ${shown(w)}; their 1RM is about ${shown(est)}, so ${top} reps at about ${pct}% is`;

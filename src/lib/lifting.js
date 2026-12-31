@@ -68,7 +68,7 @@ export function liftingOf({ logs = [], primaryOf = () => [], implementOf = () =>
     const month = monthOf(log.doneOn || "");
     if (month > now) continue;
     if (month < first) {
-      if (month >= before) for (const e of log.entries || []) for (const s of setsDone(e)) earlier += (Number(s.weightKg) || 0) * (Number(s.reps) || 0);
+      if (month >= before) for (const e of log.entries || []) for (const s of setsDone(e)) if (!s.bodyweight) earlier += (Number(s.weightKg) || 0) * (Number(s.reps) || 0);
       continue;
     }
     inWindow.push(log);
@@ -84,7 +84,8 @@ export function liftingOf({ logs = [], primaryOf = () => [], implementOf = () =>
       if (k) kit.set(k, (kit.get(k) || 0) + 1);
       let kg = 0;
       for (const s of sets) {
-        const w = Number(s.weightKg) || 0, reps = Number(s.reps) || 0;
+        /* At body weight, weightKg is only what was added: not lifted weight (as the Workout done summary). */
+        const w = s.bodyweight ? 0 : Number(s.weightKg) || 0, reps = Number(s.reps) || 0;
         kg += w * reps;
         if (w > 0 && reps > 0 && (!heaviest || w > heaviest.kg)) heaviest = { kg: w, name };
       }

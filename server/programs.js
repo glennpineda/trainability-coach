@@ -1033,7 +1033,7 @@ function mainLifts(out, ctx) {
   for (const d of out.days) {
     for (const e of d.exercises) {
       if (seen.has(e.exerciseId)) continue;
-      const weighted = (ctx.logged.byExercise.get(e.exerciseId) || []).some(h => setsDone(h.entry).some(x => x.weightKg));
+      const weighted = (ctx.logged.byExercise.get(e.exerciseId) || []).some(h => setsDone(h.entry).some(x => x.weightKg && !x.bodyweight));
       if (weighted) seen.set(e.exerciseId, e);
     }
   }

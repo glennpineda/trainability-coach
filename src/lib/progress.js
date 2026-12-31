@@ -67,7 +67,7 @@ export function liftTrends(logs) {
       if (!e.done) continue;
       const id = doneExerciseId(e);
       if (!id) continue;
-      const best = Math.max(0, ...setsDone(e).filter(s => s.weightKg && s.reps && s.reps <= MAX_REPS).map(s => brzycki(s.weightKg, s.reps)));
+      const best = Math.max(0, ...setsDone(e).filter(s => !s.bodyweight && s.weightKg && s.reps && s.reps <= MAX_REPS).map(s => brzycki(s.weightKg, s.reps)));
       if (!best) continue;
       if (!byLift.has(id)) byLift.set(id, { id, name: doneExerciseName(e), days: new Map() });
       const days = byLift.get(id).days;

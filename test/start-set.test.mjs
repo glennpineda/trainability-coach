@@ -65,3 +65,20 @@ test("the summary's comparison: weight first, then sets, then reps", () => {
   const before = earlierThan(logs, logs[0]);
   assert.equal(before.sessions.length, 1); assert.equal(before.byExercise.get("x1").doneOn, "2026-12-23");
 });
+
+/* A set at body weight keeps only what was added in weightKg (31 Dec 2026): not a weight to progress. */
+test("body weight with 25 lb added: reps go up, never a weight", () => {
+  const pull = { exerciseId: "pu", sets: "3", reps: "6–10" };
+  const plan = { sets: "3", reps: "6–10", weightKg: null, measure: "reps" };
+  const bw = (reps) => reps.map(r => ({ reps: r, weightKg: 25 / LB, bodyweight: true }));
+  const history = [{ doneOn: "2026-12-28", entry: { done: true, planned: plan, sets: bw([10, 10, 10]) } }];
+  const n = nextTime({ e: pull, history, today: "2026-12-31" });
+  assert.notEqual(n?.action, "up", JSON.stringify(n));
+  assert.equal(n.weightKg, undefined, "no weight suggested");
+  const st = startSet({ e: pull, history, next: n });
+  assert.equal(st.bw, true);
+  assert.equal(st.weightKg, undefined);
+  assert.equal(st.reps, 12, "every set at the top: 2 reps more");
+  const met = [{ doneOn: "2026-12-28", entry: { done: true, planned: plan, sets: bw([8, 7, 7]) } }];
+  assert.equal(startSet({ e: pull, history: met, next: nextTime({ e: pull, history: met, today: "2026-12-31" }) }).reps, 9);
+});

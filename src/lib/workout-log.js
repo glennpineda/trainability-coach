@@ -246,6 +246,7 @@ export function nextLoadKg(entry, units = "imperial") {
   if (!p.weightKg || !top || done.length < planned.length) return null;
   /* Not after it was changed, done in pain or with the form breaking down: hold it. */
   if (entry.change || entry.pain || (entry.sets || []).some(s => s.form && !s.warmup)) return null;
+  if (done.some(s => s.bodyweight)) return null;   // done at body weight: no load to raise
   if (!done.every(s => (s.reps ?? 0) >= top && (s.weightKg ?? 0) >= p.weightKg - 0.01)) return null;
   const step = units === "metric" ? 2.5 : 5 / LB_PER_KG;
   return Math.max(p.weightKg * 1.025, p.weightKg + step);
