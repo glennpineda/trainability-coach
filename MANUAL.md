@@ -2815,6 +2815,11 @@ it.
    change them if this one was different. The **X** takes a set off.
    Opening an exercise doesn't bring up the keyboard; **Add a set** puts
    you in the new set's reps.
+   - **Next.** Once an exercise (or every exercise done together) has the
+     sets the plan asks for, a link at the bottom right of its card says
+     what comes next, such as **Next: 2 Arnold press** or **Next: 3a and
+     3b**. Tap it to close this one and open the next, scrolled to its top.
+     The last one has none.
    - **Quick reps.** Tap the circled **r** button in a set's reps box for
      the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
      without the keyboard. An exercise done for time has an **s** button

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Logging a session: once an exercise or group has its planned sets, a Next link closes it and opens the next one, scrolled to its top.
+
 - Logging a session: opening an exercise or a group no longer brings up the keyboard.
 
 - Start workout reminds you to weigh the client when they have no weight in Measurements or the last is over a week old, and saves the weight typed there.

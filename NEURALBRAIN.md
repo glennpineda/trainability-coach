@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Next in the log, once the planned sets are in** (31 Dec 2026; Glenn: "On the open exercises or group accordion, when we've reached the amount of sets that the program asks for for that exercise/group, then let's show a next link on the bottom right of that card that when clicked, it closes the current accordion and opens the next one (make sure we scroll to the top of that accordion)."). Build 1.0.306.
+
+src/programs/LogSession.jsx. `planMet(a, b)`: every exercise of the card has at least the plan's working sets in (`plannedSetCount`, the first number of "3–4"; a set counts once its reps, time or distance is in, warm-ups don't). `nextLink(a, b)`: a `cx-link` at the right, after A warm-up set, in an open single card and an open group card, when the plan is met and another card follows: *Next: 2 Arnold press*, or for a group its numbers, *Next: 3a and 3b*, with a chevron (`data-log-next`). `goNext(b)` opens the next card (`openOnly`, which closes the rest and focuses nothing, build 1.0.305) and, after two frames for the redraw, scrolls its `li` (`data-log-card-at`, `scroll-mt-2`) to the top of the log's scroll. The last card has none.
+
+**Checked** in Chromium at 390, dark and light, Push-up set to 2 × 10: no Next after one set, *Next: 2 Arnold press* after two; tapping it closed Push-up and opened Arnold press at the top of the list (as far as the list can scroll: with six exercises the end of the list stops it a little lower). No page errors. Not checked on the iPhone, nor with a group as the next card (its words are from the same labels as the group's own line).
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 step 5), CHANGELOG.md.
+
 **Opening an exercise in the log doesn't bring up the keyboard** (31 Dec 2026; Glenn: "When we open an accordion of exercises or groups, let's not focus on a field. I don't want the keyboard to pop up right away on a phone."). Build 1.0.305.
 
 src/programs/LogSession.jsx. The cause: **Add a set** sets `focusAt` to the new set so its reps box takes `autoFocus`; `focusAt` was never cleared, so whenever that exercise's boxes were drawn again (closing it and opening it, or opening another and coming back) the same box mounted with `autoFocus` and the phone's keyboard came up. Now `focusAt` is cleared as soon as the box is focused (`onFocus`), and when an exercise or group is opened or closed (`openOnly`, `toggle`). **Add a set** still puts you in the new set's reps.
@@ -5073,6 +5081,11 @@ it.
    change them if this one was different. The **X** takes a set off.
    Opening an exercise doesn't bring up the keyboard; **Add a set** puts
    you in the new set's reps.
+   - **Next.** Once an exercise (or every exercise done together) has the
+     sets the plan asks for, a link at the bottom right of its card says
+     what comes next, such as **Next: 2 Arnold press** or **Next: 3a and
+     3b**. Tap it to close this one and open the next, scrolled to its top.
+     The last one has none.
    - **Quick reps.** Tap the circled **r** button in a set's reps box for
      the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
      without the keyboard. An exercise done for time has an **s** button

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Disc, Film, Info, Plus, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Disc, Film, Info, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
@@ -650,6 +650,33 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* Opening or closing one focuses no box, so the phone's keyboard doesn't come up (Glenn, 31 Dec 2026: "When we open
      an accordion of exercises or groups, let's not focus on a field"): a box is focused only by Add a set, once. */
   const openOnly = (i) => { setFocusAt(null); const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
+  /* Next (Glenn, 31 Dec 2026: "when we've reached the amount of sets that the program asks for for that
+     exercise/group, then let's show a next link on the bottom right of that card that when clicked, it closes the
+     current accordion and opens the next one (make sure we scroll to the top of that accordion)"): shown once every
+     exercise in the card has its planned working sets in (the first number of "3–4"), and only if another card comes
+     after it. */
+  const planMet = (a, b) => rows.slice(a, b + 1).every(r => filled(r).filter(x => !x.warmup).length >= plannedSetCount(r.planned));
+  const goNext = (b) => {
+    const next = b + 1;
+    if (next >= rows.length) return;
+    openOnly(next);
+    /* After the cards have redrawn: the next card's top at the top of what scrolls. */
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelector(`[data-log-card-at="${next}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }));
+  };
+  const nextLink = (a, b) => (b + 1 < rows.length && planMet(a, b) ? (
+    <div className="flex justify-end">
+      <button type="button" className="cx-link text-sm inline-flex items-center gap-1" onClick={() => goNext(b)} data-log-next="">
+        {(() => {
+          /* "Next: 2 Arnold press", or for a group its numbers, "Next: 3a and 3b". */
+          const [na, nb] = groupOf(b + 1);
+          const ls = rows.slice(na, nb + 1).map((_, j) => labels[na + j]?.label);
+          return nb > na ? `Next: ${ls.join(nb - na === 1 ? " and " : ", ")}` : `Next: ${ls[0]} ${rows[na].e.name}`;
+        })()} <ChevronRight size={15} aria-hidden="true" />
+      </button>
+    </div>
+  ) : null);
   const toggle = (i) => {
     if (!rows[i].open) return openOnly(i);
     setFocusAt(null);
@@ -897,6 +924,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                           </button>
                         )}
                       </div>
+                      {nextLink(i, i)}
                     </div>
                   )}
                   {extrasOf(i)}
@@ -1022,6 +1050,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             {!idx.every(i => rows[i].sets.some(x => x.warmup)) && (
               <div><button type="button" className="cx-link text-xs" onClick={() => addWarmup(a, b)}><Plus size={13} aria-hidden="true" /> A warm-up set</button></div>
             )}
+            {nextLink(a, b)}
           </div>
         )}
         {idx.map(i => extrasOf(i, true))}
@@ -1124,7 +1153,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       {rows.slice(ga, gb + 1).map((_, j) => labels[ga + j].label).join(gb - ga === 1 ? " and " : ", ")}: done together, one after the other{restWords}
                     </li>
                   )}
-                  <li className="pl-3 border-l-[3px]" style={{ borderColor: groupColor[ga] }} data-log-group-color={groupColor[ga]}>
+                  <li className="pl-3 border-l-[3px] scroll-mt-2" style={{ borderColor: groupColor[ga] }} data-log-group-color={groupColor[ga]} data-log-card-at={ga}>
                     {together ? groupCard(ga, gb) : singleCard(ga)}
                   </li>
                 </React.Fragment>
