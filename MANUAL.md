@@ -2612,8 +2612,11 @@ of your own, such as a client's home, is never questioned.
   giant set)**. (A day's first exercise has nothing above it, so it has no
   tick box.) Or, with **Edit** on, tap the **link** button (a chain in a
   circle) on the line between two exercises: it says, for example,
-  *Inverted row and Chin-up: done together.* Two that are already together
-  have none. They then share a number, such as **2a** and **2b**, and the
+  *Inverted row and Chin-up: done together.* Between two that are already
+  together the button is an **unlink** (a broken chain, in blue): tap it
+  to split them there, *Inverted row and Chin-up: no longer together.* A
+  superset becomes two single exercises; a giant set, the ones above the
+  line and the ones below. They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more; linking an exercise to a superset makes one).
   To take one out, tap the **unlink** button (a broken chain, beside the

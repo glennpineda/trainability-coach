@@ -757,6 +757,17 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                         <Link2 size={15} aria-hidden="true" />
                       </button>
                     )}
+                    {/* And the other way: linked, the line has an unlink button that splits the set there (Glenn, 31 Dec 2026:
+                        "and the other way as well, an unlink button if they are linked"). A superset becomes two single
+                        exercises; a giant set, the ones above the line and the ones below. In the accent colour, as the
+                        set's number, so a linked line reads as linked. */}
+                    {editing && i > 0 && e.superset && (
+                      <button type="button" className="cx-icon-btn absolute left-1/2 -translate-x-1/2 -top-[18px] !w-9 !h-9 !rounded-full z-[1]" style={{ background: "var(--chalk)", color: "var(--accent)" }}
+                        disabled={busy} data-unlink-above={e.id} aria-label={`Stop doing ${d.exercises[i - 1].name} and ${e.name} together`} title="Unlink: do these separately"
+                        onClick={async () => { if (await call("PATCH", `/program-exercises/${e.id}`, { superset: false })) setToast({ message: `${d.exercises[i - 1].name} and ${e.name}: no longer together.`, id: Date.now() }); }}>
+                        <Unlink2 size={15} aria-hidden="true" />
+                      </button>
+                    )}
                     {starts && <div className="text-sm font-semibold mb-1 ml-9" style={{ color: "var(--accent)" }}>{groupName(size)} · {size} together, little rest between</div>}
                     <div className="flex items-start gap-2">
                       <span className="text-xs font-semibold w-7 flex-none pt-0.5" style={{ color: inPair ? "var(--accent)" : "var(--iron)" }}>

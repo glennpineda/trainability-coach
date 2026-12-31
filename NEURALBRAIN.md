@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Unlink from the line between two linked exercises** (31 Dec 2026; Glenn, after the link button: "and the other way as well, an unlink button if they are linked"). Build 1.0.318.
+
+src/programs/Designer.jsx: where an exercise is with the one above (`e.superset`), the line between them has an Unlink2 button in the same place and size as the link button, in the accent colour (as the set's number) so a linked line reads as linked (`data-unlink-above`; aria *Stop doing Inverted row and Chin-up together*, title *Unlink: do these separately*). It sends PATCH `{ superset: false }` on the lower one, which splits the set at that line: a superset becomes two single exercises, a giant set the ones above and the ones below, nothing moved. (The unlink button beside the bin is different and stays: it takes that one exercise out and moves it to just after the set.) Toast *Inverted row and Chin-up: no longer together.* Checked in Chromium at 390, dark: linked 1a/1b showed one unlink on their line, tapped, back to 1 and 2 with link buttons, no group left; no page errors; check-ui passes.
+
+Files: src/programs/Designer.jsx, MANUAL.md (the superset bullet), CHANGELOG.md.
+
 **Link two exercises from the line between them** (31 Dec 2026; Glenn, marking the gap between Lat pulldown and Seated row machine in the designer: "It would be nice if we have an icon here as a short cut to linking these two exercises as a superset"). Build 1.0.317.
 
 src/programs/Designer.jsx, the day's exercise list: with Edit on, each exercise after the first that isn't already with the one above has a round icon button (Link2, 36px, chalk behind it so it sits on the hairline) centred on the line above it (`data-link-above`; aria *Do Inverted row and Chin-up together*, title *Link: do these together*). It sends the PATCH /program-exercises/:id `{ superset: true }` the Details tick sends, so nothing new on the server; the toast *Inverted row and Chin-up: done together.* Linking onto a superset makes a giant set, as the tick does. Unlink stays beside the bin; no link button between two already together. Icon button, as Unlink: it saves at once and a word wouldn't fit the line. Checked in Chromium at 390, dark and light, on a Coach IQ pull day: six link buttons, one tap, *1a Inverted row* and *1b Chin-up* under *Superset · 2 together*, five left; check-ui passes; no page errors.
@@ -4972,8 +4978,11 @@ of your own, such as a client's home, is never questioned.
   giant set)**. (A day's first exercise has nothing above it, so it has no
   tick box.) Or, with **Edit** on, tap the **link** button (a chain in a
   circle) on the line between two exercises: it says, for example,
-  *Inverted row and Chin-up: done together.* Two that are already together
-  have none. They then share a number, such as **2a** and **2b**, and the
+  *Inverted row and Chin-up: done together.* Between two that are already
+  together the button is an **unlink** (a broken chain, in blue): tap it
+  to split them there, *Inverted row and Chin-up: no longer together.* A
+  superset becomes two single exercises; a giant set, the ones above the
+  line and the ones below. They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
   for three or more; linking an exercise to a superset makes one).
   To take one out, tap the **unlink** button (a broken chain, beside the
