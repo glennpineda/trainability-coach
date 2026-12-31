@@ -98,8 +98,27 @@ const call = async (method, route, body) => {
 
 let program, squat;
 
+/* Coach on its own (25 Dec 2026): a Studio trainer's clients are read from Studio only once their Coach account is
+   linked on Studio's Link Coach page. Done here the way a person does it: Coach's start, Studio's Link Coach (the
+   stand-in's form, posted with the state and challenge from Coach's address), and Coach's done with the code. */
+const linkToStudio = async () => {
+  const started = await call("POST", "/link/start");
+  assert.equal(started.status, 200, JSON.stringify(started.body));
+  const q = new URL(started.body.url).searchParams;
+  const studio = new URL(started.body.url).origin;
+  const approved = await fetch(`${studio}/link/coach/approve`, {
+    method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ state: q.get("state") || "", challenge: q.get("challenge") || "" }).toString(),
+  });
+  const back = new URL(approved.headers.get("location"));
+  const done = await call("POST", "/link/done", { code: back.searchParams.get("code"), state: back.searchParams.get("state") });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.equal(done.body.linked, true);
+};
+
 test("a Studio trainer sees a client's Studio sessions, read-only", async () => {
   assert.equal((await call("POST", "/auth/login", { email: "alex@fixture.test", password: "fixture-pass" })).status, 200);
+  await linkToStudio();
   const got = await call("GET", "/clients/cl1/sessions");
   assert.equal(got.status, 200, JSON.stringify(got.body));
   const studio = got.body.sessions.filter(s => s.fromSessions);

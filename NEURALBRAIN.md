@@ -2157,6 +2157,18 @@ as soon as it is made. Problems not yet fixed wait in BRAINSTORM.md under
 **Found in testing**. There are no separate test-run documents; this is the
 one place they live.
 
+## Run 3 — 31 December 2026: the two Studio-numbers tests
+
+(Glenn: "Yes, fix the two failing tests".) Coach build 1.0.321, `npm test` in a cloud session.
+
+**Found before**: two entries in BRAINSTORM's Found in testing for the same thing: test/studio-numbers.test.mjs's "a Studio trainer sees a client's Studio sessions, read-only" (404, *Not found*) and "Last time, Next time and the 1RM read them; nothing is kept" (400, *Choose one of your clients.*), failing in every run since 26 Dec 2026. The first entry's guess (sessions out of a date window) was wrong; the second's was right: since Coach went on its own (25 Dec 2026, build 1.0.196ff.) a trainer signs in with a Coach account, and Studio's clients are theirs only once that account is linked on Studio's Link Coach page. The tests signed in to the stand-in Studio as Alex and never linked, so cl1 wasn't Alex's client.
+
+**Fixed in the test, not the app**: a `linkToStudio()` step after signing in, the way a person does it: POST /api/link/start (Coach's address for Studio's Link Coach, with its state and challenge), the stand-in Studio's POST /link/coach/approve with those (its 302 back to Coach's /link/done with a one-time code), and POST /api/link/done with the code and state, which trades it for the key (`linked: true`). The app's code was right; nothing in server/ changed.
+
+**Results**: studio-numbers 5 of 5; `npm test` 188 pass, 0 fail, the first clean run since 26 Dec 2026. Both entries taken out of Found in testing.
+
+Files: test/studio-numbers.test.mjs, BRAINSTORM.md.
+
 ## Run 2 — 30 December 2026: Studio's Coach prompts, both apps together
 
 (Glenn: "Studio is done, check the prompts now".) Coach build 1.0.262 and Studio's main at 3.2.2779 (c7031e405), in a cloud session.

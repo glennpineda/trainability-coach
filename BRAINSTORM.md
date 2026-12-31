@@ -49,21 +49,10 @@ _Things actually ready to do._
 
 ## Found in testing
 
-- **studio-numbers.test.mjs fails twice** (found 28 Dec 2026, build 1.0.232, with or without that build's change): "a Studio trainer sees a client's Studio sessions, read-only" gets 404 where it expects 200, and "Last time, Next time and the 1RM read them; nothing is kept" gets 400. Probably the date: the test's sessions may have fallen out of a window. Not looked into.
-
 _Problems a test run turned up. Recorded, not yet fixed — move one into Next
 up to have it done. Each says which run found it. Once fixed, it goes straight
 to [NEURALBRAIN.md](NEURALBRAIN.md#test-run-fixes) under **Test Run Fixes**,
 in that run's write-up._
-
-- **Two Studio-numbers tests sign in the old way.** (Found 26 Dec 2026,
-  building workout logging's progress.) `test/studio-numbers.test.mjs`'s
-  "a Studio trainer sees a client's Studio sessions" and "Last time, Next
-  time and the 1RM read them" sign in to the stand-in Studio as Alex but
-  never link Alex's Coach account to Studio (Coach on its own, 25 Dec
-  2026), so Studio's clients aren't theirs: 404 and 400. They need the
-  link made in the test (the stand-in Studio's Link Coach step) before
-  they read anything. The code they cover isn't known to be broken.
 
 ## Ideas
 
