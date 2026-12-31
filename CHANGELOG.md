@@ -8,6 +8,9 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Review Coach IQ → Books: **Read web pages**, links to articles (a blog's front page brings its articles, up to 40 pages) read into the principles like a book. Public pages only. New column `coach_iq_books.links`, added on start.
+- Coach IQ's principles: what the TrainHeroic blog adds (RPE, effort by kind of set and through a block, the week's work changed by 10% at most, jumps, fastest first, legs over two or three days, swaps, and a new topic, Warming up before a session), read into the app once as drafts to approve, with one open point on how light a light week is.
+
 - Notifications: a device keeps what it was turned off for, so a kind added later (such as Program changes clients ask for) reaches devices already turned on, without ticking it. New column `coach_push_subscriptions.kinds_off`, added on start.
 
 - A client's record: each logged session has **Summary**, the same Workout done screen the client sees, with the comparison with earlier sessions and the tracker's heart rate.

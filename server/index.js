@@ -3050,6 +3050,13 @@ app.post("/api/coach-iq/books", asPrimary("POST /coach-iq/books", async (req, re
   res.json({ id: out.id, books: await books.list() });
 }));
 
+/* Web pages read as a book (books.js fromLinks; Glenn, 31 Dec 2026): { links: [...] or lines, follow, name }. */
+app.post("/api/coach-iq/books/web", asPrimary("POST /coach-iq/books/web", async (req, res, user) => {
+  const out = await books.fromLinks(user, { links: req.body?.links, follow: req.body?.follow === true, name: req.body?.name });
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  res.json({ id: out.id, books: await books.list() });
+}));
+
 app.get("/api/coach-iq/books/:id", asPrimary("GET /coach-iq/books/one", async (req, res) => {
   const book = await books.book(req.params.id);
   if (!book) return res.status(404).json({ error: "Not found", code: "not_found" });

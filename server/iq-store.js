@@ -124,7 +124,8 @@ export async function load() {
   }
   fromDatabase = true;
   replace(assemble(rows));
-  await readAcsm2026();
+  await readFromFiles(ACSM_2026, BEFORE_ACSM);
+  await readFromFiles(TRAINHEROIC_2026, BEFORE_TRAINHEROIC);
 }
 
 /* The ACSM position stand (2026) read into the principles from their files (Glenn, 29 Dec 2026: "Yes to all, edit the
@@ -136,22 +137,30 @@ const BEFORE_ACSM = {
   sets: "0d6beebd6ddd0fef", load: "b87c9acca3b437be", reps: "5ea824fe2dbcd0a5", "frequency-and-variety": "18f3651ee51cba02",
   designing: "3a001e6d4e366b98", rest: "6b7c5cdcd5ce1c64", tempo: "85f019fa05769f6a", periodization: "df26f853487406de",
 };
+/* The same for the TrainHeroic blog's points (Glenn, 31 Dec 2026: "write the eight points into principles files
+   here"): six topics as drafts again, each point marked as not yet reviewed, one with an open point for Glenn; its new
+   topic, Warming up before a session, comes in as a topic added to the files (above). */
+const TRAINHEROIC_2026 = "Read the TrainHeroic blog's points into the principles";
+const BEFORE_TRAINHEROIC = {
+  terms: "c6733c0abe12c974", load: "0ce4c1fbb289e608", sets: "c3ef27eb5cdf6ff7", periodization: "7f7a8ac82df2bacc",
+  designing: "cfef0d266fe1c5d3", "frequency-and-variety": "189a50f54c5a7cf5",
+};
 const hashOf = (text) => createHash("sha256").update(String(text || "")).digest("hex").slice(0, 16);
-async function readAcsm2026() {
-  if (await get(`SELECT id FROM coach_iq_history WHERE summary LIKE ?`, [`${ACSM_2026}%`])) return;
+async function readFromFiles(name, before) {
+  if (await get(`SELECT id FROM coach_iq_history WHERE summary LIKE ?`, [`${name}%`])) return;
   const files = new Map(readPrinciples().map(p => [p.key, p]));
   const changes = [], kept = [];
-  for (const key of Object.keys(BEFORE_ACSM)) {
+  for (const key of Object.keys(before)) {
     const now = state.principles.find(p => p.key === key), file = files.get(key);
     if (!now || !file || now.body.trim() === file.body.trim()) continue;
-    if (hashOf(now.body) !== BEFORE_ACSM[key]) { kept.push(now.title); continue; }
+    if (hashOf(now.body) !== before[key]) { kept.push(now.title); continue; }
     changes.push({ kind: "principle", id: key, after: { ...now, body: file.body, status: "draft", reviewed: null, sources: file.sources } });
   }
   if (!changes.length && !kept.length) return;
-  const said = `${ACSM_2026}: ${changes.map(c => c.after.title).join(", ") || "none"}, as drafts to approve again.`
+  const said = `${name}: ${changes.map(c => c.after.title).join(", ") || "none"}, as drafts to approve again.`
     + (kept.length ? ` Not changed, edited in the app since: ${kept.join(", ")}; copy from coach-iq/principles by hand.` : "");
   try { await change(changes, { id: "", name: "Coach" }, said); }
-  catch (err) { console.error(`Coach IQ: ${ACSM_2026} wasn't saved: ${err.message}`); }
+  catch (err) { console.error(`Coach IQ: ${name} wasn't saved: ${err.message}`); }
 }
 
 const insertDoc = (kind, id, data, pos, stamp) =>

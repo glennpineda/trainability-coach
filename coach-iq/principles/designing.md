@@ -1,6 +1,6 @@
 # Designing a program
 
-_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026); TrainHeroic blog (trainheroic.com, 2025–2026), parts marked not yet reviewed._
 
 **The best program is the one this person will keep doing**: fit it to
 them (their goals, experience, likes and time) before fitting it to any
@@ -37,6 +37,10 @@ doctor's go-ahead before starting (see the conditions table).
 10. **Put what they most want to get stronger at early in the session**, and
     train it through a full range of motion: strength gains more that way
     (ACSM position stand, 2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
+11. **Fastest first.** In a session for an athlete, or anybody training
+    speed or power: sprints and jumps, then fast lifts (Olympic lifts,
+    throws), then heavy strength, then work for size, and conditioning last.
+    Skilled, fast work is done while they are fresh. _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
 
 ## Energy: what the goal or sport needs
 

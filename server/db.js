@@ -773,6 +773,9 @@ const COLUMNS = [
   ["coach_private_exercises", "decline_note", "VARCHAR(300) NOT NULL DEFAULT ''"],
   ["coach_private_exercises", "declined_by_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
   ["coach_iq_books", "pdf_path", "VARCHAR(500) NOT NULL DEFAULT ''"],
+  /* Web pages read as a book (books.js, Glenn, 31 Dec 2026): { given, follow, pages: [{ url, title, error }] }. NULL
+     for a PDF. */
+  ["coach_iq_books", "links", "MEDIUMTEXT NULL"],
   /* What kind of program, asked before it is made (build 1.0.25; Glenn, 17
      Oct 2026: "ask what kind of program they are think of creating"): its
      kind (programs.js, KINDS), the days a week and the session's minutes

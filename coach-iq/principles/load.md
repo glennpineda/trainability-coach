@@ -1,6 +1,6 @@
 # Load
 
-_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026); TrainHeroic blog (trainheroic.com, 2025–2026), parts marked not yet reviewed._
 
 Load sets how much tension the working muscle has to make, and that tension
 drives both strength and size. It also sets how hard the nervous system has
@@ -37,6 +37,37 @@ From the ACSM position stand (2026). (Glenn, 29 Dec 2026: yes to the ACSM positi
 - **Waves across weeks**: alternate weeks or blocks of more volume (lighter)
   with more intensity (heavier) so size and strength are both kept (see
   [periodization.md](periodization.md)).
+
+## How hard each set should be
+
+- **Heavy strength sets**: about 1–3 reps in reserve (RPE 7–9).
+- **Back-off and accessory sets**: about 3–4 in reserve (RPE 6–7).
+- The same load can feel two points harder or easier from one day to the
+  next. Go by today's effort: if the top set had clearly more in reserve
+  than planned, add load next time; if clearly less, take some off.
+- **Effort can climb through a block**: start at about 4–5 in reserve in its
+  first week, take about one off each week, and end the last week at 0–1 in
+  reserve on the main sets, which then serves as a test of where they are.
+  The next block starts back at about 4–5. Written as a range with a target
+  in reserve (3 × 8–12 at 1–2 in reserve) rather than a fixed number, the
+  reps can follow the day.
+
+_(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
+
+## Jumps (plyometrics)
+
+- Counted as **foot contacts** a session: quick, low jumps (hops in place,
+  low hurdle hops) about **40–75**; hard ones (depth jumps, from a box of
+  about 18 in) about **5–20**.
+- **No added weight**: the speed is the point.
+- Rest fully between sets: each jump should be a good one.
+- Run them in **blocks of about 4–8 weeks**, two or three in a row, after a
+  few weeks of heavy strength work rather than at the same time as it.
+- Jumps come on top of a strength base, last in the order over months (see
+  [frequency-and-variety.md](frequency-and-variety.md)), and first in a
+  session (see [designing.md](designing.md)).
+
+_(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
 
 ## Loading methods
 

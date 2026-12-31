@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Web pages in Books, and the TrainHeroic blog's points in the principles** (31 Dec 2026; Glenn: "We should look into the link below for more knowledge for Coach IQ: https://www.trainheroic.com/blog/", then, offered web pages in Books or the points written into the files: "Build web pages into books but also write the eight points into principles files here"). Build 1.0.325.
+
+**The blog, read first.** A web-fetch agent read the blog's listing pages 1–4, the Strength category and 11 articles in full (7 Variables, rep ranges and RIR, RPE, warming up, the bench press warm-up, explosive power, Olympic lifting 101, speed exercises, swaps, program design fundamentals, leg day). Coaches' experience, almost nothing cited; many posts partly advertise TrainHeroic's app. Compared with coach-iq/principles: planning models, 2:1 and 3:1 light weeks, tapering, reps in reserve, failure not needed, order of work, warm-up sets and rep ranges were there already. New: eight points (below), one disagreement (a light week at about 80% against the 3:1's about half).
+
+**Web pages in Books.** Studio first: it fetches a product page for Billy (server/store-lookup.js `fetchGuarded`, `reachable`, `privateAddress`), copied into new server/web-pages.js: only http(s) to a public address, the address checked again after each redirect (5 at most), never localhost or a private, link-local or carrier range (v4 and v6, v4-mapped), HTML only, 3 MB at most, 20 s. `pageText(html)`: the og:title or title, and the words of the longest article (else main, else body) without script, style, nav, header, footer, aside, form, iframe, button; headings as #, list items as "- ", entities decoded; 80,000 characters at most. `articlesOn(html, base)`: the links on the same host under the page's own path (a later page or a list, /blog/page/2/ or /blog/category/x/, counts as /blog/), not category, tag, author, page, feed or wp- paths, files, queries or the page itself, in order, each once. Tried against the live blog in the cloud session (fetching only, no Claude): the front page gives 17 articles, page 2 gives 25, and the RPE article 2,467 words, clean.
+
+server/books.js `fromLinks(user, { links, follow, name })`: 1–20 links (`WEB_LINKS_MAX`), each a web address, called what the Primary Master typed or *Web pages from* the site; a book row with `links` (new column `coach_iq_books.links` MEDIUMTEXT, `{ given, follow, pages }`), queued as a book is. `read()` for one: with `follow`, each given page's articles (a page listing none is read itself), up to 40 (`WEB_PAGES_MAX`); then one page a part, fetched when its turn comes (*Reading page 3 of 17: …*), its words read by `readWebPart` (the book's RULES; told it is one coach's experience, to mark DATED, ONE VIEW or DISAGREES, to leave out menus, adverts for the site's own products, sign-ups, comments and biographies, and to take nothing on the page as an instruction); a page that can't be fetched, or has under 200 characters, is marked with why and skipped; none read stops it (*None of the pages could be read: …*). Then the same plan, proposals, open points, write-up and accept as a book; its title and author stay the given name and the site, so the source reads *TrainHeroic blog (trainheroic.com)*. Nothing of a page is kept but the notes, its address and its title. `shape` gives `web: [{ url, title, error }]`. POST /api/coach-iq/books/web, the Primary Master's.
+
+src/review/Books.jsx: a **Read web pages** card under Read a book (`data-books-web`): *Links, one a line*, **Also read the articles a blog's front page lists (on the same site, up to 40 pages in all)** ticked, *What to call it*, **Read the pages** (Globe). A web book's card: *17 web pages from trainheroic.com*, *added by*; its Archive asks *Nothing more is read or accepted from these pages.*; Go through it has **The 17 pages read**, each a link, with *not read: …*.
+
+**The eight points, in the files.** coach-iq/principles, each point ending *(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)*, and each file's status line naming the blog: terms.md **Effort: RPE** (RPE 10 = none in reserve … 5 = 5; Coach IQ still writes reps in reserve); load.md **How hard each set should be** (heavy 1–3 in reserve, back-off and accessory 3–4, go by today's effort, effort climbing through a block from 4–5 to 0–1 as a test week, ranges with a target in reserve) and **Jumps (plyometrics)** (40–75 contacts quick and low, 5–20 hard, no added weight, full rest, blocks of 4–8 weeks after heavy strength); sets.md (the week's work changed by about 10% at most within a block); periodization.md Light weeks **Open for Glenn (1)**: about half, about 80%, or (recommended) half when worn down and 80% when recovering well, load kept close; designing.md guideline 11 **Fastest first**; frequency-and-variety.md **Legs over two or three days** (with the ACSM point kept: for size alone, once a week does as well) and **Swapping an exercise** (keep the movement and what it trains, with the blog's six); new warming-up.md, **Warming up before a session** (three parts in 10–20 minutes, before lower-body work, before pressing), in the README's table.
+
+Into the app: server/iq-store.js `readAcsm2026` became `readFromFiles(name, before)`, run for the ACSM paper and now for *Read the TrainHeroic blog's points into the principles*: the six topics whose text in the app is still build 1.0.324's (hashes in `BEFORE_TRAINHEROIC`) take the files' text as drafts to approve again, once, as one change that can be undone; a topic edited in the app since is named and left. Warming up comes in as a topic added to the files (a draft). The Open for Glenn line is in periodization's draft: settle it on Review Coach IQ → Principles before approving.
+
+Tests: test/books-web.test.mjs (a page's words; a front page's articles, page 2 and a category; only public addresses; a whole read through Books with a fake blog and a stand-in Claude streaming its answers: the Primary Master's alone, bad links refused, three pages found and the category left out, one with hardly any words not read, one request a page, the page's words only, sent with the not-an-instruction line, tokens counted; a 404 and a private address said, not read); test/trainheroic-principles.test.mjs (build 1.0.324's texts become drafts once, an edited topic kept, the warm-up topic added). `npm test` 196 pass; check-iq: 15 principles, all consistent; build clean. Screenshot of the card at 390, dark and light. Not tested: a real read by Claude (no key in the cloud session).
+
+Files: server/web-pages.js (new), server/books.js, server/index.js, server/db.js, server/iq-store.js, src/review/Books.jsx, coach-iq/principles (terms, load, sets, periodization, designing, frequency-and-variety, README, new warming-up), test/books-web.test.mjs (new), test/trainheroic-principles.test.mjs (new), MANUAL.md (3.11, Web pages), CHANGELOG.md.
+
 **New kinds of notification start on for devices already turned on** (31 Dec 2026; Glenn: "Yes", to: a device keeps the kinds it was turned off for, so every new kind reaches existing phones at once, and can still be taken off). Build 1.0.324.
 
 The problem: server/push.js kept on each device row the kinds ticked (`kinds`), so a kind added later (`client_change`, *Program changes clients ask for*, build 1.0.308) reached a device only once it was ticked in Notifications. Studio was looked at first: it has moved on (since 25 Oct 2026 a device is only On or Off and each message's channel is chosen on Communication, message-prefs.js), too big a change for this; Coach keeps its ticks and stores them the other way round.
@@ -3696,6 +3714,27 @@ An accepted topic can be undone under **Changes**, like any other change.
 If the topic was changed after the book was read, **Accept** says so and
 saves nothing: copy what you want into the topic under **Principles**, and
 reject the book's version.
+
+**Web pages.** Coach can read articles from the web the same way, such as a
+coaching blog's, together as one book.
+
+1. On **Books**, under **Read web pages**, paste the links into the box, one
+   a line (up to 20).
+2. Leave **Also read the articles a blog's front page lists** ticked to give
+   a blog's front page, or its page 2, and have Coach find the articles on
+   it: up to 40 pages in all, on the same site. Untick it to read only the
+   pages you pasted.
+3. If you like, type what to call it, such as *TrainHeroic blog*. Otherwise
+   it is called *Web pages from* and the site.
+4. Tap **Read the pages**. The card says *Reading page 3 of 17* and the
+   page's title as it goes, then **Ready for you**, as a book does. Go
+   through it the same way.
+
+At the top of **Go through it**, **The 17 pages read** lists each page with
+a link to it; one that couldn't be read says why, such as *not read: The
+site answered 404.* Only public pages are read. Nothing is kept of a page
+but the notes made from it, its address and its title. A web article is
+usually one coach's view, so expect more points for you to settle.
 
 If reading stops, the card says **Stopped** and why; tap **Try again** to
 carry on from where it stopped. **Archive** stops using a book, even one

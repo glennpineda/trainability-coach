@@ -1,6 +1,6 @@
 # How often, and keeping it varied
 
-_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026); TrainHeroic blog (trainheroic.com, 2025–2026), parts marked not yet reviewed._
 
 ## How often
 
@@ -15,6 +15,11 @@ _Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Pres
   week help. For size, how the weekly sets are spread doesn't matter: with
   the same sets, once a week does as well as more often. From the ACSM
   position stand (2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
+- **Legs over two or three days** rather than one leg day (a squat one day,
+  a lunge another, a step-up a third) lets each lift be done fresh, so more
+  good work fits in: a heavy deadlift and a Romanian deadlift on different
+  days, rather than one after the other. For size alone, the same sets once
+  a week do as well (above). _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
 - **Do the least that still works.** Add sets or sessions only when progress
   has clearly stalled, and then gradually.
 
@@ -54,6 +59,13 @@ over months and years:
 - Alternate phases of **higher volume, higher intensity, and unloading**.
 - Mix **contraction types**: mostly lifting (concentric), some lowering
   (eccentric), a little holding (isometric).
+- **Swapping an exercise** (equipment taken, a sore joint, a change): keep
+  the movement and what it trains. A back squat for a front or goblet squat;
+  a deadlift for a trap-bar deadlift or a Romanian deadlift; a bench press
+  for a dumbbell press, a floor press or a push-up; a pull-up for a chin-up,
+  a pulldown or a band-assisted pull-up; an overhead press for a dumbbell or
+  landmine press; a barbell row for a one-arm dumbbell row, a chest-supported
+  or a seated cable row. _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
 - **Train a muscle in several ways.** Different parts of a muscle do
   different jobs: the abdominal wall needs many exercises, not one or two;
   the hamstrings need work bending the knee *and* extending the hip.

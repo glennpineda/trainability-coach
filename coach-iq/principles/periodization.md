@@ -1,6 +1,6 @@
 # Planning over time (periodization)
 
-_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026); TrainHeroic blog (trainheroic.com, 2025–2026), parts marked not yet reviewed._
 
 Training is planned in phases that change volume, intensity and exercise
 choice on purpose, so progress keeps coming and fatigue is managed. It works
@@ -40,6 +40,13 @@ Build in lighter weeks. Two common patterns:
 
 - **2:1**: two building weeks, then a week at a fraction of the volume.
 - **3:1**: three building weeks, then a week at about half.
+
+How light: **Open for Glenn (1)**. The TrainHeroic blog puts a light week
+every 3–4 weeks at about **80%** of the week before, volume and load both;
+the 3:1 above takes the volume to about half. Options: (a) about half, as
+now; (b) about 80%; (c) **about half for somebody worn down, about 80% for
+somebody recovering well, the load kept close to the same** (recommended:
+both are used in practice, and how tired the person is decides).
 
 Without them, fatigue piles up and progress stalls.
 

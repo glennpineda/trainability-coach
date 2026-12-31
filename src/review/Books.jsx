@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BackRow } from "../chrome/BackRow";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Loader2, RotateCcw, Archive, Pencil, X, Upload } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Globe, Loader2, RotateCcw, Archive, Pencil, X, Upload } from "lucide-react";
 import { API, apiRequest } from "../lib/api";
 import { Prose } from "./Prose";
 import { PrincipleForm, Problems } from "./LibraryEditor";
@@ -67,6 +67,12 @@ export function BooksSection({ onSignedOut, onAccepted }) {
   const [archiving, setArchiving] = useState(null);
   const [archBusy, setArchBusy] = useState(false);
   const input = useRef(null);
+  /* Web pages read as a book (Glenn, 31 Dec 2026: "Build web pages into books"). */
+  const [links, setLinks] = useState("");
+  const [follow, setFollow] = useState(true);
+  const [webName, setWebName] = useState("");
+  const [webBusy, setWebBusy] = useState(false);
+  const [webError, setWebError] = useState("");
 
   const fail = useCallback((err) => {
     if (err.status === 401) onSignedOut?.();
@@ -94,6 +100,16 @@ export function BooksSection({ onSignedOut, onAccepted }) {
       setFile(null);
       if (input.current) input.current.value = "";
     } catch (err) { fail(err); } finally { setSending(null); }
+  };
+
+  const readPages = async (e) => {
+    e.preventDefault();
+    setWebError(""); setWebBusy(true);
+    try {
+      const out = await apiRequest("POST", "/coach-iq/books/web", { links: links.split(/\s+/).filter(Boolean), follow, name: webName });
+      setData(d => ({ ...d, books: out.books }));
+      setLinks(""); setWebName("");
+    } catch (err) { if (err.status === 401) onSignedOut?.(); else setWebError(err.message); } finally { setWebBusy(false); }
   };
 
   const act = async (method, path) => {
@@ -136,13 +152,40 @@ export function BooksSection({ onSignedOut, onAccepted }) {
         {error && <p className="text-sm mt-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       </section>
 
+      {data.available && (
+        <section className="cx-card p-4" data-books-web>
+          <h2 className="cx-display text-xl">Read web pages</h2>
+          <p className="text-sm mt-1" style={muted}>
+            Paste links to articles, such as a coaching blog&apos;s. Coach reads them together, like one book, and asks you the
+            same way. A web article is usually one coach&apos;s view, so expect more points for you to settle.
+          </p>
+          <form className="mt-3 grid gap-2" onSubmit={readPages}>
+            <textarea className="cx-input text-sm" rows={4} value={links} onChange={e => { setLinks(e.target.value); setWebError(""); }}
+              aria-label="Links, one a line" placeholder={"https://…\nOne link a line, up to 20"} data-books-links />
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={follow} onChange={e => setFollow(e.target.checked)} data-books-follow />
+              <span>Also read the articles a blog&apos;s front page lists (on the same site, up to 40 pages in all)</span>
+            </label>
+            <input className="cx-input text-sm" value={webName} maxLength={120} onChange={e => setWebName(e.target.value)}
+              aria-label="What to call it" placeholder="What to call it, such as TrainHeroic blog (optional)" />
+            <div>
+              <button type="submit" className="cx-btn-primary px-5 py-2 text-sm inline-flex items-center gap-2" disabled={!links.trim() || webBusy} aria-busy={webBusy} data-books-read-pages>
+                {webBusy ? <><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Starting…</> : <><Globe size={15} aria-hidden="true" /> Read the pages</>}
+              </button>
+            </div>
+            <p className="text-xs" style={muted}>Only public pages. What is kept is the notes, each page&apos;s address and its title. Forty articles cost about as much as a short book.</p>
+            {webError && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{webError}</p>}
+          </form>
+        </section>
+      )}
+
       {data.books.length === 0 ? <p className="text-sm" style={muted}>No book has been read in the app yet.</p> : (
         <div className="grid gap-4 lg:grid-cols-2 items-start">
           {data.books.map(b => (
             <article key={b.id} className="cx-card p-4" style={b.status === "discarded" ? { opacity: 0.75 } : undefined}>
               <div className="font-semibold">{b.title || b.fileName}</div>
               <div className="text-sm" style={muted}>
-                {[b.author, b.edition, b.year].filter(Boolean).join(", ") || `${b.pages} pages`}
+                {b.web ? `${b.pages} web ${b.pages === 1 ? "page" : "pages"}${b.author ? ` from ${b.author}` : ""}` : [b.author, b.edition, b.year].filter(Boolean).join(", ") || `${b.pages} pages`}
               </div>
               <div className="text-sm mt-2">
                 <b>{STATUS[b.status] || b.status}</b>
@@ -154,7 +197,7 @@ export function BooksSection({ onSignedOut, onAccepted }) {
                 <div className="text-sm mt-1">{b.counts.decided} of {b.counts.proposals} topics decided{b.counts.accepted ? `, ${b.counts.accepted} accepted` : ""}</div>
               )}
               <div className="text-xs mt-1" style={muted}>
-                {b.pages} pages · uploaded by {b.by || "the Primary Master"} on {fmtDay(b.at)}
+                {b.web ? `added by ${b.by || "the Primary Master"}` : `${b.pages} pages · uploaded by ${b.by || "the Primary Master"}`} on {fmtDay(b.at)}
                 {b.tokensIn ? ` · ${tokens(b.tokensIn)} tokens read, ${tokens(b.tokensOut)} written` : ""}
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
@@ -179,7 +222,7 @@ export function BooksSection({ onSignedOut, onAccepted }) {
         <ConfirmDialog title={`Archive ${archiving.title || archiving.fileName || "this book"}?`} yes="Archive it" no="Keep it" busy={archBusy}
           onNo={() => setArchiving(null)}
           onYes={async () => { setArchBusy(true); await act("DELETE", `/coach-iq/books/${archiving.id}`); setArchBusy(false); setArchiving(null); }}>
-          {archiving.status === "reading" ? "Reading stops. " : ""}Its PDF is thrown away, and nothing more is read or accepted from it.
+          {archiving.status === "reading" ? "Reading stops. " : ""}{archiving.web ? "Nothing more is read or accepted from these pages." : "Its PDF is thrown away, and nothing more is read or accepted from it."}
           What you accepted from it stays.
         </ConfirmDialog>
       )}
@@ -222,6 +265,19 @@ function BookView({ id, onBack, onSignedOut, onAccepted }) {
             <h2 className="cx-display text-2xl">{book.title || book.fileName}</h2>
             <div className="text-sm" style={muted}>{[book.author, book.edition, book.year].filter(Boolean).join(", ")}</div>
             {book.summary && <p className="text-sm mt-2">{book.summary}</p>}
+            {book.web && (
+              <details className="mt-2 text-sm" data-books-pages>
+                <summary className="cursor-pointer cx-link">The {book.web.length} {book.web.length === 1 ? "page" : "pages"} read</summary>
+                <ul className="mt-1 grid gap-1">
+                  {book.web.map(w => (
+                    <li key={w.url} className="cx-wrap">
+                      <a href={w.url} target="_blank" rel="noopener noreferrer" className="cx-link">{w.title || w.url}</a>
+                      {w.error && <span style={{ color: "var(--ember)" }}> · not read: {w.error}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             <div className="text-sm mt-2">{book.counts.decided} of {book.counts.proposals} topics decided</div>
           </section>
           {error && <Problems error={error} />}

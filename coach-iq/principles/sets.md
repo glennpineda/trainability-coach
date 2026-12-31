@@ -1,6 +1,6 @@
 # Sets
 
-_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026)._
+_Status: draft. From: Program Design (Paul Chek, 2011); Resistance Training Prescription, ACSM position stand (Currier et al., 2026); TrainHeroic blog (trainheroic.com, 2025–2026), parts marked not yet reviewed._
 
 ## Reps and sets go opposite ways
 
@@ -18,6 +18,9 @@ sets; sets of 15 and up rarely need more than 2–4.
 - **Past the first weeks, do at least 2 sets of each exercise**: two beat one.
   Past about 2–3 sets an exercise, each further set adds less, above all for
   strength.
+- **Change the week's work by about 10% at most** from one week to the next
+  within a block, unless there is a reason: a light week, a taper, coming
+  back. _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
 
 ## Which muscles
 

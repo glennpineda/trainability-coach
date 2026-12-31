@@ -1279,6 +1279,27 @@ If the topic was changed after the book was read, **Accept** says so and
 saves nothing: copy what you want into the topic under **Principles**, and
 reject the book's version.
 
+**Web pages.** Coach can read articles from the web the same way, such as a
+coaching blog's, together as one book.
+
+1. On **Books**, under **Read web pages**, paste the links into the box, one
+   a line (up to 20).
+2. Leave **Also read the articles a blog's front page lists** ticked to give
+   a blog's front page, or its page 2, and have Coach find the articles on
+   it: up to 40 pages in all, on the same site. Untick it to read only the
+   pages you pasted.
+3. If you like, type what to call it, such as *TrainHeroic blog*. Otherwise
+   it is called *Web pages from* and the site.
+4. Tap **Read the pages**. The card says *Reading page 3 of 17* and the
+   page's title as it goes, then **Ready for you**, as a book does. Go
+   through it the same way.
+
+At the top of **Go through it**, **The 17 pages read** lists each page with
+a link to it; one that couldn't be read says why, such as *not read: The
+site answered 404.* Only public pages are read. Nothing is kept of a page
+but the notes made from it, its address and its title. A web article is
+usually one coach's view, so expect more points for you to settle.
+
 If reading stops, the card says **Stopped** and why; tap **Try again** to
 carry on from where it stopped. **Archive** stops using a book, even one
 being read. It asks first: *Archive Strength Training Anatomy?*, with *Its
