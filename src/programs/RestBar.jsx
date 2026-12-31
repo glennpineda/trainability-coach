@@ -16,21 +16,38 @@ export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60))
 const CHIME_KEY = "coach-rest-chime";
 const chimeKept = () => { try { return localStorage.getItem(CHIME_KEY) !== "off"; } catch { return true; } };
 
-/* One audio context, made on the tap that starts a rest: a phone plays sound only after a tap. */
+/* One audio context, made on the tap that starts a rest: a phone plays sound only after a tap.
+   The chime wasn't heard on an iPhone (Glenn, 31 Dec 2026: "The chime is not playing after the countdown"). Two causes
+   on iOS: its silent switch mutes the page's sound unless the page says it plays short alerts (Safari's audioSession,
+   "transient", which also lowers music for a moment rather than stopping it); and a context made in a tap isn't
+   unlocked until a sound actually starts in that tap, so one silent instant is played then. A context found
+   suspended or interrupted at the end of a rest is resumed before the notes, not after. */
 let audio = null;
+const alerts = () => { try { if (navigator.audioSession) navigator.audioSession.type = "transient"; } catch { /* not offered */ } };
 export function wake() {
   try {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    if (!audio) audio = new A();
-    if (audio.state === "suspended") audio.resume();
+    alerts();
+    if (!audio || audio.state === "closed") audio = new A();
+    if (audio.state !== "running") audio.resume?.();
+    /* The unlock: an instant of silence, started in the tap. */
+    const b = audio.createBuffer(1, 1, 22050), src = audio.createBufferSource();
+    src.buffer = b; src.connect(audio.destination); src.start(0);
     return audio;
   } catch { return null; }
 }
 /* Two soft rising notes, about half a second. */
 export function chime() {
-  const a = wake();
-  if (!a) return;
+  try {
+    alerts();
+    const a = audio || wake();
+    if (!a) return;
+    if (a.state !== "running" && a.resume) { a.resume().then(() => notes(a), () => notes(a)); return; }
+    notes(a);
+  } catch { /* no sound here */ }
+}
+function notes(a) {
   const t = a.currentTime + 0.02;
   [[880, 0], [1318.5, 0.16]].forEach(([f, d]) => {
     const o = a.createOscillator(), g = a.createGain();
@@ -43,7 +60,7 @@ export function chime() {
   });
 }
 
-export function RestBar({ planned = null, next = "", kept = null, onKeep = null }) {
+export function RestBar({ planned = null, next = "", kept = null, onKeep = null, compact = false }) {
   /* A workout on-going (lib/live-workout.js) keeps the rest running while the log is put away: `kept` is
      { restEnd, restLength } as left, and `onKeep` is told of each change. */
   const [endAt, setEndAtOnly] = useState(() => (kept?.restEnd && kept.restEnd > Date.now() ? kept.restEnd : null));
@@ -89,7 +106,8 @@ export function RestBar({ planned = null, next = "", kept = null, onKeep = null 
     document.addEventListener("visibilitychange", seen);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", seen); };
   }, [endAt, ring]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { keepAwake(false); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  /* Mounted mid-rest (the panel folded or opened): the screen kept on again. */
+  useEffect(() => { if (endAt) keepAwake(true); return () => { keepAwake(false); }; }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const flip = () => {
     const on = !ring;
@@ -98,6 +116,38 @@ export function RestBar({ planned = null, next = "", kept = null, onKeep = null 
     if (on) wake();
   };
 
+  /* Folded, beside the workout's clock: the same, smaller (Glenn, 31 Dec 2026: "can we make smaller buttons for the
+     quickview here for the timer shortcuts as well?"). The bell stays on the open panel. */
+  const small = "h-8 rounded-lg text-xs font-medium tabular-nums flex-none";
+  if (compact && endAt) {
+    const left = Math.max(0, Math.ceil((endAt - now) / 1000));
+    const done = length ? Math.min(1, 1 - (endAt - now) / (length * 1000)) : 0;
+    return (
+      <div className="flex items-center gap-1.5 min-w-0" data-rest-running="" data-rest-compact="">
+        <div className="w-6 h-6 rounded-full flex-none" aria-hidden="true"
+          style={{ background: `conic-gradient(var(--accent) 0 ${done * 100}%, var(--iron-line) ${done * 100}% 100%)`, WebkitMask: "radial-gradient(circle, transparent 8px, #000 9px)", mask: "radial-gradient(circle, transparent 8px, #000 9px)" }} />
+        <span className="text-sm font-medium tabular-nums" role="timer" aria-live="off" aria-label={`Rest, ${left} seconds left`} style={{ color: "var(--accent)" }} data-rest-left="">{clock(left)}</span>
+        <button type="button" className={`${small} px-2.5`} style={{ background: "var(--chalk)", boxShadow: "inset 0 0 0 1px var(--iron-line)" }} onClick={more} aria-label="15 seconds more">+15</button>
+        <button type="button" className={`${small} px-2.5`} style={{ background: "var(--chalk)", boxShadow: "inset 0 0 0 1px var(--iron-line)" }} onClick={stop}>Skip</button>
+      </div>
+    );
+  }
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1 min-w-0 flex-1" role="group" aria-label="Rest between sets" data-rest="" data-rest-compact="">
+        {RESTS.map(s => {
+          const theirs = planned != null && s === RESTS.reduce((a, b) => (Math.abs(b - planned) < Math.abs(a - planned) ? b : a));
+          return (
+            <button key={s} type="button" onClick={() => start(s)} aria-label={`Rest ${clock(s)}${theirs ? ", the program's rest" : ""}`} data-rest-start={s}
+              className="h-8 rounded-lg text-xs font-medium tabular-nums flex-1 min-w-0 px-0"
+              style={{ background: "var(--chalk)", color: theirs ? "var(--accent)" : "var(--ink)", boxShadow: `inset 0 0 0 ${theirs ? 2 : 1}px ${theirs ? "var(--accent)" : "var(--iron-line)"}` }}>
+              {clock(s)}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   if (endAt) {
     const left = Math.max(0, Math.ceil((endAt - now) / 1000));
     const done = length ? Math.min(1, 1 - (endAt - now) / (length * 1000)) : 0;

@@ -22,6 +22,34 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The rest's chime on an iPhone, and small rest buttons on the folded panel** (31 Dec 2026; Glenn, with a phone
+screenshot of the folded clock row circled: "The chime is not playing after the countdown. Also, can we make smaller
+buttons for the quickview here for the timer shortcuts as well?", then "Buttons can be rectangle with rounded corners
+since it's small").
+
+Build 1.0.343.
+
+How it was done.
+- **The chime** (`src/programs/RestBar.jsx`, `wake` and `chime`). It is made with Web Audio, and two things on iOS keep
+  it quiet: the silent switch mutes a page's Web Audio unless the page says what its sound is for, and an audio
+  context made in a tap isn't unlocked until a sound actually starts in that tap. Now `navigator.audioSession.type =
+  "transient"` (Safari 16.4 and later; short alerts, music dips rather than stops) is set on the tap and again before
+  the notes; the tap that starts a rest plays one silent sample to unlock the context; a context found suspended or
+  interrupted at 0:00 is resumed and the notes play after the resume, not before; a closed context is made again.
+  **Not tested on an iPhone** (a cloud session has none): Glenn's to try, with the ring switch both ways.
+- **The folded panel** (`LogSession.jsx`'s clock row, RestBar's new `compact`): beside the clock, the five rests as
+  small buttons (`h-8`, rounded rectangles, `rounded-lg`, as Glenn asked), the program's ringed; one running shows a
+  small ring, the time left in blue, **+15** and **Skip**. *On-going* is hidden on a phone while folded, for room (the
+  green dot stays). The bell stays on the open bar. One RestBar is mounted at a time (folded or open), the rest kept
+  through the live workout's `restEnd` and `restLength` as before; mounted mid-rest it takes the screen-on lock again.
+
+Checks: build, check-ui; `npm test` 200 pass, 1 fails: the Oura At a glance test that fails between 23:00 and midnight
+UTC (build 1.0.342's entry; run at 23:28 UTC). Screenshots on a phone: folded dark and light, folded with a rest
+running, the open bar with the same rest. The manual: the folded row (6.1, step 2) and the chime with the ring switch
+(Resting between sets).
+
+Files: src/programs/RestBar.jsx, src/programs/LogSession.jsx, MANUAL.md, package.json, package-lock.json.
+
 **The log's sets fold, one open at a time** (31 Dec 2026; Glenn, with a phone screenshot of a superset's Warm-up and
 Set 1 blocks circled: "Just like exercises when we go from to another, it closes and opens accordion, lets do the same
 with the sets, once we add another set close the other sets in an accordion and have the set info in one row closed
@@ -5624,9 +5652,11 @@ it.
    time since it started (such as *31:07*), *On-going* and *should end
    about 7:28 PM*, with the rest bar under it (**Resting between sets**,
    below). Tap the **⌄** beside the clock to make it smaller: one thin row
-   with the clock alone. Tap the **⌃** to have the rest bar back. The
-   phone remembers which you chose. A rest still counts and chimes while
-   it is small.
+   with the clock and the five rests as small buttons beside it. Tap one to
+   start a rest; while it counts, the row shows the time left with **+15**
+   and **Skip**. Tap the **⌃** to have the full rest bar back. The phone
+   remembers which you chose. A rest still counts and chimes while it is
+   small.
 3. On **Session**, under **How Avery came in**, tap 1 to 5 for **Sleep** (1
    poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very
    sore) and **Stress** (1 low, 5 high). Tap a number again to take it off.
@@ -5897,7 +5927,8 @@ on):
    While it counts, the screen stays on.
 3. At 0:00 it chimes, and goes back to the five. The **bell** at the start
    of the bar turns the chime on (blue) or off (crossed out); the phone
-   remembers it. Some phones don't sound it with the ring switch on silent.
+   remembers it. It sounds with an iPhone's ring switch on silent too, and
+   music playing only dips for it. The phone's volume has to be up.
 
 **If the phone closes before you save.** What you type is kept on the
 phone as you type it. While a workout goes on it says *Kept on this phone as

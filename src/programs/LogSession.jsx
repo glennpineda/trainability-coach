@@ -1543,18 +1543,18 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               <span className="cx-live-dot" aria-hidden="true" />
               <span className={`${folded ? "text-[17px]" : "text-[28px] leading-tight"} font-medium tabular-nums`} role="timer" aria-live="off"
                 aria-label={`Worked out for ${elapsedText(clockNow - (startedMs || clockNow))}`} data-live-clock="">{elapsedText(clockNow - (startedMs || clockNow))}</span>
-              <span className="min-w-0 text-xs leading-snug">
+              <span className={`min-w-0 text-xs leading-snug${folded ? " hidden sm:block" : ""}`}>
                 <span className="block cx-tick-word-done">On-going</span>
                 {!folded && endsAbout && <span className="block" style={muted}>should end about {clockText(endsAbout)}</span>}
               </span>
-              <button type="button" className="cx-icon-btn ml-auto" onClick={() => fold(!folded)} aria-expanded={!folded}
+              {/* Folded: the rest's buttons beside the clock, smaller (RestBar compact). */}
+              {folded && <div className="flex-1 min-w-0 flex justify-end"><RestBar compact planned={restInfo.planned} next={restInfo.next} kept={readLive()} onKeep={(patch) => patchLive(patch, keyOf)} /></div>}
+              <button type="button" className={`cx-icon-btn${folded ? "" : " ml-auto"}`} onClick={() => fold(!folded)} aria-expanded={!folded}
                 aria-label={folded ? "Show the rest timer" : "Make it smaller"} title={folded ? "Show the rest timer" : "Make it smaller"} data-live-fold="">
                 {folded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
               </button>
             </div>
-            <div hidden={folded}>
-              <RestBar planned={restInfo.planned} next={restInfo.next} kept={readLive()} onKeep={(patch) => patchLive(patch, keyOf)} />
-            </div>
+            {!folded && <RestBar planned={restInfo.planned} next={restInfo.next} kept={readLive()} onKeep={(patch) => patchLive(patch, keyOf)} />}
           </div>
         )}
         <div className="p-4 grid gap-2 flex-none border-t" style={{ borderColor: "var(--iron-line)" }}>

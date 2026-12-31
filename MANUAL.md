@@ -2840,9 +2840,11 @@ it.
    time since it started (such as *31:07*), *On-going* and *should end
    about 7:28 PM*, with the rest bar under it (**Resting between sets**,
    below). Tap the **⌄** beside the clock to make it smaller: one thin row
-   with the clock alone. Tap the **⌃** to have the rest bar back. The
-   phone remembers which you chose. A rest still counts and chimes while
-   it is small.
+   with the clock and the five rests as small buttons beside it. Tap one to
+   start a rest; while it counts, the row shows the time left with **+15**
+   and **Skip**. Tap the **⌃** to have the full rest bar back. The phone
+   remembers which you chose. A rest still counts and chimes while it is
+   small.
 3. On **Session**, under **How Avery came in**, tap 1 to 5 for **Sleep** (1
    poor, 5 great), **Energy** (1 low, 5 high), **Soreness** (1 none, 5 very
    sore) and **Stress** (1 low, 5 high). Tap a number again to take it off.
@@ -3113,7 +3115,8 @@ on):
    While it counts, the screen stays on.
 3. At 0:00 it chimes, and goes back to the five. The **bell** at the start
    of the bar turns the chime on (blue) or off (crossed out); the phone
-   remembers it. Some phones don't sound it with the ring switch on silent.
+   remembers it. It sounds with an iPhone's ring switch on silent too, and
+   music playing only dips for it. The phone's volume has to be up.
 
 **If the phone closes before you save.** What you type is kept on the
 phone as you type it. While a workout goes on it says *Kept on this phone as
