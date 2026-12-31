@@ -101,7 +101,7 @@ export function LogSession(props) {
 }
 
 /* A set just added: every box empty, the plan (or last time) shown faintly in them. */
-const EMPTY_SET = { reps: "", weight: "", seconds: "", distance: "", warmup: false, form: false };
+const EMPTY_SET = { reps: "", weight: "", seconds: "", distance: "", warmup: false, form: false, bw: false };
 /* What the plan says for one box of a set, shown faintly: "8–12", "45", "400". */
 const planHint = (r, key) => {
   if (key === "reps") return r.planned.measure === "reps" && r.planned.reps ? String(r.planned.reps) : undefined;
@@ -358,7 +358,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const toBox = (s) => ({
     reps: s.reps == null ? "" : String(s.reps), weight: shownWeight(s.weightKg, units),
     seconds: s.seconds == null ? "" : String(s.seconds), distance: s.distance == null ? "" : String(s.distance),
-    warmup: !!s.warmup, form: !!s.form,
+    warmup: !!s.warmup, form: !!s.form, bw: !!s.bodyweight,
   });
   /* Each exercise starts with no sets (Glenn, 30 Dec 2026: "all exercises need to start empty"), the first opened. A
      session being changed shows its sets; one logged as done as planned (before 1.0.271) shows the plan's. */
@@ -383,6 +383,15 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const [touched, setTouched] = useState(null);
   const [focusAt, setFocusAt] = useState(null);
   const [plating, setPlating] = useState(null);
+  /* The client's latest body weight (Measurements), shown in Plates beside BW; the trainer's view only (/me can't
+     read a client's measurements this way). */
+  const [bodyKg, setBodyKg] = useState(null);
+  useEffect(() => {
+    if (self || !program.clientId) return undefined;
+    let alive = true;
+    apiRequest("GET", `/clients/${program.clientId}/tests`).then(d => { if (alive) setBodyKg(d.latestWeightKg ?? null); }).catch(() => {});
+    return () => { alive = false; };
+  }, [self, program.clientId]);
   /* Quick picks on a set's reps (Glenn, 31 Dec 2026: "Make it possible to click the reps text on the reps field so I can
      get access to the shortcut values like when we are designing the program (except ranges)"): the designer's
      numbers (ExerciseDialog's PICKS), a set's count of what was done, so no ranges; a time in seconds the same way.
@@ -419,7 +428,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const asSets = (r) => filled(r).map(x => ({
     reps: n(x.reps), weightKg: kgFrom(x.weight, units),
     ...(r.planned.measure === "time" ? { seconds: n(x.seconds) } : r.planned.measure === "distance" ? { distance: n(String(x.distance).replace(",", ".")) } : {}),
-    ...(x.warmup ? { warmup: true } : {}), ...(x.form ? { form: true } : {}),
+    ...(x.warmup ? { warmup: true } : {}), ...(x.form ? { form: true } : {}), ...(x.bw ? { bodyweight: true } : {}),
   }));
   const tick = (r) => tickOf({ planned: r.planned, working: filled(r).filter(x => !x.warmup).length, change: r.change });
   const ticks = rows.map(tick);
@@ -594,7 +603,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
      only a warm-up in, it starts empty, with the plan's faint hint. Never its form flag. */
   const nextSet = (r) => {
     const last = [...r.sets].reverse().find(x => !x.warmup && ["reps", "weight", "seconds", "distance"].some(k => String(x[k] ?? "").trim() !== ""));
-    return last ? { ...EMPTY_SET, reps: last.reps ?? "", weight: last.weight ?? "", seconds: last.seconds ?? "", distance: last.distance ?? "" } : { ...EMPTY_SET };
+    if (last) return { ...EMPTY_SET, reps: last.reps ?? "", weight: last.weight ?? "", seconds: last.seconds ?? "", distance: last.distance ?? "", bw: !!last.bw };
+    /* The first set takes the program's reps, time or distance when it is one number (Glenn, 31 Dec 2026: "When you
+       create the first set, reps and time is empty, enter what is on the program, in this case 10 should've been
+       automatically added to reps on pull ups"). A range (8–12) stays the grey hint: there is no one number to put. */
+    const one = (key) => { if (/[–—-]|\bto\b/.test(String(r.planned.reps || ""))) return ""; const v = planHint(r, key); return v && /^\d+(\.\d+)?$/.test(v.trim()) ? v.trim() : ""; };
+    const m = r.planned.measure;
+    /* Done at body weight last time, it starts at body weight again. */
+    return { ...EMPTY_SET, bw: !!lastSets(r)[0]?.bodyweight, ...(m === "time" ? { seconds: one("seconds") } : m === "distance" ? { distance: one("distance") } : { reps: one("reps") }) };
   };
   /* One exercise open at a time, or one superset or giant set (Glenn, 30 Dec 2026: "lets just have one exercise or
      supersets/giant sets open at a time, collapsing all other exercises"): opening one closes the rest. */
@@ -690,14 +706,15 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return (
       <label className="relative min-w-0">
         <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]"
-          style={{ color: "var(--ink)", paddingRight: "3.2rem", ...(s.form ? { borderColor: "#B7791F" } : {}) }}
+          style={{ color: "var(--ink)", paddingRight: s.bw ? "2.4rem" : "3.2rem", ...(s.bw ? { paddingLeft: "2.15rem" } : {}), ...(s.form ? { borderColor: "#B7791F" } : {}) }}
           value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
-          onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${label}, weight in ${unit}`} />
+          onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${label}, ${s.bw ? `body weight plus, in ${unit}` : `weight in ${unit}`}`} />
+        {s.bw && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold pointer-events-none" style={{ color: "var(--accent)" }} title="Body weight, plus what is typed">BW+</span>}
         {/* Plates (Ideas scout idea 8): the unit opens the load calculator for this set, on every lift (Glenn, 31 Dec 2026: "Always have the load calculator available"). */}
           <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
             style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${label}`} title="Plates"
             onClick={() => setPlating({ i, k })} data-plates-open="">
-            <Disc size={13} aria-hidden="true" />{unit}
+            <Disc size={13} aria-hidden="true" />{s.bw ? null : unit}
           </button>
       </label>
     );
@@ -807,14 +824,15 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                           <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{setLabels[k]}</span>
                           {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
                           <label className="relative min-w-0">
-                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: "3.2rem" }}
+                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: s.bw ? "2.4rem" : "3.2rem", ...(s.bw ? { paddingLeft: "2.15rem" } : {}) }}
                               value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
-                              onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, weight in ${unit}`} />
+                              onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, ${s.bw ? `body weight plus, in ${unit}` : `weight in ${unit}`}`} />
+                            {s.bw && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold pointer-events-none" style={{ color: "var(--accent)" }} title="Body weight, plus what is typed">BW+</span>}
         {/* Plates (Ideas scout idea 8): the unit opens the load calculator for this set, on every lift (Glenn, 31 Dec 2026: "Always have the load calculator available"). */}
                               <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
                                 style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${setLabels[k].toLowerCase()}`} title="Plates"
                                 onClick={() => setPlating({ i, k })} data-plates-open="">
-                                <Disc size={13} aria-hidden="true" />{unit}
+                                <Disc size={13} aria-hidden="true" />{s.bw ? null : unit}
                               </button>
                           </label>
                           <button type="button" className="cx-icon-btn !w-11 !h-11" aria-pressed={s.form} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}: form broke down`} title="Form broke down"
@@ -1144,7 +1162,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       {plating && rows[plating.i] && (
         <Plates units={units} start={rows[plating.i].sets[plating.k]?.weight || ""}
           label={`${rows[plating.i].e.name} · ${(() => { let m = 0; return rows[plating.i].sets.map(x => (x.warmup ? "warm-up" : `set ${++m}`))[plating.k]; })()}`}
-          onUse={(w) => { setSet(plating.i, plating.k, { weight: w }); setPlating(null); }} onClose={() => setPlating(null)} />
+          bw={!!rows[plating.i].sets[plating.k]?.bw} bodyKg={bodyKg} who={(program.clientName || "").split(" ")[0]}
+          onUse={(w, bw) => { setSet(plating.i, plating.k, { weight: w, bw: !!bw }); setPlating(null); }} onClose={() => setPlating(null)} />
       )}
       {asking && (live
         ? <ConfirmDialog title="Cancel the workout?" yes="Cancel the workout" no="Keep going" onYes={() => { dropDraft(keyOf); clearLive(keyOf); setAsking(false); onClose(); }} onNo={() => setAsking(false)}>

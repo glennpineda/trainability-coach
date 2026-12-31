@@ -181,11 +181,13 @@ function setsText(entry, sets, units) {
   const m = entry.planned?.measure || "reps";
   const key = m === "time" ? "seconds" : m === "distance" ? "distance" : "reps";
   const one = (s) => (m === "time" ? secondsText(s.seconds) : m === "distance" ? `${s.distance ?? "?"} ${entry.planned?.unit || ""}`.trim() : String(s.reps ?? "?"));
-  const same = (k) => sets.every(s => s[k] === sets[0][k]);
-  const at = (kg) => (kg ? ` at ${weightText(kg, units)}` : "");
-  if (same(key) && same("weightKg")) return `${sets.length} × ${one(sets[0])}${at(sets[0].weightKg)}`;
-  if (same("weightKg")) return `${sets.map(one).join(", ")}${at(sets[0].weightKg)}`;
-  return sets.map(s => `${one(s)}${at(s.weightKg)}`).join(", ");
+  const same = (k) => sets.every(s => (s[k] ?? null) === (sets[0][k] ?? null));
+  /* "at 115 lb", or at body weight: "at body weight", "at body weight + 25 lb". */
+  const at = (s) => (s.bodyweight ? ` at body weight${s.weightKg ? ` + ${weightText(s.weightKg, units)}` : ""}` : s.weightKg ? ` at ${weightText(s.weightKg, units)}` : "");
+  const load = same("weightKg") && same("bodyweight");
+  if (same(key) && load) return `${sets.length} × ${one(sets[0])}${at(sets[0])}`;
+  if (load) return `${sets.map(one).join(", ")}${at(sets[0])}`;
+  return sets.map(s => `${one(s)}${at(s)}`).join(", ");
 }
 
 /** What was changed, in words: "Swapped for Goblet squat: equipment busy", "Less range: pain". */

@@ -159,6 +159,8 @@ export function check(body = {}, program, names = new Map()) {
           reps, weightKg: kg === null ? null : Math.round(kg * 100) / 100,
           ...(seconds !== null ? { seconds } : {}), ...(distance !== null ? { distance: Math.round(distance * 100) / 100 } : {}),
           ...(x?.warmup ? { warmup: true } : {}), ...(x?.form ? { form: true } : {}),
+          /* Done at body weight; weightKg is then what was added to it, if anything (Glenn, 31 Dec 2026). */
+          ...(x?.bodyweight ? { bodyweight: true } : {}),
         });
       }
       if (sets.every(x => x.warmup)) return { error: `${e.name}: a warm-up set needs a working set after it.` };
@@ -268,7 +270,8 @@ async function newBests(logId, clientId, trainer, row) {
     if (!x) continue;
     let top = null;
     for (const s of setsDone(e)) {
-      if (!s.weightKg || !s.reps || s.reps > MAX_REPS) continue;
+      /* A set at body weight is not a 1RM: its weight is only what was added. */
+      if (s.bodyweight || !s.weightKg || !s.reps || s.reps > MAX_REPS) continue;
       const est = brzycki(s.weightKg, s.reps);
       if (!top || est > top.est) top = { est, set: s };
     }

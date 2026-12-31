@@ -12,7 +12,11 @@ import { shownWeight } from "../lib/workout-log";
  *   units    the log's units ("metric" or "imperial"); the sheet starts in them, and can switch
  *   start    the set's weight as typed, in the log's units, or ""
  *   label    "Back squat · set 3"
- *   onUse    (weight as the log's box shows it) => void
+ *   bw       the set is done at body weight (Glenn, 31 Dec 2026: "we should be able to add body weight on lbs"):
+ *            the weight is then only what is added to it, on a belt or a vest, so there is no bar and no pairs
+ *   bodyKg   the client's latest body weight from Measurements, shown beside BW, or null
+ *   who      the client's first name, for that line
+ *   onUse    (weight as the log's box shows it, bw) => void
  */
 const LB_PER_KG = 2.20462262;
 const BAR_KEY = (unit) => `coach-plates-bar-${unit}`;
@@ -25,7 +29,7 @@ const barKept = (unit) => {
 const onStyle = { background: "var(--fill-cerulean)", color: "#fff" };
 const offStyle = { background: "var(--chalk)", color: "var(--ink)", boxShadow: "inset 0 0 0 1px var(--iron-line)" };
 
-export function Plates({ units, start, label, onUse, onClose }) {
+export function Plates({ units, start, label, onUse, onClose, bw: bwAt = false, bodyKg = null, who = "" }) {
   const logUnit = units === "metric" ? "kg" : "lb";
   const [unit, setUnit] = useState(logUnit);
   const [bar, setBar] = useState(() => barKept(logUnit));
@@ -33,6 +37,8 @@ export function Plates({ units, start, label, onUse, onClose }) {
   const [counts, setCounts] = useState(() => fromTotal(start, barKept(logUnit), logUnit));
   const [typed, setTyped] = useState(String(start || ""));
   const [missed, setMissed] = useState(null);
+  const [bw, setBw] = useState(!!bwAt);
+  const [added, setAdded] = useState(bwAt ? String(start || "") : "");
   const total = totalOf(bar, counts);
   const other = unit === "lb" ? "kg" : "lb";
   const otherTotal = unit === "lb" ? total / LB_PER_KG : total * LB_PER_KG;
@@ -88,19 +94,52 @@ export function Plates({ units, start, label, onUse, onClose }) {
     <DialogShell title="Plates" onClose={onClose}
       footer={(
         <div className="cx-btn-share">
-          <button type="button" className="cx-btn-primary py-2.5 text-sm" onClick={() => onUse(forLog)} data-plates-use="">Use {forLog} {logUnit}{label ? ` for ${label.split(" · ").pop()}` : ""}</button>
+          {bw ? (
+            <button type="button" className="cx-btn-primary py-2.5 text-sm" onClick={() => onUse(added, true)} data-plates-use="">
+              Use BW{Number(added) > 0 ? ` + ${added} ${logUnit}` : ""}{label ? ` for ${label.split(" · ").pop()}` : ""}
+            </button>
+          ) : (
+            <button type="button" className="cx-btn-primary py-2.5 text-sm" onClick={() => onUse(forLog, false)} data-plates-use="">Use {forLog} {logUnit}{label ? ` for ${label.split(" · ").pop()}` : ""}</button>
+          )}
           <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onClose}>Cancel</button>
         </div>
       )}>
       <div className="grid gap-4" data-plates="">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm min-w-0 truncate" style={{ color: "var(--iron)" }}>{label}</span>
-          <div className="flex gap-1.5 flex-none" role="group" aria-label="Units">
+          <div className={`flex gap-1.5 flex-none${bw ? " invisible" : ""}`} role="group" aria-label="Units">
             {["lb", "kg"].map(u => (
               <button key={u} type="button" aria-pressed={unit === u} className="min-h-[44px] px-4 rounded-full text-sm" style={unit === u ? onStyle : offStyle} onClick={() => switchUnit(u)}>{u}</button>
             ))}
           </div>
         </div>
+        {/* Weights or body weight: two choices, as the bar's. */}
+        <div className="flex gap-2" role="group" aria-label="What it is lifted with">
+          <button type="button" aria-pressed={!bw} className="flex-1 min-h-[44px] px-4 rounded-full text-sm" style={!bw ? onStyle : offStyle} onClick={() => setBw(false)} data-plates-kind="weights">Weights</button>
+          <button type="button" aria-pressed={bw} className="flex-1 min-h-[44px] px-4 rounded-full text-sm" style={bw ? onStyle : offStyle} onClick={() => setBw(true)} data-plates-kind="bw">Body weight (BW)</button>
+        </div>
+        {bw ? (
+          <div className="grid gap-3" data-plates-bw="">
+            <div className="text-center">
+              <p className="text-4xl font-medium tabular-nums">BW{Number(added) > 0 ? ` + ${added} ${logUnit}` : ""}</p>
+              <p className="text-xs mt-1" style={{ color: "var(--iron)" }}>
+                {bodyKg ? `${who ? `${who}'s` : "Their"} body weight: ${shownWeight(bodyKg, units)} ${logUnit}, from Measurements${Number(added) > 0 ? `; about ${weightShown(Number(shownWeight(bodyKg, units)) + Number(added))} ${logUnit} in all` : ""}.` : "Body weight, plus anything added on a belt or a vest."}
+              </p>
+            </div>
+            <label className="grid gap-1 text-xs" style={{ color: "var(--iron)" }}>Added weight, if any, in {logUnit}
+              <input type="text" inputMode="decimal" className="cx-input text-[15px] min-h-[44px]" style={{ color: "var(--ink)" }} value={added} placeholder="0"
+                onChange={(e) => setAdded(e.target.value.replace(",", ".").replace(/[^\d.]/g, "").slice(0, 6))} aria-label={`Weight added to body weight, in ${logUnit}`} data-plates-added="" />
+            </label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Common added weights">
+              {(logUnit === "kg" ? ["0", "5", "10", "15", "20", "25"] : ["0", "10", "25", "35", "45", "55"]).map(v => (
+                <button key={v} type="button" className="min-h-[44px] px-4 rounded-full text-sm" aria-pressed={(added || "0") === v} style={(added || "0") === v ? onStyle : offStyle} onClick={() => setAdded(v === "0" ? "" : v)}>
+                  {v === "0" ? "Nothing added" : `+${v}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+        <>
         <div className="text-center" aria-live="polite">
           <p className="text-4xl font-medium tabular-nums" data-plates-total="">{weightShown(total)} {unit}</p>
           <p className="text-xs" style={{ color: "var(--iron)" }}>
@@ -166,6 +205,8 @@ export function Plates({ units, start, label, onUse, onClose }) {
             aria-label={`The weight you want, in ${unit}`} data-plates-typed="" />
         </label>
         {missed && <p className="text-xs -mt-2" role="status" style={{ color: "#B7791F" }}>{missed}</p>}
+        </>
+        )}
       </div>
     </DialogShell>
   );

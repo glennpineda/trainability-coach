@@ -2801,7 +2801,9 @@ it.
      together**).
 5. As each set is done, tap **Add a set**. The first set comes in with
    empty boxes, showing last time's numbers in grey (or, with no last time,
-   the plan's, such as *8–12*). Type the **reps** and the weight. The grey
+   the plan's, such as *8–12*). Where the plan has one number, such as
+   *3 × 10*, the first set's reps (or time, or distance) start at it: *10*.
+   A range stays grey. Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
@@ -2925,6 +2927,22 @@ you load:
    much is on each side. Tap **lb** or **kg** at the top right to work in
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
+
+**Body weight.** For a pull-up, a dip or a push-up, the weight is the
+client's own:
+
+1. Tap the plate button in the set's weight box, then **Body weight (BW)**
+   at the top of **Plates** (**Weights** goes back).
+2. If they wear a belt or a vest, tap what is added, such as **+25**, or
+   type it in **Added weight, if any, in lb**. **Nothing added** is body
+   weight alone. Under **BW + 25 lb** it says their body weight from their
+   Measurements, if they have one, such as *Avery's body weight: 180 lb,
+   from Measurements; about 205 lb in all*.
+3. Tap **Use BW + 25 lb for set 1**. The box shows **BW+** and *25*.
+
+The set is saved as *10 at body weight + 25 lb*. The next set starts at body
+weight too, and so does the first set next time. A set at body weight is
+never used to work out a 1RM.
 
 **Resting between sets.** At the foot of the box, under the workout's
 clock and above **End workout**, is the rest bar (only while a workout goes

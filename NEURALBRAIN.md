@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The first set from the plan, and sets at body weight** (31 Dec 2026; Glenn, with a phone screenshot of Pull-up's first set, reps empty under "Plan: 3 × 10": "When you create the first set, reps and time is empty, enter what is on the program, in this case 10 should've been automatically added to reps on pull ups. Also, we should be able to add body weight on lbs."; asked how body weight should work, he chose "BW button": a BW choice in the load calculator, the set logged as body weight plus anything added, shown as "10 × BW + 25 lb", their body weight from Measurements beside it when known). Build 1.0.302.
+
+**The first set.** src/programs/LogSession.jsx `nextSet`: with no working set in yet, the new set takes the plan's reps (or seconds, or distance, by the exercise's measure) when the plan gives one number (`planHint` is a plain number and the plan's reps hold no dash or "to"); a range such as 8–12 or 30–45 s is left empty with its grey hint, as there is no one number to put. Later sets still copy the set before them (build 1.0.300).
+
+**Body weight.** A set has `bw` in the log and `bodyweight: true` when saved; its `weightKg` is then only what was added, or null. server/workout-logs.js keeps the flag (`check`) and leaves such a set out of the 1RM it estimates from a session (`brzycki` on the added weight alone would be wrong). src/lib/workout-log.js `setsText` words it: *2 × 10 at body weight + 25 lb*, *10, 8 at body weight*; sets differ in load when the weight or the flag differs. src/programs/Plates.jsx: **Weights** · **Body weight (BW)** at the top (props `bw`, `bodyKg`, `who`); with BW the bar, plates and units go (a belt or vest isn't loaded in pairs), and in their place *BW + 25 lb* large, the client's body weight from Measurements (*Avery's body weight: 180 lb, from Measurements; about 205 lb in all*) or *Body weight, plus anything added on a belt or a vest.*, **Added weight, if any, in lb** and **Nothing added**, **+10**, **+25**, **+35**, **+45**, **+55** (kg: +5 to +25); the button **Use BW + 25 lb for set 1** gives `onUse(added, true)`. The log fetches the body weight once from GET /clients/:id/tests (`latestWeightKg`), on the trainer's side only (`self` is /me and the trainer's own, which can't read it that way). In the set, a BW set's box shows **BW+** in the accent colour before the added weight, and its plate button shows the plate alone, so *25* fits at 390. A new set copies `bw` from the one before it; the first set starts at body weight when last time's first working set was; a saved log reopened keeps it (`toBox`).
+
+What turned out differently: the first walk crashed with *props is not defined*: the form is `LogForm`, which takes `self` itself, not `props`. The first look at a BW set showed *BW + :* with the number cut off; the tag became *BW+* at 11 px and the unit left the plate button.
+
+**Checked** in Chromium at 390, dark and light, on a throwaway database (Avery at 180 lb in Measurements, Push-up's plan changed to 3 × 10): the first set came in at 10; Plates → Body weight (BW) → +25 showed *BW + 25 lb* and *Avery's body weight: 180 lb … about 205 lb in all*; Use put *BW+ 25* in the set; the next set copied it; End workout saved `{ reps: 10, weightKg: 11.34, bodyweight: true }` twice; the line read *2 × 10 at body weight + 25 lb*, and the next session's *Last time* the same. No page errors. npm test: 176 pass, the same 2 known failures. Not checked on the iPhone, nor on /me (no body weight line there by design), nor Coach IQ's *Next time* for a body-weight lift (it still reads the added weight as the weight).
+
+Files: src/programs/LogSession.jsx, src/programs/Plates.jsx, src/lib/workout-log.js, server/workout-logs.js, MANUAL.md (5.7 step 5, and Body weight after Plates), CHANGELOG.md.
+
 **Plates on every lift, and quick reps as a circled r button** (31 Dec 2026; Glenn, with a phone screenshot of the log on Machine shoulder press, whose weight box had only "lb": "Always have the load calculator available. Have as a button like the load calculator button. Use the r in a circle icon we had used before."). Build 1.0.301.
 
 **Plates everywhere.** src/programs/LogSession.jsx: the weight box's Plates button (lucide Disc and the unit, `data-plates-open`) was only on lifts with a bar (`r.e.barbell`, build 1.0.244); now on every weight box, in `weightBox` and in the single exercise's set row. Plates itself is unchanged: its **No bar** is there for dumbbells and machines; the bar picked is still kept on the phone. The set row's grid is now always the old barbell one, with the weight a little wider (`2.8rem 1fr 1.3fr 44px 44px`, was 1.15fr), so *115* isn't cut beside the button at 390.
@@ -5023,7 +5035,9 @@ it.
      together**).
 5. As each set is done, tap **Add a set**. The first set comes in with
    empty boxes, showing last time's numbers in grey (or, with no last time,
-   the plan's, such as *8–12*). Type the **reps** and the weight. The grey
+   the plan's, such as *8–12*). Where the plan has one number, such as
+   *3 × 10*, the first set's reps (or time, or distance) start at it: *10*.
+   A range stays grey. Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
@@ -5147,6 +5161,22 @@ you load:
    much is on each side. Tap **lb** or **kg** at the top right to work in
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
+
+**Body weight.** For a pull-up, a dip or a push-up, the weight is the
+client's own:
+
+1. Tap the plate button in the set's weight box, then **Body weight (BW)**
+   at the top of **Plates** (**Weights** goes back).
+2. If they wear a belt or a vest, tap what is added, such as **+25**, or
+   type it in **Added weight, if any, in lb**. **Nothing added** is body
+   weight alone. Under **BW + 25 lb** it says their body weight from their
+   Measurements, if they have one, such as *Avery's body weight: 180 lb,
+   from Measurements; about 205 lb in all*.
+3. Tap **Use BW + 25 lb for set 1**. The box shows **BW+** and *25*.
+
+The set is saved as *10 at body weight + 25 lb*. The next set starts at body
+weight too, and so does the first set next time. A set at body weight is
+never used to work out a 1RM.
 
 **Resting between sets.** At the foot of the box, under the workout's
 clock and above **End workout**, is the rest bar (only while a workout goes
