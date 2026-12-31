@@ -485,7 +485,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               const forClient = !p.frozen && !p.template;
               const head = (words) => <div className="px-3 pt-2 pb-1 text-xs font-semibold" style={{ color: "var(--iron)" }} role="presentation">{words}</div>;
               return (
-                <div className="flex items-start justify-between gap-3" data-program-head="">
+                <div className="flex items-start justify-between gap-3 mb-2" data-program-head="">
                   {/* The marks (Current, Hidden) after the name, and below it when the line has no room left beside the
                       buttons (Glenn, 31 Dec 2026: "move the current badge after the name of the program, unless theres no
                       room there (with the buttons) then move it below the name"): one wrapping line. */}
@@ -699,7 +699,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
         return (
           <div key={d.id} className={editing ? "cx-day-and-iq" : undefined}>
           <section id="day-panel" role={p.days.length > 1 ? "tabpanel" : undefined} aria-labelledby={p.days.length > 1 ? `day-tab-${d.id}` : undefined} className="cx-card p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2" data-day-head="">
               <h3 className="font-semibold text-lg">{d.name}{d.kindLabel && !d.name.toLowerCase().startsWith(d.kindLabel.split(" ")[0].toLowerCase()) && <span className="text-xs font-normal ml-2" style={muted}>{d.kindLabel}</span>}</h3>
               <div className="flex items-center gap-1">
                 {editing && p.days.length > 1 && <button type="button" className="cx-icon-btn" disabled={busy} onClick={() => setOrdering(true)} aria-label="Change the order of the days" title="Order of the days"><ArrowUpDown size={16} aria-hidden="true" /></button>}

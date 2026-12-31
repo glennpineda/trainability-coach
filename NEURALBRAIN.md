@@ -22,6 +22,19 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**More space under the buttons on the program and day cards** (31 Dec 2026; Glenn, with a phone screenshot of a day's
+Log this session and Edit circled, the line under them close: "Make more space below the buttons here").
+
+Build 1.0.341.
+
+How it was done. The buttons are 40px, taller than the name beside them, so the next line sat against them. The
+day's head row (`src/programs/Designer.jsx`, now `data-day-head`) and the program card's (`data-program-head`) have
+`mb-2` below them. Glenn's screenshot was of the live site, a build before 1.0.336 (Log still left of Edit there).
+
+Checks: build, check-ui, `npm test` 201 pass. Screenshots: phone and computer, dark.
+
+Files: src/programs/Designer.jsx, package.json, package-lock.json.
+
 **Coach's own Stripe account: what to set up, copied from Studio's** (31 Dec 2026; Glenn, asked "Is there a way we can
 use Studios stripe payments/checkout/account so Coach doesn't have to set it up?", was told it could share the one
 account with a small Studio change (Studio's nightly check for payments with no record, `server/stripe-unrecorded.js`,
