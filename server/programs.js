@@ -3,6 +3,7 @@ import { insertWithNewId } from "./ids.js";
 import { LEVELS, measureOf } from "./coach-iq.js";
 import * as library from "./library.js";
 import * as equipment from "./equipment.js";
+import * as storeListing from "./store-listing.js";
 import * as limitations from "./limitations.js";
 import * as workoutLogs from "./workout-logs.js";
 import * as taste from "./taste.js";
@@ -321,7 +322,9 @@ export async function lastLogged(ids) {
 
 /* Current and hidden, as the screens take them. */
 const marksOf = (r) => ({ ...(Number(r.current) ? { current: true } : {}), ...(Number(r.hidden) ? { hidden: true } : {}),
-  ...(Number(r.template) ? { template: true } : {}), ...(Number(r.store_on) ? { onStore: true } : {}) });
+  ...(Number(r.template) ? { template: true } : {}),
+  /* A template whose Store listing has been started (or marked for the store before listings, build 1.0.299). */
+  ...(Number(r.template) && (Number(r.store_on) || storeListing.started(r)) ? { storeDraft: true } : {}) });
 
 /**
  * The client's current program (Glenn, 30 Dec 2026): at most one per client and trainer, so making one current takes
@@ -1022,6 +1025,10 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
   }
   if (frozen) out.frozen = true;
   if (withCheck) out.check = check(out, rows, ctx, own);
+  /* A template's Store listing, with what the program says itself and what is still to do (step 1 of the Program Store). */
+  if (Number(program.template)) {
+    out.storeListing = { ...storeListing.forScreen(program), facts: storeListing.factsOf(out), ready: storeListing.readiness(storeListing.listingOf(program), out) };
+  }
   return out;
 }
 
@@ -1213,7 +1220,7 @@ export async function copyFor(trainerId, program, client, placeId, { name, level
 const FRESH = {
   current: 0, hidden: 0, template: 0, made_by_id: "", made_by_name: "", from_program_id: "", from_program_name: "", from_client_name: "",
   based_on_id: "", based_on_name: "", based_on_by: "", origin_id: "", origin_name: "", origin_by: "",
-  store_on: 0, store_at: "", store_by: "", store_off_at: "", template_id: "", template_name: "", template_sync: 0, template_base: null,
+  store_on: 0, store_at: "", store_by: "", store_off_at: "", store_listing: null, template_id: "", template_name: "", template_sync: 0, template_base: null,
 };
 
 /* What an exercise row is, for telling a change: the exercise and every part of its dose. */

@@ -62,9 +62,9 @@ _Not thought through yet._
   the template as a system-wide template, let's make sure we keep the history of it (who made it)", then "We are not
   going to build this now, but we can have the setting for it, templates are the programs we can publish to the
   program store (program marketplace)".) Templates already keep who made them, what they came from and the first in
-  their line, and a **Publish on the Program Store** switch records who published and when (build 1.0.299). Still to
-  decide: price, a description for the store, review before a template is listed, who can buy, and how another
-  trainer's copy is credited.
+  their line. The plan is docs/PROGRAM-STORE.md (31 Dec 2026), with its mock-up: clients and members buy (Glenn:
+  "Clowns and members primarily", "that was an autocorrect, I meant Clients"); step 1, each template's **Store
+  listing**, is built (build 1.0.329); steps 2–7 and the plan's questions wait for Glenn.
 
 - **Workout logging, phases 2 to 4.** (3 Dec 2026; Glenn: "Let's plan how
   we can log a workout … The log should help with modifying the next

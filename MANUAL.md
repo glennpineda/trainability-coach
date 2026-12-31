@@ -3495,7 +3495,7 @@ session**, **Make it current** or **Send to**. Under the buttons:
 
 - **Used for** — each client's program made from it, with *kept in step* or
   *a copy*. Tap a name to open it.
-- **Program Store** — see below.
+- **Store listing** — see below.
 
 **Copying a template.** Tap **Save as a new template** on a template to make
 a copy you can change. The copy keeps where it came from: *Based on
@@ -3547,12 +3547,41 @@ the template changed since their program last matched it. While a template
 is archived, nothing is offered and the switch can't be turned on.
 
 **The Program Store.** Templates are the programs that will go on the
-Program Store, which is coming. On a template, under **Program Store**, turn
-on **Publish on the Program Store**. The template is marked **On the Program
-Store**, on its page and in the list, with *Published Dec 31, 2026 by Casey
-Lane*. Turn it off to take it off: it says *Taken off the store* with the
-date. Nothing is sold or shown to anyone yet; the line under the switch says
-*The Program Store is coming.*
+Program Store, where clients and members will buy them. The store is coming;
+for now you write each template's listing. Under **Store listing** on a
+template it says **Draft** and how much is done, such as *6 of 7 done*, with a
+tick by each part: **A cover**, **One line**, **About the program**, **Who
+it's for**, **A price**, **The right to use the pictures** and **Coach IQ's
+check: nothing to stop at**. **Your store profile (comes next)** is not yet
+there to fill in.
+
+1. Tap **Edit the listing**.
+2. **Store name**: leave it empty to use the template's name.
+3. **One line**: what it does, in up to 90 characters, such as *Get stronger
+   in the big three, three days a week*.
+4. **Cover**: tap **Choose a cover** and pick a photo. Coach cuts it wide
+   (16:9). Slide **Where the square sits** to choose the square the store's
+   tiles will show, then tap **Use this cover**. **Change the cover** or
+   **Take it out** later.
+5. **More pictures**: tap **+** to add one, up to 5. Tap the **×** on one to
+   take it out. With any picture, tick **I have the right to use these
+   pictures, and anybody in them has agreed.**
+6. Write **About the program**, **Who it's for**, **Not for** (an injury it
+   doesn't suit, say) and **What to expect** (what it does, with no promised
+   numbers). Write them for somebody who trains, not for a coach.
+7. **Questions and answers** if you like: **Add a question**, up to 6.
+8. **Price**, in dollars (from $0.50 to $1,000), the **Category**, and up to
+   5 **Tags** with commas between.
+9. Tap **Save**.
+
+Under **From the program**, the goal, level, weeks, days a week and minutes,
+and **What you'll need** (the equipment its exercises use), fill themselves in
+and change when the template does. Tap **Preview** to see the program's page
+as a client or member will: the cover, the one line, the weeks, days and
+sessions, you as the author, what they'll need, what it's not for, your words,
+**A look inside** (the first day's exercises; *The other 23 sessions once you
+have it*), the questions and the price. Nothing can be bought yet. In the
+list, a template with a listing started is marked **Store listing**.
 
 <div style="page-break-after: always;"></div>
 

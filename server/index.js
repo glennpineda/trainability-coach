@@ -15,6 +15,7 @@ import * as principles from "./principles.js";
 import * as books from "./books.js";
 import * as trainerSettings from "./trainer-settings.js";
 import * as programs from "./programs.js";
+import * as storeListing from "./store-listing.js";
 import * as taste from "./taste.js";
 import * as payouts from "./payouts.js";
 import * as w8ben from "./w8ben.js";
@@ -121,6 +122,8 @@ app.use("/api/assistant", express.json({ limit: "32mb" }));
 app.use("/api/attachments", express.json({ limit: "1mb" }));
 /* A set of progress photos: four pictures, shrunk in the browser to 3 MB at most each, and their small copies. */
 app.use(/^\/api\/clients\/[^/]+\/progress-photos$/, express.json({ limit: "20mb" }));
+/* A Store listing's cover and its square, or one more picture, made smaller in the browser first (store-listing.js). */
+app.use(/^\/api\/programs\/[^/]+\/store\/(cover|pictures)$/, express.json({ limit: "4mb" }));
 /* A lift check's stills: twelve JPEGs at most, each under half a megabyte (server/lift-checks.js). */
 app.use(/^\/api\/clients\/[^/]+\/lift-checks$/, express.json({ limit: "10mb" }));
 /* Photos of a place, to read its equipment from (equipment-photos.js): up to 6, made smaller by the page first. */
@@ -3375,6 +3378,46 @@ app.post("/api/programs/:id/store", asSignedIn("POST /programs/store", async (re
   await programs.setStore(program, req.body.on, user.name);
   await sendProgram(res, user, program);
 }));
+
+/* A template's Store listing (server/store-listing.js; Glenn, 31 Dec 2026: "Yes, start step 1", docs/PROGRAM-STORE.md):
+   what the author writes, the cover and its square, and up to five more pictures. Each answers the program. */
+async function listingTemplate(req, res, user) {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) { notFound(res); return null; }
+  if (!Number(program.template)) { res.status(400).json({ error: "Only a template goes on the Program Store. Save it as a template first.", code: "not_template" }); return null; }
+  return program;
+}
+app.put("/api/programs/:id/store/listing", asSignedIn("PUT /programs/store/listing", async (req, res, user) => {
+  const program = await listingTemplate(req, res, user);
+  if (!program) return;
+  const out = storeListing.readListing(req.body || {}, program);
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  await storeListing.saveListing(program, out.listing);
+  await sendProgram(res, user, program);
+}));
+for (const [method, route, act] of [
+  ["post", "cover", (program, body) => storeListing.setCover(program, body || {})],
+  ["delete", "cover", async (program) => { await storeListing.removeCover(program); return {}; }],
+  ["post", "pictures", (program, body) => storeListing.addPicture(program, body || {})],
+  ["delete", "pictures/:tag", (program, _body, req) => storeListing.removePicture(program, req.params.tag)],
+]) {
+  app[method](`/api/programs/:id/store/${route}`, asSignedIn(`${method.toUpperCase()} /programs/store/${route}`, async (req, res, user) => {
+    const program = await listingTemplate(req, res, user);
+    if (!program) return;
+    const out = await act(program, req.body, req);
+    if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+    await sendProgram(res, user, program);
+  }));
+}
+/* A listing's picture. Not private (the store will show them to anybody); its name has a random part, and a new
+   picture gets a new name, so it can be kept a long time. */
+app.get("/api/store-picture/:name", (req, res) => {
+  const file = storeListing.pictureFile(req.params.name);
+  if (!file) return res.status(404).json({ error: "Not found", code: "not_found" });
+  res.set("Cache-Control", "public, max-age=31536000, immutable");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.sendFile(file, (err) => { if (err && !res.headersSent) res.status(404).json({ error: "Not found", code: "not_found" }); });
+});
 
 /* Keep it in step with the template, or not (`{ on }`); the link stays either way. On needs the template still there. */
 app.post("/api/programs/:id/sync", asSignedIn("POST /programs/sync", async (req, res, user) => {

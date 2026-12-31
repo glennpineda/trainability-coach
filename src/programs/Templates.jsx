@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BookCopy, Check, History, Link2, Store } from "lucide-react";
+import { BookCopy, Check, History, Link2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { DialogShell } from "../chrome/DialogShell";
 import { BusyWords } from "../chrome/BusyWords";
@@ -65,24 +65,6 @@ export function TemplateHistory({ p, me }) {
       {p.basedOn && <span>Based on “{p.basedOn.name}” by {byWords(p.basedOn.by, me)}</span>}
       {p.origin && <span>First made as “{p.origin.name}” by {byWords(p.origin.by, me)}</span>}
       {p.fromProgram && <span>Saved from {p.fromProgram.name}{p.fromProgram.clientName ? `, ${p.fromProgram.clientName}'s program` : ""}</span>}
-    </div>
-  );
-}
-
-/** The Program Store setting (Glenn, 31 Dec 2026: "templates are the programs we can publish to the program store"). */
-export function StoreSection({ p, busy, onSet }) {
-  const s = p.store || {};
-  return (
-    <div className="mt-3 pt-3 border-t" style={{ borderColor: "var(--iron-line)" }} role="group" aria-label="Program Store" data-store="">
-      <span className="text-sm font-semibold mb-1.5 flex items-center gap-1.5"><Store size={15} style={{ color: "var(--accent)" }} aria-hidden="true" /> Program Store</span>
-      <button type="button" role="switch" aria-checked={!!s.on} disabled={busy} className="flex items-center gap-2.5 text-sm text-left" onClick={() => onSet(!s.on)} data-store-switch="">
-        <span className={`cx-switch${s.on ? " cx-switch-on" : ""}`} aria-hidden="true" />
-        <span>Publish on the Program Store</span>
-      </button>
-      <p className="text-sm mt-2" style={muted}>
-        {s.on ? `Published ${fmtDay(s.at)}${s.by ? ` by ${s.by}` : ""}. ` : s.offAt ? `Taken off the store ${fmtDay(s.offAt)}. ` : ""}
-        The Program Store is coming. {s.on ? "Your template will be listed there once it opens." : "Publish it, and it will be listed there once it opens."}
-      </p>
     </div>
   );
 }

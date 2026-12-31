@@ -828,6 +828,9 @@ const COLUMNS = [
   ["coach_programs", "template_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
   ["coach_programs", "template_sync", "INTEGER NOT NULL DEFAULT 0"],
   ["coach_programs", "template_base", "MEDIUMTEXT NULL"],
+  /* A template's Store listing (server/store-listing.js; Glenn, 31 Dec 2026, step 1 of docs/PROGRAM-STORE.md): what
+     the author writes, the price and the pictures' tags, as JSON. */
+  ["coach_programs", "store_listing", "MEDIUMTEXT NULL"],
   ["coach_program_days", "kind", "VARCHAR(16) NOT NULL DEFAULT 'full'"],
   /* A place that is one of Studio's (build 1.0.34; Glenn, 18 Oct 2026: "if
      the trainer is connected to a place in Studio, let's get that

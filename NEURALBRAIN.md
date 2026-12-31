@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The Program Store plan, and step 1: a template's Store listing** (31 Dec 2026; Glenn: "can you create a plan on what we need for these templates to get program store ready? Any products in a market place, what do they need (price, description, any program variables, but also visuals such as cover photo, author/designer etc). Let's mock up a plan so we can start creating it.", then, asked who buys first: "Clowns and members primarily", "that was an autocorrect, I meant Clients", then "Yes, start step 1"). Build 1.0.329.
+
+**The plan.** docs/PROGRAM-STORE.md, with docs/program-store-mockup.png (an HTML page drawn and screenshotted: the template's Store listing as its author fills it, and the program's page as a buyer sees it). Studio first: an Explore agent read Studio's Store (server/shop.js, schema.js products 2894-3085, src/kiosk/Shop.jsx, StoreTab.jsx) read-only. It is the front desk's shelf, not a marketplace: one 600 × 600 picture kept in the row (products.photo, a data URL, cut in the browser by src/lib/images.js toProductDataUrl, JPEG 0.85), no description, no draft or review, only a master lists, prices in USD cents ($0.50 to $1,000), each sale a one-off PaymentIntent, order_items keeping the name and price as sold, refunds whole and with a reason, Take it off sale / Put it back on sale, categories, nothing digital but gift cards. Copied: those money rules, archive not delete, categories, cutting the picture in the browser; the listing designed fresh. The plan: what a template needs (name and one line; a 16:9 cover with a square for tiles and up to 5 more pictures, the rights ticked; an author's store profile with credentials, Verified only once a master has seen proof, and the template's line credited; about, who it's for and not for, what to expect, questions; the facts from the program; price; category, tags, featured), getting listed (Draft, Sent for review, Listed or Changes asked, Taken off sale, a Ready to send checklist), after a sale (the author's share through Payouts, ratings later, refunds), the data, seven steps, and the questions for Glenn. **Who buys** decided: clients and members, primarily; so the page speaks to somebody who trains, safety before the price (Not for, Before you start, an *Is this for you?* before paying, their trainer told), Studio's members through Studio's /me (a Studio prompt, question 10), a trainer's licence later if at all. His "Clowns" was quoted as he wrote it once he said it was autocorrect (I had first written "Clients" in his quote).
+
+**Step 1.** server/store-listing.js (new): the listing as one JSON column, `coach_programs.store_listing` (MEDIUMTEXT, in COLUMNS): title (60), line (90), about (2,000), forWho, notFor, expect (600 each), faq (up to 6, a question 120 and its answer 500, both or neither), priceCents (50 to 100,000, or none), category (Strength, Muscle size, Fat loss and conditioning, Mobility, Sport, General fitness; the goal's to start with), tags (up to 5, 24 each, lower case, once each), rights, cover and pictures (tags). `readListing` checks each in plain words (*The one line is up to 90 characters.*, *A price is from $0.50 to $1,000.*, *Give each question its answer, or take it out.*, *Choose a category.*). Pictures are files, store/<program>-<tag>.jpg and the cover's square <tag>.s.jpg, the tag 12 random hex: `setCover` (a JPEG cover up to 1.5 MB and its square up to 400 KB, the old pair deleted), `addPicture` (up to 5, 1.5 MB), `removePicture`, `removeCover`; only JPEG bytes (FF D8) taken. `factsOf(full)`: goal, level, kind, weeks, days a week, minutes, sessions in all (weeks × days), place, the equipment its exercises use from the library's brief (a one-of left out when one of its choices is needed anyway, else "dumbbells or kettlebells"), `needs` as one sentence (*Dumbbells, a flat bench and a pull-up bar*; *Nothing but your own body weight*), focus, the first day's exercises with their doses and how many other sessions. `readiness`: A cover, One line, About the program, Who it's for, A price, The right to use the pictures (done when there are none), Coach IQ's check (*nothing to stop at* or *N to stop at*), and Your store profile (`soon`, step 2). server/programs.js: `full()` adds `storeListing` (the listing for the screen with the pictures' addresses, categories and limits, `facts`, `ready`) on a template; `marksOf` gives `storeDraft` to a template with a listing started or marked with the old switch; FRESH clears `store_listing` on a copy. server/index.js: PUT /api/programs/:id/store/listing, POST and DELETE /store/cover, POST /store/pictures, DELETE /store/pictures/:tag (templates only: *Only a template goes on the Program Store. Save it as a template first.*; 4 MB bodies for the pictures), each answering the program; GET /api/store-picture/:name (a program id and a tag only; public, cached a year, nosniff, as the store will show them to anybody). The old POST /programs/:id/store stays for now, unused.
+
+src/programs/StoreListing.jsx (new): **Store listing** on a template's page (`data-store-listing`) with **Draft**, *6 of 7 done. Clients and members will buy it from the Program Store, which is coming.* (or *Everything is written. Sending it for review comes next.*), the ticks, **Edit the listing** and **Preview**. The editor (DialogShell, wide): Store name (the template's name as its placeholder), One line with its count, Cover (a picture cut in the browser to 16:9 at up to 1600 × 900, a dashed square over it moved by **Where the square sits**, cut at up to 600 × 600, **Use this cover**, Cancel; then the cover and its square side by side, **Change the cover**, **Take it out**), More pictures (up to 5, 1600 on the long side, × to take one out, **+**), the rights tick, About the program, Who it's for, Not for, What to expect, Questions and answers (**Add a question**, **Take it out**), Price in dollars (*Write the price in dollars, such as 29 or 29.50.*), Category (the app's Select), Tags, and **From the program** (chips and *What you'll need*). Words saved with **Save**; a picture as soon as it is used. **Preview** (`data-store-page`): the cover with *Strength · Beginner*, the name and one line, weeks, days, minutes and sessions, the author (the template's maker; *Your store profile … comes next*; *Based on … by …*), What you'll need and Not for each on their own lines, the words, **A look inside · Day A** with *The other 23 sessions once you have it*, the pictures, Questions, the price with *Updates from the author included*, and **Get the program** greyed; *Nothing can be bought yet.* src/programs/Designer.jsx shows it on a template in place of the switch; src/programs/Templates.jsx loses StoreSection; src/programs/ProgramMarks.jsx marks **Store listing** for `storeDraft`.
+
+What turned out differently: the first preview listed the flat bench twice (once alone, once in "a flat bench or a plyo box") and squeezed the equipment beside its label; now a one-of already covered is left out, the list is one sentence, and it sits on its own lines. A template built with no place uses a lot of equipment, so its sentence is long: that is the program, not the page.
+
+Test: test/store-listing.test.mjs (a template built through the real server: the listing there with its category from the goal, the facts, each piece of equipment once, the sentence; each refusal; the words saved and tidied; a PNG refused; the cover served as image/jpeg and its square; the rights; a new cover deletes the old files; a path outside refused; five pictures and a sixth refused, one taken out and its file gone; the list's mark; a client's program has none and can't be given one). `npm test` all pass; check-ui; build. Screenshots at 390, dark and light: the section, choosing the square, the editor, the preview, the list.
+
+Files: server/store-listing.js (new), server/programs.js, server/index.js, server/db.js, src/programs/StoreListing.jsx (new), src/programs/Designer.jsx, src/programs/Templates.jsx, src/programs/ProgramMarks.jsx, test/store-listing.test.mjs (new), docs/PROGRAM-STORE.md (new), docs/program-store-mockup.png (new), MANUAL.md (5.9, The Program Store), BRAINSTORM.md (the idea points to the plan), CHANGELOG.md.
+
 **How light a light week is, settled** (31 Dec 2026; Glenn: "Go with your recommendation on periodization"). Build 1.0.328.
 
 periodization.md's **Open for Glenn (1)** (half, as the 3:1, or the TrainHeroic blog's 80%) replaced with option (c): about half the volume for somebody worn down, about 80% of the week before for somebody recovering well, the load kept close to the same either way, how tired the person is deciding; still saying neither figure has research behind it to speak of. The topic stays a draft for Glenn to approve. Into the app: server/iq-store.js runs `readFromFiles` a third time, *Settle how light a light week is*, for a periodization still as build 1.0.327 read it in with the point open (hash 9bc3458b45e3f43d), once; if live hasn't yet run the blog's read, that read brings the settled text and this one finds nothing to change. Test: trainheroic-principles (the read-in now has no open point; a second test puts build 1.0.327's open text in and sees it settled once, a draft).
@@ -5955,7 +5969,7 @@ session**, **Make it current** or **Send to**. Under the buttons:
 
 - **Used for** — each client's program made from it, with *kept in step* or
   *a copy*. Tap a name to open it.
-- **Program Store** — see below.
+- **Store listing** — see below.
 
 **Copying a template.** Tap **Save as a new template** on a template to make
 a copy you can change. The copy keeps where it came from: *Based on
@@ -6007,12 +6021,41 @@ the template changed since their program last matched it. While a template
 is archived, nothing is offered and the switch can't be turned on.
 
 **The Program Store.** Templates are the programs that will go on the
-Program Store, which is coming. On a template, under **Program Store**, turn
-on **Publish on the Program Store**. The template is marked **On the Program
-Store**, on its page and in the list, with *Published Dec 31, 2026 by Casey
-Lane*. Turn it off to take it off: it says *Taken off the store* with the
-date. Nothing is sold or shown to anyone yet; the line under the switch says
-*The Program Store is coming.*
+Program Store, where clients and members will buy them. The store is coming;
+for now you write each template's listing. Under **Store listing** on a
+template it says **Draft** and how much is done, such as *6 of 7 done*, with a
+tick by each part: **A cover**, **One line**, **About the program**, **Who
+it's for**, **A price**, **The right to use the pictures** and **Coach IQ's
+check: nothing to stop at**. **Your store profile (comes next)** is not yet
+there to fill in.
+
+1. Tap **Edit the listing**.
+2. **Store name**: leave it empty to use the template's name.
+3. **One line**: what it does, in up to 90 characters, such as *Get stronger
+   in the big three, three days a week*.
+4. **Cover**: tap **Choose a cover** and pick a photo. Coach cuts it wide
+   (16:9). Slide **Where the square sits** to choose the square the store's
+   tiles will show, then tap **Use this cover**. **Change the cover** or
+   **Take it out** later.
+5. **More pictures**: tap **+** to add one, up to 5. Tap the **×** on one to
+   take it out. With any picture, tick **I have the right to use these
+   pictures, and anybody in them has agreed.**
+6. Write **About the program**, **Who it's for**, **Not for** (an injury it
+   doesn't suit, say) and **What to expect** (what it does, with no promised
+   numbers). Write them for somebody who trains, not for a coach.
+7. **Questions and answers** if you like: **Add a question**, up to 6.
+8. **Price**, in dollars (from $0.50 to $1,000), the **Category**, and up to
+   5 **Tags** with commas between.
+9. Tap **Save**.
+
+Under **From the program**, the goal, level, weeks, days a week and minutes,
+and **What you'll need** (the equipment its exercises use), fill themselves in
+and change when the template does. Tap **Preview** to see the program's page
+as a client or member will: the cover, the one line, the weeks, days and
+sessions, you as the author, what they'll need, what it's not for, your words,
+**A look inside** (the first day's exercises; *The other 23 sessions once you
+have it*), the questions and the price. Nothing can be bought yet. In the
+list, a template with a listing started is marked **Store listing**.
 
 <div style="page-break-after: always;"></div>
 

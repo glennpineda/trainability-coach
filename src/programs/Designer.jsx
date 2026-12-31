@@ -31,7 +31,8 @@ import { runsWords } from "../lib/program-end";
 import { SegRow } from "../chrome/SegRow";
 import { PersonPicker } from "../chrome/PersonPicker";
 import { CopyProgram } from "./CopyProgram";
-import { SaveTemplate, StoreSection, TemplateChanges, TemplateHistory, TemplateLink, TemplateUses } from "./Templates";
+import { SaveTemplate, TemplateChanges, TemplateHistory, TemplateLink, TemplateUses } from "./Templates";
+import { StoreListingSection, StoreListingDialog, StorePreview } from "./StoreListing";
 import { clientInitials, personOptions } from "../clients/format";
 import { Select } from "../chrome/Picker";
 
@@ -391,6 +392,8 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
     requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ block: "start" }));
   }, [startEditing, p]);
 
+  /* The Store listing's editor or its preview (StoreListing.jsx). */
+  const [storeOpen, setStoreOpen] = useState(null);
   const call = async (method, path, body, keepOpen = false) => {
     setBusy(true); setError("");
     try {
@@ -576,7 +579,9 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               )}
             </div>
             {p.template && <TemplateUses p={p} onOpen={(pid) => onOpen?.(pid, "", { template: false })} />}
-            {p.template && <StoreSection p={p} busy={busy} onSet={async (on) => { const out = await call("POST", `/programs/${p.id}/store`, { on }, true); if (out) setToast({ message: on ? "Published on the Program Store." : "Taken off the Program Store.", id: Date.now() }); }} />}
+            {p.template && <StoreListingSection p={p} onEdit={() => setStoreOpen("edit")} onPreview={() => setStoreOpen("preview")} />}
+            {storeOpen === "edit" && p.storeListing && <StoreListingDialog p={p} onClose={() => setStoreOpen(null)} onSignedOut={onSignedOut} onChanged={(out) => { setP(out); setVersion(v => v + 1); }} />}
+            {storeOpen === "preview" && p.storeListing && <StorePreview p={p} me={p.madeBy?.name} onClose={() => setStoreOpen(null)} />}
             {/* A load the client can't use on paper: a share of a 1RM with no
                 weight worked out prints as the bare percentage (Run 1, B-11). */}
             {(() => {
