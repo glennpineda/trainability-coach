@@ -475,7 +475,52 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
       <section className="cx-card p-4">
         {(
           <>
-            <h2 className="cx-display text-2xl">{p.name}</h2>
+            {/* Edit and ⋯ at the top right, as the day's card has Edit (Glenn, 31 Dec 2026: "can we have the edit the details
+                and the more button on the top right corner of that card like we do for the workout day card below? rename
+                edit the details to just "edit""); the rest under ⋯ in two groups (the same day: "put some of these links in
+                a ... button"). */}
+            {(() => {
+              const own = (clients || []).some(c => c.self && c.id === p.clientId);
+              const who = own ? "you" : firstOf(p.clientName);
+              const forClient = !p.frozen && !p.template;
+              const head = (words) => <div className="px-3 pt-2 pb-1 text-xs font-semibold" style={{ color: "var(--iron)" }} role="presentation">{words}</div>;
+              return (
+                <div className="flex items-start justify-between gap-3" data-program-head="">
+                  <h2 className="cx-display text-2xl min-w-0">{p.name}</h2>
+                  <div className="flex items-center gap-1.5 flex-none">
+                    {!p.frozen && <button type="button" className="cx-btn-row min-h-[40px]" onClick={() => setEditing({ kind: "details" })} data-program-edit=""><Pencil size={14} aria-hidden="true" /> Edit</button>}
+                    <MoreMenu id={`program-${p.id}`} label={p.template ? "More for this template" : "More for this program"} align="right">
+                    {head(p.template ? "Print" : forClient ? `For ${own ? "you" : firstOf(p.clientName)}` : "Print")}
+                    {/* Straight to the client's conversation with it attached (Run 1, U-8; Glenn: "Send button + check"); a client
+                        kept in Coach reads it on /me (review phase 6). In the menu since 31 Dec 2026 (Glenn: "move the send to
+                        avery link inside the more button"). */}
+                    {onSend && forClient && (
+                      <button type="button" className="cx-btn-row" data-send-program="" onClick={() => (sendIssues(p).length ? setSending(true) : onSend(p.clientId, p))}>
+                        <Send size={15} aria-hidden="true" /> Send to {firstOf(p.clientName)}
+                      </button>
+                    )}
+                    <button type="button" className="cx-btn-row" onClick={() => setPrinting(true)}><Printer size={15} aria-hidden="true" /> {p.template ? "Print" : "Print for the client"}</button>
+                    {/* The client's current program, and whether they see it (Glenn, 30 Dec 2026: "the trainer has to be able
+                        to assign the client their "current" program", "unless the trainer decides to hide it"). */}
+                    {forClient && (
+                      <button type="button" className="cx-btn-row" disabled={busy} data-make-current="" onClick={() => call("POST", `/programs/${p.id}/current`, { on: !p.current }, true)}>
+                        <Star size={15} aria-hidden="true" /> {p.current ? "Not current any more" : "Make it current"}
+                      </button>
+                    )}
+                    {forClient && !own && (
+                      <button type="button" className="cx-btn-row" disabled={busy} data-hide-program="" onClick={() => call("POST", `/programs/${p.id}/hidden`, { on: !p.hidden }, true)}>
+                        {p.hidden ? <><Eye size={15} aria-hidden="true" /> Show to {who}</> : <><EyeOff size={15} aria-hidden="true" /> Hide from {who}</>}
+                      </button>
+                    )}
+                    {head("Copies")}
+                    {clients && <button type="button" className="cx-btn-row" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> {p.template ? "Use for a client" : "Use for another client"}</button>}
+                    {/* Any program kept as a template; a template copied to a new one (Glenn, 30-31 Dec 2026). */}
+                    <button type="button" className="cx-btn-row" data-save-as-template="" onClick={() => setSaving(true)}><BookCopy size={15} aria-hidden="true" /> {p.template ? "Save as a new template" : "Save as a template"}</button>
+                  </MoreMenu>
+                  </div>
+                </div>
+              );
+            })()}
             <ProgramMarks p={p} who={(clients || []).some(c => c.self && c.id === p.clientId) ? "you" : firstOf(p.clientName)} className="mt-1 mb-0.5" />
             {p.template && <TemplateHistory p={p} />}
             <div className="text-sm" style={muted}>
@@ -542,51 +587,14 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 <button type="button" className="cx-link" disabled={busy} onClick={() => call("PATCH", `/programs/${p.id}`, { placeId: gym.placeId })}>Use {gym.name}</button>
               </div>
             )}
-            {/* Three out, the rest under ⋯ in two groups (Glenn, 31 Dec 2026: "I think we need to categorize and maybe put
-                some of these links in a ... button, theres just way too many buttons here right now"); Studio's MoreMenu. */}
-            {(() => {
-              const own = (clients || []).some(c => c.self && c.id === p.clientId);
-              const who = own ? "you" : firstOf(p.clientName);
-              const forClient = !p.frozen && !p.template;
-              const head = (words) => <div className="px-3 pt-2 pb-1 text-xs font-semibold" style={{ color: "var(--iron)" }} role="presentation">{words}</div>;
-              return (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3" data-program-actions="">
-                  {!p.frozen && <button type="button" className="cx-btn-row" onClick={() => setEditing({ kind: "details" })}><Pencil size={15} aria-hidden="true" /> Edit the details</button>}
-                  {/* Straight to the client's conversation with it attached (Run 1, U-8; Glenn: "Send button + check"); a client
-                      kept in Coach reads it on /me (review phase 6). */}
-                  {onSend && forClient && (
-                    <button type="button" className="text-sm cx-link" onClick={() => (sendIssues(p).length ? setSending(true) : onSend(p.clientId, p))}>
-                      <Send size={15} aria-hidden="true" /> Send to {firstOf(p.clientName)}
-                    </button>
-                  )}
-                  {billy?.available && !p.frozen && (
-                    <button type="button" className="text-sm cx-link" onClick={() => askBilly(p.template ? `Look over my template “${p.name}” (${p.id}). What would you change or add next?` : `Look over my program “${p.name}” for ${p.clientName} (${p.id}). What would you change or add next?`)}>
-                      <Sparkles size={15} aria-hidden="true" /> Ask Billy about it
-                    </button>
-                  )}
-                  <MoreMenu id={`program-${p.id}`} label={p.template ? "More for this template" : "More for this program"} align="left">
-                    {head(p.template ? "Print" : forClient ? `For ${own ? "you" : firstOf(p.clientName)}` : "Print")}
-                    <button type="button" className="cx-btn-row" onClick={() => setPrinting(true)}><Printer size={15} aria-hidden="true" /> {p.template ? "Print" : "Print for the client"}</button>
-                    {/* The client's current program, and whether they see it (Glenn, 30 Dec 2026: "the trainer has to be able
-                        to assign the client their "current" program", "unless the trainer decides to hide it"). */}
-                    {forClient && (
-                      <button type="button" className="cx-btn-row" disabled={busy} data-make-current="" onClick={() => call("POST", `/programs/${p.id}/current`, { on: !p.current }, true)}>
-                        <Star size={15} aria-hidden="true" /> {p.current ? "Not current any more" : "Make it current"}
-                      </button>
-                    )}
-                    {forClient && !own && (
-                      <button type="button" className="cx-btn-row" disabled={busy} data-hide-program="" onClick={() => call("POST", `/programs/${p.id}/hidden`, { on: !p.hidden }, true)}>
-                        {p.hidden ? <><Eye size={15} aria-hidden="true" /> Show to {who}</> : <><EyeOff size={15} aria-hidden="true" /> Hide from {who}</>}
-                      </button>
-                    )}
-                    {head("Copies")}
-                    {clients && <button type="button" className="cx-btn-row" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> {p.template ? "Use for a client" : "Use for another client"}</button>}
-                    {/* Any program kept as a template; a template copied to a new one (Glenn, 30-31 Dec 2026). */}
-                    <button type="button" className="cx-btn-row" data-save-as-template="" onClick={() => setSaving(true)}><BookCopy size={15} aria-hidden="true" /> {p.template ? "Save as a new template" : "Save as a template"}</button>
-                  </MoreMenu>
-                </div>
-              );
-            })()}
+            {/* Ask Billy, under the details; Edit and ⋯ are at the card's top right (programHead). */}
+            {billy?.available && !p.frozen && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3" data-program-actions="">
+                <button type="button" className="text-sm cx-link" onClick={() => askBilly(p.template ? `Look over my template “${p.name}” (${p.id}). What would you change or add next?` : `Look over my program “${p.name}” for ${p.clientName} (${p.id}). What would you change or add next?`)}>
+                  <Sparkles size={15} aria-hidden="true" /> Ask Billy about it
+                </button>
+              </div>
+            )}
             {p.template && <TemplateUses p={p} onOpen={(pid) => onOpen?.(pid, "", { template: false })} />}
             {p.template && <StoreListingSection p={p} onEdit={() => setStoreOpen("edit")} onPreview={() => setStoreOpen("preview")} onProfile={() => setStoreOpen("profile")} onSignedOut={onSignedOut} onChanged={(out) => { setP(out); setVersion(v => v + 1); }} />}
             {storeOpen === "edit" && p.storeListing && <StoreListingDialog p={p} onClose={() => setStoreOpen(null)} onSignedOut={onSignedOut} onChanged={(out) => { setP(out); setVersion(v => v + 1); }} />}

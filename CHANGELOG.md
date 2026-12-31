@@ -8,7 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
-- A program's page is calmer (1.0.334): Edit the details, Send and Ask Billy stay out; printing, making it current, hiding it and the copies are under the ⋯ beside them.
+- A program's page is calmer (1.0.334, 1.0.335): **Edit** and a ⋯ sit at the top right of the program, as on a day; sending, printing, making it current, hiding it and the copies are under the ⋯.
 
 - Program Store to browse (1.0.333): the programs on sale as tiles, by category and searched, each with its page, as a master approved it. In Coach from Templates, Browse the Program Store; on a client's page once the store is open.
 

@@ -22,6 +22,25 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The program's Edit and ⋯ at the card's top right; Send into ⋯** (31 Dec 2026; Glenn, with a screenshot of the menu
+open: "can we have the edit the details and the more button on the top right corner of that card like we do for the
+workout day card below? rename edit the details to just "edit", and move the send to avery link inside the more
+button").
+
+Build 1.0.335.
+
+How it was done. In `src/programs/Designer.jsx` the program's name is now a row (`data-program-head`) with the name on
+the left and, on the right, **Edit** (the row button with the pencil, `min-h-[40px]`, as the day's **Edit**; it opens
+the same *Edit the details* box) and the **⋯** (MoreMenu, opening leftwards from the right edge). **Send to Avery**
+moved into the menu, first under **For Avery** (`data-send-program`; the same send-issues check first). Under the
+details only **Ask Billy about it** is left (`data-program-actions`), and only when Billy is on.
+
+Checks: check-ui on their level, build, `npm test` 201 pass. Screenshots: phone dark (closed) and light (open), computer
+dark (open). The manual: **Edit** at the top right (5.1), ⋯ at the top right beside **Edit** (Use for another client),
+**Ask Billy about it** under the details (5.4), and ⋯ then **Send to Avery** (sending it to the client).
+
+Files: src/programs/Designer.jsx, MANUAL.md, CHANGELOG.md, package.json, package-lock.json.
+
 **The program page's links, three out and the rest under ⋯** (31 Dec 2026; Glenn, with a screenshot of "Standard
 Build": "I think we need to categorize and maybe put some of these links in a ... button, theres just way too many
 buttons here right now").
@@ -4921,7 +4940,7 @@ Tap one to open it; the arrow **‹** at the top left, beside *Programs*, takes
 you back. The page's heading, with
 **New program**, stays at the top as you scroll. To change the client, name,
 goal, level, place, focus, session length, how long it runs or notes later,
-tap **Edit the details**: they open in a box. Under the program's name, the
+tap **Edit** at the top right of the program: they open in a box, *Edit the details*. Under the program's name, the
 second line says how long it runs and to when, such as *runs 6 weeks (your
 setting), to Feb 7*, or once it is over *ran 8 weeks, ended Dec 20*. Tap **Save changes**, or **Cancel**. Closing it
 with something changed asks *Discard what you've changed?* first.
@@ -4930,7 +4949,7 @@ with something changed asks *Discard what you've changed?* first.
 can be the start of another's. Coach IQ copies it into their world, and the
 first client's program stays as it is.
 
-1. Open the program, tap **⋯** at the top (beside **Edit the details**), then
+1. Open the program, tap **⋯** at the top right (beside **Edit**), then
    **Use for another client**, under **Copies**.
 2. A box opens, *Use Avery's strength for another client*. Choose the client
    in **Client**. The name follows them: *Avery's strength* becomes *Jordan's
@@ -5260,7 +5279,7 @@ shows its name on the program, with its proper name in small letters
 under it when they differ; **Details** changes the name on the program.
 Tap outside it, the **×**, or press Escape to close it.
 
-**Ask Billy about it**, at the top, and **Ask Billy about** a day, open
+**Ask Billy about it**, under the program's details, and **Ask Billy about** a day, open
 Billy's panel with the question asked. He reads the program, its check and
 the suggestions, and talks it through; he changes nothing himself.
 
@@ -5386,8 +5405,8 @@ log on it. **Show to Avery** puts it back. To have clients see only their
 current program, turn on **Clients see only their current program** in
 Settings (3.5).
 
-**Sending it to the client.** Tap **Send to Avery** at the top of the
-program. Their conversation in Messages opens with the program already
+**Sending it to the client.** Tap **⋯** at the top right of the program,
+then **Send to Avery**. Their conversation in Messages opens with the program already
 attached (7.3); write a few words if you like and tap send. If a day has no
 exercises, or Coach IQ has a point to stop at, it asks first, such as *Send
 “Next block” as it is? Day B has no exercises.*: tap **Send it** to go on, or
