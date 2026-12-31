@@ -7,6 +7,7 @@ import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
   ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, Unlink2, X,
   Copy, Eye, EyeOff, Star, BookCopy,
+  Lock, LockOpen,
 } from "lucide-react";
 import { ProgramMarks } from "./ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
@@ -754,7 +755,9 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                       <button type="button" className="cx-icon-btn absolute left-1/2 -translate-x-1/2 -top-[18px] !w-9 !h-9 !rounded-full z-[1]" style={{ background: "var(--chalk)" }}
                         disabled={busy} data-link-above={e.id} aria-label={`Do ${d.exercises[i - 1].name} and ${e.name} together`} title="Link: do these together"
                         onClick={async () => { if (await call("PATCH", `/program-exercises/${e.id}`, { superset: true })) setToast({ message: `${d.exercises[i - 1].name} and ${e.name}: done together.`, id: Date.now() }); }}>
-                        <Link2 size={15} aria-hidden="true" />
+                        {/* An open padlock: not locked together yet (Glenn, 31 Dec 2026: "the linking icons I think would
+                            look better with a locked and unlocked padlock, it doesnt really look linked that icon"). */}
+                        <LockOpen size={15} aria-hidden="true" />
                       </button>
                     )}
                     {/* And the other way: linked, the line has an unlink button that splits the set there (Glenn, 31 Dec 2026:
@@ -765,7 +768,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                       <button type="button" className="cx-icon-btn absolute left-1/2 -translate-x-1/2 -top-[18px] !w-9 !h-9 !rounded-full z-[1]" style={{ background: "var(--chalk)", color: "var(--accent)" }}
                         disabled={busy} data-unlink-above={e.id} aria-label={`Stop doing ${d.exercises[i - 1].name} and ${e.name} together`} title="Unlink: do these separately"
                         onClick={async () => { if (await call("PATCH", `/program-exercises/${e.id}`, { superset: false })) setToast({ message: `${d.exercises[i - 1].name} and ${e.name}: no longer together.`, id: Date.now() }); }}>
-                        <Unlink2 size={15} aria-hidden="true" />
+                        <Lock size={15} aria-hidden="true" />
                       </button>
                     )}
                     {starts && <div className="text-sm font-semibold mb-1 ml-9" style={{ color: "var(--accent)" }}>{groupName(size)} · {size} together, little rest between</div>}

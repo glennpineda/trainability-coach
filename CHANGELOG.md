@@ -10,7 +10,7 @@ The first version of Trainability Coach, live at trainabilitycoach.com.
 
 - Program designer on a wide screen: Coach IQ's Next exercise panel follows the scroll just under the day tabs, not 48px below them.
 
-- Program designer: a link button on the line between two exercises makes them a superset in one tap, and between two linked ones an unlink button splits them.
+- Program designer: an open padlock on the line between two exercises makes them a superset in one tap; between two linked ones a closed padlock splits them.
 
 - The load calculator on a lift that isn't a barbell is one number with +1 to +55 (and minus) steps.
 

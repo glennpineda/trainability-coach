@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Padlocks for linking** (31 Dec 2026; Glenn: "the linking icons I think would look better with a locked and unlocked padlock, it doesnt really look linked that icon"). Build 1.0.320.
+
+src/programs/Designer.jsx, the buttons on the line between exercises (builds 1.0.317 and 1.0.318): LockOpen (grey) where they are apart, tapping it locks them together; Lock (in the accent colour) where they are together, tapping it opens them. The words, aria labels, titles and toasts are unchanged. Left as they were: the Link2 beside a set's letter (*1b*) and the Unlink2 beside the bin (that one takes the exercise out of the set and moves it, a different thing). Checked in Chromium at 390, dark and light: the closed blue lock between 1a and 1b, open grey ones elsewhere, both still work; no page errors.
+
+Files: src/programs/Designer.jsx, MANUAL.md (the superset bullet), CHANGELOG.md.
+
 **Coach IQ's panel sticks closer under the day tabs** (31 Dec 2026; Glenn, with a screenshot of the designer on a wide screen: "the space above this Coach IQ panel is too much when it becomes a sticky panel and follows the scroll"). Build 1.0.319.
 
 src/index.css `.cx-day-and-iq > .cx-next-helper` (from 1024px): sticky `top` 160px → 124px and `max-height` 100vh − 176px → 100vh − 140px. Measured in Chromium at 1280 × 860, dark, editing a two-day Coach IQ program scrolled down: the stuck day tabs (`.cx-day-tabs`, top 61px) end 112px into the scroll area (137px on the page with the frame's 25px); the panel stuck at 185px, 48px under them; now at 149px, 12px under, the same gap the cards keep. Phones are unchanged (the panel is under the day there, not sticky). No page errors.
@@ -4982,11 +4988,11 @@ of your own, such as a client's home, is never questioned.
 - **A superset or a giant set**: in its box (**Details**), tick **Done
   together with the exercise above (a superset; three or more together are a
   giant set)**. (A day's first exercise has nothing above it, so it has no
-  tick box.) Or, with **Edit** on, tap the **link** button (a chain in a
-  circle) on the line between two exercises: it says, for example,
+  tick box.) Or, with **Edit** on, tap the **open padlock** on the line
+  between two exercises: it says, for example,
   *Inverted row and Chin-up: done together.* Between two that are already
-  together the button is an **unlink** (a broken chain, in blue): tap it
-  to split them there, *Inverted row and Chin-up: no longer together.* A
+  together it is a **closed padlock**, in blue: tap it to split them
+  there, *Inverted row and Chin-up: no longer together.* A
   superset becomes two single exercises; a giant set, the ones above the
   line and the ones below. They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
