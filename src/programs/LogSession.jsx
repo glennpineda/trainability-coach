@@ -647,9 +647,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   };
   /* One exercise open at a time, or one superset or giant set (Glenn, 30 Dec 2026: "lets just have one exercise or
      supersets/giant sets open at a time, collapsing all other exercises"): opening one closes the rest. */
-  const openOnly = (i) => { const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
+  /* Opening or closing one focuses no box, so the phone's keyboard doesn't come up (Glenn, 31 Dec 2026: "When we open
+     an accordion of exercises or groups, let's not focus on a field"): a box is focused only by Add a set, once. */
+  const openOnly = (i) => { setFocusAt(null); const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
   const toggle = (i) => {
     if (!rows[i].open) return openOnly(i);
+    setFocusAt(null);
     const [a, b] = groupOf(i);
     setRows(rs => rs.map((r, j) => (j >= a && j <= b ? { ...r, open: false } : r)));
   };
@@ -680,7 +683,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return (
       <label className="relative min-w-0" data-quick-wrap="">
         <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: picks ? "2.5rem" : tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && flag ? { borderColor: "#B7791F" } : {}) }}
-          value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
+          value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onFocus={() => { if (focusAt) setFocusAt(null); }} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
         {/* Small and close to the edge, so a hint as wide as "8–12" fits beside it on a phone (Glenn, 30 Dec 2026: "Fix
             the reps hint getting cut off"). */}

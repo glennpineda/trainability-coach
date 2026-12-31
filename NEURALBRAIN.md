@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Opening an exercise in the log doesn't bring up the keyboard** (31 Dec 2026; Glenn: "When we open an accordion of exercises or groups, let's not focus on a field. I don't want the keyboard to pop up right away on a phone."). Build 1.0.305.
+
+src/programs/LogSession.jsx. The cause: **Add a set** sets `focusAt` to the new set so its reps box takes `autoFocus`; `focusAt` was never cleared, so whenever that exercise's boxes were drawn again (closing it and opening it, or opening another and coming back) the same box mounted with `autoFocus` and the phone's keyboard came up. Now `focusAt` is cleared as soon as the box is focused (`onFocus`), and when an exercise or group is opened or closed (`openOnly`, `toggle`). **Add a set** still puts you in the new set's reps.
+
+**Checked** in Chromium at 390 with touch: after Start, nothing focused; Add a set focused *Push-up, set 1, reps*; opening Arnold press, then Push-up again, left the focus on the button tapped, no box. No page errors. Not checked on the iPhone.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 step 5), CHANGELOG.md.
+
 **Weigh them on Start workout** (31 Dec 2026; Glenn: "Together with that note, let's have a reminder on the "start workout" dialog to weigh themselves (and input it there) if we dont have a measurement or the last one was more than a week ago."). Build 1.0.304.
 
 server/measurements.js `latestWeightOn` (the day of the latest weight); server/index.js `testsAnswer` adds `latestWeightOn` beside `latestWeightKg`. src/programs/LogSession.jsx: the log already fetched the latest weight for Plates (build 1.0.302); it now keeps its day too (`bodyOn`), and `StartAsk` takes `weighing` when there is none or it is more than 7 days old: a box in the accent's soft colour under How Avery came in, *Weigh Avery?* · optional, *Last weighed Dec 20: 180 lb, 11 days ago.* (or *No weight in their Measurements yet.*) and *It goes into Measurements, and with any set done at body weight.*, and a box for today's weight in the trainer's units, the last one greyed in it. **Start workout** with a weight typed first POSTs it to /clients/:id/measurements for today (the phone's date), then sets it as the body weight the sets keep (build 1.0.303), then counts down; an error shows in the dialog and doesn't start. Empty, it starts as before. Trainer's side only, as the body weight is (not /me, not the trainer's own).
@@ -5063,6 +5071,8 @@ it.
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
+   Opening an exercise doesn't bring up the keyboard; **Add a set** puts
+   you in the new set's reps.
    - **Quick reps.** Tap the circled **r** button in a set's reps box for
      the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
      without the keyboard. An exercise done for time has an **s** button

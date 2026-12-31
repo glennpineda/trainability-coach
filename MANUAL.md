@@ -2813,6 +2813,8 @@ it.
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
+   Opening an exercise doesn't bring up the keyboard; **Add a set** puts
+   you in the new set's reps.
    - **Quick reps.** Tap the circled **r** button in a set's reps box for
      the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
      without the keyboard. An exercise done for time has an **s** button
