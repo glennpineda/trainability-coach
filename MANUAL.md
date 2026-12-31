@@ -2805,10 +2805,10 @@ it.
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
-   - **Quick reps.** Tap the word **reps** in a set's box (it has a dotted
-     line under it) for the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one
-     to put it in, without the keyboard. An exercise done for time has
-     *15 s* to *120 s* the same way.
+   - **Quick reps.** Tap the circled **r** button in a set's reps box for
+     the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
+     without the keyboard. An exercise done for time has an **s** button
+     with *15 s* to *120 s* the same way.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
@@ -2817,9 +2817,9 @@ it.
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
-   - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
-     machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
-     button with a small plate on it. Tap it for **Plates**, below.
+   - On every exercise, the **lb** (or **kg**) in a set's weight box is a
+     button with a small plate on it. Tap it for **Plates**, below. For
+     dumbbells or a machine, choose **No bar** in it.
    - **Exercises done together** are one card, with each exercise's tick,
      number, name and **⋯** at the top, and then a block for each set:
      **Set 1** holds set 1 of each of them, a line for each with its

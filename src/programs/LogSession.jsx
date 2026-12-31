@@ -630,17 +630,21 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const open = quick?.i === i && quick?.k === k;
     return (
       <label className="relative min-w-0" data-quick-wrap="">
-        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && flag ? { borderColor: "#B7791F" } : {}) }}
+        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: picks ? "2.5rem" : tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && flag ? { borderColor: "#B7791F" } : {}) }}
           value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
         {/* Small and close to the edge, so a hint as wide as "8–12" fits beside it on a phone (Glenn, 30 Dec 2026: "Fix
             the reps hint getting cut off"). */}
         {picks ? (
           /* The word itself opens the quick picks, without bringing up the keyboard. */
-          <button type="button" className="absolute right-0 top-0 bottom-0 pl-1 pr-2 text-[11px] flex items-center"
-            style={{ color: open ? "var(--accent)" : undefined, textDecoration: "underline dotted", textUnderlineOffset: 3 }}
-            aria-label={`Common ${words}`} aria-expanded={open} data-quick-picks=""
-            onPointerDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); setQuick(open ? null : { i, k }); }}>{tail}</button>
+          /* A button like Plates beside it (Glenn, 31 Dec 2026: "Have as a button like the load calculator button. Use
+             the r in a circle icon we had used before"): the program's circled r (.cx-dose-mark), or s for a time. */
+          <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center text-xs font-semibold"
+            style={{ background: open ? "var(--accent)" : "var(--accent-soft)", color: open ? "#fff" : "var(--accent)" }}
+            aria-label={`Common ${words}`} title={`Common ${words}`} aria-expanded={open} data-quick-picks=""
+            onPointerDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); setQuick(open ? null : { i, k }); }}>
+            {m === "reps" ? <span className="cx-dose-mark" style={{ borderColor: "currentColor", color: "inherit", fontSize: 14, marginLeft: 0 }} aria-hidden="true">r</span> : tail}
+          </button>
         ) : <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>}
         {open && (
           /* The designer's own pick buttons (ExerciseDialog), in a small panel under the box. */
@@ -686,17 +690,15 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return (
       <label className="relative min-w-0">
         <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]"
-          style={{ color: "var(--ink)", paddingRight: r.e.barbell ? "3.4rem" : "2rem", ...(s.form ? { borderColor: "#B7791F" } : {}) }}
+          style={{ color: "var(--ink)", paddingRight: "3.2rem", ...(s.form ? { borderColor: "#B7791F" } : {}) }}
           value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
           onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${label}, weight in ${unit}`} />
-        {r.e.barbell ? (
-          /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
+        {/* Plates (Ideas scout idea 8): the unit opens the load calculator for this set, on every lift (Glenn, 31 Dec 2026: "Always have the load calculator available"). */}
           <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
             style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${label}`} title="Plates"
             onClick={() => setPlating({ i, k })} data-plates-open="">
             <Disc size={13} aria-hidden="true" />{unit}
           </button>
-        ) : <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{unit}</span>}
       </label>
     );
   };
@@ -801,21 +803,19 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       {r.sets.map((s, k) => {
                         const was = lastOf(r, k);
                         return (
-                        <div key={k} className={`grid ${r.e.barbell ? "grid-cols-[2.8rem_minmax(0,1fr)_minmax(0,1.15fr)_44px_44px]" : "grid-cols-[3.2rem_minmax(0,1fr)_minmax(0,1fr)_44px_44px]"} items-center gap-1 text-xs`} style={muted}>
+                        <div key={k} className={`grid grid-cols-[2.8rem_minmax(0,1fr)_minmax(0,1.3fr)_44px_44px] items-center gap-1 text-xs`} style={muted}>
                           <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{setLabels[k]}</span>
                           {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
                           <label className="relative min-w-0">
-                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: r.e.barbell ? "3.4rem" : "2rem" }}
+                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: "3.2rem" }}
                               value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
                               onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, weight in ${unit}`} />
-                            {r.e.barbell ? (
-                              /* Plates (Ideas scout idea 8): the unit, on a barbell, opens the plate calculator for this set. */
+        {/* Plates (Ideas scout idea 8): the unit opens the load calculator for this set, on every lift (Glenn, 31 Dec 2026: "Always have the load calculator available"). */}
                               <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
                                 style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${setLabels[k].toLowerCase()}`} title="Plates"
                                 onClick={() => setPlating({ i, k })} data-plates-open="">
                                 <Disc size={13} aria-hidden="true" />{unit}
                               </button>
-                            ) : <span className="absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">{unit}</span>}
                           </label>
                           <button type="button" className="cx-icon-btn !w-11 !h-11" aria-pressed={s.form} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}: form broke down`} title="Form broke down"
                             style={s.form ? { color: "#B7791F", background: "rgba(183,121,31,0.14)" } : undefined}

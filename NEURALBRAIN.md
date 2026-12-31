@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Plates on every lift, and quick reps as a circled r button** (31 Dec 2026; Glenn, with a phone screenshot of the log on Machine shoulder press, whose weight box had only "lb": "Always have the load calculator available. Have as a button like the load calculator button. Use the r in a circle icon we had used before."). Build 1.0.301.
+
+**Plates everywhere.** src/programs/LogSession.jsx: the weight box's Plates button (lucide Disc and the unit, `data-plates-open`) was only on lifts with a bar (`r.e.barbell`, build 1.0.244); now on every weight box, in `weightBox` and in the single exercise's set row. Plates itself is unchanged: its **No bar** is there for dumbbells and machines; the bar picked is still kept on the phone. The set row's grid is now always the old barbell one, with the weight a little wider (`2.8rem 1fr 1.3fr 44px 44px`, was 1.15fr), so *115* isn't cut beside the button at 390.
+
+**The r button.** The quick reps opener from build 1.0.300 (a dotted *reps*) is now a button like Plates beside it, `--accent-soft` with the accent colour, holding the program's circled r (`.cx-dose-mark` from build 1.0.255, its ring in the button's colour); filled accent while its picks are open. A timed exercise's says *s*. Same aria-label (*Common reps*), same picks, still without bringing up the keyboard.
+
+**Checked** in Chromium at 390, dark and light: Push-up (no bar) now has Plates on all three sets and opens it (*Push-up · set 1*, 115 lb as the bar and 35 lb a side); the r opens 5–20 and puts 8 in; 115 shows whole. No page errors. Not checked on the iPhone.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 step 5), CHANGELOG.md.
+
 **Quick reps in the log, and a new set starting as the last one** (31 Dec 2026; Glenn, with a phone screenshot of the log: "Make it possible to click the reps text on the reps field so I can get access to the shortcut values like when we are designing the program (except ranges)", then, with another: "When you already have a set in, and create a new set, copy the values from the last set and use that as the starting values for the new set."). Build 1.0.300.
 
 **Quick reps.** In src/programs/LogSession.jsx `amountBox`, the word at the end of a set's box (*reps*, or *s* for a timed exercise) is now a button with a dotted underline (aria-label *Common reps*, `data-quick-picks`). It opens a small panel under the box with the designer's own picks (ExerciseDialog.jsx `PICKS`, its `cx-btn-row` buttons, the chosen one in the accent colour), without the ranges, since a set logs what was done: 5, 6, 8, 10, 12, 15, 20; for time 15, 20, 30, 45, 60, 90, 120 s. Its pointerdown is prevented, so the tap doesn't bring up the keyboard; one tap fills the box and closes the panel; a tap anywhere else closes it (`quick` state, `data-quick-wrap`, as the designer's `picking`). A distance has none.
@@ -5017,10 +5027,10 @@ it.
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
-   - **Quick reps.** Tap the word **reps** in a set's box (it has a dotted
-     line under it) for the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one
-     to put it in, without the keyboard. An exercise done for time has
-     *15 s* to *120 s* the same way.
+   - **Quick reps.** Tap the circled **r** button in a set's reps box for
+     the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
+     without the keyboard. An exercise done for time has an **s** button
+     with *15 s* to *120 s* the same way.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
@@ -5029,9 +5039,9 @@ it.
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
-   - On a lift with a bar that takes plates (a barbell, a trap bar, a Smith
-     machine or a landmine), the **lb** (or **kg**) in a set's weight box is a
-     button with a small plate on it. Tap it for **Plates**, below.
+   - On every exercise, the **lb** (or **kg**) in a set's weight box is a
+     button with a small plate on it. Tap it for **Plates**, below. For
+     dumbbells or a machine, choose **No bar** in it.
    - **Exercises done together** are one card, with each exercise's tick,
      number, name and **⋯** at the top, and then a block for each set:
      **Set 1** holds set 1 of each of them, a line for each with its
