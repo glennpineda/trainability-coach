@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The program's Current mark after its name, below it when there's no room** (31 Dec 2026; Glenn, with a screenshot of
+*Current* under "Standard Build": "move the current badge after the name of the program, unless theres no room there
+(with the buttons) then move it below the name").
+
+Build 1.0.338.
+
+How it was done. In the program card's head (`src/programs/Designer.jsx`, `data-program-head`), the name and its
+marks (ProgramMarks: Current, Hidden from …, Store listing) are one wrapping line (`data-program-title`, flex-wrap)
+in the space left of **Edit** and **⋯**. A short name has the mark beside it; when the name takes the line, the
+mark wraps below it on its own. No measuring is needed. The mark's old place under the name is gone. The manual
+already says the mark is "beside its name".
+
+Checks: check-ui, build, `npm test` 201 pass. Screenshots: phone dark and light with "Standard Build" (beside), and
+phone dark with "Upper body strength, second block" (below).
+
+Files: src/programs/Designer.jsx, package.json, package-lock.json.
+
 **A day's Log this session says just Log on a phone** (31 Dec 2026; Glenn, with a phone screenshot of the day's
 buttons wrapped under its name: "when theres little room, rename the "log this session" to just "log"").
 

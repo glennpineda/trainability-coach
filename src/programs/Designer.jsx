@@ -486,7 +486,13 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               const head = (words) => <div className="px-3 pt-2 pb-1 text-xs font-semibold" style={{ color: "var(--iron)" }} role="presentation">{words}</div>;
               return (
                 <div className="flex items-start justify-between gap-3" data-program-head="">
-                  <h2 className="cx-display text-2xl min-w-0">{p.name}</h2>
+                  {/* The marks (Current, Hidden) after the name, and below it when the line has no room left beside the
+                      buttons (Glenn, 31 Dec 2026: "move the current badge after the name of the program, unless theres no
+                      room there (with the buttons) then move it below the name"): one wrapping line. */}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0" data-program-title="">
+                    <h2 className="cx-display text-2xl min-w-0">{p.name}</h2>
+                    <ProgramMarks p={p} who={who} />
+                  </div>
                   <div className="flex items-center gap-1.5 flex-none">
                     {!p.frozen && <button type="button" className="cx-btn-row min-h-[40px]" onClick={() => setEditing({ kind: "details" })} data-program-edit=""><Pencil size={14} aria-hidden="true" /> Edit</button>}
                     <MoreMenu id={`program-${p.id}`} label={p.template ? "More for this template" : "More for this program"} align="right">
@@ -521,7 +527,6 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 </div>
               );
             })()}
-            <ProgramMarks p={p} who={(clients || []).some(c => c.self && c.id === p.clientId) ? "you" : firstOf(p.clientName)} className="mt-1 mb-0.5" />
             {p.template && <TemplateHistory p={p} />}
             <div className="text-sm" style={muted}>
               {p.template ? null : <>For {p.clientName} · </>}{p.goalLabel} · {p.level} · {p.placeName ? `at “${p.placeName}”` : "no place chosen"}
