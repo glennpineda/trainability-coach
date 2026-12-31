@@ -22,6 +22,32 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The log's sets fold, one open at a time** (31 Dec 2026; Glenn, with a phone screenshot of a superset's Warm-up and
+Set 1 blocks circled: "Just like exercises when we go from to another, it closes and opens accordion, lets do the same
+with the sets, once we add another set close the other sets in an accordion and have the set info in one row closed
+instead. Show them like now when opened.").
+
+Build 1.0.342.
+
+How it was done. In `src/programs/LogSession.jsx`, a state `openSet` keyed by the card's first row: a set's index in a
+single exercise's card, the set's number in a superset or giant set (-1 the warm-ups). With nothing kept, the last set
+is open, so **Add a set** opens the new one and folds the one before (`lastSetOpen`); **Warm-up** opens the warm-up
+(it goes first); taking a set off goes back to the last. Every other set is one row (`foldRow`,
+`data-log-set-folded`): its label (*Set 1*, *Warm-up* in italics), the set in words (`setWords`: *10 × 135 lb*, *45
+s*, *BW + 10 lb*, *Not in yet*), the form warning when flagged, and a chevron; for a group, each exercise's number and
+its set, *2a 10 × 175 lb · 2b 12 × 175 lb*. Tapping it opens that set and folds the open one. Open, a set looks as
+before. The boxes and what is saved are unchanged.
+
+Checks: build, check-ui; `npm test` 200 pass, 1 fails, not from this: `test/oura.test.mjs`, "Studio's At a glance:
+many sessions at once…", books six of today's sessions at 23:00 to 23:50 UTC as still to come, so between 23:00 and
+midnight UTC (it was run at 23:16 UTC on Dec 31) some have ended and it fails; it passes at any other hour. A first
+full run also had `test/health.test.mjs` fail once (Billy "not used"), which passed alone 3 times and in the next full
+run. Screenshots on a phone: a single exercise with 3 sets (Sets 1 and 2
+folded), Set 1 opened again (light), and a superset with Set 1 folded and Set 2 open (dark). The manual (6.1, step 5)
+has **One set open at a time**.
+
+Files: src/programs/LogSession.jsx, MANUAL.md, package.json, package-lock.json.
+
 **More space under the buttons on the program and day cards** (31 Dec 2026; Glenn, with a phone screenshot of a day's
 Log this session and Edit circled, the line under them close: "Make more space below the buttons here").
 
@@ -5643,6 +5669,11 @@ it.
    **2**, **3**), to leave the boxes the room.
    Opening an exercise doesn't bring up the keyboard; **Add a set** puts
    you in the new set's reps.
+   - **One set open at a time.** The newest set is open; the ones before
+     it fold to a line, such as *Set 1  10 × 135 lb*, or for exercises
+     done together *Set 1  2a 10 × 175 lb · 2b 12 × 175 lb*. Tap a line to
+     open that set again; the open one folds. A set left empty says *Not in
+     yet*, and one where form broke down has the warning sign.
    - **Next.** Once an exercise (or every exercise done together) has the
      sets the plan asks for, a link at the bottom right of its card says
      what comes next, such as **Next: 2 Arnold press** or **Next: 3a and

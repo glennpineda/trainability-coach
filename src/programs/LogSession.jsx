@@ -701,6 +701,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const labels = labelsFor(day.exercises);
   const [touched, setTouched] = useState(null);
   const [focusAt, setFocusAt] = useState(null);
+  /* One set open at a time in each card, the rest folded to a line (Glenn, 31 Dec 2026: "Just like exercises when we go
+     from to another, it closes and opens accordion, lets do the same with the sets, once we add another set close the
+     other sets in an accordion and have the set info in one row closed instead. Show them like now when opened"). Kept
+     by the card's first row: a set's index in a single card, the set's number in a group (-1 the warm-ups). Not kept:
+     the last set is open, so a new set opens and the one before folds. */
+  const [openSet, setOpenSet] = useState({});
+  const openSetAt = (a, n) => setOpenSet(o => ({ ...o, [a]: n }));
+  const lastSetOpen = (a) => setOpenSet(o => { const c = { ...o }; delete c[a]; return c; });
   const [plating, setPlating] = useState(null);
   /* The summary shown once End workout has saved it. */
   const [summary, setSummary] = useState(null);
@@ -1171,6 +1179,24 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       </div>
     );
   };
+  /* A folded set in a line: 12 × 125 lb, 45 s, BW + 10 lb; Not in yet while empty. */
+  const setWords = (r, x) => {
+    const m = r.planned.measure;
+    const amt = String((m === "time" ? x.seconds : m === "distance" ? x.distance : x.reps) ?? "").trim();
+    const w = String(x.weight ?? "").trim();
+    const amount = amt ? (m === "time" ? `${amt} s` : m === "distance" ? `${amt} ${r.planned.unit || ""}`.trim() : amt) : "";
+    const load = x.bw ? (w ? `BW + ${w} ${unit}` : "BW") : w ? `${w} ${unit}` : "";
+    return [amount, load].filter(Boolean).join(" × ") || "Not in yet";
+  };
+  const foldRow = (key, label, words, flagged, onOpen, warm) => (
+    <button key={key} type="button" className="w-full min-h-[44px] rounded-lg border px-2.5 flex items-center gap-2 text-left text-sm" data-log-set-folded={label}
+      style={{ borderColor: "var(--iron-line)" }} onClick={onOpen} aria-expanded="false" aria-label={`${label}: ${words}. Open it`}>
+      <span className="text-xs flex-none w-14" style={{ ...muted, ...(warm ? { fontStyle: "italic" } : {}) }}>{label}</span>
+      <span className="flex-1 min-w-0 truncate tabular-nums">{words}</span>
+      {flagged && <AlertTriangle size={13} className="flex-none" style={{ color: "#B7791F" }} aria-label="form broke down" />}
+      <ChevronDown size={15} className="flex-none" style={muted} aria-hidden="true" />
+    </button>
+  );
   /* An exercise on its own: its card as before. */
   /* Add a set, and beside it the warm-up set as a button of its own (Glenn, 31 Dec 2026: "Can we move + add warmup set
      as a button next to + add a set. If there's no room just write + warm-up and + set. Just make sure the set button
@@ -1219,6 +1245,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                     <div className="mt-2 grid gap-1.5">
                       {r.sets.map((s, k) => {
                         const was = lastOf(r, k);
+                        const shown = openSet[i] != null && openSet[i] < r.sets.length ? openSet[i] : r.sets.length - 1;
+                        if (k !== shown) return foldRow(k, setLabels[k], setWords(r, s), s.form, () => openSetAt(i, k), s.warmup);
                         return (
                         <div key={k} className={`grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.3fr)_44px_44px] items-center gap-1 text-xs`} style={muted}>
                           {/* Just the set's number, bold and big in the exercise's colour, to give the boxes the room (Glenn,
@@ -1243,7 +1271,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                             style={s.form ? { color: "#B7791F", background: "rgba(183,121,31,0.14)" } : undefined}
                             onClick={() => setSet(i, k, { form: !s.form })}><AlertTriangle size={16} aria-hidden="true" /></button>
                           <button type="button" className="cx-icon-btn !w-11 !h-11" aria-label={`Take off ${setLabels[k].toLowerCase()}`} title="Take off"
-                            onClick={() => set(i, { sets: r.sets.filter((_, x) => x !== k) })}><X size={16} aria-hidden="true" /></button>
+                            onClick={() => { lastSetOpen(i); set(i, { sets: r.sets.filter((_, x) => x !== k) }); }}><X size={16} aria-hidden="true" /></button>
                         </div>
                         );
                       })}
@@ -1251,8 +1279,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                         const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
                         const kg = kgFrom(w.weight, units);
                         /* The warm-up sets principle: 8–10 easy reps at about half the working weight. */
+                        openSetAt(i, 0);
                         set(i, { sets: [{ ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false }, ...r.sets] });
-                      }, () => addSet(i))}
+                      }, () => { lastSetOpen(i); addSet(i); })}
                       {nextLink(i, i)}
                     </div>
                   )}
@@ -1274,12 +1303,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const hasWarm = idx.some(i => rows[i].sets.some(x => x.warmup));
     const at = (i, n) => (n < 0 ? rows[i].sets.map((s, k) => [s, k]).find(([s]) => s.warmup) : workOf(rows[i])[n]) || null;
     /* Take set n off each exercise of the group (n -1: the warm-ups). */
-    const takeOff = (n) => setRows(rs => rs.map((r, j) => {
+    const takeOff = (n) => { lastSetOpen(a); setRows(rs => rs.map((r, j) => {
       if (j < a || j > b) return r;
       const hit = n < 0 ? r.sets.findIndex(x => x.warmup) : workOf(r)[n]?.[1];
       return hit == null || hit < 0 ? r : { ...r, sets: r.sets.filter((_, x) => x !== hit) };
-    }));
-    const addOne = (i) => { setFocusAt({ i, k: rows[i].sets.length }); set(i, { sets: [...rows[i].sets, nextSet(rows[i])] }); };
+    })); };
+    const addOne = (i) => { lastSetOpen(a); setFocusAt({ i, k: rows[i].sets.length }); set(i, { sets: [...rows[i].sets, nextSet(rows[i])] }); };
     /* One exercise's boxes in one set: a line with its number. */
     const cell = (i, n, label) => {
       const r = rows[i];
@@ -1328,9 +1357,15 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         <button type="button" className="cx-btn-row" onClick={() => takeOff(n)}><X size={15} aria-hidden="true" /> Take this set off</button>
       </MoreMenu>
     );
+    const lastN = rounds > 0 ? rounds - 1 : -1;
+    const shownN = openSet[a] != null && openSet[a] <= lastN && (openSet[a] >= 0 || hasWarm) ? openSet[a] : lastN;
     const setRow = (n) => {
       const label = n < 0 ? "Warm-up" : `Set ${n + 1}`;
       const flagged = idx.some(i => at(i, n)?.[0].form);
+      if (n !== shownN) {
+        const words = idx.map(i => { const h = at(i, n); return h ? `${labels[i]?.label} ${setWords(rows[i], h[0])}` : null; }).filter(Boolean).join(" · ");
+        return foldRow(n, label, words, flagged, () => openSetAt(a, n), n < 0);
+      }
       return (
         <div key={n} className="rounded-lg border p-1.5 grid gap-1" style={{ borderColor: "var(--iron-line)" }} data-log-set-row={label}>
           <div className="flex items-center justify-between text-xs" style={muted}>
@@ -1372,7 +1407,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           <div className="mt-2 grid gap-1.5" data-log-sets="">
             {hasWarm && setRow(-1)}
             {Array.from({ length: rounds }, (_, n) => setRow(n))}
-            {idx.some(i => rows[i].sets.length < MAX_SETS) && addRow(!idx.every(i => rows[i].sets.some(x => x.warmup)), () => addWarmup(a, b), () => addSet(a))}
+            {idx.some(i => rows[i].sets.length < MAX_SETS) && addRow(!idx.every(i => rows[i].sets.some(x => x.warmup)), () => { openSetAt(a, -1); addWarmup(a, b); }, () => { lastSetOpen(a); addSet(a); })}
             {nextLink(a, b)}
           </div>
         )}

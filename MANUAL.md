@@ -2885,6 +2885,11 @@ it.
    **2**, **3**), to leave the boxes the room.
    Opening an exercise doesn't bring up the keyboard; **Add a set** puts
    you in the new set's reps.
+   - **One set open at a time.** The newest set is open; the ones before
+     it fold to a line, such as *Set 1  10 × 135 lb*, or for exercises
+     done together *Set 1  2a 10 × 175 lb · 2b 12 × 175 lb*. Tap a line to
+     open that set again; the open one folds. A set left empty says *Not in
+     yet*, and one where form broke down has the warning sign.
    - **Next.** Once an exercise (or every exercise done together) has the
      sets the plan asks for, a link at the bottom right of its card says
      what comes next, such as **Next: 2 Arnold press** or **Next: 3a and
