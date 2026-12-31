@@ -126,6 +126,7 @@ export async function load() {
   replace(assemble(rows));
   await readFromFiles(ACSM_2026, BEFORE_ACSM);
   await readFromFiles(TRAINHEROIC_2026, BEFORE_TRAINHEROIC);
+  await readFromFiles(LIGHT_WEEK, BEFORE_LIGHT_WEEK);
 }
 
 /* The ACSM position stand (2026) read into the principles from their files (Glenn, 29 Dec 2026: "Yes to all, edit the
@@ -145,6 +146,11 @@ const BEFORE_TRAINHEROIC = {
   terms: "c6733c0abe12c974", load: "0ce4c1fbb289e608", sets: "c3ef27eb5cdf6ff7", periodization: "7f7a8ac82df2bacc",
   designing: "cfef0d266fe1c5d3", "frequency-and-variety": "189a50f54c5a7cf5",
 };
+/* Its open point settled (Glenn, 31 Dec 2026: "Go with your recommendation on periodization"): a periodization still as
+   build 1.0.327 read it in, with the point open, takes the settled text, a draft still. Before the blog's read, that
+   read brings the settled text itself, and this one finds nothing to change. */
+const LIGHT_WEEK = "Settle how light a light week is";
+const BEFORE_LIGHT_WEEK = { periodization: "9bc3458b45e3f43d" };
 const hashOf = (text) => createHash("sha256").update(String(text || "")).digest("hex").slice(0, 16);
 async function readFromFiles(name, before) {
   if (await get(`SELECT id FROM coach_iq_history WHERE summary LIKE ?`, [`${name}%`])) return;

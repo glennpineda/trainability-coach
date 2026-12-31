@@ -37,7 +37,8 @@ test("the blog's points become drafts, once; an edited topic is kept; the warm-u
   assert.ok(p("terms").sources.some(s => /TrainHeroic/.test(s)));
   assert.match(p("load").body, /## From the gym floor[\s\S]*### Jumps \(plyometrics\)/, "coaches' practice after the research (Glenn, 31 Dec 2026)");
   assert.match(p("terms").body, /Zourdos/, "the RPE scale: research, in the main text");
-  assert.match(p("periodization").body, /\*\*Open for Glenn \(1\)\*\*/);
+  assert.doesNotMatch(p("periodization").body, /Open for Glenn/, "settled (Glenn, 31 Dec 2026)");
+  assert.match(p("periodization").body, /about \*\*80%\*\*\s+of the week before for somebody recovering well/);
   assert.match(p("sets").body, /Glenn's own line/, "edited in the app: kept");
   assert.doesNotMatch(p("sets").body, /about 10% at most/);
   assert.equal(p("warming-up").status, "draft");
@@ -50,9 +51,26 @@ test("the blog's points become drafts, once; an edited topic is kept; the warm-u
   const waiting = principlesSummary().waiting;
   const w = (key) => waiting.find(x => x.key === key);
   assert.ok(w("terms") && w("warming-up"), "the drafts wait");
-  assert.equal(w("periodization").open, 1, "with the point for Glenn counted");
+  assert.equal(w("periodization").open, 0, "the point settled");
   assert.equal(w("terms").open, 0);
   assert.ok(!w("sets"), "an approved topic doesn't wait");
   await store.load();
   assert.equal((await db.all(`SELECT id FROM coach_iq_history WHERE summary LIKE 'Read the TrainHeroic%'`)).length, 1, "once only");
+});
+
+/* Live read the blog's points in with the point open (build 1.0.327): the settled text replaces that draft, once. */
+test("a periodization read in with its point open takes the settled text", async () => {
+  const db = await import("../server/db.js");
+  const { parsePrinciple } = await import("../server/principles-files.js");
+  const store = await import("../server/iq-store.js");
+  const was = JSON.parse((await db.get(`SELECT data FROM coach_iq_docs WHERE kind = 'principle' AND id = 'periodization'`)).data);
+  const open = execFileSync("git", ["show", "9879459:coach-iq/principles/periodization.md"], { encoding: "utf8" });
+  await db.run(`UPDATE coach_iq_docs SET data = ? WHERE kind = 'principle' AND id = 'periodization'`,
+    [JSON.stringify({ ...was, ...parsePrinciple("periodization", open, was.covers) })]);
+  await db.run(`DELETE FROM coach_iq_history WHERE summary LIKE 'Settle how light%'`);
+  await store.load();
+  const p = store.current().principles.find(x => x.key === "periodization");
+  assert.doesNotMatch(p.body, /Open for Glenn/);
+  assert.equal(p.status, "draft");
+  assert.equal((await db.all(`SELECT id FROM coach_iq_history WHERE summary LIKE 'Settle how light%'`)).length, 1);
 });

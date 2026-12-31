@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Coach IQ's Planning over time: a light week is about half for somebody worn down, about 80% for somebody recovering well (the open point settled), read into the app once as a draft to approve.
+
 - Review Coach IQ: **Principles waiting for you** at the top, each topic a tap away with the points to decide counted; a count on the Principles tab, **Next waiting** under a topic, and a Follow up line on Home for the Primary Master.
 
 - Coach IQ's principles: research first, the gym floor second. What coaches do that research hasn't shown is kept in each topic's last section, **From the gym floor**; Books sorts what it reads that way, and Billy goes with the research where they differ.
