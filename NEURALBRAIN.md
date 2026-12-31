@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach IQ's panel sticks closer under the day tabs** (31 Dec 2026; Glenn, with a screenshot of the designer on a wide screen: "the space above this Coach IQ panel is too much when it becomes a sticky panel and follows the scroll"). Build 1.0.319.
+
+src/index.css `.cx-day-and-iq > .cx-next-helper` (from 1024px): sticky `top` 160px → 124px and `max-height` 100vh − 176px → 100vh − 140px. Measured in Chromium at 1280 × 860, dark, editing a two-day Coach IQ program scrolled down: the stuck day tabs (`.cx-day-tabs`, top 61px) end 112px into the scroll area (137px on the page with the frame's 25px); the panel stuck at 185px, 48px under them; now at 149px, 12px under, the same gap the cards keep. Phones are unchanged (the panel is under the day there, not sticky). No page errors.
+
+Files: src/index.css, CHANGELOG.md.
+
 **Unlink from the line between two linked exercises** (31 Dec 2026; Glenn, after the link button: "and the other way as well, an unlink button if they are linked"). Build 1.0.318.
 
 src/programs/Designer.jsx: where an exercise is with the one above (`e.superset`), the line between them has an Unlink2 button in the same place and size as the link button, in the accent colour (as the set's number) so a linked line reads as linked (`data-unlink-above`; aria *Stop doing Inverted row and Chin-up together*, title *Unlink: do these separately*). It sends PATCH `{ superset: false }` on the lower one, which splits the set at that line: a superset becomes two single exercises, a giant set the ones above and the ones below, nothing moved. (The unlink button beside the bin is different and stays: it takes that one exercise out and moves it to just after the set.) Toast *Inverted row and Chin-up: no longer together.* Checked in Chromium at 390, dark: linked 1a/1b showed one unlink on their line, tapped, back to 1 and 2 with link buttons, no group left; no page errors; check-ui passes.

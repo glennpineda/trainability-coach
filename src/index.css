@@ -330,8 +330,9 @@
 .cx-day-and-iq { display: grid; gap: 1rem; }
 @media (min-width: 1024px) {
   .cx-day-and-iq { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
-  /* Under the header and the stuck day tabs. */
-  .cx-day-and-iq > .cx-next-helper { position: sticky; top: calc(160px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 176px); overflow-y: auto; }
+  /* Under the header and the stuck day tabs, 12px below them (Glenn, 31 Dec 2026: "the space above this Coach IQ panel
+     is too much when it becomes a sticky panel": it was 160px, 48px under the tabs, which end at 112px). */
+  .cx-day-and-iq > .cx-next-helper { position: sticky; top: calc(124px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 140px); overflow-y: auto; }
 }
 .cx-next-helper { display: grid; gap: .75rem; padding: .875rem; border-radius: 16px; border: 1px solid var(--iq-card-line);
   background: var(--iq-card); color: var(--iq-ink); }
