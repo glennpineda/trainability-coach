@@ -134,7 +134,7 @@ export function checkDetails(d = {}, day = null) {
  * the route (the library's, or the trainer's own): an id it doesn't know
  * isn't kept.
  */
-export function check(body = {}, program, names = new Map()) {
+export function check(body = {}, program, names = new Map(), { was = new Map() } = {}) {
   const doneOn = String(body.doneOn || "");
   if (!isRealDay(doneOn)) return { error: "Choose the day of the session." };
   if (doneOn > latestDay() || doneOn < "1990-01-01") return { error: "Choose a day that has been, not one still to come." };
@@ -172,11 +172,23 @@ export function check(body = {}, program, names = new Map()) {
       if (!has(CHANGES, s.change.kind)) return { error: `${e.name}: choose what was changed.` };
       if (s.change.reason && !has(REASONS, s.change.reason)) return { error: `${e.name}: choose why it was changed.` };
       const to = CHANGED_TO.has(s.change.kind) ? String(s.change.exerciseId || "") : "";
-      if (to && to === e.exerciseId) return { error: `${e.name}: choose a different exercise from the one planned.` };
-      change = {
-        kind: s.change.kind, reason: s.change.reason || "",
-        ...(to && names.get(to) ? { exerciseId: to, exerciseName: names.get(to) } : {}),
-      };
+      /* A permanent change already put on the program (Glenn, 31 Dec 2026) stays as it was when the session is
+         changed: the program's exercise is now the one it was changed to, and the log keeps what was planned then. */
+      const before = was.get(e.id);
+      const kept = before?.change?.permanent && before.change.answer && before.change.answer !== "open"
+        && before.change.kind === s.change.kind && (before.change.exerciseId || "") === to;
+      if (kept) {
+        change = { ...before.change, reason: has(REASONS, s.change.reason) ? s.change.reason : before.change.reason };
+      } else {
+        if (to && to === e.exerciseId) return { error: `${e.name}: choose a different exercise from the one planned.` };
+        change = {
+          kind: s.change.kind, reason: s.change.reason || "",
+          ...(to && names.get(to) ? { exerciseId: to, exerciseName: names.get(to) } : {}),
+          /* Make this a permanent change (Glenn, 31 Dec 2026): put on the program when the trainer logs it, asked of
+             the trainer when the client does (`answer`, set by the route). Swapped and the like need the exercise. */
+          ...(s.change.permanent && (!CHANGED_TO.has(s.change.kind) || (to && names.get(to))) ? { permanent: true } : {}),
+        };
+      }
     }
     let pain = null;
     if (s.pain) {
@@ -186,9 +198,10 @@ export function check(body = {}, program, names = new Map()) {
       if (level !== null && !wholeIn(level, 1, 10)) return { error: `${e.name}: choose how bad the pain was, 1 to 10.` };
       if (joints.length || level !== null) pain = { joints, level };
     }
+    const keptAs = change?.answer && change.answer !== "open" ? was.get(e.id) : null;
     entries.push({
-      peId: e.id, exerciseId: e.exerciseId, name: e.name,
-      planned: plannedOf(e),
+      peId: e.id, exerciseId: keptAs?.exerciseId || e.exerciseId, name: keptAs?.name || e.name,
+      planned: keptAs?.planned || plannedOf(e),
       done: s.done !== false, sets, note: typeof s.note === "string" ? s.note.trim().slice(0, 300) : "",
       ...(change ? { change } : {}), ...(pain ? { pain } : {}),
     });
@@ -289,4 +302,44 @@ async function newBests(logId, clientId, trainer, row) {
 }
 async function dropBests(logId) {
   await run(`DELETE FROM coach_fitness_tests WHERE kind = 'onerm' AND data LIKE ?`, [`%"fromSession":"${logId}"%`]);
+}
+
+/*
+ * A permanent change asked for in a client's own log (Glenn, 31 Dec 2026: "During logging, we need a way to permanently
+ * change (swap) an exercise on the workout ... a tick box that says it's a permanent change, that sends it to the
+ * trainer for approval (or any changes the trainer decides)"). Kept on the log's entry: `change.permanent` with
+ * `change.answer` "open" until the trainer answers ("approved", "changed" or "dismissed"); one the trainer logs is
+ * "applied" when saved. No table of its own: the asks are the open entries of the program's logs.
+ */
+export function markAsks(row, answer) {
+  for (const e of row.entries) if (e.change?.permanent && !e.change.answer) e.change.answer = answer;
+  return row;
+}
+
+/** The open asks of these programs: Map(programId → [{ logId, peId, doneOn, by, name, change }]), oldest first. */
+export async function asksOf(programIds) {
+  const out = new Map();
+  if (!programIds.length) return out;
+  const rows = await all(`SELECT id, program_id, done_on, trainer_name, entries, created_at FROM coach_workout_logs
+    WHERE program_id IN (${programIds.map(() => "?").join(", ")}) AND entries LIKE '%"answer":"open"%' ORDER BY created_at`, programIds);
+  for (const r of rows) {
+    for (const e of parse(r.entries)) {
+      if (!(e.change?.permanent && e.change.answer === "open")) continue;
+      if (!out.has(r.program_id)) out.set(r.program_id, []);
+      out.get(r.program_id).push({ logId: r.id, peId: e.peId, doneOn: r.done_on, by: r.trainer_name, name: e.name, change: e.change });
+    }
+  }
+  return out;
+}
+
+/** The trainer's answer to one: "done", or "not_found" when it is no longer open on this program. */
+export async function answerAsk(programId, logId, peId, answer) {
+  const r = await logById(logId);
+  if (!r || r.program_id !== programId) return "not_found";
+  const entries = parse(r.entries);
+  const e = entries.find(x => x.peId === peId);
+  if (!(e?.change?.permanent && e.change.answer === "open")) return "not_found";
+  e.change.answer = answer;
+  await run(`UPDATE coach_workout_logs SET entries = ? WHERE id = ?`, [JSON.stringify(entries), logId]);
+  return "done";
 }

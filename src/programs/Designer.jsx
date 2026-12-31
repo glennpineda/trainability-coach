@@ -487,6 +487,42 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               <TemplateLink p={p} busy={busy} onSync={(on) => call("POST", `/programs/${p.id}/sync`, { on }, true)} onSee={() => setSeeing(true)}
                 onOpenTemplate={(tid) => onOpen?.(tid, "", { template: true })} />
             )}
+            {/* Changes the client asked for in their own log (Glenn, 31 Dec 2026: "a tick box that says it's a permanent change,
+                that sends it to the trainer for approval (or any changes the trainer decides)"; "On the program"): each with
+                Approve (put on the program), Change it (the exercise's Swap, to make it their own way) and Dismiss. */}
+            {!p.template && p.asks?.length > 0 && (
+              <section className="cx-needs mt-3" aria-label="Changes asked for" data-program-asks="">
+                <div className="text-sm font-semibold flex items-center gap-1.5 pb-1" style={{ color: "var(--amber)" }}>
+                  <Repeat size={14} aria-hidden="true" /> {(p.clientName || "The client").split(" ")[0]} asks to change the program
+                </div>
+                {p.asks.map(a => {
+                  const d = p.days.find(x => [...x.exercises, ...(x.warmup || []), ...(x.cooldown || [])].some(e => e.id === a.peId));
+                  return (
+                    <div key={`${a.logId}-${a.peId}`} className="py-2 border-t first:border-t-0" style={{ borderColor: "var(--iron-line)" }} data-program-ask="">
+                      <p className="text-sm"><strong className="font-medium">{a.name}</strong>{d ? <span style={muted}> · {d.name}</span> : null}</p>
+                      <p className="text-sm">{changeText(a)}</p>
+                      <p className="text-xs" style={muted}>In their log of {new Date(`${a.doneOn}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>
+                      {!p.frozen && (
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                          <button type="button" className="cx-btn-primary px-4 py-2 text-sm" disabled={busy} data-ask-approve=""
+                            onClick={() => call("POST", `/programs/${p.id}/asks`, { logId: a.logId, peId: a.peId, answer: "approve" }, true)}>Approve</button>
+                          {d && (
+                            <button type="button" className="cx-btn-row px-3 text-sm" disabled={busy} data-ask-change=""
+                              onClick={async () => {
+                                if (!await call("POST", `/programs/${p.id}/asks`, { logId: a.logId, peId: a.peId, answer: "change" }, true)) return;
+                                setDayId(d.id); setEditMode(true); setOpen({ kind: "swap", id: a.peId });
+                                requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`ex-${a.peId}`)?.scrollIntoView({ block: "center", behavior: "smooth" })));
+                              }}>Change it</button>
+                          )}
+                          <button type="button" className="cx-quiet px-3 py-2 text-sm" disabled={busy} data-ask-dismiss=""
+                            onClick={() => call("POST", `/programs/${p.id}/asks`, { logId: a.logId, peId: a.peId, answer: "dismiss" }, true)}>Dismiss</button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            )}
             {/* Progress towards the goal (workout logging, phase 2's rest; Glenn, 26 Dec 2026: "Line in the designer"). */}
             {p.progressLine && (
               <p className="text-sm mt-1" data-progress-line="">

@@ -81,7 +81,7 @@ test("a trainer with a phone to tell, a client and a program", async () => {
   const sub = { endpoint: `${pushSvc.url}/device-1`, keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url") } };
   const on = await call("trainer", "PUT", "/push", { subscription: sub });
   assert.equal(on.status, 200, JSON.stringify(on.body));
-  assert.deepEqual(on.body.kinds, ["client_message", "client_pain", "library_answer"], "a Coach account's device carries messages from clients, pain alerts and library answers");
+  assert.deepEqual(on.body.kinds, ["client_message", "client_pain", "client_change", "library_answer"], "a Coach account's device carries messages from clients, pain alerts, asked changes and library answers");
   const c = await call("trainer", "POST", "/clients", { firstName: "Avery", lastName: "Stone", email: "Avery@Example.test", phone: "415-555-0144" });
   clientId = c.body.clientId;
   program = (await call("trainer", "POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "full", minutes: 45 }], level: "beginner", name: "Home block" })).body;
@@ -186,6 +186,70 @@ test("the trainer sees it, and may not change it; the client may delete only the
   const gone = await call("client", "DELETE", `/me/sessions/${theirs.id}`);
   assert.equal(gone.status, 200);
   assert.ok(!gone.body.sessions.some(l => l.id === theirs.id));
+});
+
+test("a permanent change: asked in the client's log, answered on the program; the trainer's own put on at once", async () => {
+  const fresh = (await call("trainer", "GET", `/programs/${program.id}`)).body;
+  const [a, b] = fresh.days[0].exercises;
+  const found = (await call("client", "GET", `/me/programs-find?q=${encodeURIComponent("press")}`)).body.found.filter(x => x.id !== a.exerciseId && x.id !== b.exerciseId);
+  assert.ok(found.length >= 2, "the library has presses to swap to");
+  const [x, y] = found;
+  pushed.length = 0;
+  const asked = await call("client", "POST", "/me/sessions", { programId: program.id, dayId: day.id, doneOn: today(), units: "imperial", note: "Asking",
+    entries: [{ peId: a.id, done: true, change: { kind: "swapped", exerciseId: x.id, reason: "pain", permanent: true } }, { peId: b.id, done: true, change: { kind: "tempo", permanent: true } }] });
+  assert.equal(asked.status, 200, JSON.stringify(asked.body));
+  const kept = asked.body.sessions.find(l => l.note === "Asking");
+  assert.deepEqual(kept.entries.map(e => e.change.answer), ["open", "open"]);
+  for (let i = 0; i < 40 && !pushed.length; i++) await new Promise(res => setTimeout(res, 50));
+  assert.deepEqual(pushed, ["/device-1"], "one push for the log's asks");
+  /* Nothing on the program yet; the asks on it, and counted in the list for Needs you now. */
+  let p = (await call("trainer", "GET", `/programs/${program.id}`)).body;
+  assert.equal(p.days[0].exercises[0].exerciseId, a.exerciseId);
+  assert.deepEqual(p.asks.map(q => [q.peId, q.change.kind]), [[a.id, "swapped"], [b.id, "tempo"]]);
+  assert.equal((await call("trainer", "GET", "/programs")).body.programs.find(q => q.id === program.id).asks, 2);
+
+  const yes = await call("trainer", "POST", `/programs/${program.id}/asks`, { logId: kept.id, peId: a.id, answer: "approve" });
+  assert.equal(yes.status, 200, JSON.stringify(yes.body));
+  assert.equal(yes.body.days[0].exercises[0].exerciseId, x.id, "approved: the program's exercise is now the one swapped to");
+  assert.equal(yes.body.asks.length, 1);
+  const no = await call("trainer", "POST", `/programs/${program.id}/asks`, { logId: kept.id, peId: b.id, answer: "dismiss" });
+  assert.equal(no.body.asks.length, 0);
+  assert.equal(no.body.days[0].exercises[1].note || "", b.note || "", "dismissed: left as it was");
+  assert.equal((await call("trainer", "POST", `/programs/${program.id}/asks`, { logId: kept.id, peId: b.id, answer: "approve" })).status, 404, "answered once");
+  assert.equal((await call("trainer", "GET", "/programs")).body.programs.find(q => q.id === program.id).asks, undefined);
+  const answered = (await call("client", "GET", "/me")).body;
+  assert.ok(answered, "the client still reads their page");
+
+  /* Change it: answered, the program left for the trainer to change their way. */
+  await call("client", "POST", "/me/sessions", { programId: program.id, dayId: day.id, doneOn: today(), units: "imperial", note: "Again",
+    entries: [{ peId: b.id, done: true, change: { kind: "range", permanent: true } }] });
+  const again = (await call("trainer", "GET", `/programs/${program.id}`)).body.asks[0];
+  const mine = await call("trainer", "POST", `/programs/${program.id}/asks`, { logId: again.logId, peId: b.id, answer: "change" });
+  assert.deepEqual([mine.status, mine.body.asks.length, mine.body.days[0].exercises[1].note || ""], [200, 0, b.note || ""]);
+
+  /* A swap needs the exercise to be permanent; without one, it is kept as a change for that day only. */
+  const bare = await call("client", "POST", "/me/sessions", { programId: program.id, dayId: day.id, doneOn: today(), units: "imperial", note: "Bare",
+    entries: [{ peId: b.id, done: true, change: { kind: "swapped", permanent: true } }] });
+  assert.equal(bare.body.sessions.find(l => l.note === "Bare").entries[0].change.permanent, undefined);
+
+  /* The trainer's own: on the program as the log is saved, no ask. */
+  const own = await call("trainer", "POST", `/clients/${clientId}/sessions`, { programId: program.id, dayId: day.id, doneOn: today(), units: "imperial", note: "Ours",
+    entries: [{ peId: b.id, done: true, change: { kind: "swapped", exerciseId: y.id, permanent: true } }, { peId: a.id, done: true, change: { kind: "range", reason: "pain", permanent: true } }] });
+  assert.equal(own.status, 200, JSON.stringify(own.body));
+  const ours = own.body.sessions.find(l => l.note === "Ours");
+  assert.deepEqual(ours.entries.map(e => e.change.answer), ["applied", "applied"]);
+  p = (await call("trainer", "GET", `/programs/${program.id}`)).body;
+  assert.equal(p.days[0].exercises[1].exerciseId, y.id);
+  assert.match(p.days[0].exercises[0].note, /Less range \(pain\)$/);
+  assert.equal(p.asks.length, 0);
+  /* Changed again, the same change isn't put on twice, and the swap to what is now planned isn't refused. */
+  const noteWas = p.days[0].exercises[0].note;
+  const put = await call("trainer", "PUT", `/sessions/${ours.id}`, { doneOn: today(), units: "imperial", note: "Ours, changed",
+    entries: [{ peId: b.id, done: true, change: { kind: "swapped", exerciseId: y.id, permanent: true } }, { peId: a.id, done: true, change: { kind: "range", reason: "pain", permanent: true } }] });
+  assert.equal(put.status, 200, JSON.stringify(put.body));
+  const changed = put.body.sessions.find(l => l.note === "Ours, changed");
+  assert.equal(changed.entries.find(e => e.peId === b.id).name, b.name, "the log keeps what was planned then");
+  assert.equal((await call("trainer", "GET", `/programs/${program.id}`)).body.days[0].exercises[0].note, noteWas);
 });
 
 test("two people at one address choose; an archived client is signed out", async () => {

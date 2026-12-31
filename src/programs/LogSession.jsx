@@ -248,6 +248,74 @@ function MorningCard({ m }) {
   );
 }
 
+/* Change something, as a dialog (Glenn, 31 Dec 2026: "rename this to "change something". Can we have something was
+   changed content into a dialog instead so we don't need to scroll? On that dialog, have a tick box that says it's a
+   permanent change, that sends it to the trainer for approval (or any changes the trainer decides)"). What was
+   changed, the exercise it was changed to, why, and the tick; Save keeps it on the exercise, Take the change off
+   drops it. One already put on the program, or answered, shows that instead of the tick. */
+function ChangeDialog({ r, label, base, self, who, onSave, onClose }) {
+  const [c, setC] = useState(() => (r.change ? { ...r.change } : null));
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  const settled = r.change?.permanent && r.change.answer && r.change.answer !== "open";
+  const needsTo = c && CHANGED_TO.has(c.kind) && !c.exerciseId;
+  return createPortal(
+    <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="cx-change-title" className="cx-card w-full sm:max-w-md max-h-[92vh] flex flex-col" style={{ color: "var(--ink)" }} data-log-change-dialog="">
+        <div className="p-4 grid gap-1.5 text-xs overflow-y-auto" style={muted}>
+          <div className="mb-1">
+            <h2 id="cx-change-title" className="cx-display text-lg" style={{ color: "var(--ink)" }}>Change something</h2>
+            <p className="text-sm">{label} {r.e.name}</p>
+          </div>
+          <span className="font-medium" style={{ color: "var(--ink)" }}>What was changed?</span>
+          <Chips label={`${r.e.name}: what was changed`} options={CHANGES} value={c?.kind || null}
+            onChange={(kind) => setC(kind ? { kind, reason: c?.reason || "", ...(c?.permanent ? { permanent: true } : {}) } : null)} />
+          {c && CHANGED_TO.has(c.kind) && (
+            <PickExercise base={base} kind={c.kind} exerciseId={r.e.exerciseId}
+              value={c.exerciseId ? { id: c.exerciseId, name: c.exerciseName } : null}
+              onPick={(x) => setC({ ...c, exerciseId: x?.id || "", exerciseName: x?.name || "" })} />
+          )}
+          {c && (
+            <>
+              <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>Why?</span>
+              <Chips label={`${r.e.name}: why it was changed`} options={REASONS} value={c.reason || null}
+                onChange={(reason) => setC({ ...c, reason: reason || "" })} />
+              {settled ? (
+                <p className="mt-2 text-sm flex items-center gap-1.5" style={{ color: "var(--ink)" }} data-log-change-settled="">
+                  <Check size={15} aria-hidden="true" /> {r.change.answer === "applied" || r.change.answer === "approved" ? "Put on the program" : r.change.answer === "changed" ? "The trainer changed the program their way" : "The trainer kept the program as it was"}
+                </p>
+              ) : (
+                <label className="mt-2 flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: "var(--ink)" }}>
+                  <input type="checkbox" className="mt-0.5 w-5 h-5 flex-none" style={{ accentColor: "var(--accent)" }} checked={!!c.permanent}
+                    onChange={(e) => setC({ ...c, permanent: e.target.checked })} data-log-permanent="" />
+                  <span>
+                    <span className="block font-medium">Make this a permanent change</span>
+                    <span className="block text-xs" style={muted}>
+                      {self ? "Asks your trainer to change your program to this from now on. They approve it, or change it their own way."
+                        : `Changes ${who}'s program to this from now on, when you save the log.`}
+                    </span>
+                  </span>
+                </label>
+              )}
+            </>
+          )}
+        </div>
+        <div className="p-4 border-t cx-btn-share" style={{ borderColor: "var(--iron-line)" }}>
+          <button type="button" className="cx-btn-primary py-2.5 text-sm" disabled={!c || needsTo}
+            onClick={() => onSave(c)}>Save</button>
+          {r.change && !settled
+            ? <button type="button" className="cx-quiet py-2.5 text-sm" onClick={() => onSave(null)}>Take the change off</button>
+            : <button type="button" className="cx-quiet py-2.5 text-sm" onClick={onClose}>Cancel</button>}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function StartAsk({ day, who, plannedMins, sets, busy, error, morning, readiness, weighing = null, onReady, onStart, onMark, onPast, onCancel }) {
   const [at] = useState(() => Date.now());
   useEffect(() => {
@@ -404,6 +472,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const [touched, setTouched] = useState(null);
   const [focusAt, setFocusAt] = useState(null);
   const [plating, setPlating] = useState(null);
+  /* The exercise Change something is open for. */
+  const [changingAt, setChangingAt] = useState(null);
   /* The client's latest body weight (Measurements), shown in Plates beside BW; the trainer's view only (/me can't
      read a client's measurements this way). */
   const [bodyKg, setBodyKg] = useState(null);
@@ -790,9 +860,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       {r.noting
         ? <button type="button" className="cx-btn-row" onClick={() => set(i, { noting: false, note: "" })}>Take the note off</button>
         : <button type="button" className="cx-btn-row" onClick={() => { set(i, { noting: true }); openOnly(i); }}>Add a note</button>}
-      {r.changing
-        ? <button type="button" className="cx-btn-row" onClick={() => set(i, { changing: false, change: null })}>Nothing was changed</button>
-        : <button type="button" className="cx-btn-row" onClick={() => { set(i, { changing: true }); openOnly(i); }}>{r.change ? "Change what was changed" : "Something was changed"}</button>}
+      <button type="button" className="cx-btn-row" onClick={() => setChangingAt(i)} data-log-change-open="">{r.change ? "Change what was changed" : "Change something"}</button>
       {r.paining
         ? <button type="button" className="cx-btn-row" onClick={() => set(i, { paining: false, pain: null })}>No pain</button>
         : <button type="button" className="cx-btn-row" onClick={() => { set(i, { paining: true }); openOnly(i); }}>{r.pain ? "Change the pain" : "Pain"}</button>}
@@ -806,30 +874,11 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* What was changed, pain and the note, under the exercise (or, in a group, under the group with its number). */
   const extrasOf = (i, named = false) => {
     const r = rows[i];
-    const any = r.changing || r.paining || r.noting || r.change || r.pain;
+    const any = r.paining || r.noting || r.change || r.pain;
     if (!any) return null;
     return (
       <div key={r.e.id} data-log-extras={labels[i]?.label}>
         {named && <p className="text-xs font-semibold mt-2" style={{ color: groupColor[i] }}>{labels[i]?.label} {r.e.name}</p>}
-                  {r.changing && (
-                    <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
-                      <span className="font-medium" style={{ color: "var(--ink)" }}>What was changed?</span>
-                      <Chips label={`${r.e.name}: what was changed`} options={CHANGES} value={r.change?.kind || null}
-                        onChange={(kind) => set(i, { change: kind ? { kind, reason: r.change?.reason || "" } : null })} />
-                      {r.change && CHANGED_TO.has(r.change.kind) && (
-                        <PickExercise base={base} kind={r.change.kind} exerciseId={r.e.exerciseId}
-                          value={r.change.exerciseId ? { id: r.change.exerciseId, name: r.change.exerciseName } : null}
-                          onPick={(x) => set(i, { change: { ...r.change, exerciseId: x?.id || "", exerciseName: x?.name || "" } })} />
-                      )}
-                      {r.change && (
-                        <>
-                          <span className="font-medium mt-1" style={{ color: "var(--ink)" }}>Why?</span>
-                          <Chips label={`${r.e.name}: why it was changed`} options={REASONS} value={r.change.reason || null}
-                            onChange={(reason) => set(i, { change: { ...r.change, reason: reason || "" } })} />
-                        </>
-                      )}
-                    </div>
-                  )}
                   {r.paining && (
                     <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
                       <span className="font-medium" style={{ color: "var(--ink)" }}>Where did it hurt?</span>
@@ -844,8 +893,13 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                     <input className="cx-input text-sm mt-2" style={{ color: "var(--ink)" }} maxLength={300} value={r.note} placeholder="Such as: knee felt fine, go heavier"
                       onChange={e => set(i, { note: e.target.value })} aria-label={`${r.e.name}, note`} />
                   )}
-                  {(r.change || r.pain) && !(r.changing || r.paining) && (
-                    <p className="text-xs mt-1" style={{ color: "#B7791F" }}>{[r.change?.kind && changeText({ ...r, done: true }), painText(r)].filter(Boolean).join(" · ")}</p>
+                  {r.change?.kind && (
+                    <button type="button" className="block text-left text-xs mt-1" style={{ color: "#B7791F" }} onClick={() => setChangingAt(i)} data-log-change-line="">
+                      {changeText({ ...r, done: true })}{r.change.permanent ? (r.change.answer && r.change.answer !== "open" ? " · on the program" : self ? " · asking to keep it" : " · permanent") : ""}
+                    </button>
+                  )}
+                  {r.pain && !r.paining && (
+                    <p className="text-xs mt-1" style={{ color: "#B7791F" }}>{painText(r)}</p>
                   )}
       </div>
     );
@@ -1239,6 +1293,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           {[ending.short ? `${ending.short} ${ending.short === 1 ? "exercise has" : "exercises have"} fewer sets than planned` : "",
             ending.none ? `${ending.none} ${ending.none === 1 ? "has" : "have"} none` : ""].filter(Boolean).join(" and ")}: {ending.short + ending.none === 1 ? "it's" : "they're"} kept as {ending.short + ending.none === 1 ? "it is" : "they are"}.
         </ConfirmDialog>
+      )}
+      {changingAt != null && rows[changingAt] && (
+        <ChangeDialog r={rows[changingAt]} label={labels[changingAt]?.label} base={base} self={self} who={first}
+          onSave={(c) => { set(changingAt, { change: c, changing: !!c }); setChangingAt(null); }} onClose={() => setChangingAt(null)} />
       )}
       {plating && rows[plating.i] && (
         <Plates units={units} start={rows[plating.i].sets[plating.k]?.weight || ""}

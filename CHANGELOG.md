@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Logging a session: Change something (was Something was changed) opens in a box, with Make this a permanent change. A trainer's own goes on the program when the log is saved; a client's is sent to the trainer, under Needs you now and on the program, to Approve, Change it or Dismiss. A new notification, Program changes clients ask for.
+
 - Logging a session: Warm-up is a button beside Add a set, which is the wider of the two.
 
 - Logging a session: once an exercise or group has its planned sets, a Next link closes it and opens the next one, scrolled to its top.

@@ -598,7 +598,7 @@ export async function addExercise(program, dayId, exerciseId, dose, part = "", {
 }
 
 /* One exercise on a day as stored: its exercise and who chose it. */
-export const exerciseRow = (peId) => get(`SELECT exercise_id, by_iq, part FROM coach_program_exercises WHERE id = ?`, [peId]);
+export const exerciseRow = (peId) => get(`SELECT exercise_id, by_iq, part, program_id, note FROM coach_program_exercises WHERE id = ?`, [peId]);
 
 /* `byTrainer`: a change the trainer made (the route), not the dose first written by addExercise. */
 export async function updateExercise(peId, programId, dose, exerciseId, { byTrainer = true } = {}) {
@@ -963,6 +963,8 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     oneRms: Object.fromEntries(ctx.oneRms),
     /* Its latest logged session, under its lines with when it changed. */
     lastLogged: (await lastLogged([program.id])).get(program.id) || null,
+    /* Permanent changes the client asked for in their own log, waiting on the trainer (Glenn, 31 Dec 2026). */
+    asks: (await workoutLogs.asksOf([program.id])).get(program.id) || [],
     ...(Number(program.template) ? { ...madeOf(program), usedFor: await usedFor(trainerId, program.id) } : {}),
     ...(program.template_id ? { fromTemplate: await linkOf(trainerId, program, ctx) } : {}),
   };
@@ -2415,4 +2417,26 @@ export async function helperFor(trainerId, program, dayId, { groups = [], parts 
     out.weekly = `${g.label} this week: ${sets} ${sets === 1 ? "set" : "sets"} so far.${dayGoal === "muscle" ? " For size, about 10 to 20 a week (Principles: Sets)." : ""}`;
   }
   return out;
+}
+
+/*
+ * A permanent change from a log put on the program (Glenn, 31 Dec 2026): one done with another exercise (swapped,
+ * easier, harder) becomes that exercise; a different range, tempo or equipment is added to the exercise's note, for
+ * the trainer to change as they like. "done", or "gone" when the exercise is no longer in the program.
+ */
+export async function applyChange(trainerId, program, peId, change, words) {
+  const row = await exerciseRow(peId);
+  if (!row || row.program_id !== program.id) return "gone";
+  if (change.exerciseId) {
+    if (change.exerciseId === row.exercise_id) return "done";
+    await updateExercise(peId, program.id, {}, change.exerciseId);
+    if (!partOf(row.part)) {
+      await taste.record(trainerId, row.exercise_id, "swapped-out");
+      await taste.record(trainerId, change.exerciseId, "swapped-in");
+    }
+    return "done";
+  }
+  const note = [String(row.note || "").trim(), words].filter(Boolean).join(" · ").slice(0, 300);
+  await updateExercise(peId, program.id, { note }, undefined);
+  return "done";
 }

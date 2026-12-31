@@ -757,6 +757,8 @@ each one you want told.
      who, and the start of what they wrote.*
    - **Pain in a client's own log**: *When a client logs pain of 4 or more
      out of 10 themselves, or pain on the same exercise twice running.*
+   - **Program changes clients ask for**: *When a client ticks a change in
+     their own log as permanent, for you to approve, change or dismiss.*
    - **Your library suggestions**: *When an exercise you suggested is added
      to the library, linked to one it has, or not added.*
 
@@ -2861,14 +2863,24 @@ it.
      another**, **Made easier** or **Made harder**, below), such as
      *Swapped for Goblet squat: equipment busy · 2 sets*.
 7. The **⋯** beside each exercise's **⌄** opens its menu:
-   - **Something was changed**: tap what (**Swapped for another**, **Made
-     easier**, **Made harder**, **Less range**, **Different tempo** or
-     **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
-     easy**, **Equipment busy**, **Not at this place** or **Short on
-     time**). For a swap, an easier or a harder version, choose the
-     exercise that was done: the library's easier or harder versions are
-     offered, or write its name in the box and tap it. *Done instead:* shows
-     it, with **Choose another**. **Nothing was changed** takes it all off.
+   - **Change something** opens a box of its own. Tap **What was
+     changed?** (**Swapped for another**, **Made easier**, **Made harder**,
+     **Less range**, **Different tempo** or **Different equipment**) and
+     **Why?** (**Pain**, **Too hard**, **Too easy**, **Equipment busy**,
+     **Not at this place** or **Short on time**). For a swap, an easier or
+     a harder version, choose the exercise that was done: the library's
+     easier or harder versions are offered, or write its name in the box
+     and tap it. *Done instead:* shows it, with **Choose another**.
+   - Tick **Make this a permanent change** to keep it beyond today. When
+     you log it, Avery's program changes as you save the log: a swap, an
+     easier or a harder version becomes the program's exercise, and a
+     different range, tempo or equipment is added to the exercise's note.
+     When Avery logs it on their own page, it is sent to you to decide
+     (below).
+   - Tap **Save**. The change shows under the exercise, such as *Swapped
+     for Wall push-up (pain) · permanent*; tap it to change it again.
+     **Change what was changed** in the **⋯** opens it too, and **Take the
+     change off** there takes it all off.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
@@ -2878,6 +2890,19 @@ it.
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
    you like.
+
+**When a client asks for a permanent change.** A change Avery ticks as
+permanent in their own log doesn't change the program by itself. It shows
+in **Needs you now** on Home, such as *Avery asks to change Avery's block*
+(and as a notification, if **Program changes clients ask for** is on, 3.5).
+Tap it to open the program. Under its name, *Avery asks to change the
+program* lists each one, such as *Push-up · Push, Swapped for Wall push-up
+(pain), In their log of Dec 31*:
+
+1. **Approve** puts it on the program, as if you had logged it.
+2. **Change it** opens that exercise's **Swap for** list, to change it your
+   own way, such as to another exercise.
+3. **Dismiss** leaves the program as it is.
 
 **Going to another page while it goes on.** Tap the **⌄** at the top right
 of the box. The box goes, and the workout keeps going: a blue card sits
@@ -3202,6 +3227,12 @@ are folded under **Earlier programs** (*1 to look back at*), with no **Log
 this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
+
+**A change they want to keep.** Logging, they can **Change something** as
+you can (5.7), and tick **Make this a permanent change**: *Asks your
+trainer to change your program to this from now on. They approve it, or
+change it their own way.* Their program stays as it is until you answer
+(5.7, **When a client asks for a permanent change**).
 
 **How to do it.** Under an exercise there may be a link, **How to do it**.
 Tapping it opens a box with the exercise's name and today's sets and reps, your

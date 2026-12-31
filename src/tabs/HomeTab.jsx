@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BellOff, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X } from "lucide-react";
+import { AlertCircle, BellOff, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
@@ -221,6 +221,9 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
   const needs = [
     ...(unread > 0 ? [{ key: "messages", icon: MessageCircle, words: <>{plural(unread, "new message")} from clients</>, go: () => onOpen("messages") }] : []),
     ...(payoutsOn && payout.status === "needs_info" ? [{ key: "payouts", icon: Landmark, words: <>Stripe needs something from you before it can pay you</>, go: () => setPaying(true) }] : []),
+    /* A change a client asked for in their own log (Glenn, 31 Dec 2026), to approve, change or dismiss on the program. */
+    ...(programs || []).filter(p => p.asks > 0 && onOpenProgram).map(p => ({ key: `asks-${p.id}`, icon: Repeat,
+      words: <>{(p.clientName || "A client").split(" ")[0]} asks to change {p.name}{p.asks > 1 ? ` (${p.asks} changes)` : ""}</>, go: () => onOpenProgram(p.id) })),
   ];
   /* Follow up. */
   const follow = [

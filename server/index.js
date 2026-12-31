@@ -1569,9 +1569,31 @@ app.post("/api/clients/:client/sessions", asSignedIn("POST /clients/sessions", a
   if (!full) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
   const checked = workoutLogs.check(req.body, full, await changedNames(user, req.body));
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  await putOnProgram(user, full, checked.row);
   await workoutLogs.add(req.params.client, user, checked.row);
   res.json(await sessionsAnswer(req.params.client, user, req));
 }));
+/* A permanent change ticked in the trainer's own log goes on the program as the log is saved (Glenn, 31 Dec 2026,
+   choosing "On the program": the trainer's own is put on straight away, a client's waits for the trainer). */
+async function putOnProgram(user, program, row) {
+  for (const e of row.entries) {
+    if (!e.change?.permanent || e.change.answer) continue;
+    const done = await programs.applyChange(user.id, program, e.peId, e.change, changeText(e));
+    if (done === "done") e.change.answer = "applied"; else delete e.change.permanent;
+  }
+}
+/* A client's ask, told to the trainer: one push a log (as pain). */
+async function tellAsks(c, row) {
+  if (await coachClients.isSelf(c.id)) return;
+  const asked = row.entries.filter(e => e.change?.permanent && e.change.answer === "open");
+  if (!asked.length) return;
+  const name = `${c.first_name} ${c.last_name}`.trim();
+  await push.pushTo(c.trainer_id, "client_change", {
+    title: `${name} asks to change their program`,
+    body: `${asked.map(e => `${e.name}: ${changeText(e)}`).join("; ")}. Approve it, change it or dismiss it on the program.`,
+    url: "/", tag: `ask-${c.id}-${row.doneOn}`,
+  });
+}
 const ownSession = async (req, res, user) => {
   const row = await workoutLogs.logById(req.params.id);
   if (!row) { res.status(404).json({ error: "Not found", code: "not_found" }); return null; }
@@ -1584,8 +1606,11 @@ app.put("/api/sessions/:id", asSignedIn("PUT /sessions", async (req, res, user) 
   if (row.trainer_id !== user.id) return res.status(403).json({ error: "Only the trainer who logged a session can change it.", code: "not_yours" });
   const full = await loggedProgram(user, row.program_id, row.client_id);
   if (!full) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
-  const checked = workoutLogs.check({ ...req.body, dayId: row.day_id }, full, await changedNames(user, req.body));
+  let wasEntries = [];
+  try { wasEntries = JSON.parse(row.entries || "[]"); } catch { wasEntries = []; }
+  const checked = workoutLogs.check({ ...req.body, dayId: row.day_id }, full, await changedNames(user, req.body), { was: new Map(wasEntries.map(e => [e.peId, e])) });
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  await putOnProgram(user, full, checked.row);
   await workoutLogs.update(row.id, user, checked.row);
   res.json(await sessionsAnswer(row.client_id, user, req));
 }));
@@ -1799,8 +1824,10 @@ app.post("/api/me/sessions", asClient("POST /me/sessions", async (req, res, me) 
   const checked = workoutLogs.check(req.body, full, names);
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
   const name = `${c.first_name} ${c.last_name}`.trim();
+  workoutLogs.markAsks(checked.row, "open");
   await workoutLogs.add(c.id, { id: c.trainer_id, name }, checked.row, { byClient: true });
   await tellPain(c, checked.row);
+  await tellAsks(c, checked.row);
   res.json(await meAnswer(me));
 }));
 app.delete("/api/me/sessions/:id", asClient("DELETE /me/sessions", async (req, res, me) => {
@@ -2216,9 +2243,11 @@ app.post("/api/client-link/sessions", linkRoute("client-link log", async (req, r
   const checked = workoutLogs.check(req.body, full, names);
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
   const name = String(req.body?.clientName || program.client_name || "").trim().slice(0, 120) || "The client";
+  workoutLogs.markAsks(checked.row, "open");
   await workoutLogs.add(clientId, { id: program.trainer_id, name }, checked.row, { byClient: true });
   const [first, ...rest] = name.split(" ");
   await tellPain({ id: clientId, first_name: first, last_name: rest.join(" "), trainer_id: program.trainer_id }, checked.row);
+  await tellAsks({ id: clientId, first_name: first, last_name: rest.join(" "), trainer_id: program.trainer_id }, checked.row);
   res.json({ sessions: await workoutLogs.logsOf(clientId, null) });
 }));
 app.delete("/api/client-link/sessions/:id", linkRoute("client-link log delete", async (req, res) => {
@@ -3169,7 +3198,10 @@ app.get("/api/programs", asSignedIn("GET /programs", async (req, res, user) => {
   res.set("Cache-Control", "private, no-store");
   const theirs = new Set((await myClients(req, user)).map(c => c.id));
   const marked = (list) => list.map(p => (theirs.has(p.clientId) ? p : { ...p, frozen: true }));
-  res.json({ programs: marked(await programs.list(user.id)), putAway: marked(await programs.list(user.id, { putAway: true })),
+  const live = marked(await programs.list(user.id));
+  /* How many changes each program's client has asked for, for Needs you now (Glenn, 31 Dec 2026). */
+  const asks = await workoutLogs.asksOf(live.map(p => p.id));
+  res.json({ programs: live.map(p => (asks.has(p.id) ? { ...p, asks: asks.get(p.id).length } : p)), putAway: marked(await programs.list(user.id, { putAway: true })),
     /* Program Templates, on their own tab (Glenn, 30 Dec 2026). */
     templates: await programs.list(user.id, { templates: true }), putAwayTemplates: await programs.list(user.id, { templates: true, putAway: true }),
     goals: programs.goalsList(), ...programs.kindsFor() });
@@ -3486,6 +3518,28 @@ app.patch("/api/program-exercises/:id", asSignedIn("PATCH /program-exercises", a
     if (Number(was.by_iq) === 1) await taste.record(user.id, was.exercise_id, "iq-dropped");
     await taste.record(user.id, req.body.exerciseId, "swapped-in");
   }
+  await sendProgram(res, user, program);
+}));
+
+/* The trainer's answer to a client's ask (Glenn, 31 Dec 2026): Approve puts it on the program; Change it is answered
+   as the trainer opens the exercise to make it their own way; Dismiss leaves the program as it is. */
+app.post("/api/programs/:id/asks", asSignedIn("POST /programs/asks", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  if (!await changeable(req, res, user, program)) return;
+  const answer = String(req.body?.answer || "");
+  if (!["approve", "change", "dismiss"].includes(answer)) return res.status(400).json({ error: "Approve it, change it or dismiss it.", code: "invalid" });
+  const logId = String(req.body?.logId || ""), peId = String(req.body?.peId || "");
+  const ask = ((await workoutLogs.asksOf([program.id])).get(program.id) || []).find(a => a.logId === logId && a.peId === peId);
+  if (!ask) return res.status(404).json({ error: "That has already been answered.", code: "not_found" });
+  if (answer === "approve") {
+    const done = await programs.applyChange(user.id, program, peId, ask.change, changeText(ask));
+    if (done === "gone") {
+      await workoutLogs.answerAsk(program.id, logId, peId, "dismissed");
+      return res.status(409).json({ error: `${ask.name} is no longer in the program, so there is nothing to change.`, code: "gone" });
+    }
+  }
+  await workoutLogs.answerAsk(program.id, logId, peId, { approve: "approved", change: "changed", dismiss: "dismissed" }[answer]);
   await sendProgram(res, user, program);
 }));
 

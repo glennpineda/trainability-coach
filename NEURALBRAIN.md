@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Change something, in a box, with a permanent change the trainer approves** (31 Dec 2026; Glenn: "During logging, we need a way to permanently change (swap) an exercise on the workout. Maybe as part of "something was changed" (also rename this to "change something). Can we have something was changed content into a dialog instead so we don't need to scroll? On that dialog, have a tick box that says it's a permanent change, that sends it to the trainer for approval (or any changes the trainer decides)"; asked how the trainer approves, he chose "On the program": the client's waits on the program with Approve, Change it and Dismiss, plus a notification and Needs you now; the trainer's own goes on when the log is saved). Build 1.0.308.
+
+**The log** (src/programs/LogSession.jsx). The ⋯'s *Something was changed* / *Nothing was changed* pair is one row, **Change something** (*Change what was changed* once there is one), opening `ChangeDialog`: the same What was changed? and Why? chips and `PickExercise` as were under the exercise, then a tick, **Make this a permanent change**, with *Changes Avery's program to this from now on, when you save the log.* for the trainer, or *Asks your trainer to change your program to this from now on. They approve it, or change it their own way.* on /me. **Save** (off until a swap's exercise is chosen), and **Take the change off** (or **Cancel** when there is none). Under the exercise the change is a tappable amber line that opens the box again: *Swapped for Wall push-up (pain) · permanent* (· *asking to keep it* on /me, · *on the program* once answered). A change already answered shows *Put on the program* (or what the trainer did) in place of the tick. The inline section under the exercise is gone.
+
+**Kept where.** On the log's entry, no table and no new id prefix: `change.permanent`, and `change.answer`: "open" for a client's (`markAsks` in POST /me/sessions and Studio's /client-link/sessions), "applied" for the trainer's own (`putOnProgram` in POST /clients/:client/sessions and PUT /sessions/:id), then "approved", "changed" or "dismissed". `workoutLogs.check` keeps `permanent` only for a kind that needs no exercise or one that has its exercise named. `asksOf(programIds)` finds the open ones (`entries LIKE '%"answer":"open"%'`); `answerAsk` writes the answer.
+
+**On the program** (server/programs.js `applyChange`): a swap, easier or harder becomes the program's exercise (`updateExercise` with the exercise id; taste learns swapped-out and swapped-in, as the designer's Swap); Less range, Different tempo and Different equipment add the change's words to the exercise's note (*… · Less range (pain)*), the trainer to change as they like; "gone" when the exercise is no longer in the program (an approve then answers it dismissed with *Push-up is no longer in the program, so there is nothing to change.*). A session changed later keeps an answered change as it was: `check(..., { was })` doesn't refuse the swap to what is now planned, and the entry keeps the exercise, name and plan of the day it was logged; it isn't put on twice.
+
+**The trainer** (POST /api/programs/:id/asks, `{ logId, peId, answer: approve | change | dismiss }`, only while the program is theirs). `programs.full` gives `asks`; the Designer shows them under the program's name in the amber Needs card's look, *Avery asks to change the program*, each *Push-up · Push / Swapped for Wall push-up (pain) / In their log of Dec 31* with **Approve**, **Change it** (answered "changed", then the day opened in Edit with that exercise's Swap for list open and scrolled to) and **Dismiss**. GET /programs counts them per program (`asks`), and Home's **Needs you now** has *Avery asks to change Avery's block* (* (2 changes)*), opening the program. A push, new kind `client_change` (*Program changes clients ask for*), one a log: *Avery Stone asks to change their program*, the changes, *Approve it, change it or dismiss it on the program.*; not for the trainer's own training record. A device turned on before this has its kinds saved, so it gets this one only once it is ticked in Notifications.
+
+**Checked.** test/me-flow.test.mjs, new test: a client's swap and tempo asked (answers open, one push, program unchanged, counted 2 in the list); Approve swaps the exercise; Dismiss leaves the note; answering twice is 404; Change it answers and leaves the program; a swap with no exercise isn't kept permanent; the trainer's own swap and range applied on save (exercise swapped, *Less range (pain)* on the note, no ask); the log changed again keeps the old name and doesn't add the note twice. Its kinds assertion now has `client_change`. In Chromium at 390, dark and light: Needs you now line, the program's box, Change it opening Swap for, the dialog with the tick, and the line under the exercise. No page errors. Not seen on /me in the browser (the same dialog, with the client's words), nor on the iPhone.
+
+Files: src/programs/LogSession.jsx, src/programs/Designer.jsx, src/tabs/HomeTab.jsx, src/chrome/NotificationSheet.jsx, server/workout-logs.js, server/programs.js, server/index.js, server/push.js, test/me-flow.test.mjs, MANUAL.md (3.5, 5.7, 5.8), CHANGELOG.md.
+
 **Warm-up as a button beside Add a set** (31 Dec 2026; Glenn: "Can we move + add warmup set as a button next to + add a set. If there's no room just write + warm-up and + set. Just make sure the set button is wider"). Build 1.0.307.
 
 src/programs/LogSession.jsx `addRow(warm, onWarm, onSet)`, used by the single card and the group card: while the exercise (or any in the group) has no warm-up set, a `cx-btn-row` **+ Warm-up** (*+ A warm-up set* from `sm` up) in a third of the row and **+ Add a set** in two thirds (`grid-cols-[1fr_2fr]`); with a warm-up in, Add a set alone across. The link under it is gone. At 390 *+ Add a set* fits in its two thirds, so it keeps its full words; only the warm-up's is short. What each does is unchanged (single: the warm-up from the first working set at half the weight; group: `addWarmup`).
@@ -3031,6 +3045,8 @@ each one you want told.
      who, and the start of what they wrote.*
    - **Pain in a client's own log**: *When a client logs pain of 4 or more
      out of 10 themselves, or pain on the same exercise twice running.*
+   - **Program changes clients ask for**: *When a client ticks a change in
+     their own log as permanent, for you to approve, change or dismiss.*
    - **Your library suggestions**: *When an exercise you suggested is added
      to the library, linked to one it has, or not added.*
 
@@ -5135,14 +5151,24 @@ it.
      another**, **Made easier** or **Made harder**, below), such as
      *Swapped for Goblet squat: equipment busy · 2 sets*.
 7. The **⋯** beside each exercise's **⌄** opens its menu:
-   - **Something was changed**: tap what (**Swapped for another**, **Made
-     easier**, **Made harder**, **Less range**, **Different tempo** or
-     **Different equipment**) and **Why?** (**Pain**, **Too hard**, **Too
-     easy**, **Equipment busy**, **Not at this place** or **Short on
-     time**). For a swap, an easier or a harder version, choose the
-     exercise that was done: the library's easier or harder versions are
-     offered, or write its name in the box and tap it. *Done instead:* shows
-     it, with **Choose another**. **Nothing was changed** takes it all off.
+   - **Change something** opens a box of its own. Tap **What was
+     changed?** (**Swapped for another**, **Made easier**, **Made harder**,
+     **Less range**, **Different tempo** or **Different equipment**) and
+     **Why?** (**Pain**, **Too hard**, **Too easy**, **Equipment busy**,
+     **Not at this place** or **Short on time**). For a swap, an easier or
+     a harder version, choose the exercise that was done: the library's
+     easier or harder versions are offered, or write its name in the box
+     and tap it. *Done instead:* shows it, with **Choose another**.
+   - Tick **Make this a permanent change** to keep it beyond today. When
+     you log it, Avery's program changes as you save the log: a swap, an
+     easier or a harder version becomes the program's exercise, and a
+     different range, tempo or equipment is added to the exercise's note.
+     When Avery logs it on their own page, it is sent to you to decide
+     (below).
+   - Tap **Save**. The change shows under the exercise, such as *Swapped
+     for Wall push-up (pain) · permanent*; tap it to change it again.
+     **Change what was changed** in the **⋯** opens it too, and **Take the
+     change off** there takes it all off.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.
@@ -5152,6 +5178,19 @@ it.
    to 10 (as hard as it gets), and **For Avery, the session was** **Too
    easy**, **About right** or **Too hard**. Add a **Note on the session** if
    you like.
+
+**When a client asks for a permanent change.** A change Avery ticks as
+permanent in their own log doesn't change the program by itself. It shows
+in **Needs you now** on Home, such as *Avery asks to change Avery's block*
+(and as a notification, if **Program changes clients ask for** is on, 3.5).
+Tap it to open the program. Under its name, *Avery asks to change the
+program* lists each one, such as *Push-up · Push, Swapped for Wall push-up
+(pain), In their log of Dec 31*:
+
+1. **Approve** puts it on the program, as if you had logged it.
+2. **Change it** opens that exercise's **Swap for** list, to change it your
+   own way, such as to another exercise.
+3. **Dismiss** leaves the program as it is.
 
 **Going to another page while it goes on.** Tap the **⌄** at the top right
 of the box. The box goes, and the workout keeps going: a blue card sits
@@ -5476,6 +5515,12 @@ are folded under **Earlier programs** (*1 to look back at*), with no **Log
 this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest.
+
+**A change they want to keep.** Logging, they can **Change something** as
+you can (5.7), and tick **Make this a permanent change**: *Asks your
+trainer to change your program to this from now on. They approve it, or
+change it their own way.* Their program stays as it is until you answer
+(5.7, **When a client asks for a permanent change**).
 
 **How to do it.** Under an exercise there may be a link, **How to do it**.
 Tapping it opens a box with the exercise's name and today's sets and reps, your
