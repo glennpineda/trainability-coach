@@ -37,10 +37,6 @@ doctor's go-ahead before starting (see the conditions table).
 10. **Put what they most want to get stronger at early in the session**, and
     train it through a full range of motion: strength gains more that way
     (ACSM position stand, 2026). (Glenn, 29 Dec 2026: yes to the ACSM position stand's change.)
-11. **Fastest first.** In a session for an athlete, or anybody training
-    speed or power: sprints and jumps, then fast lifts (Olympic lifts,
-    throws), then heavy strength, then work for size, and conditioning last.
-    Skilled, fast work is done while they are fresh. _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
 
 ## Energy: what the goal or sport needs
 
@@ -65,3 +61,15 @@ Each variable has its own file: [reps](reps.md), [sets](sets.md),
 [load](load.md), [tempo](tempo.md), [rest](rest.md). They depend on each
 other: more reps means fewer sets and lighter load; heavier load means fewer
 reps and longer rest. Choose reps first; the others follow.
+
+## From the gym floor
+
+What experienced coaches do that research hasn't shown, or hasn't tested.
+Use it where the text above says nothing or leaves room; where the two
+differ, the text above comes first (Glenn, 31 Dec 2026: "science is great
+but every day floor experiences are good too").
+
+- **Fastest first.** In a session for an athlete, or anybody training speed
+  or power: sprints and jumps, then fast lifts (Olympic lifts, throws), then
+  heavy strength, then work for size, and conditioning last. Skilled, fast
+  work is done while they are fresh. _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_

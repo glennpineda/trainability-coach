@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Coach IQ's principles: research first, the gym floor second. What coaches do that research hasn't shown is kept in each topic's last section, **From the gym floor**; Books sorts what it reads that way, and Billy goes with the research where they differ.
+
 - Review Coach IQ → Books: **Read web pages**, links to articles (a blog's front page brings its articles, up to 40 pages) read into the principles like a book. Public pages only. New column `coach_iq_books.links`, added on start.
 - Coach IQ's principles: what the TrainHeroic blog adds (RPE, effort by kind of set and through a block, the week's work changed by 10% at most, jumps, fastest first, legs over two or three days, swaps, and a new topic, Warming up before a session), read into the app once as drafts to approve, with one open point on how light a light week is.
 

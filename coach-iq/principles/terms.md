@@ -42,9 +42,10 @@ Some coaches and clients write effort as **RPE**, how hard a set felt out of
 10. It matches reps in reserve one for one: **RPE 10** is none in reserve,
 **9** is 1, **8** is 2, **7** is 3, **6** is 4 and **5** is 5. Below about 5
 it stops being precise. Coach IQ still writes reps in reserve; read an RPE
-through this match. Beginners tend to rate a set harder than it was, so for
-them reps in reserve, counted, is the easier of the two.
-_(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
+through this match (the scale built on reps in reserve: Zourdos and others,
+2016). Beginners tend to rate a set harder than it was, so for them reps in
+reserve, counted, is the easier of the two. _(TrainHeroic blog, 31 Dec 2026;
+not yet reviewed.)_
 
 ## Training age and level
 

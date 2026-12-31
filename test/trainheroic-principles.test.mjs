@@ -35,7 +35,8 @@ test("the blog's points become drafts, once; an edited topic is kept; the warm-u
   assert.match(p("terms").body, /### Effort: RPE/);
   assert.equal(p("terms").status, "draft", "to approve again");
   assert.ok(p("terms").sources.some(s => /TrainHeroic/.test(s)));
-  assert.match(p("load").body, /## Jumps \(plyometrics\)/);
+  assert.match(p("load").body, /## From the gym floor[\s\S]*### Jumps \(plyometrics\)/, "coaches' practice after the research (Glenn, 31 Dec 2026)");
+  assert.match(p("terms").body, /Zourdos/, "the RPE scale: research, in the main text");
   assert.match(p("periodization").body, /\*\*Open for Glenn \(1\)\*\*/);
   assert.match(p("sets").body, /Glenn's own line/, "edited in the app: kept");
   assert.doesNotMatch(p("sets").body, /about 10% at most/);

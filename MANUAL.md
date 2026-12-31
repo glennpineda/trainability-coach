@@ -1161,6 +1161,13 @@ tap **Save** again, or tap **Cancel**.
    heading, "- " a point and "1. " a numbered step, and words between two
    stars on each side are bold. **+ Add a topic**, at the foot of the list,
    starts a new one.
+
+   Research comes first. A topic's main text is what research backs (a
+   study, a review, a position stand). What experienced coaches do that
+   research hasn't shown is kept in its last section, **From the gym
+   floor**. Billy uses that part where the main text says nothing, says it
+   is coaches' experience, and goes with the main text where the two
+   differ. A book or web pages read into Coach IQ are sorted the same way.
 8. **Suggestions** shows exercises trainers have suggested for everybody's
    library, who suggested each, and why. If the library seems to have it
    already, a yellow card says **Looks like one the library has** and which.

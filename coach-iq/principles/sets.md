@@ -18,9 +18,6 @@ sets; sets of 15 and up rarely need more than 2–4.
 - **Past the first weeks, do at least 2 sets of each exercise**: two beat one.
   Past about 2–3 sets an exercise, each further set adds less, above all for
   strength.
-- **Change the week's work by about 10% at most** from one week to the next
-  within a block, unless there is a reason: a light week, a taper, coming
-  back. _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_
 
 ## Which muscles
 
@@ -63,3 +60,14 @@ less of them. Sets are the main dial for managing fatigue.
 Brief, one-all-out-set training works for a while mostly because it is a
 break from higher volume. Use it as one phase among others, not as the whole
 plan: a trained person needs repeated sets to keep adapting.
+
+## From the gym floor
+
+What experienced coaches do that research hasn't shown, or hasn't tested.
+Use it where the text above says nothing or leaves room; where the two
+differ, the text above comes first (Glenn, 31 Dec 2026: "science is great
+but every day floor experiences are good too").
+
+- **Change the week's work by about 10% at most** from one week to the next
+  within a block, unless there is a reason: a light week, a taper, coming
+  back. _(TrainHeroic blog, 31 Dec 2026: one coach's view each, not yet reviewed.)_

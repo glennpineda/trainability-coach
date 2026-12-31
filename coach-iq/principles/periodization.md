@@ -41,7 +41,8 @@ Build in lighter weeks. Two common patterns:
 - **2:1**: two building weeks, then a week at a fraction of the volume.
 - **3:1**: three building weeks, then a week at about half.
 
-How light: **Open for Glenn (1)**. The TrainHeroic blog puts a light week
+How light: **Open for Glenn (1)**. Neither figure has research behind it to
+speak of: both are coaches' practice. The TrainHeroic blog puts a light week
 every 3–4 weeks at about **80%** of the week before, volume and load both;
 the 3:1 above takes the volume to about half. Options: (a) about half, as
 now; (b) about 80%; (c) **about half for somebody worn down, about 80% for

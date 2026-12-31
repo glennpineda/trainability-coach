@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Research first, the gym floor second** (31 Dec 2026; Glenn: "Let's make things that are not backed by papers somewhat secondary. I think science is great but every day floor experiences are good too"). Build 1.0.326.
+
+The rule, in coach-iq/principles/README.md: what research backs (a study, a review, a position stand) is a topic's main text; what experienced coaches do that research hasn't shown is kept, never dropped for want of a paper, in the topic's last section, **From the gym floor**, which opens by saying it is used where the text above says nothing or leaves room and comes second where they differ (with Glenn's words).
+
+Applied to build 1.0.325's TrainHeroic points: load.md's How hard each set should be and Jumps (plyometrics), sets.md's 10% a week, designing.md's Fastest first (no longer guideline 11), frequency-and-variety.md's Legs over two or three days and Swapping an exercise moved into From the gym floor. terms.md's RPE stays in the main text, the RPE scale built on reps in reserve being research (Zourdos and others, 2016, named). periodization.md's open point says neither figure (half or 80%) has research behind it to speak of. warming-up.md says all of it is from the gym floor. The older text from Paul Chek's book was not sorted: it is a book, part research and part practice; say if it should be gone through the same way.
+
+server/books.js: the rule is in RULES; a part's notes (a book's and a web page's) mark each point BACKED (naming the research) or PRACTICE; a proposal puts BACKED points in the main text and PRACTICE ones under From the gym floor (made if missing), recommending the main text in an open point where they differ. server/billy.js: Billy's instructions say the main text is research, From the gym floor is coaches' experience, used where the main text says nothing, said to be so, and second where they differ. The app reads the moved text in as before (build 1.0.325's readFromFiles, still once, still drafts).
+
+Tests: trainheroic-principles (jumps under From the gym floor, Zourdos in terms) and books-web (the notes ask BACKED or PRACTICE; the proposal asks for From the gym floor). `npm test` all pass; check-iq consistent.
+
+Files: coach-iq/principles (README, terms, load, sets, designing, frequency-and-variety, periodization, warming-up), server/books.js, server/billy.js, test/trainheroic-principles.test.mjs, test/books-web.test.mjs, MANUAL.md (3.9, Principles), CHANGELOG.md.
+
 **Web pages in Books, and the TrainHeroic blog's points in the principles** (31 Dec 2026; Glenn: "We should look into the link below for more knowledge for Coach IQ: https://www.trainheroic.com/blog/", then, offered web pages in Books or the points written into the files: "Build web pages into books but also write the eight points into principles files here"). Build 1.0.325.
 
 **The blog, read first.** A web-fetch agent read the blog's listing pages 1–4, the Strength category and 11 articles in full (7 Variables, rep ranges and RIR, RPE, warming up, the bench press warm-up, explosive power, Olympic lifting 101, speed exercises, swaps, program design fundamentals, leg day). Coaches' experience, almost nothing cited; many posts partly advertise TrainHeroic's app. Compared with coach-iq/principles: planning models, 2:1 and 3:1 light weeks, tapering, reps in reserve, failure not needed, order of work, warm-up sets and rep ranges were there already. New: eight points (below), one disagreement (a light week at about 80% against the 3:1's about half).
@@ -3597,6 +3609,13 @@ tap **Save** again, or tap **Cancel**.
    heading, "- " a point and "1. " a numbered step, and words between two
    stars on each side are bold. **+ Add a topic**, at the foot of the list,
    starts a new one.
+
+   Research comes first. A topic's main text is what research backs (a
+   study, a review, a position stand). What experienced coaches do that
+   research hasn't shown is kept in its last section, **From the gym
+   floor**. Billy uses that part where the main text says nothing, says it
+   is coaches' experience, and goes with the main text where the two
+   differ. A book or web pages read into Coach IQ are sorted the same way.
 8. **Suggestions** shows exercises trainers have suggested for everybody's
    library, who suggested each, and why. If the library seems to have it
    already, a yellow card says **Looks like one the library has** and which.

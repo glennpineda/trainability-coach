@@ -14,6 +14,14 @@ comes from. Where a book says something later evidence has moved on from, or
 where books disagree, Glenn settles it, and his answer is written in, in his
 words. Billy reads only the reviewed topics.
 
+**Research first, the gym floor second** (Glenn, 31 Dec 2026: "Let's make
+things that are not backed by papers somewhat secondary. I think science is
+great but every day floor experiences are good too"). What research backs (a
+study, a review, a position stand) is a topic's main text. What experienced
+coaches do that research hasn't shown is kept, never dropped for want of a
+paper, in the topic's last section, **From the gym floor**: used where the
+main text says nothing or leaves room, and second to it where they differ.
+
 The trainer's word always wins: this is guidance for building a program and
 for Billy's suggestions, never a rule to argue with.
 

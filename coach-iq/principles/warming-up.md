@@ -6,6 +6,10 @@ The warm-up before the first lift: a few minutes that get the body ready for
 the session. The light sets of a lift before its working sets are in
 [warm-up-sets.md](warm-up-sets.md).
 
+All of this topic is from the gym floor: what experienced coaches do, not
+yet shown by research. Where another topic, backed by research, says
+otherwise, that topic comes first.
+
 ## Three parts, about 10–20 minutes
 
 1. **General**: a few minutes that raise the heart rate and warm the body: a
