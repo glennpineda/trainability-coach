@@ -25,7 +25,14 @@ export function principlesForReview() {
 
 export function principlesSummary() {
   const list = principlesForReview();
-  return { total: list.length, approved: list.filter(p => p.status === "reviewed").length, flagged: list.filter(p => p.mark?.mark === "flag").length };
+  /* What waits for the Primary Master, in the topics' order (Glenn, 31 Dec 2026: "When there are principles to approve, can
+     we show it more clearly rather than trying to find it clicking the different sections?"): each draft or flagged
+     topic, with how many points in it are open for him. */
+  const waiting = list.filter(p => p.status !== "reviewed" || p.mark?.mark === "flag").map(p => ({
+    key: p.key, title: p.title, flagged: p.mark?.mark === "flag",
+    open: (String(p.body || "").match(/\*\*Open for Glenn \(\d+\)\*\*/g) || []).length,
+  }));
+  return { total: list.length, approved: list.filter(p => p.status === "reviewed").length, flagged: list.filter(p => p.mark?.mark === "flag").length, waiting };
 }
 
 const forBilly = () => all().filter(p => p.status === "reviewed");

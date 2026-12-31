@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BellOff, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat } from "lucide-react";
+import { AlertCircle, BellOff, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat, ScrollText } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
@@ -146,6 +146,15 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
   /* What the lines are read from: the programs, and Payouts. */
   const [programs, setPrograms] = useState(null);
   const [payout, setPayout] = useState(null);
+  /* Coach IQ's principles waiting for the Primary Master's approval (Glenn, 31 Dec 2026), a line of Follow up. */
+  const [waiting, setWaiting] = useState([]);
+  const primary = !!user.isPrimary && user.role === "master";
+  useEffect(() => {
+    if (!primary) return undefined;
+    let live = true;
+    apiRequest("GET", "/coach-iq/review").then(r => { if (live) setWaiting(r.principles?.waiting || []); }).catch(() => {});
+    return () => { live = false; };
+  }, [primary]);
   useEffect(() => {
     let live = true;
     apiRequest("GET", "/programs").then(r => { if (live) setPrograms(r.programs || []); }).catch(err => { if (err.status === 401) onSignedOut?.(); });
@@ -228,6 +237,9 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
   /* Follow up. */
   const follow = [
     ...(payoutsOn && payout.status === "not_started" ? [{ key: "payouts-start", icon: Landmark, words: <>Set up Payouts, to be paid for your work in Coach</>, go: () => setPaying(true) }] : []),
+    ...(waiting.length ? [{ key: "principles", icon: ScrollText,
+      words: <>{waiting.length === 1 ? `Coach IQ's ${waiting[0].title} waits` : `${waiting.length} of Coach IQ's principles wait`} for your approval{waiting.some(w => w.open) ? ", with points for you to decide" : ""}</>,
+      go: () => { try { sessionStorage.setItem("coach-review-open", "principles"); } catch { /* opens on Exercises */ } onOpen("review"); } }] : []),
     ...(user.needsLink && !linked ? [{ key: "link", icon: Link2, words: <>Link your Trainability account to see your clients and sessions here</>, go: () => setAsking(true) }] : []),
   ];
   const ready = !!programs && clients !== undefined;

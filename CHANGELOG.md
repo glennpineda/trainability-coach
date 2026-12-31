@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Review Coach IQ: **Principles waiting for you** at the top, each topic a tap away with the points to decide counted; a count on the Principles tab, **Next waiting** under a topic, and a Follow up line on Home for the Primary Master.
+
 - Coach IQ's principles: research first, the gym floor second. What coaches do that research hasn't shown is kept in each topic's last section, **From the gym floor**; Books sorts what it reads that way, and Billy goes with the research where they differ.
 
 - Review Coach IQ → Books: **Read web pages**, links to articles (a blog's front page brings its articles, up to 40 pages) read into the principles like a book. Public pages only. New column `coach_iq_books.links`, added on start.

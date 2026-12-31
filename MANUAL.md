@@ -1151,6 +1151,13 @@ tap **Save** again, or tap **Cancel**.
    avoid, what to make easier or supported, whether a doctor's go-ahead comes
    first, and when to send them on. Tap **Edit** to change one, or **+ Add a
    condition** at the foot of the list.
+   When topics wait for your approval, **Principles waiting for you** is at
+   the top of the page, with the number waiting: each one's title, and
+   **Draft** (or **Flagged**) and how many points are for you to decide, such
+   as *1 point for you to decide*. Tap one to open it. The **Principles** tab
+   shows the same number, and on **Home**, **Follow up** says, for example,
+   *7 of Coach IQ's principles wait for your approval*; tap it to open the
+   first.
 7. **Principles** lists the topics down the side (Terms, Reps, Rest …). Tap
    one to read it. Weights and distances are shown in your units (3.5),
    whatever unit was written; **Edit** shows the text as written. Under its
@@ -1160,7 +1167,8 @@ tap **Save** again, or tap **Cancel**.
    it covers, or its text, then **Save**. In the text, "## " starts a
    heading, "- " a point and "1. " a numbered step, and words between two
    stars on each side are bold. **+ Add a topic**, at the foot of the list,
-   starts a new one.
+   starts a new one. Under a topic you have approved, **Next waiting:** and the next
+   topic's title takes you on to it.
 
    Research comes first. A topic's main text is what research backs (a
    study, a review, a position stand). What experienced coaches do that

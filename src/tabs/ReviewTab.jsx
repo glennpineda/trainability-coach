@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { scrollPageTo } from "../lib/scroll";
-import { Check, Flag, Undo2, Download, ChevronRight, Pencil, History, Archive, Plus, Link2, X } from "lucide-react";
+import { Check, Flag, Undo2, Download, ChevronRight, Pencil, History, Archive, Plus, Link2, X, ScrollText } from "lucide-react";
 import { API, apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
 import { VersionForm, FamilyForm, HowToForm, ConditionForm, PrincipleForm, ChangeList, AddButton } from "../review/LibraryEditor";
@@ -150,7 +150,11 @@ function CardActions({ children }) {
  */
 export function ReviewTab({ onSignedOut }) {
   const [summary, setSummary] = useState(null);
-  const [section, setSection] = useState("exercises");
+  /* Home's Follow up line opens it on the principles waiting (Glenn, 31 Dec 2026). */
+  const [section, setSection] = useState(() => {
+    try { const s = sessionStorage.getItem("coach-review-open"); sessionStorage.removeItem("coach-review-open"); return s === "principles" ? s : "exercises"; }
+    catch { return "exercises"; }
+  });
   const [familyId, setFamilyId] = useState(null);
   const [family, setFamily] = useState(null);
   const [conditions, setConditions] = useState(null);
@@ -183,6 +187,9 @@ export function ReviewTab({ onSignedOut }) {
 
   const loadPrinciples = useCallback(() => apiRequest("GET", "/coach-iq/review/principles").then(({ principles: p }) => setPrinciples(p)).catch(fail), [fail]);
   useEffect(() => { if (section === "principles" && !principles) loadPrinciples(); }, [section, principles, loadPrinciples]);
+  useEffect(() => {
+    if (section === "principles" && !topic && summary?.principles.waiting?.length) setTopic(summary.principles.waiting[0].key);
+  }, [section, topic, summary]);
 
   const loadChanges = useCallback(() => apiRequest("GET", "/coach-iq/library/history").then(({ changes: c }) => setChanges(c)).catch(fail), [fail]);
   useEffect(() => { if (section === "changes") loadChanges(); }, [section, loadChanges]);
@@ -252,6 +259,11 @@ export function ReviewTab({ onSignedOut }) {
   };
 
   const families = summary?.families.map(f => ({ id: f.id, label: f.label }));
+  /* Principles waiting for approval (Glenn, 31 Dec 2026: "When there are principles to approve, can we show it more
+     clearly rather than trying to find it clicking the different sections?"): listed at the top, each opened with a tap. */
+  const waiting = summary?.principles.waiting || [];
+  const openTopic = (key) => { setSection("principles"); setTopic(key); open(null); scrollPageTo({ top: 0 }); };
+  const waitNote = (w) => [w.flagged ? "Flagged" : "Draft", w.open ? `${w.open} point${w.open > 1 ? "s" : ""} for you to decide` : ""].filter(Boolean).join(" · ");
   const historyUnder = (id) => history.id === id && (
     <div className="mt-3 pt-3 border-t" style={line}>
       <ChangeList changes={history.list} busy={busy} onUndo={undo} error={null} />
@@ -291,10 +303,34 @@ export function ReviewTab({ onSignedOut }) {
             </a>
           </section>
 
+          {waiting.length > 0 && section !== "principles" && (
+            <section className="cx-card mb-4" aria-label="Principles waiting for you" data-review-waiting="">
+              <div className="px-4 pt-3 flex items-center gap-2">
+                <h2 className="text-lg font-semibold">Principles waiting for you</h2>
+                <span className="text-sm tabular-nums" style={{ color: "var(--accent)" }}>{waiting.length}</span>
+              </div>
+              <p className="px-4 text-sm" style={muted}>Billy doesn't use a topic until you approve it.</p>
+              <ul className="px-2 pb-2 pt-1">
+                {waiting.map(w => (
+                  <li key={w.key}>
+                    <button type="button" className="w-full text-left px-2 py-2 rounded-lg flex items-center gap-3" onClick={() => openTopic(w.key)} data-waiting-topic={w.key}>
+                      <ScrollText size={18} aria-hidden="true" style={{ color: "var(--accent)", flexShrink: 0 }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium block">{w.title}</span>
+                        <span className="text-sm" style={w.open || w.flagged ? { color: "var(--ember)" } : muted}>{waitNote(w)}</span>
+                      </span>
+                      <ChevronRight size={18} aria-hidden="true" style={muted} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* The sections: Studio's picking look (SegRow; Run 1, D-3). On a phone two rows of three, so Changes and
               Books are never off the edge (review phase 7, Glenn: "Tabs that fit"); one row from a tablet up. */}
           {(() => {
-            const items = SECTIONS.map(([id, label]) => ({ key: id, label, figure: id === "suggestions" && summary.suggestions.length ? summary.suggestions.length : null }));
+            const items = SECTIONS.map(([id, label]) => ({ key: id, label, figure: id === "suggestions" && summary.suggestions.length ? summary.suggestions.length : id === "principles" && waiting.length ? waiting.length : null }));
             const pickIt = (id) => { setSection(id); open(null); };
             return (
               <>
@@ -499,7 +535,8 @@ export function ReviewTab({ onSignedOut }) {
                           className="w-full text-left px-3 py-2 rounded-lg text-sm"
                           style={topic === p.key ? { background: "var(--ghost-fill)" } : undefined} aria-current={topic === p.key ? "true" : undefined}>
                           <span className="font-medium">{p.title}</span>
-                          {p.status !== "reviewed" && <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ background: "var(--ghost-fill)" }}>Draft</span>}
+                          {p.status !== "reviewed" && <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ background: "var(--accent-soft)", color: "var(--accent)", fontWeight: 500 }}>Draft</span>}
+                          {(() => { const w = waiting.find(x => x.key === p.key); return w?.open ? <span className="block text-xs mt-0.5" style={{ color: "var(--ember)" }}>{w.open} point{w.open > 1 ? "s" : ""} for you to decide</span> : null; })()}
                           {p.mark?.mark === "flag" && <Flag size={13} className="inline ml-1.5" style={{ color: "var(--ember)" }} aria-label="Flagged" />}
                         </button>
                       </li>
@@ -514,7 +551,7 @@ export function ReviewTab({ onSignedOut }) {
                     </article>
                   ) : (() => {
                     const p = principles.find(x => x.key === topic);
-                    if (!p) return <p className="text-sm" style={muted}>Choose a topic to read it.</p>;
+                    if (!p) return <p className="text-sm" style={muted}>{waiting.length ? `Choose a topic to read it. ${waiting.length} wait${waiting.length > 1 ? "" : "s"} for your approval, marked Draft.` : "Choose a topic to read it."}</p>;
                     return (
                       <article className="cx-card p-4 min-w-0">
                         {is("principle", p.key) ? (
@@ -535,6 +572,14 @@ export function ReviewTab({ onSignedOut }) {
                             </CardActions>
                             {historyUnder(p.key)}
                             <Marker key={p.mark?.at || "none"} mark={p.mark} busy={busy} onMark={(body) => mark("principle", p.key, body)} />
+                            {(() => {
+                              const after = [...waiting.slice(waiting.findIndex(w => w.key === p.key) + 1), ...waiting].find(w => w.key !== p.key);
+                              return after ? (
+                                <button type="button" className="text-sm cx-link mt-3" onClick={() => openTopic(after.key)} data-next-waiting="">
+                                  Next waiting: {after.title} <ChevronRight size={16} aria-hidden="true" />
+                                </button>
+                              ) : null;
+                            })()}
                           </>
                         )}
                       </article>

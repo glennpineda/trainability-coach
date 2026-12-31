@@ -45,6 +45,14 @@ test("the blog's points become drafts, once; an edited topic is kept; the warm-u
   assert.equal(said.length, 1);
   assert.match(said[0].summary, /Not changed, edited in the app since: Sets/);
   assert.equal(JSON.parse(said[0].changes).length, 5);
+  /* Waiting for the Primary Master, at the top of Review Coach IQ and on Home (Glenn, 31 Dec 2026). */
+  const { principlesSummary } = await import("../server/principles.js");
+  const waiting = principlesSummary().waiting;
+  const w = (key) => waiting.find(x => x.key === key);
+  assert.ok(w("terms") && w("warming-up"), "the drafts wait");
+  assert.equal(w("periodization").open, 1, "with the point for Glenn counted");
+  assert.equal(w("terms").open, 0);
+  assert.ok(!w("sets"), "an approved topic doesn't wait");
   await store.load();
   assert.equal((await db.all(`SELECT id FROM coach_iq_history WHERE summary LIKE 'Read the TrainHeroic%'`)).length, 1, "once only");
 });

@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Principles waiting for approval, shown plainly** (31 Dec 2026; Glenn: "When there are principles to approve, can we show it more clearly rather than trying to find it clicking the different sections?"). Build 1.0.327.
+
+Studio has no Coach IQ; its At a glance rule (Follow up: good to know, no deadline) placed the Home line. server/principles.js `principlesSummary` adds `waiting`: each draft or flagged topic in order, `{ key, title, flagged, open }`, `open` counting its **Open for Glenn (n)** marks; GET /api/coach-iq/review carries it. src/tabs/ReviewTab.jsx: **Principles waiting for you** (`data-review-waiting`) above the section tabs on every section but Principles, with the count, *Billy doesn't use a topic until you approve it.*, and a row a topic (ScrollText, title, *Draft* or *Flagged* · *1 point for you to decide* in ember), tapped to open it on Principles; the Principles tab carries the number as Suggestions does; the list's Draft badge is accent on accent-soft, with the points under the title; opening Principles with no topic chosen opens the first waiting; under a topic, **Next waiting: title** (`data-next-waiting`). src/tabs/HomeTab.jsx: for the Primary Master, a Follow up line (*7 of Coach IQ's principles wait for your approval, with points for you to decide*; one: *Coach IQ's Load waits …*), which opens Review on Principles (sessionStorage `coach-review-open`, read once). Screenshots at 390, dark and light, of a library as live will have it (the blog's six and Warming up waiting). Test: trainheroic-principles checks `waiting` (drafts listed, periodization's one point, an approved topic not listed).
+
+Files: server/principles.js, src/tabs/ReviewTab.jsx, src/tabs/HomeTab.jsx, test/trainheroic-principles.test.mjs, MANUAL.md (3.9), CHANGELOG.md.
+
 **Research first, the gym floor second** (31 Dec 2026; Glenn: "Let's make things that are not backed by papers somewhat secondary. I think science is great but every day floor experiences are good too"). Build 1.0.326.
 
 The rule, in coach-iq/principles/README.md: what research backs (a study, a review, a position stand) is a topic's main text; what experienced coaches do that research hasn't shown is kept, never dropped for want of a paper, in the topic's last section, **From the gym floor**, which opens by saying it is used where the text above says nothing or leaves room and comes second where they differ (with Glenn's words).
@@ -3599,6 +3605,13 @@ tap **Save** again, or tap **Cancel**.
    avoid, what to make easier or supported, whether a doctor's go-ahead comes
    first, and when to send them on. Tap **Edit** to change one, or **+ Add a
    condition** at the foot of the list.
+   When topics wait for your approval, **Principles waiting for you** is at
+   the top of the page, with the number waiting: each one's title, and
+   **Draft** (or **Flagged**) and how many points are for you to decide, such
+   as *1 point for you to decide*. Tap one to open it. The **Principles** tab
+   shows the same number, and on **Home**, **Follow up** says, for example,
+   *7 of Coach IQ's principles wait for your approval*; tap it to open the
+   first.
 7. **Principles** lists the topics down the side (Terms, Reps, Rest …). Tap
    one to read it. Weights and distances are shown in your units (3.5),
    whatever unit was written; **Edit** shows the text as written. Under its
@@ -3608,7 +3621,8 @@ tap **Save** again, or tap **Cancel**.
    it covers, or its text, then **Save**. In the text, "## " starts a
    heading, "- " a point and "1. " a numbered step, and words between two
    stars on each side are bold. **+ Add a topic**, at the foot of the list,
-   starts a new one.
+   starts a new one. Under a topic you have approved, **Next waiting:** and the next
+   topic's title takes you on to it.
 
    Research comes first. A topic's main text is what research backs (a
    study, a review, a position stand). What experienced coaches do that
