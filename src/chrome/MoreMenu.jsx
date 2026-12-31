@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 
 /**
@@ -10,6 +10,16 @@ import { MoreHorizontal } from "lucide-react";
  */
 export function MoreMenu({ id, label, children, icon: Icon = MoreHorizontal, title = "More", align = "right", up = false }) {
   const [open, setOpen] = useState(false);
+  /* Opened the other way when there isn't room on the screen for it (the program page's ⋯ on a phone, 31 Dec 2026). */
+  const [side, setSide] = useState(align);
+  const menu = useRef(null);
+  useLayoutEffect(() => {
+    if (!open) { setSide(align); return; }
+    const r = menu.current?.getBoundingClientRect();
+    if (!r) return;
+    if (r.right > window.innerWidth - 8 && side === "left") setSide("right");
+    else if (r.left < 8 && side === "right") setSide("left");
+  }, [open, side, align]);
   useEffect(() => {
     if (!open) return undefined;
     const off = (e) => { if (!e.target.closest?.(`[data-menu="${CSS.escape(id)}"]`)) setOpen(false); };
@@ -31,8 +41,8 @@ export function MoreMenu({ id, label, children, icon: Icon = MoreHorizontal, tit
         <Icon size={16} aria-hidden="true" />
       </button>
       {open && (
-        <div className="cx-row-menu" role="menu"
-          style={{ ...(align === "left" ? { left: 0, right: "auto" } : {}), ...(up ? { top: "auto", bottom: "calc(100% + 4px)" } : {}) }}
+        <div ref={menu} className="cx-row-menu" role="menu"
+          style={{ ...(side === "left" ? { left: 0, right: "auto" } : {}), ...(up ? { top: "auto", bottom: "calc(100% + 4px)" } : {}) }}
           onClick={(e) => { if (e.target.closest("button, a")) setOpen(false); }}>
           {children}
         </div>

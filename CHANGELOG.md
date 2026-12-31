@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A program's page is calmer (1.0.334): Edit the details, Send and Ask Billy stay out; printing, making it current, hiding it and the copies are under the ⋯ beside them.
+
 - Program Store to browse (1.0.333): the programs on sale as tiles, by category and searched, each with its page, as a master approved it. In Coach from Templates, Browse the Program Store; on a client's page once the store is open.
 
 - Program Store, getting listed (1.0.332): a master lets a trainer list, the trainer sends a template's listing for review, any master approves it or asks for changes, and the trainer is told; take it off sale and put it back; free listings. The store stays closed, and out of sight to anybody outside Coach, until the Primary Master opens it under Settings, Program Store.

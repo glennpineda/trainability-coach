@@ -2288,8 +2288,8 @@ with something changed asks *Discard what you've changed?* first.
 can be the start of another's. Coach IQ copies it into their world, and the
 first client's program stays as it is.
 
-1. Open the program and tap **Use for another client**, at the top beside
-   **Print for the client**.
+1. Open the program, tap **⋯** at the top (beside **Edit the details**), then
+   **Use for another client**, under **Copies**.
 2. A box opens, *Use Avery's strength for another client*. Choose the client
    in **Client**. The name follows them: *Avery's strength* becomes *Jordan's
    strength*. Change it if you like.
@@ -2726,8 +2726,8 @@ and its suggestions below. Any muscle on the drawing can be tapped, worked
 that day or not, which helps when one is missing.
 
 **Their current program.** A client can have several programs, older ones
-too. To choose the one they are doing now, tap **Make it current** at the
-top of the program. It is marked **Current** beside its name, here, on the
+too. To choose the one they are doing now, tap **⋯** at the top of the
+program, then **Make it current**. It is marked **Current** beside its name, here, on the
 Programs list and on their **Programs** tab, where it comes first. A client
 has one current program at a time: making another current takes the mark
 off this one. **Not current any more** takes it off. A new program is never
@@ -2738,7 +2738,7 @@ session**; their other programs are under **Earlier programs**, to look back
 at but not to log on. Until you make one current, they see all their
 programs as before.
 
-**Hiding it from the client.** Tap **Hide from Avery** to keep a program off
+**Hiding it from the client.** Tap **⋯**, then **Hide from Avery**, to keep a program off
 their page. It is marked **Hidden from Avery**, and you still see it and can
 log on it. **Show to Avery** puts it back. To have clients see only their
 current program, turn on **Clients see only their current program** in
@@ -2754,7 +2754,7 @@ their own page in Coach (5.8), where they also see the program itself.
 
 ### 5.6 Printing it for the client
 
-1. Tap **Print for the client**, at the top of the program. It opens in a
+1. Tap **⋯** at the top of the program, then **Print for the client**. It opens in a
    box over the program, as it will print.
 2. The page is written for the client. It shows the program's name, who it
    is for and the date, *Your trainer:* and your name, then each day's
@@ -3486,7 +3486,7 @@ work as they do for programs (5.1).
 
 **Saving a program as a template.**
 
-1. Open any program and tap **Save as a template**, at the top.
+1. Open any program, tap **⋯** at the top, then **Save as a template**.
 2. A box opens, *Save as a template*. Change the **Name** if you like.
 3. Tap **Save the template**. The template opens, and a note says
    *Hypertrophy A saved as a template.*
@@ -3510,7 +3510,7 @@ session**, **Make it current** or **Send to**. Under the buttons:
   *a copy*. Tap a name to open it.
 - **Store listing** — see below.
 
-**Copying a template.** Tap **Save as a new template** on a template to make
+**Copying a template.** Tap **⋯**, then **Save as a new template**, on a template to make
 a copy you can change. The copy keeps where it came from: *Based on
 “Hypertrophy A” by Casey Lane*, and, if that one was itself a copy, *First
 made as “…” by …*. This history stays even if the first one is changed,
@@ -3518,7 +3518,7 @@ archived or deleted.
 
 **Using a template for a client.**
 
-1. Open the template and tap **Use for a client**.
+1. Open the template, tap **⋯**, then **Use for a client**.
 2. A box opens, *Use Hypertrophy A for a client*. Choose the client. The
    name becomes *Blair's Hypertrophy A*; change it if you like.
 3. Check **Fitness level** and **Where they train**, as for **Use for
