@@ -362,6 +362,9 @@ export async function link(account, studioUser) {
         else await run(`UPDATE ${table} SET trainer_id = ? WHERE trainer_id = ? AND ${key} = ?`, [to, from, r.k]);
       }
     }
+    /* The store profile: theirs wins, as with the settings above. */
+    if (await get(`SELECT trainer_id FROM coach_store_profiles WHERE trainer_id = ?`, [to])) await run(`DELETE FROM coach_store_profiles WHERE trainer_id = ?`, [from]);
+    else await run(`UPDATE coach_store_profiles SET trainer_id = ? WHERE trainer_id = ?`, [to, from]);
     await run(`UPDATE coach_limitations SET written_by = ?, written_by_name = ? WHERE written_by = ?`, [to, String(studioUser.name || account.name).slice(0, 120), from]);
     await run(`UPDATE coach_measurements SET trainer_id = ?, trainer_name = ? WHERE trainer_id = ?`, [to, String(studioUser.name || account.name).slice(0, 120), from]);
     await run(`UPDATE coach_fitness_tests SET trainer_id = ?, trainer_name = ? WHERE trainer_id = ?`, [to, String(studioUser.name || account.name).slice(0, 120), from]);

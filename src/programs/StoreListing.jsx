@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Eye, ImagePlus, Lock, Pencil, Plus, Store, Trash2, X, Check } from "lucide-react";
+import { Eye, ImagePlus, Lock, Pencil, Plus, Store, Trash2, UserRound, X, Check } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { DialogShell } from "../chrome/DialogShell";
 import { BusyWords } from "../chrome/BusyWords";
 import { Select } from "../chrome/Picker";
+import { AuthorFace, credentialLine } from "./StoreProfile";
 
 /*
  * A template's Store listing, step 1 of the Program Store (Glenn, 31 Dec 2026: "Yes, start step 1";
@@ -21,7 +22,7 @@ export const money = (cents) => (cents == null ? "" : `$${(cents / 100).toFixed(
 /* ------------------------------------------------------------ pictures, cut in the browser */
 
 const COVER_W = 1600, COVER_H = 900, SQUARE = 600, PICTURE_LONG = 1600;
-function loadImage(file) {
+export function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -63,7 +64,7 @@ function pictureCut(img) {
 /* ------------------------------------------------------------ on the template's page */
 
 /** The Store listing on a template's page: where it stands, what is still to do, Edit and Preview. */
-export function StoreListingSection({ p, onEdit, onPreview }) {
+export function StoreListingSection({ p, onEdit, onPreview, onProfile }) {
   const l = p.storeListing;
   if (!l) return null;
   const ready = l.ready.filter(r => !r.soon);
@@ -81,6 +82,7 @@ export function StoreListingSection({ p, onEdit, onPreview }) {
       <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3">
         <button type="button" className="cx-btn-row" onClick={onEdit} data-store-edit=""><Pencil size={15} aria-hidden="true" /> Edit the listing</button>
         <button type="button" className="text-sm cx-link" onClick={onPreview} data-store-preview=""><Eye size={15} aria-hidden="true" /> Preview</button>
+        {onProfile && <button type="button" className="text-sm cx-link" onClick={onProfile} data-store-profile-open=""><UserRound size={15} aria-hidden="true" /> Your store profile</button>}
       </div>
     </div>
   );
@@ -314,8 +316,10 @@ const needWords = (f) => f.needs;
 /* ------------------------------------------------------------ the preview */
 
 /** The program's page in the store, as a client or member will see it. Nothing can be bought yet. */
-export function StorePreview({ p, me, onClose }) {
+export function StorePreview({ p, onClose }) {
   const l = p.storeListing;
+  const a = l.author;
+  const creds = credentialLine(a);
   const f = l.facts;
   const title = l.title || p.name;
   const category = l.categories.find(c => c.key === l.category)?.label;
@@ -340,15 +344,20 @@ export function StorePreview({ p, me, onClose }) {
             {factChips(f).slice(2).map(c => <Chip key={c}>{c}</Chip>)}
             {f.sessions && <Chip soft>{f.sessions} sessions</Chip>}
           </div>
-          <div className="cx-card p-3 flex gap-3 items-center" data-store-author="">
-            <span className="w-11 h-11 rounded-full grid place-items-center flex-none text-base" style={{ background: "var(--accent)", color: "#fff", fontWeight: 500 }}>
-              {(me || "?").split(" ").map(w => w[0]).join("").slice(0, 2)}
-            </span>
-            <span className="min-w-0">
-              <span className="block font-medium">{me || "You"}</span>
-              <span className="block text-xs" style={muted}>Your store profile (photo, a few words about you, your credentials) comes next.</span>
-              {p.basedOn && <span className="block text-xs" style={muted}>Based on “{p.basedOn.name}” by {p.basedOn.by}</span>}
-            </span>
+          <div className="cx-card p-3 grid gap-2" data-store-author="">
+            <div className="flex gap-3 items-center">
+              <AuthorFace a={a} />
+              <span className="min-w-0">
+                <span className="block text-xs" style={muted}>Designed by</span>
+                <span className="block font-medium">{a.shownName || "You"}</span>
+                {a.title && <span className="block text-xs" style={muted}>{a.title}</span>}
+              </span>
+            </div>
+            {creds && <p className="text-xs" style={muted} data-store-credentials="">{creds}{a.verified ? " · Verified" : ""}</p>}
+            {a.bio ? <p className="text-sm">{a.bio}</p>
+              : <p className="text-xs" style={muted}>Your store profile goes here: tap Your store profile on the template to write it.</p>}
+            {(a.place || a.website) && <p className="text-xs" style={muted}>{[a.place, a.website.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")}</p>}
+            {p.basedOn && <p className="text-xs" style={muted}>Based on “{p.basedOn.name}” by {p.basedOn.by}</p>}
           </div>
           <div className="cx-card p-3 grid gap-2.5 text-sm" data-store-needs="">
             <div><div className="text-xs" style={muted}>What you'll need</div><div>{needWords(f)}</div></div>

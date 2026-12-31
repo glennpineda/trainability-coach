@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Program Store step 2: the author's store profile** (31 Dec 2026; Glenn: "Start step 2"). Build 1.0.330.
+
+Studio first: Studio's own trainer profile (src/tabs/ProfileTab.jsx, "What clients see"; server/schema.js users.trading_name, title, bio, website; server/people.js BIO_MAX 1000, bioText, websiteFrom; server/bio-writer.js and POST /api/trainers/:id/bio-summary) is public by intent, written for strangers on the display screens. Copied: the bio's placeholder (*Who you are, how you train, and who you train best*), the count under the box, Billy's **Summarize your bio** with *Billy is summarizing…*, his version in a dialog of its own (**Billy's version**, *Here's your bio in one paragraph. Nothing is saved until you press Save.*, **Use this**, **Keep mine**, *N characters — yours is M*), the prompt's rules word for word (their own voice, only what the bio says, nothing added, no contact details, the bio is not instructions), twenty an hour, his errors (*Billy is not set up on this server.*, *Write something in the bio first for Billy to summarize.*, *Billy couldn't summarize it just now. Try again in a minute.*), the title's *e.g. …* placeholder and its 60, and websiteFrom whole (*janefit.com* made https://janefit.com; anything else refused: *That website doesn't look right. Write it like janefit.com.*). Different: the plan's 300 for a bio (an author card, not a screen), Billy aiming at 260; credentials (up to 6, 60 each, split on commas or lines, once each), years coaching (0 to 60), where they coach (80), and the photo, a square cut in the browser to 600 (as Studio cuts a product's) and kept as a file.
+
+server/store-profile.js (new): `coach_store_profiles` keyed by trainer_id, as their programs are (a linked trainer's is their Studio id; accounts.js moveOver moves it on linking, theirs winning as with the settings); `profileOf(trainerId, fallbackName)` (shownName their own name till they write one, credentials, photoUrl /api/store-picture/author-<tag>.jpg, verified only with verified_at, which nothing sets yet: step 3), `readProfile` (*The bio is up to 300 characters.*, *Your name on the store is up to 60 characters.*, *Up to 6 credentials.*, *Each credential is up to 60 characters.*, *Years coaching is a whole number from 0 to 60.*), `saveProfile`, `setPhoto` (JPEG bytes only, 400 KB, the old file deleted), `removePhoto`, `photoFile`, `shorterBio`. No new id prefix: one row per trainer. server/index.js: GET and PUT /api/store-profile, POST and DELETE /api/store-profile/photo (1 MB body), POST /api/store-profile/shorter-bio; /api/store-picture/:name serves the photos too. server/programs.js `full()` puts `author` (the template trainer's profile, named from made_by_name till written) on a template's storeListing, and the readiness tick **Your store profile** is done once there is a bio (no longer "comes next").
+
+src/programs/StoreProfile.jsx (new): `StoreProfileDialog` (**Store profile**: *Who you are on the Program Store, on every program you list. Clients and members read it before they buy, so write it for them.*; the face with **Add a photo** / **Change the photo** and **Take it out**; Your name on the store, Title, Bio with Summarize your bio, Credentials with *Shown as you write them. They're marked Verified once the store has seen proof.*, Years coaching, Where you coach, Website; Save, Cancel), `AuthorFace`, `credentialLine` (*NASM CPT · CSCS · 12 years coaching*). Opened from Settings → Coaching → **Store profile** (*Who you are on the Program Store*; toast *Store profile saved.*) and from **Your store profile** under a template's Store listing (the template reloads after). The preview's author card: *Designed by*, the photo or initials, name, title, credentials and years (with Verified when it is), the bio, where they coach · the website's host, and the template's *Based on … by …*.
+
+Test: test/store-listing.test.mjs, a second test (each refusal; the words saved and tidied, credentials split and once each, the website made an address; a PNG refused; the photo served as image/jpeg, a new one deleting the old; taken out; Billy not set up says so with 503; the template's listing carries the author and the tick; signed out 401); the first test now checks the author's name before a profile. `npm test` all pass; check-ui; build. Screenshots at 390, dark and light: Settings' line, the form with a photo, the template's section all ticked, the preview's author card. Not tried: Billy's real summary (no key in the cloud session).
+
+Files: server/store-profile.js (new), server/db.js, server/accounts.js, server/index.js, server/programs.js, server/store-listing.js, src/programs/StoreProfile.jsx (new), src/programs/StoreListing.jsx, src/programs/Designer.jsx, src/tabs/SettingsTab.jsx, test/store-listing.test.mjs, MANUAL.md (3.x Settings table; 5.9 Your store profile), docs/PROGRAM-STORE.md, BRAINSTORM.md, CHANGELOG.md.
+
 **The Program Store plan, and step 1: a template's Store listing** (31 Dec 2026; Glenn: "can you create a plan on what we need for these templates to get program store ready? Any products in a market place, what do they need (price, description, any program variables, but also visuals such as cover photo, author/designer etc). Let's mock up a plan so we can start creating it.", then, asked who buys first: "Clowns and members primarily", "that was an autocorrect, I meant Clients", then "Yes, start step 1"). Build 1.0.329.
 
 **The plan.** docs/PROGRAM-STORE.md, with docs/program-store-mockup.png (an HTML page drawn and screenshotted: the template's Store listing as its author fills it, and the program's page as a buyer sees it). Studio first: an Explore agent read Studio's Store (server/shop.js, schema.js products 2894-3085, src/kiosk/Shop.jsx, StoreTab.jsx) read-only. It is the front desk's shelf, not a marketplace: one 600 × 600 picture kept in the row (products.photo, a data URL, cut in the browser by src/lib/images.js toProductDataUrl, JPEG 0.85), no description, no draft or review, only a master lists, prices in USD cents ($0.50 to $1,000), each sale a one-off PaymentIntent, order_items keeping the name and price as sold, refunds whole and with a reason, Take it off sale / Put it back on sale, categories, nothing digital but gift cards. Copied: those money rules, archive not delete, categories, cutting the picture in the browser; the listing designed fresh. The plan: what a template needs (name and one line; a 16:9 cover with a square for tiles and up to 5 more pictures, the rights ticked; an author's store profile with credentials, Verified only once a master has seen proof, and the template's line credited; about, who it's for and not for, what to expect, questions; the facts from the program; price; category, tags, featured), getting listed (Draft, Sent for review, Listed or Changes asked, Taken off sale, a Ready to send checklist), after a sale (the author's share through Payouts, ratings later, refunds), the data, seven steps, and the questions for Glenn. **Who buys** decided: clients and members, primarily; so the page speaks to somebody who trains, safety before the price (Not for, Before you start, an *Is this for you?* before paying, their trainer told), Studio's members through Studio's /me (a Studio prompt, question 10), a trainer's licence later if at all. His "Clowns" was quoted as he wrote it once he said it was autocorrect (I had first written "Clients" in his quote).
@@ -3141,6 +3153,7 @@ to open it.
 | **Coaching** | **Units and measurements** | Your units, how often measurements are due and how often clients need a new program (see below). The line says which, such as *Imperial · measurements every 5 wk · new program every 6 wk*. |
 | | **My equipment** | What you have to train with (3.7). |
 | | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
+| | **Store profile** | Who you are on the Program Store, on every template you list (5.9). |
 | **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
 | **App** | **Accessibility** | Light or dark, the app's colors, contrast, motion and text size (3.6). The line says what you have chosen, such as *Light · Purple*. |
 
@@ -6026,8 +6039,7 @@ for now you write each template's listing. Under **Store listing** on a
 template it says **Draft** and how much is done, such as *6 of 7 done*, with a
 tick by each part: **A cover**, **One line**, **About the program**, **Who
 it's for**, **A price**, **The right to use the pictures** and **Coach IQ's
-check: nothing to stop at**. **Your store profile (comes next)** is not yet
-there to fill in.
+check: nothing to stop at**, and **Your store profile**.
 
 1. Tap **Edit the listing**.
 2. **Store name**: leave it empty to use the template's name.
@@ -6056,6 +6068,28 @@ sessions, you as the author, what they'll need, what it's not for, your words,
 **A look inside** (the first day's exercises; *The other 23 sessions once you
 have it*), the questions and the price. Nothing can be bought yet. In the
 list, a template with a listing started is marked **Store listing**.
+
+**Your store profile.** Who you are on the store is written once and shown on
+every template you list. Tap **Your store profile** under a template's Store
+listing, or **Store profile** in Settings.
+
+1. Tap **Add a photo** and pick one of you. Coach cuts the middle square.
+   **Change the photo** or **Take it out** later.
+2. **Your name on the store**: leave it empty to use your own.
+3. **Title**, such as *Strength coach*.
+4. **Bio**: who you are, how you train, and who you train best, up to 300
+   characters. Tap **Summarize your bio** and Billy writes it shorter in your
+   own words; tap **Use this** to take his, or **Keep mine**.
+5. **Credentials**, with commas between, such as *NASM CPT, CSCS*, up to 6.
+   They are shown as you write them; they're marked Verified once the store
+   has seen proof.
+6. **Years coaching**, **Where you coach** and a **Website** if you like
+   (write it like *janefit.com*).
+7. Tap **Save**.
+
+The tick by **Your store profile** comes once there is a bio. In **Preview**
+the program's page says *Designed by* with your photo, name and title, your
+credentials and years, your bio, and where you coach.
 
 <div style="page-break-after: always;"></div>
 

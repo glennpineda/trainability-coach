@@ -4,6 +4,7 @@ import { LEVELS, measureOf } from "./coach-iq.js";
 import * as library from "./library.js";
 import * as equipment from "./equipment.js";
 import * as storeListing from "./store-listing.js";
+import * as storeProfile from "./store-profile.js";
 import * as limitations from "./limitations.js";
 import * as workoutLogs from "./workout-logs.js";
 import * as taste from "./taste.js";
@@ -1027,7 +1028,9 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
   if (withCheck) out.check = check(out, rows, ctx, own);
   /* A template's Store listing, with what the program says itself and what is still to do (step 1 of the Program Store). */
   if (Number(program.template)) {
-    out.storeListing = { ...storeListing.forScreen(program), facts: storeListing.factsOf(out), ready: storeListing.readiness(storeListing.listingOf(program), out) };
+    /* The author is the template's trainer, from their store profile (step 2), their name till they write one. */
+    const author = await storeProfile.profileOf(program.trainer_id, program.made_by_name || "");
+    out.storeListing = { ...storeListing.forScreen(program), facts: storeListing.factsOf(out), author, ready: storeListing.readiness(storeListing.listingOf(program), out, author) };
   }
   return out;
 }

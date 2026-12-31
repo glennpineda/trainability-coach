@@ -230,7 +230,7 @@ export function factsOf(p) {
  * What is done and what isn't before it can be sent for review (step 3): each `{ key, label, done }`, and `soon` on
  * what comes in a later step.
  */
-export function readiness(listing, p) {
+export function readiness(listing, p, author = null) {
   const stops = (p.check || []).filter(x => x.level === "stop").length;
   return [
     { key: "cover", label: "A cover", done: !!listing.cover },
@@ -240,6 +240,6 @@ export function readiness(listing, p) {
     { key: "price", label: "A price", done: listing.priceCents != null },
     { key: "rights", label: "The right to use the pictures", done: !!listing.rights || (!listing.cover && !listing.pictures.length) },
     { key: "check", label: stops ? `Coach IQ's check: ${stops} to stop at` : "Coach IQ's check: nothing to stop at", done: !stops },
-    { key: "profile", label: "Your store profile", done: false, soon: true },
+    { key: "profile", label: "Your store profile", done: !!author?.bio },
   ];
 }

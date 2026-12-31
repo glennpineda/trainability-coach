@@ -667,6 +667,7 @@ to open it.
 | **Coaching** | **Units and measurements** | Your units, how often measurements are due and how often clients need a new program (see below). The line says which, such as *Imperial · measurements every 5 wk · new program every 6 wk*. |
 | | **My equipment** | What you have to train with (3.7). |
 | | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
+| | **Store profile** | Who you are on the Program Store, on every template you list (5.9). |
 | **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
 | **App** | **Accessibility** | Light or dark, the app's colors, contrast, motion and text size (3.6). The line says what you have chosen, such as *Light · Purple*. |
 
@@ -3552,8 +3553,7 @@ for now you write each template's listing. Under **Store listing** on a
 template it says **Draft** and how much is done, such as *6 of 7 done*, with a
 tick by each part: **A cover**, **One line**, **About the program**, **Who
 it's for**, **A price**, **The right to use the pictures** and **Coach IQ's
-check: nothing to stop at**. **Your store profile (comes next)** is not yet
-there to fill in.
+check: nothing to stop at**, and **Your store profile**.
 
 1. Tap **Edit the listing**.
 2. **Store name**: leave it empty to use the template's name.
@@ -3582,6 +3582,28 @@ sessions, you as the author, what they'll need, what it's not for, your words,
 **A look inside** (the first day's exercises; *The other 23 sessions once you
 have it*), the questions and the price. Nothing can be bought yet. In the
 list, a template with a listing started is marked **Store listing**.
+
+**Your store profile.** Who you are on the store is written once and shown on
+every template you list. Tap **Your store profile** under a template's Store
+listing, or **Store profile** in Settings.
+
+1. Tap **Add a photo** and pick one of you. Coach cuts the middle square.
+   **Change the photo** or **Take it out** later.
+2. **Your name on the store**: leave it empty to use your own.
+3. **Title**, such as *Strength coach*.
+4. **Bio**: who you are, how you train, and who you train best, up to 300
+   characters. Tap **Summarize your bio** and Billy writes it shorter in your
+   own words; tap **Use this** to take his, or **Keep mine**.
+5. **Credentials**, with commas between, such as *NASM CPT, CSCS*, up to 6.
+   They are shown as you write them; they're marked Verified once the store
+   has seen proof.
+6. **Years coaching**, **Where you coach** and a **Website** if you like
+   (write it like *janefit.com*).
+7. Tap **Save**.
+
+The tick by **Your store profile** comes once there is a bio. In **Preview**
+the program's page says *Designed by* with your photo, name and title, your
+credentials and years, your bio, and where you coach.
 
 <div style="page-break-after: always;"></div>
 

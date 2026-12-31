@@ -64,7 +64,8 @@ _Not thought through yet._
   program store (program marketplace)".) Templates already keep who made them, what they came from and the first in
   their line. The plan is docs/PROGRAM-STORE.md (31 Dec 2026), with its mock-up: clients and members buy (Glenn:
   "Clowns and members primarily", "that was an autocorrect, I meant Clients"); step 1, each template's **Store
-  listing**, is built (build 1.0.329); steps 2–7 and the plan's questions wait for Glenn.
+  listing**, is built (build 1.0.329), and step 2, the author's **Store profile** (build 1.0.330); steps 3–7 and
+  the plan's questions wait for Glenn.
 
 - **Workout logging, phases 2 to 4.** (3 Dec 2026; Glenn: "Let's plan how
   we can log a workout … The log should help with modifying the next

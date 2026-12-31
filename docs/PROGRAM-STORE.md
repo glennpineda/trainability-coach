@@ -175,7 +175,11 @@ at any time.
    **Preview**. Nothing is sold. Not yet: **Works with less**, *Not for*
    filled in from Coach IQ's conditions, pictures Coach makes (a sample day),
    and the check of the claims, which come with the review (step 3).
-2. **The author's store profile**, on Settings.
+2. **The author's store profile**, on Settings. Built (build 1.0.330): photo,
+   name on the store, title, bio up to 300 with Billy's **Summarize your bio**
+   (Studio's), credentials, years, where they coach, website; shown on the
+   preview as *Designed by*. Credentials are shown as written for now
+   (question 8); Verified waits for the review (step 3).
 3. **Getting listed**: the checklist, **Send for review**, and the review on
    Review Coach IQ (a **Store** section with what waits).
 4. **The store** to browse on the client's /me: tiles, categories, search, the

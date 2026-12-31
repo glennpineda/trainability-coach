@@ -303,6 +303,24 @@ const SCHEMA = [
   /* A trainer's own settings, by name (trainer-settings.js): so far their
      units, "imperial" or "metric" (Glenn, 17 Oct 2026). One row per trainer
      and name, so no id of its own. */
+  /* A trainer's store profile (store-profile.js; Glenn, 31 Dec 2026, step 2 of docs/PROGRAM-STORE.md): who they are on
+     their Program Store listings, by their account; Studio's own trainer profile's fields (users.trading_name, title,
+     bio, website). By trainer, as their programs are; moved with them when an account is linked (accounts.js). Verified
+     only once a master has seen proof (step 3). */
+  `CREATE TABLE IF NOT EXISTS coach_store_profiles (
+    trainer_id VARCHAR(64) PRIMARY KEY,
+    shown_name VARCHAR(60) NOT NULL DEFAULT '',
+    title VARCHAR(60) NOT NULL DEFAULT '',
+    bio TEXT NULL,
+    credentials VARCHAR(1000) NOT NULL DEFAULT '[]',
+    years INTEGER NULL,
+    place VARCHAR(80) NOT NULL DEFAULT '',
+    website VARCHAR(200) NOT NULL DEFAULT '',
+    photo VARCHAR(16) NOT NULL DEFAULT '',
+    verified_by VARCHAR(200) NOT NULL DEFAULT '',
+    verified_at VARCHAR(32) NOT NULL DEFAULT '',
+    updated_at VARCHAR(32) NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_trainer_settings (
     trainer_id VARCHAR(64) NOT NULL,
     name VARCHAR(64) NOT NULL,

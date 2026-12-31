@@ -33,6 +33,7 @@ import { PersonPicker } from "../chrome/PersonPicker";
 import { CopyProgram } from "./CopyProgram";
 import { SaveTemplate, TemplateChanges, TemplateHistory, TemplateLink, TemplateUses } from "./Templates";
 import { StoreListingSection, StoreListingDialog, StorePreview } from "./StoreListing";
+import { StoreProfileDialog } from "./StoreProfile";
 import { clientInitials, personOptions } from "../clients/format";
 import { Select } from "../chrome/Picker";
 
@@ -579,9 +580,10 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               )}
             </div>
             {p.template && <TemplateUses p={p} onOpen={(pid) => onOpen?.(pid, "", { template: false })} />}
-            {p.template && <StoreListingSection p={p} onEdit={() => setStoreOpen("edit")} onPreview={() => setStoreOpen("preview")} />}
+            {p.template && <StoreListingSection p={p} onEdit={() => setStoreOpen("edit")} onPreview={() => setStoreOpen("preview")} onProfile={() => setStoreOpen("profile")} />}
             {storeOpen === "edit" && p.storeListing && <StoreListingDialog p={p} onClose={() => setStoreOpen(null)} onSignedOut={onSignedOut} onChanged={(out) => { setP(out); setVersion(v => v + 1); }} />}
-            {storeOpen === "preview" && p.storeListing && <StorePreview p={p} me={p.madeBy?.name} onClose={() => setStoreOpen(null)} />}
+            {storeOpen === "preview" && p.storeListing && <StorePreview p={p} onClose={() => setStoreOpen(null)} />}
+            {storeOpen === "profile" && <StoreProfileDialog onClose={() => setStoreOpen(null)} onSignedOut={onSignedOut} onSaved={() => { setStoreOpen(null); apiRequest("GET", `/programs/${p.id}`).then(o => { setP(o); setVersion(v => v + 1); }).catch(() => {}); }} />}
             {/* A load the client can't use on paper: a share of a 1RM with no
                 weight worked out prints as the bare percentage (Run 1, B-11). */}
             {(() => {

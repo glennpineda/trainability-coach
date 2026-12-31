@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Accessibility, Bell, BookOpen, Dumbbell, KeyRound, Landmark, Link2, Pencil, Ruler } from "lucide-react";
+import { Accessibility, Bell, BookOpen, Dumbbell, KeyRound, Landmark, Link2, Pencil, Ruler, Store } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { formatPhone } from "../lib/people";
 import { lookOf, lookSummary } from "../lib/look";
@@ -16,6 +16,7 @@ import { NotificationsDialog } from "../chrome/NotificationsDialog";
 import { FaceIdGroup } from "../chrome/Passkeys";
 import { LinkDialog } from "../auth/LinkDialog";
 import { TabHeading } from "./TabHeading";
+import { StoreProfileDialog } from "../programs/StoreProfile";
 
 /*
  * Settings, Studio's page (its tabs/ProfileTab.jsx; Glenn, 27 Dec 2026: "Let's design the profile settings like Studio
@@ -28,7 +29,7 @@ const ROLE = { master: "Master", admin: "Admin", staff: "Front desk", trainer: "
 const lab = (name, el) => <label className="grid gap-1 min-w-0 text-[13px]" style={{ color: "var(--iron)", gridTemplateColumns: "minmax(0, 1fr)" }}>{name}{el}</label>;
 
 export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, pushState, setPushState, start = null, onStarted }) {
-  const [open, setOpen] = useState(null);       // profile | account | link | units | payouts | notifications | look
+  const [open, setOpen] = useState(null);       // profile | account | link | units | payouts | notifications | look | store
   const [leaving, setLeaving] = useState(false);
   const [toast, setToast] = useState(null);
   const toastGone = useCallback(() => setToast(null), []);
@@ -108,6 +109,7 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
           status={`${units === "metric" ? "Metric" : "Imperial"} · measurements ${measureEvery ? `every ${measureEvery} wk` : "off"} · new program ${programEvery ? `every ${programEvery} wk` : "off"} · retest ${retestEvery ? `every ${retestEvery} wk` : "off"}${onlyCurrent ? " · clients see only the current program" : ""}`} />
         {onOpen && <SettingsLine title="My equipment" icon={Dumbbell} status="Your places and what they have" onClick={() => onOpen("equipment")} />}
         {onOpen && <SettingsLine title="My exercises" icon={BookOpen} status="Your own exercises and the names you use" onClick={() => onOpen("exercises")} />}
+        <SettingsLine title="Store profile" icon={Store} status="Who you are on the Program Store" onClick={() => setOpen("store")} data-settings-store="" />
       </SettingsGroup>
 
       <SettingsGroup title="Messages">
@@ -125,6 +127,7 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
       {open === "units" && <SettingsDialog onClose={shut} />}
       {open === "payouts" && <PayoutsDialog welcome={!!payWith.welcome} back={payWith.back || null} onChanged={setPayout} onClose={shut} />}
       {open === "notifications" && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={shut} />}
+      {open === "store" && <StoreProfileDialog onClose={shut} onSaved={() => { shut(); say("Store profile saved."); }} />}
       {open === "look" && chooseLook && <AccessibilityDialog user={user} chooseLook={chooseLook} onClose={shut} />}
       {leaving && (
         <ConfirmDialog title="Log out?" yes="Log out" no="Dismiss" danger={false} onYes={() => { setLeaving(false); onLogout(); }} onNo={() => setLeaving(false)}>

@@ -16,6 +16,7 @@ import * as books from "./books.js";
 import * as trainerSettings from "./trainer-settings.js";
 import * as programs from "./programs.js";
 import * as storeListing from "./store-listing.js";
+import * as storeProfile from "./store-profile.js";
 import * as taste from "./taste.js";
 import * as payouts from "./payouts.js";
 import * as w8ben from "./w8ben.js";
@@ -124,6 +125,7 @@ app.use("/api/attachments", express.json({ limit: "1mb" }));
 app.use(/^\/api\/clients\/[^/]+\/progress-photos$/, express.json({ limit: "20mb" }));
 /* A Store listing's cover and its square, or one more picture, made smaller in the browser first (store-listing.js). */
 app.use(/^\/api\/programs\/[^/]+\/store\/(cover|pictures)$/, express.json({ limit: "4mb" }));
+app.use("/api/store-profile/photo", express.json({ limit: "1mb" }));
 /* A lift check's stills: twelve JPEGs at most, each under half a megabyte (server/lift-checks.js). */
 app.use(/^\/api\/clients\/[^/]+\/lift-checks$/, express.json({ limit: "10mb" }));
 /* Photos of a place, to read its equipment from (equipment-photos.js): up to 6, made smaller by the page first. */
@@ -3411,8 +3413,36 @@ for (const [method, route, act] of [
 }
 /* A listing's picture. Not private (the store will show them to anybody); its name has a random part, and a new
    picture gets a new name, so it can be kept a long time. */
+/* The trainer's store profile (step 2 of the Program Store; store-profile.js): who they are on all their listings. */
+const sendProfile = async (res, user) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json(await storeProfile.profileOf(user.id, user.name));
+};
+app.get("/api/store-profile", asSignedIn("GET /store-profile", async (req, res, user) => sendProfile(res, user)));
+app.put("/api/store-profile", asSignedIn("PUT /store-profile", async (req, res, user) => {
+  const out = storeProfile.readProfile(req.body || {});
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  await storeProfile.saveProfile(user.id, out.fields);
+  await sendProfile(res, user);
+}));
+app.post("/api/store-profile/photo", asSignedIn("POST /store-profile/photo", async (req, res, user) => {
+  const out = await storeProfile.setPhoto(user.id, req.body?.photo);
+  if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
+  await sendProfile(res, user);
+}));
+app.delete("/api/store-profile/photo", asSignedIn("DELETE /store-profile/photo", async (req, res, user) => {
+  await storeProfile.removePhoto(user.id);
+  await sendProfile(res, user);
+}));
+/* Billy's shorter version of the bio, as Studio's "Summarize your bio": shown beside theirs, saved only by them. */
+app.post("/api/store-profile/shorter-bio", asSignedIn("POST /store-profile/shorter-bio", async (req, res, user) => {
+  const out = await storeProfile.shorterBio(user.id, req.body?.bio, user.name);
+  if (out.error) return res.status(out.status || 400).json({ error: out.error, code: out.code });
+  res.json({ bio: out.bio });
+}));
+
 app.get("/api/store-picture/:name", (req, res) => {
-  const file = storeListing.pictureFile(req.params.name);
+  const file = storeListing.pictureFile(req.params.name) || storeProfile.photoFile(req.params.name);
   if (!file) return res.status(404).json({ error: "Not found", code: "not_found" });
   res.set("Cache-Control", "public, max-age=31536000, immutable");
   res.set("X-Content-Type-Options", "nosniff");

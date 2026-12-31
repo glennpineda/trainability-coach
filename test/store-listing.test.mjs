@@ -69,7 +69,8 @@ test("a template's listing: written, checked, pictures kept as files, facts from
   assert.equal(needSentence(["Dumbbells", "A flat bench", "A suspension trainer (TRX)"]), "Dumbbells, a flat bench and a suspension trainer (TRX)");
   assert.equal(needSentence([]), "Nothing but your own body weight");
   assert.equal(l.ready.find(r => r.key === "cover").done, false);
-  assert.equal(l.ready.find(r => r.key === "profile").soon, true);
+  assert.equal(l.ready.find(r => r.key === "profile").done, false, "no store profile yet");
+  assert.equal(l.author.shownName, "Casey Lane", "the author's own name until they write one");
 
   /* Checked. */
   const long = await call("PUT", `/programs/${id}/store/listing`, { line: "x".repeat(91) });
@@ -123,4 +124,66 @@ test("a template's listing: written, checked, pictures kept as files, facts from
   const theirs = (await call("POST", "/programs/build", { clientId: client, aim: "strength", days: [{ kind: "full", minutes: 45 }], level: "beginner", name: "Blair's" })).body;
   assert.equal(theirs.storeListing, undefined);
   assert.equal((await call("PUT", `/programs/${theirs.id}/store/listing`, { line: "x" })).status, 400);
+});
+
+test("the author's store profile: written once, checked, a photo as a file, on every listing", async () => {
+  /* Signed in as Casey, from the test before. */
+  let r = await call("GET", "/store-profile");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.written, false);
+  assert.equal(r.body.shownName, "Casey Lane");
+  for (const [body, error] of [
+    [{ bio: "x".repeat(301) }, "The bio is up to 300 characters."],
+    [{ name: "x".repeat(61) }, "Your name on the store is up to 60 characters."],
+    [{ credentials: ["A", "B", "C", "D", "E", "F", "G"] }, "Up to 6 credentials."],
+    [{ credentials: ["x".repeat(61)] }, "Each credential is up to 60 characters."],
+    [{ years: 2.5 }, "Years coaching is a whole number from 0 to 60."],
+    [{ years: 61 }, "Years coaching is a whole number from 0 to 60."],
+    [{ website: "my instagram" }, "That website doesn't look right. Write it like janefit.com."],
+  ]) {
+    r = await call("PUT", "/store-profile", body);
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.body.error, error);
+  }
+  r = await call("PUT", "/store-profile", { name: "  Casey  Lane Coaching ", title: "Strength coach", bio: "I coach beginners to lift with confidence.\r\n",
+    credentials: "NASM CPT, CSCS\nNASM CPT", years: "8", place: "Portland, Oregon", website: "caseylane.fit" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.written, true);
+  assert.equal(r.body.shownName, "Casey Lane Coaching");
+  assert.deepEqual(r.body.credentials, ["NASM CPT", "CSCS"], "split, tidied, once each");
+  assert.equal(r.body.years, 8);
+  assert.equal(r.body.website, "https://caseylane.fit");
+  assert.equal(r.body.bio, "I coach beginners to lift with confidence.");
+  assert.equal(r.body.verified, false, "verified only by a master, later");
+
+  assert.equal((await call("POST", "/store-profile/photo", { photo: "data:image/png;base64,iVBORw0KGgo=" })).status, 400);
+  r = await call("POST", "/store-profile/photo", { photo: JPEG });
+  assert.equal(r.status, 200);
+  const first = r.body.photoUrl;
+  assert.match(first, /^\/api\/store-picture\/author-[a-f0-9]{12}\.jpg$/);
+  let got = await fetch(base + first);
+  assert.equal(got.status, 200);
+  assert.equal(got.headers.get("content-type"), "image/jpeg");
+  r = await call("POST", "/store-profile/photo", { photo: JPEG });
+  assert.notEqual(r.body.photoUrl, first);
+  assert.equal((await fetch(base + first)).status, 404, "the old photo goes");
+  r = await call("DELETE", "/store-profile/photo");
+  assert.equal(r.body.photoUrl, null);
+  assert.equal((await fetch(base + "/api/store-picture/author-zz.jpg")).status, 404);
+
+  /* Billy isn't set up in the test: he says so. */
+  r = await call("POST", "/store-profile/shorter-bio", { bio: "Something long" });
+  assert.equal(r.status, 503);
+
+  /* On the listing: the author and a tick for the profile. */
+  const tpl = (await call("GET", "/programs")).body.templates.find(x => x.name === "Strength Foundations");
+  const p = (await call("GET", `/programs/${tpl.id}`)).body;
+  assert.equal(p.storeListing.author.shownName, "Casey Lane Coaching");
+  assert.deepEqual(p.storeListing.author.credentials, ["NASM CPT", "CSCS"]);
+  assert.equal(p.storeListing.ready.find(x => x.key === "profile").done, true);
+
+  /* Signed out: none of it. */
+  const keep = cookie; cookie = "";
+  assert.equal((await call("GET", "/store-profile")).status, 401);
+  cookie = keep;
 });

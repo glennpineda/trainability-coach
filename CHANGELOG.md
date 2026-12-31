@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Program Store, step 2: the author's **Store profile** (Settings, or Your store profile under a template's Store listing): photo, name on the store, title, a bio up to 300 characters with Billy's Summarize your bio, credentials, years coaching, where they coach and a website, shown on every listing's preview as Designed by. New table `coach_store_profiles`, made on start; photos are files in the files folder under `store/`.
+
 - Program Store, step 1: each template has a **Store listing** (one line, a cover with its square for the tiles, up to five more pictures, about, who it's for and not for, what to expect, questions, price, category and tags), the program's own facts filled in, what is still to do, and **Preview** of the page clients and members will see. Nothing is sold yet. New column `coach_programs.store_listing`, added on start; pictures are files in the files folder under `store/`. The **Publish on the Program Store** switch is gone.
 
 - Coach IQ's Planning over time: a light week is about half for somebody worn down, about 80% for somebody recovering well (the open point settled), read into the app once as a draft to approve.
