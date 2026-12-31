@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Workout done: larger and centred** (31 Dec 2026; Glenn, marking the heading on the summary's screenshot: "Make the workout done text much bigger and centered"). Build 1.0.310.
+
+src/programs/LogSession.jsx `WorkoutSummary`: the head is centred; *✓ Workout done* is `cx-display text-3xl` in the accent with a 30 px tick (was a small accent line over the day), then the day (`text-xl`) and who, date and times under it, all centred. Checked in Chromium at 390, dark and light, with the stand-in Oura; no page errors.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 Ending it), CHANGELOG.md.
+
 **Workout done: a summary when a workout ends, with the tracker's heart rate** (31 Dec 2026; Glenn: "when you end a workout, it would be nice to have a summary of the workout (including data from the connected device if possible) before you go back to the training page."). Build 1.0.309.
 
 Studio first: it has no workout summary (searched its src for one), so this is Coach's own, built from what Coach already has: the log's own sets, and for the device `trackers.around`, the same reading Studio's member page gets through /api/client-link/oura/session.
@@ -5227,8 +5233,8 @@ or **Close**.
    *It finishes at 7:31 PM (49 min). 1 exercise has fewer sets than planned
    and 1 has none: they're kept as they are.* Tap **End workout**, or **Keep
    going** to carry on.
-3. It says *Saving…*, and the card goes. **Workout done** shows a summary
-   of it before anything else:
+3. It says *Saving…*, and the card goes. **Workout done**, large at the top,
+   shows a summary of it before anything else:
    - the day, who it was for, the date and the times, such as *Avery Stone
      · Wed, Dec 30 · 5:47 PM to 6:35 PM*;
    - **Time** (*47 min*, *planned about 45*), **Exercises** (*2 of 6*, *4

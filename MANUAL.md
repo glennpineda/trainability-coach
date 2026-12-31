@@ -2927,8 +2927,8 @@ or **Close**.
    *It finishes at 7:31 PM (49 min). 1 exercise has fewer sets than planned
    and 1 has none: they're kept as they are.* Tap **End workout**, or **Keep
    going** to carry on.
-3. It says *Saving…*, and the card goes. **Workout done** shows a summary
-   of it before anything else:
+3. It says *Saving…*, and the card goes. **Workout done**, large at the top,
+   shows a summary of it before anything else:
    - the day, who it was for, the date and the times, such as *Avery Stone
      · Wed, Dec 30 · 5:47 PM to 6:35 PM*;
    - **Time** (*47 min*, *planned about 45*), **Exercises** (*2 of 6*, *4

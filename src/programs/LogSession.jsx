@@ -267,9 +267,12 @@ function WorkoutSummary({ s, onDone }) {
   const heart = t ? dev.after?.heart : null;
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="cx-summary-title" className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)" }} data-log-summary="">
-      <div className="p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
-        <p className="text-sm font-medium flex items-center gap-1.5" style={{ color: "var(--accent)" }}><Check size={16} aria-hidden="true" /> Workout done</p>
-        <h2 id="cx-summary-title" className="cx-display text-xl">{s.dayName}</h2>
+      {/* Workout done, big and in the middle (Glenn, 31 Dec 2026: "Make the workout done text much bigger and centered"). */}
+      <div className="px-4 pt-5 pb-4 border-b flex-none text-center" style={{ borderColor: "var(--iron-line)" }}>
+        <p className="cx-display text-3xl flex items-center justify-center gap-2" style={{ color: "var(--accent)" }} data-summary-head="">
+          <Check size={30} strokeWidth={2.5} aria-hidden="true" /> Workout done
+        </p>
+        <h2 id="cx-summary-title" className="cx-display text-xl mt-1">{s.dayName}</h2>
         <p className="text-sm" style={muted}>{[s.who, new Date(s.startMs).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), `${clockText(s.startMs)} to ${clockText(s.endMs)}`].filter(Boolean).join(" · ")}</p>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-4 grid gap-3 content-start">
