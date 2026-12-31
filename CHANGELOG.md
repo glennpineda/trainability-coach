@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Workout done: only the tracker's numbers for the workout itself; that morning's readiness is no longer shown.
+
 - Workout done: its heading is larger and centred.
 
 - Ending a workout shows Workout done: its time, exercises, sets and weight lifted, each exercise, and, with a ring or watch connected, the heart rate over it and that morning's readiness. Done goes back.

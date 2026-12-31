@@ -2938,8 +2938,8 @@ or **Close**.
    - with a ring or watch connected (4.11), **From the Oura ring** (or
      WHOOP, or the Fitbit): **Average** and **Peak** heart rate over the
      workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP
-     gives its **Strain**), how far it came down in the 15 minutes after,
-     and that morning's readiness. The ring sends when their phone syncs
+     gives its **Strain**) and how far it came down in the 15 minutes
+     after: only what is about this workout. The ring sends when their phone syncs
      with its app, so it may not be in yet: *The heart rate isn't in yet
      ... It shows on the session later.*;
    - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or

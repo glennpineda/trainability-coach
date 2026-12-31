@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Workout done: only the tracker's numbers for the workout** (31 Dec 2026; Glenn: "On the summary, just show the data from the connected device that is related to the workout they just did. If the readiness was from this morning then we don't need to show that."). Build 1.0.311.
+
+src/programs/LogSession.jsx `WorkoutSummary`: the morning's readiness card (`MorningCard` of `before`) is gone from **From the Oura ring**; it keeps **Average**, **Peak**, **Hard** (or WHOOP's **Strain**), the recovery after, and the not-yet-synced line. The route still sends `before` (it is `trackers.around`, as Studio's); the summary just doesn't show it. Start the workout? still shows the morning, as before. Checked in Chromium at 390, dark and light, with the stand-in Oura; no page errors.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 Ending it), CHANGELOG.md.
+
 **Workout done: larger and centred** (31 Dec 2026; Glenn, marking the heading on the summary's screenshot: "Make the workout done text much bigger and centered"). Build 1.0.310.
 
 src/programs/LogSession.jsx `WorkoutSummary`: the head is centred; *✓ Workout done* is `cx-display text-3xl` in the accent with a 30 px tick (was a small accent line over the day), then the day (`text-xl`) and who, date and times under it, all centred. Checked in Chromium at 390, dark and light, with the stand-in Oura; no page errors.
@@ -5244,8 +5250,8 @@ or **Close**.
    - with a ring or watch connected (4.11), **From the Oura ring** (or
      WHOOP, or the Fitbit): **Average** and **Peak** heart rate over the
      workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP
-     gives its **Strain**), how far it came down in the 15 minutes after,
-     and that morning's readiness. The ring sends when their phone syncs
+     gives its **Strain**) and how far it came down in the 15 minutes
+     after: only what is about this workout. The ring sends when their phone syncs
      with its app, so it may not be in yet: *The heart rate isn't in yet
      ... It shows on the session later.*;
    - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or

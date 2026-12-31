@@ -236,7 +236,9 @@ function Countdown({ onGo }) {
  * summary of the workout (including data from the connected device if possible) before you go back to the training
  * page"). Shown in the log's place after End workout has saved it: how long, how much was done, each exercise in a
  * line, how it went, and, with a tracker connected, the heart rate over it from the ring or watch (trackers.around,
- * as Studio's session readout): average, peak, minutes hard and, for WHOOP, strain; the readiness that morning. The
+ * as Studio's session readout): average, peak, minutes hard and, for WHOOP, strain, and the recovery after; only what
+ * is about this workout, not that morning's readiness (Glenn, 31 Dec 2026: "just show the data from the connected device
+ * that is related to the workout they just did. If the readiness was from this morning then we don't need to show that"). The
  * ring sends when the phone syncs, so it may not be in yet: it says so, and it is on the session later. Done goes
  * back to where the workout was started from.
  */
@@ -303,7 +305,6 @@ function WorkoutSummary({ s, onDone }) {
               </p>
             )}
             {dev.after?.recovery && <p className="text-xs" style={muted}>Down to {dev.after.recovery.bpm} bpm within {dev.after.recovery.minutes} minutes, {dev.after.recovery.drop} under the peak.</p>}
-            {dev.before && <MorningCard m={{ ...dev.before, tracker: dev.tracker }} />}
           </section>
         )}
 
