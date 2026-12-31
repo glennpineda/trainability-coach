@@ -137,8 +137,8 @@ at any time.
 - **Ready to send** shows a checklist, ticked as each is done: cover, one line,
   about, who it's for, price, author profile, and Coach IQ's check with nothing
   to stop at.
-- **Review**: the Primary Master (or the reviewers chosen later) reads it and
-  taps **List it** or **Ask for changes**, with a note. The author is told.
+- **Review**: any master reads it and taps **Approve** or **Ask for
+  changes**, with a note. The author is told (built, step 3).
 - **A change to a listed template** goes live for new buyers when the author
   taps **Update the listing**, a new version number, with *What's new*. A
   changed price or a new *Not for* goes back for review.
@@ -185,8 +185,24 @@ at any time.
    its certificate on file and in date, Studio's trainer documents, reminders
    at 30, 7 and 0 days, and the Primary Master alerted once when one runs
    out. A master's look at the file comes with the review (step 3).
-3. **Getting listed**: the checklist, **Send for review**, and the review on
-   Review Coach IQ (a **Store** section with what waits).
+3. **Getting listed.** Built (build 1.0.332; Glenn, 31 Dec 2026: "Build it",
+   with masters letting trainers in, any master reviewing, free allowed, the
+   six categories): **Ask to list**, a master's **Trainers who may list**,
+   **Send for review** once everything is ticked, **Take it back**, every
+   master alerted, and the review on Settings › Business › **Program Store**
+   (not Review Coach IQ, which is the Primary Master's alone) with the
+   trainer's certificates, **Approve** or **Ask for changes** with a note,
+   the trainer told by notification and email; **Take it off sale** and
+   **Put it back on sale**. Approving keeps the reviewed copy (the words,
+   pictures, price and the program's fingerprint): a change after that
+   waits for **Send the changes for review**, so the store only ever shows
+   what a master saw. A price of 0 is **Free**. And the store's switch
+   (Glenn: "let's put the program store behind a master switch, allow
+   trainers to add their programs to it for when it is enabled (when I open
+   it), but program store is not visible anywhere publicly"): closed until
+   the Primary Master opens it, and while closed its pictures go only to
+   somebody signed in. Not yet: version numbers and *What's new* for buyers
+   (with step 5), a changed price going back for review on its own.
 4. **The store** to browse on the client's /me: tiles, categories, search, the
    program's page.
 5. **Buying and getting it**: *Is this for you?*, the one-off payment, the
@@ -202,12 +218,13 @@ Step 1 can start now: it needs nothing decided below but the fields.
 2. **Selling to trainers at all** (the second licence), and when?
 3. **The author's share**, and whether the Primary Master's own templates pay
    anybody.
-4. **Who may list**: any trainer, or ones a master lets in (as for the
-   Programs add-on's pool)?
-5. **Who reviews**: the Primary Master alone to start?
-6. **Free listings**: allowed?
+4. ~~Who may list~~: trainers a master lets in (decided 31 Dec 2026).
+5. ~~Who reviews~~: any master (decided 31 Dec 2026).
+6. ~~Free listings~~: allowed (decided 31 Dec 2026): a price of $0 is free.
 7. **Ratings**: wanted, and shown from how many?
-8. **Credentials**: shown as written, or only once verified?
-9. **The categories** to start with.
+8. ~~Credentials~~: only with the certificate uploaded and in date
+   (decided and built, build 1.0.331).
+9. ~~The categories~~: the six, Strength, Muscle size, Fat loss and
+   conditioning, Mobility, Sport, General fitness (decided 31 Dec 2026).
 10. **Studio**: does Studio's /me show and sell the store (a Studio prompt), or
     only Coach?

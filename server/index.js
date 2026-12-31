@@ -18,6 +18,8 @@ import * as programs from "./programs.js";
 import * as storeListing from "./store-listing.js";
 import * as storeProfile from "./store-profile.js";
 import * as storeCredentials from "./store-credentials.js";
+import * as storeReview from "./store-review.js";
+import { storeOpen, setStoreOpen } from "./store-open.js";
 import * as taste from "./taste.js";
 import * as payouts from "./payouts.js";
 import * as w8ben from "./w8ben.js";
@@ -3398,6 +3400,87 @@ app.put("/api/programs/:id/store/listing", asSignedIn("PUT /programs/store/listi
   await storeListing.saveListing(program, out.listing);
   await sendProgram(res, user, program);
 }));
+/* Getting listed (store-review.js; step 3): send for review, take it back, take it off sale, put it back. */
+const fullOf = async (program) => programs.full(program.trainer_id, program, { studio: [] });
+for (const [route, act] of [
+  ["send", async (program, user, req) => storeReview.send(program, await fullOf(program), user, req.body?.note)],
+  ["withdraw", (program, user) => storeReview.withdraw(program, user)],
+  ["off", (program, user) => storeReview.offSale(program, user)],
+  ["on", async (program, user) => storeReview.backOnSale(program, await fullOf(program), user)],
+]) {
+  app.post(`/api/programs/:id/store/${route}`, asSignedIn(`POST /programs/store/${route}`, async (req, res, user) => {
+    const program = await listingTemplate(req, res, user);
+    if (!program) return;
+    const out = await act(program, user, req);
+    if (out.error) return res.status(out.status || 400).json({ error: out.error, code: "invalid" });
+    await sendProgram(res, user, await programs.programOf(user.id, program.id));
+  }));
+}
+app.post("/api/store/ask-to-list", asSignedIn("POST /store/ask-to-list", async (req, res, user) => {
+  const out = await storeReview.askToList(user);
+  if (out.error) return res.status(409).json({ error: out.error, code: "invalid" });
+  res.json({ asked: true });
+}));
+
+/* The masters' side (any master reviews; Glenn, 31 Dec 2026), on Settings › Program Store. */
+const asMaster = (what, fn) => asSignedIn(what, async (req, res, user) => {
+  if (user?.role !== "master") return res.status(404).json({ error: "Not found", code: "not_found" });
+  res.set("Cache-Control", "private, no-store");
+  await fn(req, res, user);
+});
+const reviewed = async (req, res) => {
+  const row = await db.get(`SELECT * FROM coach_programs WHERE id = ? AND template = 1 AND archived = 0`, [req.params.id]);
+  if (!row || !row.store_listing) { notFound(res); return null; }
+  return row;
+};
+app.get("/api/store/review", asMaster("GET /store/review", async (_req, res, user) => {
+  res.json({ ...await storeReview.overview(), trainers: await storeReview.trainers(), open: await storeOpen(), canOpen: !!user.isPrimary });
+}));
+app.get("/api/store/review/:id", asMaster("GET /store/review/one", async (req, res) => {
+  const row = await reviewed(req, res);
+  if (!row) return;
+  const out = await fullOf(row);
+  res.json({ ...out, authorDocuments: await storeCredentials.credentialsOf(row.trainer_id) });
+}));
+for (const [route, act] of [
+  ["approve", async (row, user) => storeReview.approve(row, await fullOf(row), user)],
+  ["changes", (row, user, req) => storeReview.askChanges(row, user, req.body?.note)],
+  ["off", async (row, user) => {
+    const out = await storeReview.offSale(row, user);
+    if (!out.error) await storeReview.tellTrainer(row.trainer_id, `"${row.name}" was taken off sale`, `${user.name || "A master"} took "${row.name}" off sale on the Program Store.`);
+    return out;
+  }],
+]) {
+  app.post(`/api/store/review/:id/${route}`, asMaster(`POST /store/review/${route}`, async (req, res, user) => {
+    const row = await reviewed(req, res);
+    if (!row) return;
+    const out = await act(row, user, req);
+    if (out.error) return res.status(out.status || 400).json({ error: out.error, code: "invalid" });
+    res.json({ ...await storeReview.overview(), trainers: await storeReview.trainers(), open: await storeOpen(), canOpen: !!user.isPrimary });
+  }));
+}
+app.put("/api/store/may-list/:trainerId", asMaster("PUT /store/may-list", async (req, res, user) => {
+  if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Choose on or off.", code: "invalid" });
+  await storeReview.setMayList(req.params.trainerId, req.body.on, user);
+  res.json({ trainers: await storeReview.trainers() });
+}));
+/* An author's certificate, for a master reviewing their listing. */
+app.get("/api/store/review/credentials/:id/file", asMaster("GET /store/review/credentials/file", async (req, res) => {
+  const row = /^[0-9a-f]{32}$/.test(req.params.id) ? await db.get(`SELECT trainer_id FROM coach_store_credentials WHERE id = ?`, [req.params.id]) : null;
+  const f = row ? await storeCredentials.fileFor(row.trainer_id, req.params.id) : null;
+  if (!f) return res.status(404).json({ error: "Not found", code: "not_found" });
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Content-Type", f.mime);
+  res.set("Content-Disposition", `inline; filename="${f.name.replace(/[^\w. -]/g, "_")}"`);
+  res.sendFile(f.file, (err) => { if (err && !res.headersSent) res.status(404).json({ error: "Not found", code: "not_found" }); });
+}));
+/* The store's switch: the Primary Master's alone, closed until they open it (Glenn, 31 Dec 2026). */
+app.put("/api/store/open", asPrimary("PUT /store/open", async (req, res, user) => {
+  if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Choose on or off.", code: "invalid" });
+  await setStoreOpen(req.body.on, user);
+  res.json({ open: await storeOpen() });
+}));
+
 for (const [method, route, act] of [
   ["post", "cover", (program, body) => storeListing.setCover(program, body || {})],
   ["delete", "cover", async (program) => { await storeListing.removeCover(program); return {}; }],
@@ -3470,10 +3553,16 @@ app.post("/api/store-profile/shorter-bio", asSignedIn("POST /store-profile/short
   res.json({ bio: out.bio });
 }));
 
-app.get("/api/store-picture/:name", (req, res) => {
+/* While the store is closed (Glenn, 31 Dec 2026: "program store is not visible anywhere publicly") only somebody signed
+   in to Coach is shown them, and nothing is cached in between. */
+app.get("/api/store-picture/:name", async (req, res) => {
   const file = storeListing.pictureFile(req.params.name) || storeProfile.photoFile(req.params.name);
   if (!file) return res.status(404).json({ error: "Not found", code: "not_found" });
-  res.set("Cache-Control", "public, max-age=31536000, immutable");
+  const open = await storeOpen();
+  if (!open) {
+    try { await signedIn(req); } catch { return res.status(404).json({ error: "Not found", code: "not_found" }); }
+  }
+  res.set("Cache-Control", open ? "public, max-age=31536000, immutable" : "private, max-age=3600");
   res.set("X-Content-Type-Options", "nosniff");
   res.sendFile(file, (err) => { if (err && !res.headersSent) res.status(404).json({ error: "Not found", code: "not_found" }); });
 });

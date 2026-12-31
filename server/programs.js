@@ -5,6 +5,8 @@ import * as library from "./library.js";
 import * as equipment from "./equipment.js";
 import * as storeListing from "./store-listing.js";
 import * as storeProfile from "./store-profile.js";
+import * as storeReview from "./store-review.js";
+import { storeOpen } from "./store-open.js";
 import * as limitations from "./limitations.js";
 import * as workoutLogs from "./workout-logs.js";
 import * as taste from "./taste.js";
@@ -1030,7 +1032,9 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
   if (Number(program.template)) {
     /* The author is the template's trainer, from their store profile (step 2), their name till they write one. */
     const author = await storeProfile.profileOf(program.trainer_id, program.made_by_name || "");
-    out.storeListing = { ...storeListing.forScreen(program), facts: storeListing.factsOf(out), author, ready: storeListing.readiness(storeListing.listingOf(program), out, author) };
+    out.storeListing = { ...storeListing.forScreen(program), facts: storeListing.factsOf(out), author, ready: storeListing.readiness(storeListing.listingOf(program), out, author),
+      ...storeReview.reviewOf(storeListing.listingOf(program), out), mayList: await storeReview.mayList(program.trainer_id), storeOpen: await storeOpen() };
+    delete out.storeListing.live;
   }
   return out;
 }

@@ -39,6 +39,8 @@ before(async () => {
 after(async () => { server?.kill(); await studio?.close(); });
 
 let cookie = "";
+/* The store is closed until the Primary Master opens it (Glenn, 31 Dec 2026): its pictures go only to somebody signed in. */
+const pic = (u) => fetch(u, { headers: cookie ? { Cookie: cookie } : {} });
 const call = async (method, route, body) => {
   const r = await fetch(`${base}/api${route}`, { method, headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
   for (const c of r.headers.getSetCookie?.() || []) if (c.startsWith("cx_session=")) cookie = c.split(";")[0];
@@ -95,16 +97,16 @@ test("a template's listing: written, checked, pictures kept as files, facts from
   assert.equal(c.status, 200, JSON.stringify(c.body));
   const cover = c.body.storeListing.coverUrl;
   assert.match(cover, /^\/api\/store-picture\/prg[a-z0-9]+-[a-f0-9]{12}\.jpg$/);
-  const got = await fetch(base + cover);
+  const got = await pic(base + cover);
   assert.equal(got.status, 200); assert.equal(got.headers.get("content-type"), "image/jpeg");
-  assert.equal((await fetch(base + c.body.storeListing.squareUrl)).status, 200);
+  assert.equal((await pic(base + c.body.storeListing.squareUrl)).status, 200);
   assert.equal(c.body.storeListing.ready.find(r => r.key === "rights").done, false, "pictures need the right to use them");
   assert.equal((await call("PUT", `/programs/${id}/store/listing`, { rights: true })).body.storeListing.ready.find(r => r.key === "rights").done, true);
   /* A new cover: the old one's files go. */
   const c2 = await call("POST", `/programs/${id}/store/cover`, { cover: JPEG, square: JPEG });
   assert.notEqual(c2.body.storeListing.coverUrl, cover);
-  assert.equal((await fetch(base + cover)).status, 404);
-  assert.equal((await fetch(`${base}/api/store-picture/..%2Fcoach.sqlite`)).status, 404);
+  assert.equal((await pic(base + cover)).status, 404);
+  assert.equal((await pic(`${base}/api/store-picture/..%2Fcoach.sqlite`)).status, 404);
 
   /* More pictures, up to five. */
   for (let i = 0; i < 5; i++) assert.equal((await call("POST", `/programs/${id}/store/pictures`, { picture: JPEG })).status, 200);
@@ -113,7 +115,7 @@ test("a template's listing: written, checked, pictures kept as files, facts from
   const tag = p.storeListing.pictures[0].tag;
   const gone = await call("DELETE", `/programs/${id}/store/pictures/${tag}`);
   assert.equal(gone.body.storeListing.pictures.length, 4);
-  assert.equal((await fetch(base + p.storeListing.pictures[0].url)).status, 404);
+  assert.equal((await pic(base + p.storeListing.pictures[0].url)).status, 404);
 
   /* The list marks it as a draft listing. */
   const lists = (await call("GET", "/programs")).body;
@@ -159,15 +161,15 @@ test("the author's store profile: written once, checked, a photo as a file, on e
   assert.equal(r.status, 200);
   const first = r.body.photoUrl;
   assert.match(first, /^\/api\/store-picture\/author-[a-f0-9]{12}\.jpg$/);
-  let got = await fetch(base + first);
+  let got = await pic(base + first);
   assert.equal(got.status, 200);
   assert.equal(got.headers.get("content-type"), "image/jpeg");
   r = await call("POST", "/store-profile/photo", { photo: JPEG });
   assert.notEqual(r.body.photoUrl, first);
-  assert.equal((await fetch(base + first)).status, 404, "the old photo goes");
+  assert.equal((await pic(base + first)).status, 404, "the old photo goes");
   r = await call("DELETE", "/store-profile/photo");
   assert.equal(r.body.photoUrl, null);
-  assert.equal((await fetch(base + "/api/store-picture/author-zz.jpg")).status, 404);
+  assert.equal((await pic(base + "/api/store-picture/author-zz.jpg")).status, 404);
 
   /* Billy isn't set up in the test: he says so. */
   r = await call("POST", "/store-profile/shorter-bio", { bio: "Something long" });

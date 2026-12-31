@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Program Store, getting listed (1.0.332): a master lets a trainer list, the trainer sends a template's listing for review, any master approves it or asks for changes, and the trainer is told; take it off sale and put it back; free listings. The store stays closed, and out of sight to anybody outside Coach, until the Primary Master opens it under Settings, Program Store.
+
 - Store profile credentials need their proof: each is shown on the Program Store only once its certificate is uploaded (a PDF or photo, Billy reads the expiry date), and while in date; trainers are emailed 30 and 7 days before and on the day. **Business alerts** come to Coach: the Primary Master is told once, by email and in their notifications (and push, under Business alerts), when a trainer's credential runs out. New table `coach_store_credentials`; the files are in the files folder under `store-credentials/`, never served publicly. The reminders run on start and every 6 hours.
 
 - Program Store, step 2: the author's **Store profile** (Settings, or Your store profile under a template's Store listing): photo, name on the store, title, a bio up to 300 characters with Billy's Summarize your bio, credentials, years coaching, where they coach and a website, shown on every listing's preview as Designed by. New table `coach_store_profiles`, made on start; photos are files in the files folder under `store/`.

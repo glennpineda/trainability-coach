@@ -22,6 +22,74 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Program Store, step 3: getting listed, and the store's switch** (31 Dec 2026; Glenn: "Build it", after answering the
+plan's questions: "Masters let them in", "Any master", "Yes, free allowed", "Keep these six"; and mid-build: "let's put
+the program store behind a master switch, allow trainers to add their programs to it for when it is enabled (when I
+open it), but program store is not visible anywhere publicly").
+
+Build 1.0.332.
+
+How it was done. Studio's Store has no review of its own to copy, so the steps are its approvals' (Approve, Ask for
+changes with a note) and its switches' look, in Coach's colours.
+
+- **Where the review lives.** The plan said Review Coach IQ, but that page is the Primary Master's alone, and Glenn
+  chose "any master", so it went on Settings under a new **Business** group, **Program Store**, shown to every master
+  (`user.role === "master"`). Its line says *N waiting for review · open/closed*, red while any wait.
+- **server/store-review.js** (new). The review state is kept in the listing's own JSON (`coach_programs.store_listing`),
+  so no id prefix was needed: `review` (null, `{ state: "sent", at, note }` or `{ state: "changes", at, by, note }`),
+  `live` (the reviewed copy: the buyer-facing words, price and pictures, and a 16-character fingerprint of the
+  program's weeks, level, goal, kind and days), `off`, and `history` (the last 40 steps). `reviewOf` gives the status
+  (draft, sent, changes, listed, off) and `changed` (what is there now differs from the reviewed copy). Approving
+  freezes the copy, so a change after listing waits for **Send the changes for review**; off sale with changes, it
+  goes back only once approved. `send` needs the trainer let in and every readiness item ticked, and names what is
+  missing. Who may list is a trainer setting, `store_may_list` in `coach_trainer_settings` (and `store_asked_to_list`
+  with the time asked). `trainers()` lists every account with a template, let in, or who asked, askers first.
+  `tellTrainer` tells the trainer in their notifications (new kind `store_review`, **Your store listings**) and by
+  email; never throws.
+- **server/store-open.js** (new). The switch, `store_open` in the installation's settings, with who turned it and
+  when. Closed until the Primary Master opens it (`PUT /api/store/open`, asPrimary). Closed, `/api/store-picture/…`
+  answers only somebody signed in, and is cached privately; open, publicly for a year as before. Each listing says *The
+  Program Store isn't open yet. Programs listed now go on sale when it opens.*
+- **server/alerts.js**: `alertBusiness` takes `to: "masters"` to tell every master with a Studio key (as Studio tells
+  its masters), not only the Primary Master. Used for a program sent for review and a trainer asking to list. The
+  `alerts` push kind is now offered to every master.
+- **Routes** (server/index.js): `POST /api/programs/:id/store/send|withdraw|off|on` (the author's),
+  `POST /api/store/ask-to-list`; for masters (`asMaster`, 404 to anybody else): `GET /api/store/review` (waiting, on
+  sale, trainers, open, canOpen), `GET /api/store/review/:id` (the program with `authorDocuments`),
+  `POST /api/store/review/:id/approve|changes|off`, `PUT /api/store/may-list/:trainerId`, and
+  `GET /api/store/review/credentials/:id/file` (a certificate, for the review). The program's `storeListing` now
+  carries the status, review, `mayList` and `storeOpen`; the reviewed copy itself is not sent to the page.
+- **Free.** A price of 0 is allowed (Glenn: "Yes, free allowed"); otherwise $0.50 to $1,000, with the error *A price
+  is from $0.50 to $1,000, or 0 for free.* The preview says **Free** and **Get it free**; the field's hint *in dollars,
+  0 for free*.
+- **Screens.** The template's Store listing section shows the status pill (Draft, Waiting for review, Changes asked,
+  Listed, Off sale), a line for each state, the master's note when changes are asked, and the step after: **Ask to
+  list**, **Send for review** / **Send it again** / **Send the changes for review**, **Take it back**, **Take it off
+  sale**, **Put it back on sale**. The checklist shows only while it is a draft or has changes asked.
+  `src/programs/StoreReview.jsx` (new) is the masters' dialog: **The store** (the switch for the Primary Master, the
+  state for other masters), **Waiting for review** (tap one: their note, the one line, category, price, weeks and
+  days, **See the listing as buyers will**, **Their certificates** with *until* or *ran out*, then **Ask for changes**
+  with **What should they change?** and **Send to the trainer**, or **Approve**), **On sale** with **Take it off
+  sale**, and **Trainers who may list**, a switch each, *Asked to list* and the date for those waiting.
+- **What turned out differently.** The listing and profile tests fetched pictures without signing in; with the store
+  closed that is now refused, as meant, so they fetch signed in. The /me test's list of push kinds gained
+  `store_review`, and an old device's new kinds are on for it, as decided on 31 Dec. The Approve button's icon sat
+  above its word on a phone; the two footer buttons are inline-flex now. A command the safety check couldn't parse
+  was refused (nothing ran); the same edit went in from a script file.
+
+Checks: `npm test` 201 pass (new test/store-review.test.mjs: not let in refused, ask, let in, the missing parts named,
+free and a too-low price, send, sent twice refused, the master's list with the note and certificates, an empty note
+refused, changes asked and told, sent again and approved, changed after listing still listed with `changed`, off sale,
+back on refused while changed and allowed once put back, the switch only the Primary Master's, pictures refused to
+anybody outside while closed and shown once open). check-docs consistent, check-ui on their level (1 exception),
+build. Screenshots at phone width, dark and light, of each state for the trainer and the master. Untested here: real
+email and push delivery.
+
+Files: server/store-review.js, server/store-open.js, server/alerts.js, server/push.js, server/store-listing.js,
+server/programs.js, server/index.js, src/programs/StoreListing.jsx, src/programs/StoreReview.jsx,
+src/programs/Designer.jsx, src/tabs/SettingsTab.jsx, test/store-review.test.mjs, test/store-listing.test.mjs,
+test/me-flow.test.mjs, MANUAL.md, docs/PROGRAM-STORE.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Store credentials need their proof, with reminders; business alerts in Coach** (31 Dec 2026; Glenn, of "Whether they should show before they're verified is still open": "I think to have a credential listed, they have to upload their documents (just like our trainers do today) to verify that, and remind them to keep updating it when its about to expire", then, while it was being built: "well we need to add business alerts to coach for these kind of things"). Build 1.0.331.
 
 Studio first: its trainer documents (server/trainer-contracts.js upload, readDate, remindDocuments, reminderEmail, stageFor; server/trainer-document-reader.js; src/components/TrainerContract.jsx DocumentRow) and its alertBusiness (server/notifications.js). Copied: a PDF or a photo (JPEG, PNG, WebP, HEIC) up to 8 MB; Billy reading the expiry date off the picked file before upload (the same tool, report_expiry, and prompt, for a certification), shown as *Billy read the expiry date as … from "…". Is that right? If not, change the date below.* with **That's right, upload** when the date is his and **Upload** when changed, *Billy could not find an expiry date on it. Type the date it expires.*, and *read by Billy, confirmed* / *Billy read …, corrected* on the row; *That date has passed: upload one that is still in date.*; a new upload replaces the one before, which is kept; reminders once at 30 days, once at 7, once on the day (a stage gone past not sent late), one email a trainer for all due, marked only once it went so a failure is tried the next day; the email's subjects and lines (*Your CSCS expires Jan 21, 2027*, *2 of your credentials need renewing*, *Upload the digital copy if you have one, or simply take a photo …*, the footer); and the business told once for those that run out, with *They have been emailed to upload the renewed one.* or *They could not be emailed (…); the app tries again each day.* Different: a credential is named by the trainer, not one of Studio's four kinds; the file is in the files folder (store-credentials/<id>, ids 32 hex as Studio's documents, so no new prefix), opened only by its trainer (private, nosniff); **Renew** for Replace and **Take it out**; no master upload of an expired one or date correction (those are Studio's master tools; nobody but the trainer touches these yet); and the line goes from the store when it runs out (the email says so).
@@ -3168,6 +3236,7 @@ to open it.
 | | **My equipment** | What you have to train with (3.7). |
 | | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
 | | **Store profile** | Who you are on the Program Store, on every template you list (5.9). |
+| **Business** | **Program Store** | Masters only: the listings waiting for review, those on sale, the trainers who may list, and whether the store is open (5.9). The line says which, such as *1 waiting for review · closed*. |
 | **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
 | **App** | **Accessibility** | Light or dark, the app's colors, contrast, motion and text size (3.6). The line says what you have chosen, such as *Light · Purple*. |
 
@@ -3262,8 +3331,11 @@ each one you want told.
      their own log as permanent, for you to approve, change or dismiss.*
    - **Your library suggestions**: *When an exercise you suggested is added
      to the library, linked to one it has, or not added.*
-   - **Business alerts**, for the Primary Master only: *When something needs
-     the business: a trainer's credential on the Program Store has run out.*
+   - **Your store listings**: *When a master lists your program on the
+     Program Store, asks for changes, or lets you list.*
+   - **Business alerts**, for masters only: *When something needs the
+     business or a master: a trainer's credential has run out, a program is
+     sent for the Program Store, a trainer asks to list.*
 
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one. Before
@@ -6050,9 +6122,9 @@ the template changed since their program last matched it. While a template
 is archived, nothing is offered and the switch can't be turned on.
 
 **The Program Store.** Templates are the programs that will go on the
-Program Store, where clients and members will buy them. The store is coming;
-for now you write each template's listing. Under **Store listing** on a
-template it says **Draft** and how much is done, such as *6 of 7 done*, with a
+Program Store, where clients and members will buy them. Under **Store
+listing** on a template it says **Draft** and how much is done, such as *6 of
+8 done*, with a
 tick by each part: **A cover**, **One line**, **About the program**, **Who
 it's for**, **A price**, **The right to use the pictures** and **Coach IQ's
 check: nothing to stop at**, and **Your store profile**.
@@ -6072,7 +6144,7 @@ check: nothing to stop at**, and **Your store profile**.
    doesn't suit, say) and **What to expect** (what it does, with no promised
    numbers). Write them for somebody who trains, not for a coach.
 7. **Questions and answers** if you like: **Add a question**, up to 6.
-8. **Price**, in dollars (from $0.50 to $1,000), the **Category**, and up to
+8. **Price**, in dollars (from $0.50 to $1,000, or 0 for free), the **Category**, and up to
    5 **Tags** with commas between.
 9. Tap **Save**.
 
@@ -6082,7 +6154,8 @@ and change when the template does. Tap **Preview** to see the program's page
 as a client or member will: the cover, the one line, the weeks, days and
 sessions, you as the author, what they'll need, what it's not for, your words,
 **A look inside** (the first day's exercises; *The other 23 sessions once you
-have it*), the questions and the price. Nothing can be bought yet. In the
+have it*), the questions and the price (**Free** for a free one). Nothing can
+be bought yet. In the
 list, a template with a listing started is marked **Store listing**.
 
 **Your store profile.** Who you are on the store is written once and shown on
@@ -6120,6 +6193,53 @@ Jan 21, 2027*). Once past its date it is no longer shown on your programs,
 and the Primary Master is told once, by email and in their notifications
 (*Casey Lane's CSCS expires today*). Upload the renewed one with **Renew**:
 the digital copy, or a photo with all the details clear and readable.
+
+**Getting listed.** A master lets you list on the store; until then the
+template's Store listing says *A master lets trainers list on the Program
+Store.*
+
+1. Tap **Ask to list**. Every master is told. It says *Asked. The masters are
+   told; you can send it for review once one lets you in.* You're told when
+   one does (*You can list on the Program Store*).
+2. Once everything is ticked, tap **Send for review**. It says **Waiting for
+   review**; tap **Take it back** to change something first.
+3. A master reads it, with your certificates, and either approves it or asks
+   for changes. You're told either way, in your notifications and by email.
+   - **Changes asked**: their note is shown under Store listing. Change the
+     listing, then tap **Send it again**.
+   - **Listed**: *Listed Dec 31, 2026, approved by Morgan Reyes.*
+4. Tap **Take it off sale** to stop selling it, and **Put it back on sale**
+   to sell it again.
+
+What a master approved is what the store shows. If you change the listing or
+the program after it is listed, the store keeps the approved copy until you
+tap **Send the changes for review** and a master approves them. While it is
+off sale with changes, it goes back on sale only once they are approved.
+
+The store itself opens when the Primary Master opens it. Until then each
+listing says *The Program Store isn't open yet. Programs listed now go on sale
+when it opens.*, and nothing of it, its pictures included, is shown to anybody
+outside Coach.
+
+**For masters: reviewing the store.** Masters have **Program Store** under
+**Business** in Settings. Its line says how many are waiting, such as *1
+waiting for review · closed*, and you're told by email and in your
+notifications when a trainer sends one or asks to list.
+
+1. Tap **Program Store**.
+2. **The store**: the Primary Master turns **Open the Program Store** on to
+   open it to clients, members and visitors; others see whether it is open.
+3. **Waiting for review**: tap a program. You see the trainer's note, the
+   one line, the category, price, weeks and days, **See the listing as buyers
+   will**, and **Their certificates** (tap one to open it; one out of date
+   says *ran out* and the date).
+4. Tap **Approve** to put it on sale as it is now, or **Ask for changes**,
+   write **What should they change?** and tap **Send to the trainer**.
+5. **On sale**: tap **Take it off sale** by one to take it down. Its trainer
+   is told.
+6. **Trainers who may list**: the switch by each trainer lets them in or not.
+   One who asked says *Asked to list* and the date. Turning it off stops them
+   sending more; what is on sale stays.
 
 <div style="page-break-after: always;"></div>
 

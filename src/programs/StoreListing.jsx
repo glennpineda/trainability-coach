@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Eye, ImagePlus, Lock, Pencil, Plus, Store, Trash2, UserRound, X, Check } from "lucide-react";
+import { Eye, EyeOff, Hand, ImagePlus, Lock, Pencil, Plus, Send, Store, Trash2, Undo2, UserRound, X, Check } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { DialogShell } from "../chrome/DialogShell";
 import { BusyWords } from "../chrome/BusyWords";
@@ -17,7 +17,23 @@ import { AuthorFace, credentialLine } from "./StoreProfile";
 const muted = { color: "var(--iron)" };
 const line = { borderColor: "var(--iron-line)" };
 const LEVEL = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
-export const money = (cents) => (cents == null ? "" : `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`);
+export const money = (cents) => (cents == null ? "" : cents === 0 ? "Free" : `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const dateWords = (iso) => { const d = new Date(iso); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; };
+/* Where a listing stands (server/store-review.js reviewOf), as its pill says it. */
+export const STATUS = {
+  draft: { label: "Draft", soft: true }, sent: { label: "Waiting for review", soft: true }, changes: { label: "Changes asked", warn: true },
+  listed: { label: "Listed" }, off: { label: "Off sale", soft: true },
+};
+export function StatusPill({ status }) {
+  const s = STATUS[status] || STATUS.draft;
+  return (
+    <span className="text-xs px-2 py-0.5 rounded-full" data-store-status={status}
+      style={s.warn ? { background: "var(--ember)", color: "#fff", fontWeight: 500 } : s.soft ? { background: "var(--accent-soft)", color: "var(--accent)", fontWeight: 500 } : { background: "var(--accent)", color: "#fff", fontWeight: 500 }}>
+      {s.label}
+    </span>
+  );
+}
 
 /* ------------------------------------------------------------ pictures, cut in the browser */
 
@@ -64,26 +80,72 @@ function pictureCut(img) {
 /* ------------------------------------------------------------ on the template's page */
 
 /** The Store listing on a template's page: where it stands, what is still to do, Edit and Preview. */
-export function StoreListingSection({ p, onEdit, onPreview, onProfile }) {
+/*
+ * Where it stands and the step after (step 3, getting listed; Glenn, 31 Dec 2026: masters let trainers in, any master
+ * reviews), with the store's switch said plainly while it is closed ("not visible anywhere publicly").
+ */
+export function StoreListingSection({ p, onEdit, onPreview, onProfile, onChanged, onSignedOut }) {
   const l = p.storeListing;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [asked, setAsked] = useState(false);
   if (!l) return null;
   const ready = l.ready.filter(r => !r.soon);
   const done = ready.filter(r => r.done).length;
+  const all = done === ready.length;
+  const act = async (path) => {
+    setBusy(true); setError("");
+    try {
+      if (path === "ask") { await apiRequest("POST", "/store/ask-to-list"); setAsked(true); }
+      else onChanged?.(await apiRequest("POST", `/programs/${p.id}/store/${path}`, {}));
+    } catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.message); }
+    finally { setBusy(false); }
+  };
+  const canSend = l.mayList && (l.status === "draft" || l.status === "changes" || ((l.status === "listed" || l.status === "off") && l.changed));
+  const words = l.status === "sent" ? `Waiting for a master's review, sent ${dateWords(l.review.at)}. You're told when they decide.`
+    : l.status === "changes" ? null
+    : l.status === "listed" ? `Listed ${dateWords(l.listedAt)}, approved by ${l.listedBy?.name || "a master"}.${l.changed ? " You've changed it since: the store shows it as it was approved until you send the changes and a master approves them." : ""}`
+    : l.status === "off" ? `Off sale. It was listed ${dateWords(l.listedAt)}.${l.changed ? " You've changed it since: send the changes for review to put it back." : ""}`
+    : all ? (l.mayList ? "Everything is written. Send it for review: a master reads it before it goes on the store." : "Everything is written.")
+    : `${done} of ${ready.length} done. Clients and members will buy it from the Program Store.`;
   return (
     <div className="mt-3 pt-3 border-t" style={line} role="group" aria-label="Store listing" data-store-listing="">
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-sm font-semibold flex items-center gap-1.5"><Store size={15} style={{ color: "var(--accent)" }} aria-hidden="true" /> Store listing</span>
-        <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--accent-soft)", color: "var(--accent)", fontWeight: 500 }}>Draft</span>
+        <StatusPill status={l.status} />
       </div>
-      <p className="text-sm mt-1" style={muted}>
-        {done === ready.length ? "Everything is written. Sending it for review comes next." : `${done} of ${ready.length} done. Clients and members will buy it from the Program Store, which is coming.`}
-      </p>
-      <StoreReady l={l} />
+      {words && <p className="text-sm mt-1" style={muted}>{words}</p>}
+      {l.status === "changes" && (
+        <div className="cx-card p-3 mt-2 text-sm" data-store-changes="">
+          <div className="text-xs" style={muted}>{l.review.by?.name || "A master"} asked for changes, {dateWords(l.review.at)}</div>
+          <p className="mt-1 whitespace-pre-line">{l.review.note}</p>
+          <p className="text-xs mt-1" style={muted}>Change the listing, then send it again.</p>
+        </div>
+      )}
+      {!l.storeOpen && <p className="text-xs mt-1" style={muted} data-store-closed="">The Program Store isn&rsquo;t open yet. Programs listed now go on sale when it opens.</p>}
+      {(l.status === "draft" || l.status === "changes") && <StoreReady l={l} />}
       <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3">
         <button type="button" className="cx-btn-row" onClick={onEdit} data-store-edit=""><Pencil size={15} aria-hidden="true" /> Edit the listing</button>
         <button type="button" className="text-sm cx-link" onClick={onPreview} data-store-preview=""><Eye size={15} aria-hidden="true" /> Preview</button>
         {onProfile && <button type="button" className="text-sm cx-link" onClick={onProfile} data-store-profile-open=""><UserRound size={15} aria-hidden="true" /> Your store profile</button>}
       </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3" data-store-steps="">
+        {canSend && (
+          <button type="button" className="cx-btn-row" disabled={busy || !all} onClick={() => act("send")} data-store-send="">
+            <Send size={15} aria-hidden="true" /> {l.status === "listed" || l.status === "off" ? "Send the changes for review" : l.status === "changes" ? "Send it again" : "Send for review"}
+          </button>
+        )}
+        {l.status === "sent" && <button type="button" className="cx-btn-row" disabled={busy} onClick={() => act("withdraw")} data-store-withdraw=""><Undo2 size={15} aria-hidden="true" /> Take it back</button>}
+        {l.status === "listed" && <button type="button" className="cx-btn-row" disabled={busy} onClick={() => act("off")} data-store-off=""><EyeOff size={15} aria-hidden="true" /> Take it off sale</button>}
+        {l.status === "off" && !l.changed && l.mayList && <button type="button" className="cx-btn-row" disabled={busy} onClick={() => act("on")} data-store-on=""><Store size={15} aria-hidden="true" /> Put it back on sale</button>}
+        {!l.mayList && (asked
+          ? <p className="text-sm" style={muted} data-store-asked="">Asked. The masters are told; you can send it for review once one lets you in.</p>
+          : <span className="grid gap-1">
+              <span className="text-sm" style={muted}>A master lets trainers list on the Program Store.</span>
+              <button type="button" className="cx-btn-row justify-self-start" disabled={busy} onClick={() => act("ask")} data-store-ask=""><Hand size={15} aria-hidden="true" /> Ask to list</button>
+            </span>)}
+      </div>
+      {error && <p className="text-sm mt-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
     </div>
   );
 }
@@ -271,7 +333,7 @@ export function StoreListingDialog({ p, onClose, onChanged, onSignedOut }) {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Price" hint="in dollars">
+          <Field label="Price" hint="in dollars, 0 for free">
             <input className="cx-input" inputMode="decimal" value={f.price} placeholder="29" onChange={set("price")} style={{ color: "var(--ink)" }} data-store-field="price" />
           </Field>
           <Field label="Category">
@@ -393,7 +455,7 @@ export function StorePreview({ p, onClose }) {
               <div className="cx-display text-2xl">{l.priceCents != null ? money(l.priceCents) : "No price yet"}</div>
               <div className="text-xs" style={muted}>Updates from the author included</div>
             </div>
-            <button type="button" className="cx-btn-primary py-2.5 px-5 text-sm" disabled aria-disabled="true">Get the program</button>
+            <button type="button" className="cx-btn-primary py-2.5 px-5 text-sm" disabled aria-disabled="true">{l.priceCents === 0 ? "Get it free" : "Get the program"}</button>
           </div>
         </div>
       </div>

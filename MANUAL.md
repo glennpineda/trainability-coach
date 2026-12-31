@@ -668,6 +668,7 @@ to open it.
 | | **My equipment** | What you have to train with (3.7). |
 | | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
 | | **Store profile** | Who you are on the Program Store, on every template you list (5.9). |
+| **Business** | **Program Store** | Masters only: the listings waiting for review, those on sale, the trainers who may list, and whether the store is open (5.9). The line says which, such as *1 waiting for review · closed*. |
 | **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
 | **App** | **Accessibility** | Light or dark, the app's colors, contrast, motion and text size (3.6). The line says what you have chosen, such as *Light · Purple*. |
 
@@ -762,8 +763,11 @@ each one you want told.
      their own log as permanent, for you to approve, change or dismiss.*
    - **Your library suggestions**: *When an exercise you suggested is added
      to the library, linked to one it has, or not added.*
-   - **Business alerts**, for the Primary Master only: *When something needs
-     the business: a trainer's credential on the Program Store has run out.*
+   - **Your store listings**: *When a master lists your program on the
+     Program Store, asks for changes, or lets you list.*
+   - **Business alerts**, for masters only: *When something needs the
+     business or a master: a trainer's credential has run out, a program is
+     sent for the Program Store, a trainer asks to list.*
 
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one. Before
@@ -3550,9 +3554,9 @@ the template changed since their program last matched it. While a template
 is archived, nothing is offered and the switch can't be turned on.
 
 **The Program Store.** Templates are the programs that will go on the
-Program Store, where clients and members will buy them. The store is coming;
-for now you write each template's listing. Under **Store listing** on a
-template it says **Draft** and how much is done, such as *6 of 7 done*, with a
+Program Store, where clients and members will buy them. Under **Store
+listing** on a template it says **Draft** and how much is done, such as *6 of
+8 done*, with a
 tick by each part: **A cover**, **One line**, **About the program**, **Who
 it's for**, **A price**, **The right to use the pictures** and **Coach IQ's
 check: nothing to stop at**, and **Your store profile**.
@@ -3572,7 +3576,7 @@ check: nothing to stop at**, and **Your store profile**.
    doesn't suit, say) and **What to expect** (what it does, with no promised
    numbers). Write them for somebody who trains, not for a coach.
 7. **Questions and answers** if you like: **Add a question**, up to 6.
-8. **Price**, in dollars (from $0.50 to $1,000), the **Category**, and up to
+8. **Price**, in dollars (from $0.50 to $1,000, or 0 for free), the **Category**, and up to
    5 **Tags** with commas between.
 9. Tap **Save**.
 
@@ -3582,7 +3586,8 @@ and change when the template does. Tap **Preview** to see the program's page
 as a client or member will: the cover, the one line, the weeks, days and
 sessions, you as the author, what they'll need, what it's not for, your words,
 **A look inside** (the first day's exercises; *The other 23 sessions once you
-have it*), the questions and the price. Nothing can be bought yet. In the
+have it*), the questions and the price (**Free** for a free one). Nothing can
+be bought yet. In the
 list, a template with a listing started is marked **Store listing**.
 
 **Your store profile.** Who you are on the store is written once and shown on
@@ -3620,6 +3625,53 @@ Jan 21, 2027*). Once past its date it is no longer shown on your programs,
 and the Primary Master is told once, by email and in their notifications
 (*Casey Lane's CSCS expires today*). Upload the renewed one with **Renew**:
 the digital copy, or a photo with all the details clear and readable.
+
+**Getting listed.** A master lets you list on the store; until then the
+template's Store listing says *A master lets trainers list on the Program
+Store.*
+
+1. Tap **Ask to list**. Every master is told. It says *Asked. The masters are
+   told; you can send it for review once one lets you in.* You're told when
+   one does (*You can list on the Program Store*).
+2. Once everything is ticked, tap **Send for review**. It says **Waiting for
+   review**; tap **Take it back** to change something first.
+3. A master reads it, with your certificates, and either approves it or asks
+   for changes. You're told either way, in your notifications and by email.
+   - **Changes asked**: their note is shown under Store listing. Change the
+     listing, then tap **Send it again**.
+   - **Listed**: *Listed Dec 31, 2026, approved by Morgan Reyes.*
+4. Tap **Take it off sale** to stop selling it, and **Put it back on sale**
+   to sell it again.
+
+What a master approved is what the store shows. If you change the listing or
+the program after it is listed, the store keeps the approved copy until you
+tap **Send the changes for review** and a master approves them. While it is
+off sale with changes, it goes back on sale only once they are approved.
+
+The store itself opens when the Primary Master opens it. Until then each
+listing says *The Program Store isn't open yet. Programs listed now go on sale
+when it opens.*, and nothing of it, its pictures included, is shown to anybody
+outside Coach.
+
+**For masters: reviewing the store.** Masters have **Program Store** under
+**Business** in Settings. Its line says how many are waiting, such as *1
+waiting for review · closed*, and you're told by email and in your
+notifications when a trainer sends one or asks to list.
+
+1. Tap **Program Store**.
+2. **The store**: the Primary Master turns **Open the Program Store** on to
+   open it to clients, members and visitors; others see whether it is open.
+3. **Waiting for review**: tap a program. You see the trainer's note, the
+   one line, the category, price, weeks and days, **See the listing as buyers
+   will**, and **Their certificates** (tap one to open it; one out of date
+   says *ran out* and the date).
+4. Tap **Approve** to put it on sale as it is now, or **Ask for changes**,
+   write **What should they change?** and tap **Send to the trainer**.
+5. **On sale**: tap **Take it off sale** by one to take it down. Its trainer
+   is told.
+6. **Trainers who may list**: the switch by each trainer lets them in or not.
+   One who asked says *Asked to list* and the date. Turning it off stops them
+   sending more; what is on sale stays.
 
 <div style="page-break-after: always;"></div>
 

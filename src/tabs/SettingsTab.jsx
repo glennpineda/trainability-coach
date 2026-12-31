@@ -17,6 +17,7 @@ import { FaceIdGroup } from "../chrome/Passkeys";
 import { LinkDialog } from "../auth/LinkDialog";
 import { TabHeading } from "./TabHeading";
 import { StoreProfileDialog } from "../programs/StoreProfile";
+import { StoreReviewDialog } from "../programs/StoreReview";
 
 /*
  * Settings, Studio's page (its tabs/ProfileTab.jsx; Glenn, 27 Dec 2026: "Let's design the profile settings like Studio
@@ -48,6 +49,15 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
     setPayWith(start.payouts); setOpen("payouts"); onStarted?.();
   }, [start]);
   const shut = useCallback(() => { setOpen(null); setPayWith({}); }, []);
+  /* Masters: the Program Store's review and switch (step 3; Glenn, 31 Dec 2026), with what waits on the line. */
+  const master = user.role === "master";
+  const [store, setStore] = useState(null);
+  useEffect(() => {
+    if (!master || open) return;
+    let live = true;
+    apiRequest("GET", "/store/review").then(got => { if (live) setStore(got); }).catch(() => {});
+    return () => { live = false; };
+  }, [master, open]);
 
   const role = user.isPrimary ? "Primary Master" : ROLE[user.role] || "Trainer";
   const contact = [user.email, user.phone && formatPhone(user.phone)].filter(Boolean);
@@ -112,6 +122,14 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
         <SettingsLine title="Store profile" icon={Store} status="Who you are on the Program Store" onClick={() => setOpen("store")} data-settings-store="" />
       </SettingsGroup>
 
+      {master && (
+        <SettingsGroup title="Business">
+          <SettingsLine title="Program Store" icon={Store} onClick={() => setOpen("store-review")} data-settings-store-review=""
+            status={!store ? "Reviews, who may list, open or closed" : [store.waiting.length ? `${store.waiting.length} waiting for review` : "Nothing waiting", store.open ? "open" : "closed"].join(" · ")}
+            problem={!!store?.waiting.length} />
+        </SettingsGroup>
+      )}
+
       <SettingsGroup title="Messages">
         {push && <SettingsLine title="Notifications" icon={Bell} onClick={() => setOpen("notifications")}
           status={pushState.on ? "On on this device" : "Off on this device"} on={!!pushState.on} />}
@@ -127,6 +145,7 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
       {open === "units" && <SettingsDialog onClose={shut} />}
       {open === "payouts" && <PayoutsDialog welcome={!!payWith.welcome} back={payWith.back || null} onChanged={setPayout} onClose={shut} />}
       {open === "notifications" && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={shut} />}
+      {open === "store-review" && master && <StoreReviewDialog onClose={shut} />}
       {open === "store" && <StoreProfileDialog onClose={shut} onSaved={() => { shut(); say("Store profile saved."); }} />}
       {open === "look" && chooseLook && <AccessibilityDialog user={user} chooseLook={chooseLook} onClose={shut} />}
       {leaving && (

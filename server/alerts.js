@@ -15,19 +15,20 @@ import { emailShell, para, cta, esc, signedBy } from "./email-template.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Who is told: each Primary Master's account, with the id their notifications are kept under. */
-export async function primaryMasters() {
-  const rows = await all(`SELECT id, studio_user_id, email, name FROM coach_accounts WHERE studio_primary = 1 AND studio_key IS NOT NULL AND studio_key <> ''`);
+/** Who is told: each Primary Master's account (`to: "primary"`), or every master's (`to: "masters"`, as Studio tells
+    its masters; the store's reviews, Glenn, 31 Dec 2026: any master reviews), with the id their notifications are kept under. */
+export async function primaryMasters(to = "primary") {
+  const rows = await all(`SELECT id, studio_user_id, email, name FROM coach_accounts WHERE ${to === "masters" ? "studio_role = 'master'" : "studio_primary = 1"} AND studio_key IS NOT NULL AND studio_key <> ''`);
   return rows.map(r => ({ id: r.studio_user_id || r.id, email: r.email, name: r.name }));
 }
 
-export async function alertBusiness({ key, title, lead, once = false, url = "/", origin = process.env.APP_ORIGIN || "", send = sendEmail }) {
+export async function alertBusiness({ key, title, lead, once = false, to = "primary", url = "/", origin = process.env.APP_ORIGIN || "", send = sendEmail }) {
   try {
     const settingKey = `alert:${key}`;
     const last = await getSetting(settingKey);
     if (once ? last : last === today()) return { sent: 0, reason: once ? "already told" : "already told today" };
-    const people = await primaryMasters();
-    if (!people.length) return { sent: 0, reason: "no Primary Master" };
+    const people = await primaryMasters(to);
+    if (!people.length) return { sent: 0, reason: to === "masters" ? "no master" : "no Primary Master" };
     await setSetting(settingKey, today());
     const site = origin ? `${origin.replace(/\/$/, "")}/` : "";
     let sent = 0;
@@ -39,11 +40,11 @@ export async function alertBusiness({ key, title, lead, once = false, url = "/",
         to: m.email, subject: title,
         text: signedBy("Trainability Coach", [`Hi ${first},`, "", lead, ...(site ? ["", site] : [])].join("\n")),
         html: emailShell({ title, origin, body: para(`Hi ${esc(first)},`) + para(esc(lead)) + (site ? cta(site, "Open Coach") : ""),
-          footer: ["Sent to the Primary Master once for each thing that needs the business."] }),
+          footer: [to === "masters" ? "Sent to every master once for each thing that needs one of you." : "Sent to the Primary Master once for each thing that needs the business."] }),
       });
       if (mail?.sent || pushed.sent) sent += 1;
     }
-    if (sent) console.log(`Alert: ${title} — told ${sent} Primary Master(s)`);
+    if (sent) console.log(`Alert: ${title} — told ${sent} ${to === "masters" ? "master(s)" : "Primary Master(s)"}`);
     return { sent };
   } catch (err) {
     console.warn("Business alert failed:", err.message);

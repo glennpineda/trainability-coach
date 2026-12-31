@@ -66,7 +66,7 @@ export function forScreen(program) {
     ...l,
     coverUrl: l.cover ? picture(program.id, l.cover) : null, squareUrl: l.cover ? picture(program.id, l.cover, true) : null,
     pictures: l.pictures.map(t => ({ tag: t, url: picture(program.id, t) })),
-    status: "draft", categories: CATEGORIES, limits: LIMITS, priceMin: PRICE_MIN_CENTS, priceMax: PRICE_MAX_CENTS,
+    categories: CATEGORIES, limits: LIMITS, priceMin: PRICE_MIN_CENTS, priceMax: PRICE_MAX_CENTS,
   };
 }
 
@@ -98,7 +98,8 @@ export function readListing(body, program) {
     if (body.priceCents === null || body.priceCents === "") out.priceCents = null;
     else {
       const c = Number(body.priceCents);
-      if (!Number.isInteger(c) || c < PRICE_MIN_CENTS || c > PRICE_MAX_CENTS) return { error: "A price is from $0.50 to $1,000." };
+      /* Free allowed (Glenn, 31 Dec 2026): 0, or from Studio's $0.50 to $1,000. */
+      if (!Number.isInteger(c) || (c !== 0 && (c < PRICE_MIN_CENTS || c > PRICE_MAX_CENTS))) return { error: "A price is from $0.50 to $1,000, or 0 for free." };
       out.priceCents = c;
     }
   }

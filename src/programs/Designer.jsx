@@ -580,7 +580,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
               )}
             </div>
             {p.template && <TemplateUses p={p} onOpen={(pid) => onOpen?.(pid, "", { template: false })} />}
-            {p.template && <StoreListingSection p={p} onEdit={() => setStoreOpen("edit")} onPreview={() => setStoreOpen("preview")} onProfile={() => setStoreOpen("profile")} />}
+            {p.template && <StoreListingSection p={p} onEdit={() => setStoreOpen("edit")} onPreview={() => setStoreOpen("preview")} onProfile={() => setStoreOpen("profile")} onSignedOut={onSignedOut} onChanged={(out) => { setP(out); setVersion(v => v + 1); }} />}
             {storeOpen === "edit" && p.storeListing && <StoreListingDialog p={p} onClose={() => setStoreOpen(null)} onSignedOut={onSignedOut} onChanged={(out) => { setP(out); setVersion(v => v + 1); }} />}
             {storeOpen === "preview" && p.storeListing && <StorePreview p={p} onClose={() => setStoreOpen(null)} />}
             {storeOpen === "profile" && <StoreProfileDialog onClose={() => setStoreOpen(null)} onSignedOut={onSignedOut} onSaved={() => { setStoreOpen(null); apiRequest("GET", `/programs/${p.id}`).then(o => { setP(o); setVersion(v => v + 1); }).catch(() => {}); }} />}
