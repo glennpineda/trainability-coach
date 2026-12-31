@@ -4,6 +4,7 @@ import path from "node:path";
 import { get, run } from "./db.js";
 import { filePath } from "./durable-home.js";
 import { anthropic, model as billyModel, configured as billyHere } from "./billy.js";
+import * as credentials from "./store-credentials.js";
 
 /*
  * A trainer's store profile (Glenn, 31 Dec 2026: "Start step 2"; step 2 of
@@ -12,13 +13,12 @@ import { anthropic, model as billyModel, configured as billyHere } from "./billy
  * (ProfileTab, "What clients see"): a name they trade under, a title, a bio
  * written for strangers with Billy to make it shorter (server/bio-writer.js),
  * and a website checked the same way (people.js websiteFrom). Added for the
- * store: credentials and years coaching, shown as the author wrote them
- * (Verified only once a master has seen proof, which comes with the review,
- * step 3), and where they coach. The photo is a file, as the listing's are.
+ * store: years coaching, where they coach, and credentials, each listed only
+ * with its proof on file and in date (store-credentials.js; Glenn, 31 Dec
+ * 2026). The photo is a file, as the listing's are.
  */
 
 export const LIMITS = { name: 60, title: 60, bio: 300, credential: 60, place: 80 };
-export const CREDENTIALS_MAX = 6;
 export const YEARS_MAX = 60;
 const PHOTO_MAX_BYTES = 400 * 1024;
 const TAG = /^[a-f0-9]{12}$/;
@@ -44,13 +44,11 @@ const rowOf = (trainerId) => get(`SELECT * FROM coach_store_profiles WHERE train
 const photoUrl = (tag) => (tag ? `/api/store-picture/author-${tag}.jpg` : null);
 
 /** The profile as the screens show it; `fallbackName` (their account's) when they haven't written one. */
-export function shape(row, fallbackName = "") {
-  let credentials = [];
-  try { credentials = JSON.parse(row?.credentials || "[]"); } catch { credentials = []; }
+export function shape(row, fallbackName = "", listed = []) {
   return {
     written: !!row,
     name: row?.shown_name || "", shownName: row?.shown_name || fallbackName || "",
-    title: row?.title || "", bio: row?.bio || "", credentials,
+    title: row?.title || "", bio: row?.bio || "", credentials: listed,
     years: row?.years == null ? null : Number(row.years),
     place: row?.place || "", website: row?.website || "",
     photoUrl: photoUrl(row?.photo),
@@ -58,8 +56,14 @@ export function shape(row, fallbackName = "") {
   };
 }
 
+/** The profile as the store shows it: `credentials` the names of those in date. */
 export async function profileOf(trainerId, fallbackName = "") {
-  return { ...shape(await rowOf(trainerId), fallbackName), limits: LIMITS, credentialsMax: CREDENTIALS_MAX };
+  return { ...shape(await rowOf(trainerId), fallbackName, await credentials.listedOf(trainerId)), limits: LIMITS };
+}
+
+/** Their own, for the form: with every credential on file, its date and whether it is in date. */
+export async function ownProfile(trainerId, fallbackName = "") {
+  return { ...await profileOf(trainerId, fallbackName), documents: await credentials.credentialsOf(trainerId), credentialsMax: credentials.CREDENTIALS_MAX };
 }
 
 /** Done for a listing once there are a few words about them. */
@@ -71,10 +75,6 @@ export function readProfile(body = {}) {
   for (const [v, key, label] of [[name, "name", "Your name on the store"], [title, "title", "The title"], [bio, "bio", "The bio"], [place, "place", "Where you coach"]]) {
     if (v.length > LIMITS[key]) return { error: `${label} is up to ${LIMITS[key]} characters.` };
   }
-  const list = Array.isArray(body.credentials) ? body.credentials : String(body.credentials ?? "").split(/\n|,/);
-  const credentials = [...new Set(list.map(oneLine).filter(Boolean))];
-  if (credentials.length > CREDENTIALS_MAX) return { error: `Up to ${CREDENTIALS_MAX} credentials.` };
-  if (credentials.some(c => c.length > LIMITS.credential)) return { error: `Each credential is up to ${LIMITS.credential} characters.` };
   let years = null;
   if (body.years !== "" && body.years != null) {
     years = Number(body.years);
@@ -82,16 +82,16 @@ export function readProfile(body = {}) {
   }
   const site = websiteFrom(body.website);
   if (!site.ok) return { error: "That website doesn't look right. Write it like janefit.com." };
-  return { fields: { name, title, bio, credentials, years, place, website: site.value } };
+  return { fields: { name, title, bio, years, place, website: site.value } };
 }
 
 export async function saveProfile(trainerId, fields) {
   const at = new Date().toISOString();
-  const values = [fields.name, fields.title, fields.bio || null, JSON.stringify(fields.credentials), fields.years, fields.place, fields.website, at];
+  const values = [fields.name, fields.title, fields.bio || null, fields.years, fields.place, fields.website, at];
   if (await rowOf(trainerId)) {
-    await run(`UPDATE coach_store_profiles SET shown_name = ?, title = ?, bio = ?, credentials = ?, years = ?, place = ?, website = ?, updated_at = ? WHERE trainer_id = ?`, [...values, trainerId]);
+    await run(`UPDATE coach_store_profiles SET shown_name = ?, title = ?, bio = ?, years = ?, place = ?, website = ?, updated_at = ? WHERE trainer_id = ?`, [...values, trainerId]);
   } else {
-    await run(`INSERT INTO coach_store_profiles (shown_name, title, bio, credentials, years, place, website, updated_at, trainer_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [...values, trainerId]);
+    await run(`INSERT INTO coach_store_profiles (shown_name, title, bio, years, place, website, updated_at, trainer_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [...values, trainerId]);
   }
 }
 

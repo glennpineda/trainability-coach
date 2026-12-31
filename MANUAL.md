@@ -762,6 +762,8 @@ each one you want told.
      their own log as permanent, for you to approve, change or dismiss.*
    - **Your library suggestions**: *When an exercise you suggested is added
      to the library, linked to one it has, or not added.*
+   - **Business alerts**, for the Primary Master only: *When something needs
+     the business: a trainer's credential on the Program Store has run out.*
 
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one. Before
@@ -3594,16 +3596,30 @@ listing, or **Store profile** in Settings.
 4. **Bio**: who you are, how you train, and who you train best, up to 300
    characters. Tap **Summarize your bio** and Billy writes it shorter in your
    own words; tap **Use this** to take his, or **Keep mine**.
-5. **Credentials**, with commas between, such as *NASM CPT, CSCS*, up to 6.
-   They are shown as you write them; they're marked Verified once the store
-   has seen proof.
+5. **Credentials**: each is shown on your programs only once you upload the
+   certificate, and while it's in date. Tap **Add a credential**, write its
+   name (such as *NASM CPT*), and choose the certificate under **The
+   certificate** (a PDF or a photo, up to 8 MB). Billy reads the expiry date
+   off it: *Billy read the expiry date as … Is that right? If not, change the
+   date below.* Check the date under **Expires**, then tap **That's right,
+   upload** (or **Upload** if you changed it). Up to 6. Each shows *Expires*
+   and the date, with the file to open; **Renew** uploads the new one with
+   its new date, and **Take it out** takes it off.
 6. **Years coaching**, **Where you coach** and a **Website** if you like
    (write it like *janefit.com*).
 7. Tap **Save**.
 
 The tick by **Your store profile** comes once there is a bio. In **Preview**
 the program's page says *Designed by* with your photo, name and title, your
-credentials and years, your bio, and where you coach.
+credentials that are in date and your years, your bio, and where you
+coach.
+
+**When a credential is about to expire.** You're emailed 30 days and 7 days
+before, and on the day, in one email for all that are due (*Your CSCS expires
+Jan 21, 2027*). Once past its date it is no longer shown on your programs,
+and the Primary Master is told once, by email and in their notifications
+(*Casey Lane's CSCS expires today*). Upload the renewed one with **Renew**:
+the digital copy, or a photo with all the details clear and readable.
 
 <div style="page-break-after: always;"></div>
 

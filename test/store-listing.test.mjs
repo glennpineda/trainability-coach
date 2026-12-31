@@ -135,8 +135,6 @@ test("the author's store profile: written once, checked, a photo as a file, on e
   for (const [body, error] of [
     [{ bio: "x".repeat(301) }, "The bio is up to 300 characters."],
     [{ name: "x".repeat(61) }, "Your name on the store is up to 60 characters."],
-    [{ credentials: ["A", "B", "C", "D", "E", "F", "G"] }, "Up to 6 credentials."],
-    [{ credentials: ["x".repeat(61)] }, "Each credential is up to 60 characters."],
     [{ years: 2.5 }, "Years coaching is a whole number from 0 to 60."],
     [{ years: 61 }, "Years coaching is a whole number from 0 to 60."],
     [{ website: "my instagram" }, "That website doesn't look right. Write it like janefit.com."],
@@ -146,11 +144,11 @@ test("the author's store profile: written once, checked, a photo as a file, on e
     assert.equal(r.body.error, error);
   }
   r = await call("PUT", "/store-profile", { name: "  Casey  Lane Coaching ", title: "Strength coach", bio: "I coach beginners to lift with confidence.\r\n",
-    credentials: "NASM CPT, CSCS\nNASM CPT", years: "8", place: "Portland, Oregon", website: "caseylane.fit" });
+    credentials: "Anything typed here is ignored", years: "8", place: "Portland, Oregon", website: "caseylane.fit" });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.written, true);
   assert.equal(r.body.shownName, "Casey Lane Coaching");
-  assert.deepEqual(r.body.credentials, ["NASM CPT", "CSCS"], "split, tidied, once each");
+  assert.deepEqual(r.body.credentials, [], "a credential is listed only with its proof");
   assert.equal(r.body.years, 8);
   assert.equal(r.body.website, "https://caseylane.fit");
   assert.equal(r.body.bio, "I coach beginners to lift with confidence.");
@@ -175,11 +173,64 @@ test("the author's store profile: written once, checked, a photo as a file, on e
   r = await call("POST", "/store-profile/shorter-bio", { bio: "Something long" });
   assert.equal(r.status, 503);
 
+  /* Credentials: each with its proof, in date (Glenn: "to have a credential listed, they have to upload their documents"). */
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+  const up = async (q, bytes = PDF) => {
+    const res = await fetch(`${base}/api/store-profile/credentials?${new URLSearchParams(q)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Cookie: cookie }, body: bytes });
+    return { status: res.status, body: await res.json() };
+  };
+  for (const [q, error] of [
+    [{ name: "", expires: day(100), type: "application/pdf" }, "Name the credential, such as NASM CPT."],
+    [{ name: "NASM CPT", expires: "", type: "application/pdf" }, "Give the date it expires."],
+    [{ name: "NASM CPT", expires: day(-1), type: "application/pdf" }, "That date has passed: upload one that is still in date."],
+    [{ name: "NASM CPT", expires: day(100), type: "text/html" }, "Upload a PDF or a photo (JPEG, PNG, WebP or HEIC)."],
+  ]) {
+    r = await up(q);
+    assert.equal(r.status, 400, JSON.stringify(q));
+    assert.equal(r.body.error, error);
+  }
+  r = await up({ name: "NASM CPT", expires: day(400), type: "application/pdf", fileName: "nasm.pdf" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  r = await up({ name: "CSCS", expires: day(5), type: "application/pdf", fileName: "cscs.pdf" });
+  assert.deepEqual(r.body.credentials, ["CSCS", "NASM CPT"], "listed once uploaded, soonest first");
+  assert.equal(r.body.documents.length, 2);
+  assert.equal((await up({ name: "cscs", expires: day(100), type: "application/pdf" })).body.error, "That credential is on file already. Tap Renew on it to upload the new one.");
+  const cscs = r.body.documents.find(d => d.name === "CSCS");
+  const file = await fetch(`${base}/api/store-profile/credentials/${cscs.id}/file`, { headers: { Cookie: cookie } });
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get("content-type"), "application/pdf");
+  assert.equal((await fetch(`${base}/api/store-profile/credentials/${cscs.id}/file`)).status, 401, "nobody else");
+
+  /* The reminders (the module itself, on the test's database through a second process would be needed; checked here
+     by its rules instead): the email's words, and the stage. */
+  const sc = await import("../server/store-credentials.js");
+  assert.equal(sc.stageFor(40), null); assert.equal(sc.stageFor(30), "30"); assert.equal(sc.stageFor(5), "7"); assert.equal(sc.stageFor(0), "0"); assert.equal(sc.stageFor(-3), "0");
+  const one = sc.reminderEmail({ first: "Casey", items: [{ name: "CSCS", expiresOn: "2027-01-05", days: 5 }], origin: "https://coach.test" });
+  assert.equal(one.subject, "Your CSCS expires Jan 5, 2027");
+  assert.match(one.text, /Your CSCS on your Program Store profile expires in 5 days, on Jan 5, 2027\./);
+  assert.match(one.text, /Settings, Store profile, Renew/);
+  const gone = sc.reminderEmail({ first: "Casey", items: [{ name: "CSCS", expiresOn: "2026-12-01", days: -3 }, { name: "NASM CPT", expiresOn: "2027-01-05", days: 5 }] });
+  assert.equal(gone.subject, "2 of your credentials need renewing");
+  assert.match(gone.text, /Those that have run out are no longer shown on your programs\./);
+
+  /* Renew: the new date, the name kept, the old one replaced. */
+  r = await up({ replaces: cscs.id, expires: day(700), type: "image/jpeg", fileName: "cscs.jpg" }, Buffer.from(JPEG.split(",")[1], "base64"));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.documents.find(d => d.name === "CSCS").expiresOn, day(700));
+  assert.equal(r.body.documents.length, 2);
+  assert.equal((await up({ replaces: cscs.id, expires: day(700), type: "application/pdf" })).status, 404, "the replaced one can't be renewed again");
+  /* Take one out. */
+  const nasm = r.body.documents.find(d => d.name === "NASM CPT");
+  r = await call("DELETE", `/store-profile/credentials/${nasm.id}`);
+  assert.deepEqual(r.body.credentials, ["CSCS"]);
+
   /* On the listing: the author and a tick for the profile. */
   const tpl = (await call("GET", "/programs")).body.templates.find(x => x.name === "Strength Foundations");
   const p = (await call("GET", `/programs/${tpl.id}`)).body;
   assert.equal(p.storeListing.author.shownName, "Casey Lane Coaching");
-  assert.deepEqual(p.storeListing.author.credentials, ["NASM CPT", "CSCS"]);
+  assert.deepEqual(p.storeListing.author.credentials, ["CSCS"]);
+  assert.equal(p.storeListing.author.documents, undefined, "the files' list isn't on the listing");
   assert.equal(p.storeListing.ready.find(x => x.key === "profile").done, true);
 
   /* Signed out: none of it. */

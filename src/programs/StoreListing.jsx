@@ -353,7 +353,7 @@ export function StorePreview({ p, onClose }) {
                 {a.title && <span className="block text-xs" style={muted}>{a.title}</span>}
               </span>
             </div>
-            {creds && <p className="text-xs" style={muted} data-store-credentials="">{creds}{a.verified ? " · Verified" : ""}</p>}
+            {creds && <p className="text-xs" style={muted} data-store-author-credentials="">{creds}{a.verified ? " · Verified" : ""}</p>}
             {a.bio ? <p className="text-sm">{a.bio}</p>
               : <p className="text-xs" style={muted}>Your store profile goes here: tap Your store profile on the template to write it.</p>}
             {(a.place || a.website) && <p className="text-xs" style={muted}>{[a.place, a.website.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")}</p>}

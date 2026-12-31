@@ -312,7 +312,7 @@ const SCHEMA = [
     shown_name VARCHAR(60) NOT NULL DEFAULT '',
     title VARCHAR(60) NOT NULL DEFAULT '',
     bio TEXT NULL,
-    credentials VARCHAR(1000) NOT NULL DEFAULT '[]',
+    credentials VARCHAR(1000) NOT NULL DEFAULT '[]', -- unused since build 1.0.331: coach_store_credentials
     years INTEGER NULL,
     place VARCHAR(80) NOT NULL DEFAULT '',
     website VARCHAR(200) NOT NULL DEFAULT '',
@@ -320,6 +320,27 @@ const SCHEMA = [
     verified_by VARCHAR(200) NOT NULL DEFAULT '',
     verified_at VARCHAR(32) NOT NULL DEFAULT '',
     updated_at VARCHAR(32) NOT NULL
+  )`,
+  /* The credentials on a trainer's store profile, each with its proof (store-credentials.js; Glenn, 31 Dec 2026: "to
+     have a credential listed, they have to upload their documents (just like our trainers do today) to verify that,
+     and remind them to keep updating it when its about to expire"). Studio's trainer_documents: the file, the day it
+     expires (Billy's reading beside the one accepted), a new upload replacing the one before (kept), and the reminder
+     stage reached (30, 7, 0). Ids 32 hex, as Studio's documents. The file is in the files folder, never served
+     publicly. Listed on the store only while in date. */
+  `CREATE TABLE IF NOT EXISTS coach_store_credentials (
+    id VARCHAR(64) PRIMARY KEY,
+    trainer_id VARCHAR(64) NOT NULL,
+    name VARCHAR(60) NOT NULL,
+    file_name VARCHAR(200) NOT NULL,
+    mime VARCHAR(64) NOT NULL,
+    bytes INTEGER NOT NULL,
+    expires_on VARCHAR(10) NOT NULL,
+    billy_read VARCHAR(10) NULL,
+    uploaded_at VARCHAR(32) NOT NULL,
+    replaced_at VARCHAR(32) NULL,
+    removed_at VARCHAR(32) NULL,
+    reminded VARCHAR(4) NULL,
+    reminded_at VARCHAR(32) NULL
   )`,
   `CREATE TABLE IF NOT EXISTS coach_trainer_settings (
     trainer_id VARCHAR(64) NOT NULL,
@@ -941,6 +962,7 @@ const COLUMNS = [
  * with these, about 7 ms. Added where missing on start, like COLUMNS.
  */
 const INDEXES = [
+  ["coach_store_credentials", ["trainer_id"]],
   ["coach_messages", ["conversation_id", "created_at"]],
   ["coach_attachments", ["message_id"]],
   ["coach_conversations", ["trainer_id", "client_id"]],

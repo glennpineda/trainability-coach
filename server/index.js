@@ -17,6 +17,7 @@ import * as trainerSettings from "./trainer-settings.js";
 import * as programs from "./programs.js";
 import * as storeListing from "./store-listing.js";
 import * as storeProfile from "./store-profile.js";
+import * as storeCredentials from "./store-credentials.js";
 import * as taste from "./taste.js";
 import * as payouts from "./payouts.js";
 import * as w8ben from "./w8ben.js";
@@ -3416,7 +3417,7 @@ for (const [method, route, act] of [
 /* The trainer's store profile (step 2 of the Program Store; store-profile.js): who they are on all their listings. */
 const sendProfile = async (res, user) => {
   res.set("Cache-Control", "private, no-store");
-  res.json(await storeProfile.profileOf(user.id, user.name));
+  res.json(await storeProfile.ownProfile(user.id, user.name));
 };
 app.get("/api/store-profile", asSignedIn("GET /store-profile", async (req, res, user) => sendProfile(res, user)));
 app.put("/api/store-profile", asSignedIn("PUT /store-profile", async (req, res, user) => {
@@ -3433,6 +3434,34 @@ app.post("/api/store-profile/photo", asSignedIn("POST /store-profile/photo", asy
 app.delete("/api/store-profile/photo", asSignedIn("DELETE /store-profile/photo", async (req, res, user) => {
   await storeProfile.removePhoto(user.id);
   await sendProfile(res, user);
+}));
+/* A credential's proof (store-credentials.js; Glenn, 31 Dec 2026), Studio's /api/trainer-documents: the file as the
+   body, what it is in the query (`name` or `replaces`, `expires`, `fileName`, `type`, `billy`). */
+const credentialQuery = (req) => ({ name: String(req.query.name || ""), replaces: String(req.query.replaces || ""), expiresOn: String(req.query.expires || ""),
+  fileName: String(req.query.fileName || ""), mime: String(req.query.type || ""), billyRead: String(req.query.billy || ""), bytes: Buffer.isBuffer(req.body) ? req.body : null });
+app.post("/api/store-profile/credentials/read-date", express.raw({ type: () => true, limit: "8mb" }), asSignedIn("POST /store-profile/credentials/read-date", async (req, res) => {
+  const q = credentialQuery(req);
+  res.json(await storeCredentials.readExpiry({ name: q.name, mime: q.mime, bytes: q.bytes }));
+}));
+app.post("/api/store-profile/credentials", express.raw({ type: () => true, limit: "8mb" }), asSignedIn("POST /store-profile/credentials", async (req, res, user) => {
+  const out = await storeCredentials.upload(user.id, credentialQuery(req));
+  if (out.error) return res.status(out.status || 400).json({ error: out.error, code: "invalid" });
+  await sendProfile(res, user);
+}));
+app.delete("/api/store-profile/credentials/:id", asSignedIn("DELETE /store-profile/credentials", async (req, res, user) => {
+  const out = await storeCredentials.remove(user.id, req.params.id);
+  if (out.error) return res.status(out.status || 400).json({ error: out.error, code: "not_found" });
+  await sendProfile(res, user);
+}));
+/* The file, for its trainer only. */
+app.get("/api/store-profile/credentials/:id/file", asSignedIn("GET /store-profile/credentials/file", async (req, res, user) => {
+  const f = await storeCredentials.fileFor(user.id, req.params.id);
+  if (!f) return res.status(404).json({ error: "Not found", code: "not_found" });
+  res.set("Cache-Control", "private, no-store");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Content-Type", f.mime);
+  res.set("Content-Disposition", `inline; filename="${f.name.replace(/[^\w. -]/g, "_")}"`);
+  res.sendFile(f.file, (err) => { if (err && !res.headersSent) res.status(404).json({ error: "Not found", code: "not_found" }); });
 }));
 /* Billy's shorter version of the bio, as Studio's "Summarize your bio": shown beside theirs, saved only by them. */
 app.post("/api/store-profile/shorter-bio", asSignedIn("POST /store-profile/shorter-bio", async (req, res, user) => {
@@ -4494,6 +4523,9 @@ try {
   setInterval(() => messages.sweepUnsent().catch(() => {}), 6 * 3600 * 1000).unref();
   /* /me's old codes and sessions (client-portal.js). */
   setInterval(() => portal.cleanup().catch(() => {}), 6 * 3600 * 1000).unref();
+  /* The store credentials coming up for renewal (store-credentials.js): each stage once, so a few times a day is safe. */
+  storeCredentials.remindCredentials({ origin: process.env.APP_ORIGIN || "" }).catch(err => console.warn("Credential reminders didn't run:", err.message));
+  setInterval(() => storeCredentials.remindCredentials({ origin: process.env.APP_ORIGIN || "" }).catch(() => {}), 6 * 3600 * 1000).unref();
   console.log(`Database: ${db.describe()}`);
 } catch (err) {
   console.error(`Database not ready (${db.describe()}): ${err.message}`);

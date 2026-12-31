@@ -178,8 +178,13 @@ at any time.
 2. **The author's store profile**, on Settings. Built (build 1.0.330): photo,
    name on the store, title, bio up to 300 with Billy's **Summarize your bio**
    (Studio's), credentials, years, where they coach, website; shown on the
-   preview as *Designed by*. Credentials are shown as written for now
-   (question 8); Verified waits for the review (step 3).
+   preview as *Designed by*. Credentials (build 1.0.331; Glenn, question 8
+   decided: "to have a credential listed, they have to upload their
+   documents (just like our trainers do today) to verify that, and remind
+   them to keep updating it when its about to expire"): each listed only with
+   its certificate on file and in date, Studio's trainer documents, reminders
+   at 30, 7 and 0 days, and the Primary Master alerted once when one runs
+   out. A master's look at the file comes with the review (step 3).
 3. **Getting listed**: the checklist, **Send for review**, and the review on
    Review Coach IQ (a **Store** section with what waits).
 4. **The store** to browse on the client's /me: tiles, categories, search, the

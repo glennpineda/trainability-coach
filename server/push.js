@@ -58,10 +58,13 @@ export const PUSH_KIND_WORDS = {
   client_change: { label: "Program changes clients ask for", detail: "When a client ticks a change in their own log as permanent, for you to approve, change or dismiss." },
   /* A suggested exercise decided (Glenn, 30 Dec 2026). */
   library_answer: { label: "Your library suggestions", detail: "When an exercise you suggested is added to the library, linked to one it has, or not added." },
+  /* The business's own alerts, for the Primary Master (alerts.js; Glenn, 31 Dec 2026: "we need to add business alerts to coach"). */
+  alerts: { label: "Business alerts", detail: "When something needs the business: a trainer's credential on the Program Store has run out." },
 };
 
 /** What a device may carry: a trainer's, whose clients all can write since phase 6, or a client's on /me (`isClient`). */
-export const kindsFor = (user) => (user?.isClient ? ["trainer_message", "new_program"] : ["client_message", "client_pain", "client_change", "library_answer"]);
+export const kindsFor = (user) => (user?.isClient ? ["trainer_message", "new_program"]
+  : ["client_message", "client_pain", "client_change", "library_answer", ...(user?.isPrimary ? ["alerts"] : [])]);
 export const kindChoices = (user) => kindsFor(user).map(kind => ({ kind, ...PUSH_KIND_WORDS[kind] }));
 
 export const pushConfigured = () =>

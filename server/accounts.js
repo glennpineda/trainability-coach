@@ -362,6 +362,7 @@ export async function link(account, studioUser) {
         else await run(`UPDATE ${table} SET trainer_id = ? WHERE trainer_id = ? AND ${key} = ?`, [to, from, r.k]);
       }
     }
+    await run(`UPDATE coach_store_credentials SET trainer_id = ? WHERE trainer_id = ?`, [to, from]);
     /* The store profile: theirs wins, as with the settings above. */
     if (await get(`SELECT trainer_id FROM coach_store_profiles WHERE trainer_id = ?`, [to])) await run(`DELETE FROM coach_store_profiles WHERE trainer_id = ?`, [from]);
     else await run(`UPDATE coach_store_profiles SET trainer_id = ? WHERE trainer_id = ?`, [to, from]);

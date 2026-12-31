@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
-import { apiRequest } from "../lib/api";
+import { FileText, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
+import { API, apiRequest } from "../lib/api";
 import { DialogShell } from "../chrome/DialogShell";
 import { BusyWords } from "../chrome/BusyWords";
 import { AssistantMark } from "../billy/AssistantMark";
@@ -59,7 +59,7 @@ export function StoreProfileDialog({ onClose, onSaved, onSignedOut }) {
   const fail = (err) => { if (err.status === 401) onSignedOut?.(); else setError(err.message || "That didn't work. Try again."); };
   const fill = (x) => {
     setA(x);
-    setF(old => old || { name: x.name, title: x.title, bio: x.bio, credentials: x.credentials.join(", "), years: x.years ?? "", place: x.place, website: x.website });
+    setF(old => old || { name: x.name, title: x.title, bio: x.bio, years: x.years ?? "", place: x.place, website: x.website });
   };
   useEffect(() => { apiRequest("GET", "/store-profile").then(fill, fail); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k) => (e) => { setF(x => ({ ...x, [k]: e.target.value })); setError(""); };
@@ -131,10 +131,7 @@ export function StoreProfileDialog({ onClose, onSaved, onSignedOut }) {
               <span className="tabular-nums flex-none">{f.bio.length}/{L.bio}</span>
             </span>
           </Field>
-          <Field label="Credentials" hint="with commas between, such as NASM CPT, CSCS">
-            <input className="cx-input" value={f.credentials} onChange={set("credentials")} />
-          </Field>
-          <p className="text-xs -mt-2" style={muted}>Shown as you write them. They&rsquo;re marked Verified once the store has seen proof.</p>
+          <Credentials a={a} onChanged={fill} onSignedOut={onSignedOut} />
           <Field label="Years coaching">
             <input className="cx-input" inputMode="numeric" value={f.years} onChange={set("years")} maxLength={2} />
           </Field>
@@ -164,5 +161,134 @@ export function StoreProfileDialog({ onClose, onSaved, onSignedOut }) {
         </DialogShell>
       )}
     </DialogShell>
+  );
+}
+
+/* ------------------------------------------------------------ credentials, each with its proof */
+
+/*
+ * Glenn, 31 Dec 2026: "to have a credential listed, they have to upload their documents (just like our trainers do
+ * today) to verify that, and remind them to keep updating it when its about to expire". Studio's DocumentRow
+ * (src/components/TrainerContract.jsx): the file picked, Billy reading the expiry date off it (*Billy read the expiry
+ * date as … Is that right? If not, change the date below.*), the date, **That's right, upload** or **Upload**,
+ * Dismiss; on file, *Expires …* (*Expired* in red) with the file to open, and **Replace**, here **Renew**.
+ */
+const FILE_KINDS = "application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayWords = (d) => { const [y, m, n] = d.split("-").map(Number); return `${MONTHS[m - 1]} ${n}, ${y}`; };
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+async function sendFile(path, query, file) {
+  const res = await fetch(`${API}/api/store-profile/credentials${path}?${new URLSearchParams(query)}`, {
+    method: "POST", credentials: "include", headers: { "Content-Type": "application/octet-stream" }, body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(data.error || "That didn't work. Try again."); err.status = res.status; throw err; }
+  return data;
+}
+
+function Credentials({ a, onChanged, onSignedOut }) {
+  const [open, setOpen] = useState(null);   // "new" | a credential's id, to renew
+  const [error, setError] = useState("");
+  const docs = a.documents || [];
+  const take = async (id) => {
+    setError("");
+    try { onChanged(await apiRequest("DELETE", `/store-profile/credentials/${id}`)); }
+    catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.message); }
+  };
+  return (
+    <div className="grid gap-2" data-store-credentials="">
+      <div className="text-xs" style={muted}>Credentials</div>
+      <p className="text-xs -mt-1" style={muted}>
+        Each is shown on your programs once you upload the certificate, and while it&rsquo;s in date. You&rsquo;re emailed
+        30 days and 7 days before one expires, and on the day.
+      </p>
+      {docs.map(d => (
+        <div key={d.id} className="cx-card p-3 grid gap-2" data-store-credential={d.name}>
+          <div className="min-w-0">
+            <div className="text-base">{d.name}</div>
+            <div className="text-sm" style={d.inDate ? (d.days <= 30 ? { color: "var(--amber, #B7791F)" } : muted) : { color: "var(--ember)" }}>
+              {d.inDate ? "Expires" : "Expired"} {dayWords(d.expiresOn)}
+              {!d.inDate && " · not shown on your programs"} ·{" "}
+              {d.billyRead && <span>{d.billyRead === d.expiresOn ? "read by Billy, confirmed" : `Billy read ${dayWords(d.billyRead)}, corrected`} · </span>}
+              <a href={`${API}/api/store-profile/credentials/${d.id}/file`} target="_blank" rel="noreferrer" className="cx-link inline-flex items-center gap-1"><FileText size={14} aria-hidden="true" />{d.fileName}</a>
+            </div>
+          </div>
+          {open === d.id ? <AddCredential renew={d} onDone={(x) => { setOpen(null); onChanged(x); }} onCancel={() => setOpen(null)} onSignedOut={onSignedOut} />
+            : open === null && (
+              <div className="cx-btn-share">
+                <button type="button" className="cx-btn-row inline-flex items-center gap-1" onClick={() => setOpen(d.id)}><Upload size={13} aria-hidden="true" /> Renew</button>
+                <button type="button" className="cx-quiet text-sm" onClick={() => take(d.id)}>Take it out</button>
+              </div>
+            )}
+        </div>
+      ))}
+      {open === "new" ? <AddCredential onDone={(x) => { setOpen(null); onChanged(x); }} onCancel={() => setOpen(null)} onSignedOut={onSignedOut} />
+        : open === null && docs.length < (a.credentialsMax || 6) && (
+          <button type="button" className="text-sm cx-link justify-self-start inline-flex items-center gap-1" onClick={() => setOpen("new")} data-store-credential-add="">
+            <Plus size={15} aria-hidden="true" /> Add a credential
+          </button>
+        )}
+      {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+    </div>
+  );
+}
+
+function AddCredential({ renew = null, onDone, onCancel, onSignedOut }) {
+  const [name, setName] = useState("");
+  const [file, setFile] = useState(null);
+  const [expires, setExpires] = useState("");
+  const [billy, setBilly] = useState(null);   // "reading", { read, expiresOn, seen, why }, or null
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pick = async (e) => {
+    const picked = e.target.files?.[0] || null;
+    setFile(picked); setBilly(null); setError("");
+    if (!picked) return;
+    setBilly("reading");
+    try {
+      const out = await sendFile("/read-date", { name: renew?.name || name, type: picked.type }, picked);
+      setBilly(out);
+      if (out.read) setExpires(out.expiresOn);
+    } catch { setBilly({ read: false }); }
+  };
+  const upload = async () => {
+    setBusy(true); setError("");
+    try {
+      onDone(await sendFile("", { ...(renew ? { replaces: renew.id } : { name }), expires, fileName: file.name, type: file.type, billy: billy?.read ? billy.expiresOn : "" }, file));
+    } catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.message); }
+    finally { setBusy(false); }
+  };
+  const asRead = billy?.read && expires === billy.expiresOn;
+  const today = todayIso();
+  return (
+    <div className="grid gap-2 p-3 rounded-lg" style={{ background: "var(--accent-soft)" }} data-store-credential-form="">
+      {!renew && (
+        <Field label="The credential" hint="such as NASM CPT">
+          <input className="cx-input" value={name} onChange={e => setName(e.target.value)} maxLength={60} data-store-credential-name="" />
+        </Field>
+      )}
+      <Field label={renew ? `The renewed ${renew.name}` : "The certificate"} hint="a PDF or a photo, up to 8 MB">
+        <input type="file" accept={FILE_KINDS} onChange={pick} className="text-sm" style={{ color: "var(--ink)" }} data-store-credential-file="" />
+      </Field>
+      {billy === "reading" && <p className="text-sm" style={muted}><BusyWords>Billy is reading the expiry date…</BusyWords></p>}
+      {billy?.read && (
+        <p className="text-sm cx-card p-2">
+          Billy read the expiry date as <strong>{dayWords(billy.expiresOn)}</strong>{billy.seen ? <> from &ldquo;{billy.seen}&rdquo;</> : ""}. Is that right? If not, change the date below.
+          {billy.expiresOn < today && <span className="block" style={{ color: "var(--ember)" }}>That date has passed: this one has expired. Upload the renewed one.</span>}
+        </p>
+      )}
+      {billy && billy !== "reading" && !billy.read && billy.why !== "off" && <p className="text-sm" style={muted}>Billy could not find an expiry date on it. Type the date it expires.</p>}
+      <Field label="Expires">
+        <input type="date" className="cx-input" min={today} value={expires} onChange={e => setExpires(e.target.value)} style={{ color: "var(--ink)" }} data-store-credential-expires="" />
+      </Field>
+      {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+      <div className="cx-btn-share">
+        <button type="button" className="cx-btn-primary py-2 text-sm" disabled={busy || !file || !expires || (!renew && !name.trim()) || billy === "reading"} onClick={upload} data-store-credential-upload="">
+          {busy ? <BusyWords>Uploading…</BusyWords> : asRead ? "That's right, upload" : "Upload"}
+        </button>
+        <button type="button" className="cx-quiet py-2 text-sm" onClick={onCancel}>Dismiss</button>
+      </div>
+    </div>
   );
 }

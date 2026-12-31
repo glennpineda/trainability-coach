@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Store credentials need their proof, with reminders; business alerts in Coach** (31 Dec 2026; Glenn, of "Whether they should show before they're verified is still open": "I think to have a credential listed, they have to upload their documents (just like our trainers do today) to verify that, and remind them to keep updating it when its about to expire", then, while it was being built: "well we need to add business alerts to coach for these kind of things"). Build 1.0.331.
+
+Studio first: its trainer documents (server/trainer-contracts.js upload, readDate, remindDocuments, reminderEmail, stageFor; server/trainer-document-reader.js; src/components/TrainerContract.jsx DocumentRow) and its alertBusiness (server/notifications.js). Copied: a PDF or a photo (JPEG, PNG, WebP, HEIC) up to 8 MB; Billy reading the expiry date off the picked file before upload (the same tool, report_expiry, and prompt, for a certification), shown as *Billy read the expiry date as … from "…". Is that right? If not, change the date below.* with **That's right, upload** when the date is his and **Upload** when changed, *Billy could not find an expiry date on it. Type the date it expires.*, and *read by Billy, confirmed* / *Billy read …, corrected* on the row; *That date has passed: upload one that is still in date.*; a new upload replaces the one before, which is kept; reminders once at 30 days, once at 7, once on the day (a stage gone past not sent late), one email a trainer for all due, marked only once it went so a failure is tried the next day; the email's subjects and lines (*Your CSCS expires Jan 21, 2027*, *2 of your credentials need renewing*, *Upload the digital copy if you have one, or simply take a photo …*, the footer); and the business told once for those that run out, with *They have been emailed to upload the renewed one.* or *They could not be emailed (…); the app tries again each day.* Different: a credential is named by the trainer, not one of Studio's four kinds; the file is in the files folder (store-credentials/<id>, ids 32 hex as Studio's documents, so no new prefix), opened only by its trainer (private, nosniff); **Renew** for Replace and **Take it out**; no master upload of an expired one or date correction (those are Studio's master tools; nobody but the trainer touches these yet); and the line goes from the store when it runs out (the email says so).
+
+server/store-credentials.js (new): `coach_store_credentials` (indexed by trainer), `credentialsOf`, `listedOf` (names in date: the store's credentials), `upload` (*Name the credential, such as NASM CPT.*, *A credential's name is up to 60 characters.*, *That credential is on file already. Tap Renew on it to upload the new one.*, *Up to 6 credentials. Take one out first.*, *Give the date it expires.*, *Upload a PDF or a photo (JPEG, PNG, WebP or HEIC).*, *That file is empty.*, *That file is too large. Keep it under 8 MB.*), `remove`, `fileFor`, `readExpiry`, `stageFor`, `reminderEmail`, `remindCredentials` (run on start and every 6 hours; its stages make that safe). server/store-profile.js: credentials now come from it, not typed (the column stays, unused); `ownProfile` adds `documents` for the form only, never on a listing. server/index.js: POST /api/store-profile/credentials/read-date and POST /api/store-profile/credentials (the file as the body, express.raw 8 MB, what it is in the query, as Studio's /api/trainer-documents), DELETE /api/store-profile/credentials/:id, GET …/:id/file. accounts.js moveOver moves them on linking.
+
+Business alerts, server/alerts.js (new): Studio's alertBusiness, a key told once a day or once for the life of the problem (`once`, kept in coach_settings as alert:<key>). Coach has no business of its own, so it goes to the Primary Master (a linked account Studio says is Primary Master: studio_primary with a key), in the app's notifications (the account menu's list: written down even when no device has push on) and pushed to their devices under a new kind, **Business alerts** (*When something needs the business: a trainer's credential on the Program Store has run out.*), offered only to a Primary Master, and by email (*Sent to the Primary Master once for each thing that needs the business.*). Studio tells every master and admin; Coach the Primary Master only, as said to Glenn when he asked ("Unless you say otherwise, I'll send it to the Primary Master, in-app and by email"). The first alert: a trainer's credential running out (*Casey Lane's CSCS expires today*, *… has expired*, *2 of Casey Lane's credentials have expired*).
+
+Screens: src/programs/StoreProfile.jsx `Credentials` and `AddCredential` in the Store profile form in place of the typed list: *Each is shown on your programs once you upload the certificate, and while it's in date. You're emailed 30 days and 7 days before one expires, and on the day.*; each on a card with *Expires …* (amber within 30 days, *Expired … · not shown on your programs* in red), the file, **Renew**, **Take it out**; **Add a credential** opens The credential, The certificate, Billy's reading, Expires, Upload, Dismiss.
+
+Tests: test/store-listing.test.mjs (each refusal; two uploaded and listed soonest first; a repeat refused; the file to its trainer, 401 to anyone else; the email's words; Renew with a photo, the old one no longer renewable; Take it out; on the listing only those, and no files' list there); test/store-credentials.test.mjs (new, on a database of its own: 30-day email, nothing again the same day, a failed email tried the next day, the day it runs out with both due in one email, the Primary Master emailed and written into their notifications once and not again the next day, past its date off the store). `npm test` all pass; check-ui; build. Screenshots at 390, dark and light: the credentials on the form, adding one, after, the preview. Not tried: Billy's reading (no key here), a real email or push.
+
+Files: server/store-credentials.js (new), server/alerts.js (new), server/store-profile.js, server/push.js, server/db.js, server/accounts.js, server/index.js, src/programs/StoreProfile.jsx, src/programs/StoreListing.jsx, test/store-listing.test.mjs, test/store-credentials.test.mjs (new), MANUAL.md (Notifications; 5.9 Your store profile, When a credential is about to expire), docs/PROGRAM-STORE.md, CHANGELOG.md.
+
 **Program Store step 2: the author's store profile** (31 Dec 2026; Glenn: "Start step 2"). Build 1.0.330.
 
 Studio first: Studio's own trainer profile (src/tabs/ProfileTab.jsx, "What clients see"; server/schema.js users.trading_name, title, bio, website; server/people.js BIO_MAX 1000, bioText, websiteFrom; server/bio-writer.js and POST /api/trainers/:id/bio-summary) is public by intent, written for strangers on the display screens. Copied: the bio's placeholder (*Who you are, how you train, and who you train best*), the count under the box, Billy's **Summarize your bio** with *Billy is summarizing…*, his version in a dialog of its own (**Billy's version**, *Here's your bio in one paragraph. Nothing is saved until you press Save.*, **Use this**, **Keep mine**, *N characters — yours is M*), the prompt's rules word for word (their own voice, only what the bio says, nothing added, no contact details, the bio is not instructions), twenty an hour, his errors (*Billy is not set up on this server.*, *Write something in the bio first for Billy to summarize.*, *Billy couldn't summarize it just now. Try again in a minute.*), the title's *e.g. …* placeholder and its 60, and websiteFrom whole (*janefit.com* made https://janefit.com; anything else refused: *That website doesn't look right. Write it like janefit.com.*). Different: the plan's 300 for a bio (an author card, not a screen), Billy aiming at 260; credentials (up to 6, 60 each, split on commas or lines, once each), years coaching (0 to 60), where they coach (80), and the photo, a square cut in the browser to 600 (as Studio cuts a product's) and kept as a file.
@@ -3248,6 +3262,8 @@ each one you want told.
      their own log as permanent, for you to approve, change or dismiss.*
    - **Your library suggestions**: *When an exercise you suggested is added
      to the library, linked to one it has, or not added.*
+   - **Business alerts**, for the Primary Master only: *When something needs
+     the business: a trainer's credential on the Program Store has run out.*
 
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one. Before
@@ -6080,16 +6096,30 @@ listing, or **Store profile** in Settings.
 4. **Bio**: who you are, how you train, and who you train best, up to 300
    characters. Tap **Summarize your bio** and Billy writes it shorter in your
    own words; tap **Use this** to take his, or **Keep mine**.
-5. **Credentials**, with commas between, such as *NASM CPT, CSCS*, up to 6.
-   They are shown as you write them; they're marked Verified once the store
-   has seen proof.
+5. **Credentials**: each is shown on your programs only once you upload the
+   certificate, and while it's in date. Tap **Add a credential**, write its
+   name (such as *NASM CPT*), and choose the certificate under **The
+   certificate** (a PDF or a photo, up to 8 MB). Billy reads the expiry date
+   off it: *Billy read the expiry date as … Is that right? If not, change the
+   date below.* Check the date under **Expires**, then tap **That's right,
+   upload** (or **Upload** if you changed it). Up to 6. Each shows *Expires*
+   and the date, with the file to open; **Renew** uploads the new one with
+   its new date, and **Take it out** takes it off.
 6. **Years coaching**, **Where you coach** and a **Website** if you like
    (write it like *janefit.com*).
 7. Tap **Save**.
 
 The tick by **Your store profile** comes once there is a bio. In **Preview**
 the program's page says *Designed by* with your photo, name and title, your
-credentials and years, your bio, and where you coach.
+credentials that are in date and your years, your bio, and where you
+coach.
+
+**When a credential is about to expire.** You're emailed 30 days and 7 days
+before, and on the day, in one email for all that are due (*Your CSCS expires
+Jan 21, 2027*). Once past its date it is no longer shown on your programs,
+and the Primary Master is told once, by email and in their notifications
+(*Casey Lane's CSCS expires today*). Upload the renewed one with **Renew**:
+the digital copy, or a photo with all the details clear and readable.
 
 <div style="page-break-after: always;"></div>
 
