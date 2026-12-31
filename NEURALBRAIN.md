@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The Workout done summary on the client's record** (31 Dec 2026; Glenn: "Yes, add the summary to the client's record", after it was opened from Your sessions on /me in build 1.0.313). Build 1.0.323.
+
+src/clients/ClientPrograms.jsx `Sessions`: the row still folds open (it holds Change and the bin); in the fold a **Summary** button (`data-session-summary`, ListChecks, cx-btn-row, before Change) on every session logged in Coach, by the trainer or by the client on /me (not Studio's, which have no times or plan). `see(log)` reads the program for the day (the exercises' numbers and the planned minutes; a program deleted since leaves those out, and a 401 signs out), then `SessionSummary` (LogSession.jsx, as /me) with the client's name, `clientId`, the log's units, and their other Coach sessions for **Against the last N times** and each exercise's last time. Not `self`, even on the trainer's own record: `self` means /me, and the heart rate is read through the trainer's /api/clients/:id/tracker/session (which has the date of birth for Hard). Close goes back to the list.
+
+Checked in Chromium at 390, dark and light, as a trainer with three sessions Avery logged on /me: the fold shows Summary, the summary reads Avery Stone · Wed, Dec 30 · 10:12 PM to 11:02 PM, 50 of 45 min, 3 of 3, 9 of 8, 2,610 lb, Against the last 2 times (4 rows), +5 reps, +5 lb, +2 reps; Close closes it; no page errors. Build clean.
+
+Files: src/clients/ClientPrograms.jsx, MANUAL.md (Seeing them), CHANGELOG.md.
+
 **Body-weight sets aren't a weight to progress** (31 Dec 2026; Glenn: "Fix the Next time body-weight bug", the open item from the body-weight button, builds 1.0.302 and 1.0.303). Build 1.0.322.
 
 The bug: a set logged at body weight (the BW button) keeps in `weightKg` only what was added on a belt or vest (*body weight + 25 lb*), with `bodyweight: true`. Coach IQ read that `weightKg` as the weight lifted, so a pull-up at body weight + 25 lb with every rep at the top got *up* to about 30 lb, a "missed" when the added weight was under the plan's, and a 1RM of 25 lb × reps; Progress, Lifting's heaviest lift and monthly totals and the designer's "has it been weighed" check did the same. The Workout done summary (compare.js, LogSession) already left them out.
@@ -5567,8 +5575,12 @@ can hold pain and notes on a shared phone.
 and day, how many exercises were done (such as *3 of 3 done*), how hard it
 was (such as *effort 8/10*), *pain* if anything hurt, and who logged it.
 Tap one to see each exercise as it went, what was changed, any pain, the
-notes, and **Came in**, **Effort**, **For them** and **Took**. Yours
-have **Change** (the same box) and the bin: *Delete this session?*, then
+notes, and **Came in**, **Effort**, **For them** and **Took**. Tap
+**Summary** to see the session's **Workout done** screen, the same one
+shown when a workout ends: the time, exercises, sets and weight lifted,
+**Against the last 2 times**, each exercise with its change, and the heart
+rate if they wear a tracker. Tap **Close** to go back. Yours also have
+**Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
 program and tap Log this session on a day.*
 

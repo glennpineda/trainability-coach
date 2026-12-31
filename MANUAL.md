@@ -3167,8 +3167,12 @@ can hold pain and notes on a shared phone.
 and day, how many exercises were done (such as *3 of 3 done*), how hard it
 was (such as *effort 8/10*), *pain* if anything hurt, and who logged it.
 Tap one to see each exercise as it went, what was changed, any pain, the
-notes, and **Came in**, **Effort**, **For them** and **Took**. Yours
-have **Change** (the same box) and the bin: *Delete this session?*, then
+notes, and **Came in**, **Effort**, **For them** and **Took**. Tap
+**Summary** to see the session's **Workout done** screen, the same one
+shown when a workout ends: the time, exercises, sets and weight lifted,
+**Against the last 2 times**, each exercise with its change, and the heart
+rate if they wear a tracker. Tap **Close** to go back. Yours also have
+**Change** (the same box) and the bin: *Delete this session?*, then
 **Delete** or **Keep it**. With none it says *None logged yet. Open a
 program and tap Log this session on a day.*
 

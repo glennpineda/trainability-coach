@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A client's record: each logged session has **Summary**, the same Workout done screen the client sees, with the comparison with earlier sessions and the tracker's heart rate.
+
 - Coach IQ's Next time, the 1RM, Progress and Lifting no longer read a body-weight set's added weight (a belt or vest) as the weight lifted: at body weight, reps go up, then the harder version.
 
 - Program designer on a wide screen: Coach IQ's Next exercise panel follows the scroll just under the day tabs, not 48px below them.

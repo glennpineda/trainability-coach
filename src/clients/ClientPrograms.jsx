@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { ChartLine, ChevronDown, ClipboardCheck, ClipboardList, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChartLine, ChevronDown, ClipboardCheck, ClipboardList, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { ProgramMarks } from "../programs/ProgramMarks";
 import { apiRequest } from "../lib/api";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
-import { LogSession } from "../programs/LogSession";
+import { LogSession, SessionSummary } from "../programs/LogSession";
 import { entryText, doneLine, setsDone, doneExerciseId, doneExerciseName, changeText, painText, detailsWords, EFFORT, READINESS } from "../lib/workout-log";
 import { Trend } from "./Trend";
 import { Progress } from "./Progress";
@@ -85,6 +85,7 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
   const [open, setOpen] = useState(null);
   const [changing, setChanging] = useState(null);   // { log, program, day }
   const [deleting, setDeleting] = useState(null);
+  const [seeing, setSeeing] = useState(null);   // { log, day }
   const [chart, setChart] = useState(false);
   const [busy, setBusy] = useState(false);
   const [own, setError] = useState("");
@@ -98,6 +99,16 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
       if (!day) throw new Error("That day is no longer in the program, so this session can't be changed.");
       setChanging({ log, program, day });
     } catch (err) { fail(err); }
+  };
+  /* The Workout done summary of a logged session, as the client opens it from Your sessions on /me (Glenn, 31 Dec
+     2026: "Yes, add the summary to the client's record"). The program's day gives the numbers and the planned minutes;
+     one deleted since, or not readable, leaves those out and shows the rest. */
+  const see = async (log) => {
+    setError("");
+    let day = null;
+    try { day = (await apiRequest("GET", `/programs/${log.programId}`)).days.find(d => d.id === log.dayId) || null; }
+    catch (err) { if (err.status === 401) return onSignedOut?.(); }
+    setSeeing({ log, day });
   };
   const muted = { color: "var(--iron)" };
   const units = data?.units || "imperial";
@@ -151,10 +162,11 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
                     <SessionDetails details={log.details} />
                     {log.note && <p className="text-xs mt-2 cx-wrap" style={muted}>{log.note}</p>}
                     {log.fromSessions && <p className="text-xs mt-2" style={muted}>Written down on their Studio session. Read only here.</p>}
-                    {log.mine && (
+                    {(!log.fromSessions || log.mine) && (
                       <div className="flex gap-2 mt-2">
-                        <button type="button" className="cx-btn-row" onClick={() => change(log)}><Pencil size={14} aria-hidden="true" /> Change</button>
-                        <button type="button" className="cx-icon-btn" aria-label="Delete this session" title="Delete" onClick={() => setDeleting(log)}><Trash2 size={15} aria-hidden="true" /></button>
+                        {!log.fromSessions && <button type="button" className="cx-btn-row" data-session-summary onClick={() => see(log)}><ListChecks size={14} aria-hidden="true" /> Summary</button>}
+                        {log.mine && <button type="button" className="cx-btn-row" onClick={() => change(log)}><Pencil size={14} aria-hidden="true" /> Change</button>}
+                        {log.mine && <button type="button" className="cx-icon-btn" aria-label="Delete this session" title="Delete" onClick={() => setDeleting(log)}><Trash2 size={15} aria-hidden="true" /></button>}
                       </div>
                     )}
                   </div>
@@ -163,6 +175,11 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
             );
           })}
         </ul>
+      )}
+      {seeing && (
+        <SessionSummary log={seeing.log} day={seeing.day} units={seeing.log.units || units} clientId={client.id}
+          who={client.self ? "" : [client.firstName, client.lastName].filter(Boolean).join(" ")}
+          logs={data.sessions.filter(l => !l.fromSessions)} onClose={() => setSeeing(null)} />
       )}
       {changing && (
         <LogSession program={changing.program} day={changing.day} existing={changing.log} units={units} onClose={() => setChanging(null)}
