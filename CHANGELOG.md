@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Workout done compares with the same workout's last sessions (time, sets, reps, lifted) and each exercise with its last time; the next session's first set starts from how the last ones went (up after every set at the top, the same after a miss).
+
 - On a client's own page, each of Your sessions opens its Workout done summary (with a chevron on the row).
 
 - Workout done: time, exercises and sets against the plan, such as 2 of 6 exercises done and 5 of 15 sets completed.

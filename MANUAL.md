@@ -2811,7 +2811,21 @@ it.
    empty boxes, showing last time's numbers in grey (or, with no last time,
    the plan's, such as *8–12*). Where the plan has one number, such as
    *3 × 10*, the first set's reps (or time, or distance) start at it: *10*.
-   A range stays grey. Type the **reps** and the weight. The grey
+   A range stays grey. Once the exercise has been logged before on this
+   plan, the first set starts from how that went instead, with a line in
+   blue under **Last time** saying why, such as *Start: 10 at 25 lb last
+   time: one more rep.*:
+   - every set reached the top of the reps: the weight goes up (Coach IQ's
+     **Next time**) and the reps start again at the bottom; with no weight,
+     2 reps (or 5 s) more;
+   - the sets were done but not all at the top: the same weight, one rep
+     (or 5 s) more than last time's first set, up to the top;
+   - a set or rep was missed, it hurt, or the form went: the same as last
+     time's first set; missed three times running at one weight, about 5%
+     lighter;
+   - more than two weeks away: about 10% lighter.
+   If the trainer has changed the plan since, the plan's numbers count
+   instead. Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
@@ -2945,8 +2959,15 @@ or **Close**.
      with its app, so it may not be in yet (with no date of birth for
      their maximum heart rate, **Hard** is left out): *The heart rate isn't in yet
      ... It shows on the session later.*;
+   - with this workout logged before, **Against last time** (or *the last
+     2 times*, up to 3): its **Time**, **Sets**, **Reps** and **Lifted**
+     on each earlier date, then **Today** in bold, with what it moved by
+     under it (more in blue, less in amber; time in grey);
    - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or
-     *Not done*, with any change or pain.
+     *Not done*, with any change or pain, the last time it was done under
+     it (such as *Dec 26: 3 × 10 at 25 lb*) and, on the right, what moved
+     most: a heavier or lighter weight first (*+5 lb*), then sets
+     (*−1 set*), then reps (*+2 reps*) or seconds, or *Same*.
 4. Tap **Done**: it says *Day A logged.* and goes back to where you
    started it.
 
@@ -3249,7 +3270,8 @@ this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
-when the workout ended (5.7), with the ring's or watch's heart rate over
+when the workout ended (5.7), compared with the sessions before it
+(its column says **This one**), with the ring's or watch's heart rate over
 the times it was logged at; **Close** goes back. A session with no start
 or end says *Not kept* for the time, and has no heart rate.
 

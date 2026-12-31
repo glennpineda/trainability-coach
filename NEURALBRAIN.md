@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Workout done compares with earlier sessions; the next session starts from them** (31 Dec 2026; Glenn: "once we have multiple sessions of the same workouts or exercises, it would be good to compare them there on the summary as well. When you are done with that, we need to somehow incorporate those values from older sessions to determine the better reps/load/time for the exercises (based on if we failed, went down in sets and/or reps/time etc) during the next time we log a session."). Build 1.0.314.
+
+Studio has no summary or start values to copy; built on Coach's own Coach IQ Next time (src/lib/next-time.js), so the start and the trainer's suggestion never disagree.
+
+**The comparison.** New src/lib/compare.js, pure, shared: `entryTotals` (working sets, reps, seconds, heaviest non-body-weight kg), `sessionTotals(log)` ({ id, doneOn, minutes, sets, reps, volumeKg, done, total }), `exerciseChange(now, before)` (the first that differs of weight, sets, reps, seconds: { kind, by, dir }, or *same*), `earlierThan(logs, log)` (the same day's earlier sessions, up to 3, and each exercise's last entry before it). server/programs.js `full`, in the Coach IQ loop: each exercise gets `recent` (its last 3 entries, forPlan's history) and each day `lastSessions` (its last 3 sessions, not marked, not Studio's, in sessionTotals); /me's programForClient passes both on (notes taken off `recent`, as lastTime). LogSession.jsx: `CompareCard` in WorkoutSummary under the tiles, **Against last time** / *the last N times*: a small table, Time (min), Sets, Reps, Lifted (lb or kg), each earlier date oldest first, then **Today** (**This one** when opened from Your sessions) in bold with the change from the newest earlier one under it, the accent colour for more, amber for less, grey for time (longer is neither). Rows with nothing in them are left out. Each exercise in the list gets its last time (*Dec 26: 3 × 10 at 25 lb*) and a pill on the right (`changeWords`: *+5 lb*, *−1 set*, *+2 reps*, *+10 s*, *Same*). The live summary takes them from the program (an edit leaves its own session out; a swap for another exercise isn't compared); `SessionSummary` from the /me sessions list (MePage passes `logs`).
+
+**The start.** next-time.js `startSet({ e, next, history, units })`: last time's first working set gives the numbers, Next time the direction. A weight Next time moves (up, down after three misses, back after two weeks away) starts there, reps at the bottom of the range (or the plan's number); otherwise last time's weight, and the reps: met but short of the top, one more up to the top; met with the first set at the top but not every set, the top (*Not every set reached 12 at 25 lb last time: the same, for 12 on each.*); missed, pain or form, the same as last time's first set. Body-weight reps: 2 more after every set at the top (unless Next time says the harder version), one more when met, the same after a miss. Timed: 5 s more, or 5 s towards the top, or the same after a miss (a set under 80% of the top is a miss, as howItWent). Null (the plan's own numbers, as before) with no history, nothing written, a distance, or the plan changed since that session. Server: `e.start` beside `e.recent`. LogSession `nextSet`: the first working set of an exercise starts at `e.start` (weight through shownWeight, BW kept); every set after still copies the one before. The open card says why in the accent colour under Last time (`data-log-start`: *Start: …*).
+
+**Checked.** New test/start-set.test.mjs (8: up after the top, one more rep when met, the same after a miss, down after three, pain holds, timed holds, plan changed or no history, the comparison and earlierThan); next-time and me-flow tests; `npm test` 186 pass, the 2 known failures. In Chromium at 390, dark and light, on /me with three sessions of one day logged (Dec 22, Dec 26, today) and the stand-in Oura: the summary from Your sessions with *Against the last 2 times* (55, 48, 50 min +2; 8, 9, 9 sets; 83, 100, 100 reps; 2,110, 2,511, 2,610 lb +99), pills *+5 reps*, *+5 lb*, *+2 reps*; Log this session, first set of Push-up 12 at 25 lb with its Start line. No page errors. The trainer's own log shows the same (the same program shape) but wasn't screenshotted. Not seen on the iPhone.
+
+Files: src/lib/compare.js (new), src/lib/next-time.js, server/programs.js, server/index.js, src/programs/LogSession.jsx, src/me/MePage.jsx, test/start-set.test.mjs (new), MANUAL.md (5.5 step 5, 5.7, 5.8), CHANGELOG.md.
+
 **A logged session opens its summary, on /me** (31 Dec 2026; Glenn, marking a row of Your sessions on his own training page: "Let's have this summary accessible on the completed session when we click it. Let's put a chevron on that card."). Build 1.0.313.
 
 src/programs/LogSession.jsx `SessionSummary({ log, day, units, self, who, clientId, onClose })`, exported: the same `WorkoutSummary` built from a saved log: start and end from `details.start`/`end` on `doneOn` (`msOf`), entries' sets for the tiles (working sets against `plannedSetCount` of each entry's kept plan), the numbers from the program's day if it is still there (`labelsFor`), else 1, 2, 3; *As planned* for a session marked done; the tracker asked again over those times. No start or end: **Time** *Not kept* / *no start or end*, no tracker, and the date alone in the head. Its button says **Close** (`closeWord`). `WorkoutSummary` also leaves **Hard** out when there's no maximum heart rate (the three tiles become two) instead of a cut-off *no max heart rate*.
@@ -5141,7 +5153,21 @@ it.
    empty boxes, showing last time's numbers in grey (or, with no last time,
    the plan's, such as *8–12*). Where the plan has one number, such as
    *3 × 10*, the first set's reps (or time, or distance) start at it: *10*.
-   A range stays grey. Type the **reps** and the weight. The grey
+   A range stays grey. Once the exercise has been logged before on this
+   plan, the first set starts from how that went instead, with a line in
+   blue under **Last time** saying why, such as *Start: 10 at 25 lb last
+   time: one more rep.*:
+   - every set reached the top of the reps: the weight goes up (Coach IQ's
+     **Next time**) and the reps start again at the bottom; with no weight,
+     2 reps (or 5 s) more;
+   - the sets were done but not all at the top: the same weight, one rep
+     (or 5 s) more than last time's first set, up to the top;
+   - a set or rep was missed, it hurt, or the form went: the same as last
+     time's first set; missed three times running at one weight, about 5%
+     lighter;
+   - more than two weeks away: about 10% lighter.
+   If the trainer has changed the plan since, the plan's numbers count
+   instead. Type the **reps** and the weight. The grey
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
@@ -5275,8 +5301,15 @@ or **Close**.
      with its app, so it may not be in yet (with no date of birth for
      their maximum heart rate, **Hard** is left out): *The heart rate isn't in yet
      ... It shows on the session later.*;
+   - with this workout logged before, **Against last time** (or *the last
+     2 times*, up to 3): its **Time**, **Sets**, **Reps** and **Lifted**
+     on each earlier date, then **Today** in bold, with what it moved by
+     under it (more in blue, less in amber; time in grey);
    - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or
-     *Not done*, with any change or pain.
+     *Not done*, with any change or pain, the last time it was done under
+     it (such as *Dec 26: 3 × 10 at 25 lb*) and, on the right, what moved
+     most: a heavier or lighter weight first (*+5 lb*), then sets
+     (*−1 set*), then reps (*+2 reps*) or seconds, or *Same*.
 4. Tap **Done**: it says *Day A logged.* and goes back to where you
    started it.
 
@@ -5579,7 +5612,8 @@ this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
-when the workout ended (5.7), with the ring's or watch's heart rate over
+when the workout ended (5.7), compared with the sessions before it
+(its column says **This one**), with the ring's or watch's heart rate over
 the times it was logged at; **Close** goes back. A session with no start
 or end says *Not kept* for the time, and has no heart rate.
 

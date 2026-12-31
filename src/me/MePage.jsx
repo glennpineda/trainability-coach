@@ -341,7 +341,7 @@ function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imp
         <button type="button" className="cx-btn-quiet w-full py-2 text-sm mt-2" onClick={() => setAll(true)}>Show all {sessions.length}</button>
       )}
       {seeing && (
-        <SessionSummary log={seeing} self units={units} onClose={() => setSeeing(null)}
+        <SessionSummary log={seeing} self units={units} logs={sessions} onClose={() => setSeeing(null)}
           day={programs.find(p => p.id === seeing.programId)?.days?.find(d => d.id === seeing.dayId) || null} />
       )}
       {asking && (

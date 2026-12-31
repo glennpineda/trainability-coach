@@ -210,6 +210,57 @@ export function nextTime({ e, goal = "general", history = [], oneRmKg = null, ha
 }
 
 /**
+ * Where the first working set of an exercise starts when it is logged, from its earlier sessions (Glenn, 31 Dec
+ * 2026: "incorporate those values from older sessions to determine the better reps/load/time for the exercises
+ * (based on if we failed, went down in sets and/or reps/time etc) during the next time we log a session").
+ * Coach IQ's next time (`next`, from nextTime) decides the way, and last time's first working set the numbers:
+ *   - a weight Next time moves (up, down, back after a break) starts at it, reps at the bottom of the range or
+ *     the plan's number;
+ *   - otherwise the weight stays last time's; reps (or seconds) stay last time's first set's when a set or rep
+ *     was missed, when it hurt or the form went, and go one rep (5 s) on, up to the top, when it was met;
+ *   - every set at the top with no weight: 2 reps (5 s) more, unless Next time says the harder version.
+ * Null leaves the plan's own numbers: no history, nothing written last time, or the plan changed since.
+ * `{ reps, weightKg, seconds, bw, why }`, only what applies; `why` in a few words for under the sets.
+ */
+export function startSet({ e, next = null, history = [], units = "imperial" }) {
+  const h = history.filter(x => x.entry?.done);
+  if (!h.length) return null;
+  const entry = h[0].entry;
+  const first = (workingSets(entry) || []).find(s => s.reps != null || s.seconds != null);
+  if (!first) return null;
+  const p = plannedOf(e);
+  const measure = p.measure || "reps";
+  if (measure === "distance") return null;
+  const was = entry.planned || {};
+  if (String(e.reps || "") !== String(was.reps || "") || Math.abs((p.weightKg || 0) - (was.weightKg || 0)) > 0.01) return null;
+  const shown = (kg) => weightText(kg, units);
+  const went = entry.pain || (workingSets(entry) || []).some(s => s.form) ? "hold" : howItWent(entry);
+  const top = measure === "time" ? topAmount(p.reps) : topReps(p.reps);
+  const bottom = bottomReps(p.reps);
+  const bw = !!first.bodyweight;
+  if (measure === "time") {
+    const s0 = first.seconds || 0;
+    if (!s0) return null;
+    if (went === "top" && next?.action !== "harder") return { seconds: s0 + 5, why: `Every set held ${top} s last time: 5 s more.` };
+    if (went === "met" && top && s0 < top) return { seconds: Math.min(top, s0 + 5), why: `${s0} s last time: 5 s more, towards ${top} s.` };
+    return { seconds: s0, why: went === "missed" ? "Not every set was all there last time: the same again." : `${s0} s last time: the same again.` };
+  }
+  const r0 = first.reps || 0;
+  const w = weightOf(entry);
+  if (["up", "down", "back"].includes(next?.action) && next.weightKg) {
+    return { weightKg: next.weightKg, reps: next.backTo || bottom || top || r0 || null, bw, why: next.why };
+  }
+  if (!w || bw) {
+    if (went === "top" && next?.action !== "harder") return { reps: r0 + 2, bw, why: `Every set reached ${top || r0} last time: 2 reps more.` };
+    if (went === "met") return { reps: top ? Math.min(top, r0 + 1) : r0 + 1, bw, why: `${r0} reps last time: one more.` };
+    return { reps: r0, bw, why: entry.pain ? "It hurt last time: the same again." : went === "missed" ? `Not every rep was there last time: ${r0} again.` : `${r0} reps last time: the same again.` };
+  }
+  if (went === "met" && top && r0 < top) return { weightKg: w, reps: Math.min(top, r0 + 1), why: `${r0} at ${shown(w)} last time: one more rep.` };
+  if (went === "met" && top) return { weightKg: w, reps: top, why: `Not every set reached ${top} at ${shown(w)} last time: the same, for ${top} on each.` };
+  return { weightKg: w, reps: went === "top" ? (bottom || r0) : r0, why: entry.pain ? `It hurt last time: ${shown(w)} again.` : went === "missed" ? `Not every rep was there at ${shown(w)}: the same again.` : `${r0} at ${shown(w)} last time: the same again.` };
+}
+
+/**
  * A lighter week, for the whole client (periodization.md): their last three
  * sessions in three weeks each felt harder than the one before (effort, the
  * last 7 or more), they came in tired or sore in two of them, and no lift

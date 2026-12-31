@@ -10,7 +10,8 @@ import { percentOf, kgAt, maxRepsAt, weightText, oneRmText, unreadPercent, topRe
 import { TECHNIQUE_KEYS, MAX_DROPS, isPyramid, groupSizes, techniqueText } from "../src/lib/techniques.js";
 import { aOrAn, kindsWords, plural } from "../src/lib/words.js";
 import { sessionSeconds, partSeconds, REST_DEFAULT } from "../src/lib/session-time.js";
-import { nextTime, lighterWeek, steadySwap, toStep, percentForReps } from "../src/lib/next-time.js";
+import { nextTime, lighterWeek, steadySwap, toStep, percentForReps, startSet } from "../src/lib/next-time.js";
+import { sessionTotals } from "../src/lib/compare.js";
 import { plannedOf, setsDone, minutesBetween } from "../src/lib/workout-log.js";
 import { nextScheme, nextBlockName, namesText, liftTrends } from "../src/lib/progress.js";
 import { progressFor } from "./progress.js";
@@ -985,10 +986,16 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
       for (const e of d.exercises) {
         const x = library.exerciseById(e.exerciseId);
         const harderX = (x?.harder || []).map(id => library.exerciseById(id)).find(y => y && y.status !== "retired");
+        const hist = forPlan(ctx.logged.byExercise.get(e.exerciseId) || [], e);
         const next = nextTime({
-          e, goal, history: forPlan(ctx.logged.byExercise.get(e.exerciseId) || [], e), oneRmKg: ctx.oneRms.get(e.exerciseId)?.kg || null,
+          e, goal, history: hist, oneRmKg: ctx.oneRms.get(e.exerciseId)?.kg || null,
           harder: harderX ? { id: harderX.id, name: names.get(harderX.id) || harderX.name } : null, today, units,
         });
+        /* Its last three times, for the Workout done summary to compare with, and where its first set starts when
+           it is next logged (Glenn, 31 Dec 2026; src/lib/compare.js, next-time.js startSet). */
+        if (hist.length) e.recent = hist.slice(0, 3).map(x => ({ doneOn: x.doneOn, entry: x.entry, units: x.units }));
+        const start = startSet({ e, next, history: hist, units });
+        if (start) e.start = start;
         const swap = steadySwap(ctx.logged.byPe.get(e.id) || []);
         if (swap && swap.exerciseId !== e.exerciseId) e.steadySwap = swap;
         /* Swapped out the last times, its own last session is older news:
@@ -1006,6 +1013,9 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     const block = stalledBlock(out, ctx, program);
     if (block) out.nextBlock = block;
     for (const d of out.days) {
+      /* The day's last three sessions in numbers, for the Workout done summary's comparison. */
+      const earlier = ctx.logged.logs.filter(l => l.dayId === d.id && !l.fromSessions && !l.details?.marked).slice(0, 3).map(sessionTotals);
+      if (earlier.length) d.lastSessions = earlier;
       const real = realTime(d, ctx.logged.logs, ctx.clientFirst);
       if (real) d.realTime = real;
     }

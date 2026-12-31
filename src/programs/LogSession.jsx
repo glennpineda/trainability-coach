@@ -7,7 +7,7 @@ import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
 import { BusyWords } from "../chrome/BusyWords";
 import {
   plannedOf, setsToFill, kgFrom, shownWeight, entryText, changeText, painText, minutesBetween, MAX_SETS,
-  CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount,
+  CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount, doneExerciseId,
 } from "../lib/workout-log";
 import { SegRow } from "../chrome/SegRow";
 import { MoreMenu } from "../chrome/MoreMenu";
@@ -20,6 +20,7 @@ import { RestBar } from "./RestBar";
 import { trackerOf } from "../lib/trackers";
 import { sleepWords } from "../lib/oura";
 import { toneOf } from "../oura/OuraParts";
+import { exerciseChange, earlierThan } from "../lib/compare";
 import { draftKey, readDraft, writeDraft, dropDraft, dropDrafts, draftSummary, sinceWords } from "../lib/log-drafts";
 
 /**
@@ -242,6 +243,68 @@ function Countdown({ onGo }) {
  * ring sends when the phone syncs, so it may not be in yet: it says so, and it is on the session later. Done goes
  * back to where the workout was started from.
  */
+/* A day in a column's head: "Dec 23". */
+const colDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/* An exercise's change since last time in a few characters: "+5 lb", "−1 set", "+2 reps", "Same". */
+function changeWords(c, units) {
+  if (!c) return "";
+  if (c.kind === "same") return "Same";
+  const sign = c.dir > 0 ? "+" : "−";
+  if (c.kind === "weight") return `${sign}${units === "metric" ? Math.round(c.by * 2) / 2 : Math.round(c.by * 2.20462)} ${units === "metric" ? "kg" : "lb"}`;
+  if (c.kind === "seconds") return `${sign}${c.by} s`;
+  return `${sign}${c.by} ${c.kind === "sets" ? (c.by === 1 ? "set" : "sets") : c.by === 1 ? "rep" : "reps"}`;
+}
+const upColor = (dir, neutral = false) => (neutral || !dir ? "var(--iron)" : dir > 0 ? "var(--accent)" : "#B7791F");
+
+/*
+ * This session beside the same workout's earlier ones (Glenn, 31 Dec 2026: "once we have multiple sessions of the
+ * same workouts or exercises, it would be good to compare them there on the summary as well"): up to three earlier
+ * dates, oldest first, then this one in bold with its change from the last. More is in the accent colour, less in
+ * amber; time in grey, as longer is neither better nor worse.
+ */
+function CompareCard({ s, mins, vol }) {
+  const lb = s.units !== "metric";
+  const cols = [...s.before].reverse();
+  const volOf = (kg) => Math.round(lb ? kg * 2.20462 : kg);
+  const rows = [
+    ["Time", "min", cols.map(c => c.minutes), mins, true],
+    ["Sets", "", cols.map(c => c.sets), s.sets],
+    ["Reps", "", cols.map(c => c.reps), s.reps],
+    ["Lifted", lb ? "lb" : "kg", cols.map(c => volOf(c.volumeKg)), vol],
+  ].filter(([, , was, now]) => now || was.some(Boolean));
+  const n = (v) => (v == null || v === 0 ? "–" : v.toLocaleString("en-US"));
+  return (
+    <section className="rounded-[10px] border p-3 grid gap-2" style={{ borderColor: "var(--iron-line)" }} data-summary-compare="">
+      <p className="text-sm font-medium">Against {cols.length === 1 ? "last time" : `the last ${cols.length} times`}</p>
+      <table className="w-full text-sm tabular-nums">
+        <thead>
+          <tr className="text-xs" style={muted}>
+            <th className="text-left font-normal" />
+            {cols.map(c => <th key={c.id || c.doneOn} className="text-right font-normal px-1">{colDay(c.doneOn)}</th>)}
+            <th className="text-right font-medium pl-1" style={{ color: "var(--ink)" }}>{s.compareWord || "Today"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, unit, was, now, neutral]) => {
+            const prev = was[was.length - 1];
+            const d = now != null && prev != null && now !== 0 && prev !== 0 ? now - prev : null;
+            return (
+              <tr key={label} className="border-t" style={{ borderColor: "var(--iron-line)" }} data-compare-row={label}>
+                <td className="py-1 text-xs" style={muted}>{label}{unit ? ` (${unit})` : ""}</td>
+                {was.map((v, k) => <td key={k} className="py-1 text-right px-1" style={muted}>{n(v)}</td>)}
+                <td className="py-1 text-right pl-1 font-medium">
+                  {n(now)}
+                  {d ? <span className="block text-[11px] leading-3" style={{ color: upColor(Math.sign(d), neutral) }}>{d > 0 ? "+" : "−"}{Math.abs(d).toLocaleString("en-US")}</span> : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function WorkoutSummary({ s, onDone }) {
   const [dev, setDev] = useState(s.trackerPath ? "loading" : null);
   useEffect(() => {
@@ -289,6 +352,8 @@ function WorkoutSummary({ s, onDone }) {
             : tile("Effort", s.effort ? `${s.effort} / 10` : "Not said", s.effort ? EFFORT[s.effort] : "on How it went", "effort")}
         </div>
 
+        {s.before?.length > 0 && <CompareCard s={s} mins={mins} vol={vol} />}
+
         {dev === "loading" && <p className="text-sm" style={muted} data-summary-device="loading"><BusyWords>Asking the tracker…</BusyWords></p>}
         {t && (
           <section className="rounded-[10px] border p-3 grid gap-2" style={{ borderColor: "var(--iron-line)" }} data-summary-device={dev.tracker}>
@@ -317,12 +382,20 @@ function WorkoutSummary({ s, onDone }) {
           {s.items.map((x, k) => (
             <div key={k} className="flex gap-2 text-sm py-1 border-t first:border-t-0" style={{ borderColor: "var(--iron-line)" }}>
               <span className="w-7 flex-none text-xs font-semibold pt-0.5" style={{ color: x.color }}>{x.label}</span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <span className="block font-medium">{x.name}</span>
                 <span className="block text-xs" style={x.text ? muted : { color: "var(--ember)" }}>{x.text || "Not done"}</span>
+                {/* Its last time, and what moved since (Glenn, 31 Dec 2026). */}
+                {x.was && <span className="block text-xs" style={muted} data-summary-was="">{colDay(x.was.doneOn)}: {x.was.text}</span>}
                 {x.change && <span className="block text-xs" style={{ color: "#B7791F" }}>{x.change}</span>}
                 {x.pain && <span className="block text-xs" style={{ color: "var(--ember)" }}>{x.pain}</span>}
               </div>
+              {x.delta && (
+                <span className="flex-none self-start text-xs font-medium tabular-nums rounded-full px-2 py-0.5 mt-0.5"
+                  style={{ color: upColor(x.delta.dir), background: "var(--chalk)", boxShadow: "inset 0 0 0 1px var(--iron-line)" }} data-summary-delta={x.delta.kind}>
+                  {changeWords(x.delta, s.units)}
+                </span>
+              )}
             </div>
           ))}
         </section>
@@ -337,13 +410,20 @@ function WorkoutSummary({ s, onDone }) {
   );
 }
 
+/* An exercise's last time on the summary, and its change since: { was: { doneOn, text }, delta } or nothing. */
+function wasOf(now, before, units) {
+  if (!before?.entry?.done) return {};
+  const c = now ? exerciseChange(now, before.entry) : null;
+  return { was: { doneOn: before.doneOn, text: entryText(before.entry, units) }, ...(c ? { delta: c } : {}) };
+}
+
 /*
  * A logged session's summary, opened from its row (Glenn, 31 Dec 2026: "Let's have this summary accessible on the
  * completed session when we click it. Let's put a chevron on that card"): the same screen, built from what was kept,
  * the log's entries and its start and end; the tracker asked again over those times. `day` (from the program, if it
  * is still there) gives the exercises' numbers and the planned minutes.
  */
-export function SessionSummary({ log, day = null, units = "imperial", self = false, who = "", clientId = "", onClose }) {
+export function SessionSummary({ log, day = null, units = "imperial", self = false, who = "", clientId = "", logs = [], onClose }) {
   const s = (() => {
     const marked = !!log.details?.marked;
     const startMs = msOf(log.doneOn, log.details?.start), endMs = msOf(log.doneOn, log.details?.end);
@@ -351,7 +431,10 @@ export function SessionSummary({ log, day = null, units = "imperial", self = fal
     const labels = day ? labelsFor(day.exercises) : [];
     const at = new Map((day?.exercises || []).map((e, i) => [e.id, labels[i]?.label]));
     const work = log.entries.map(e => (e.sets || []).filter(x => !x.warmup));
+    /* The same workout's earlier sessions and each exercise's last time, from the sessions list (Glenn, 31 Dec 2026). */
+    const earlier = marked ? { sessions: [], byExercise: new Map() } : earlierThan(logs, log);
     return {
+      before: earlier.sessions, compareWord: "This one",
       dayName: log.dayName, who, self, units, doneOn: log.doneOn, closeWord: "Close",
       plannedMins: day ? (day.minutes || Math.round((sessionSeconds(day.exercises) + partSeconds(day.warmup) + partSeconds(day.cooldown)) / 60)) : null,
       startMs: timed ? startMs : null, endMs: timed ? endMs : null,
@@ -362,6 +445,7 @@ export function SessionSummary({ log, day = null, units = "imperial", self = fal
       volumeKg: work.reduce((t, w) => t + w.reduce((u, x) => u + (!x.bodyweight && x.reps && x.weightKg ? x.reps * x.weightKg : 0), 0), 0),
       effort: log.details?.effort || null, felt: (FELT.find(([k]) => k === log.details?.felt) || [])[1] || "",
       items: log.entries.map((e, i) => ({
+        ...wasOf(e.done && !marked ? e : null, earlier.byExercise.get(e.done ? doneExerciseId(e) : null), units),
         label: at.get(e.peId) || String(i + 1), color: "var(--accent)", name: e.name,
         text: marked ? "As planned" : e.done ? (e.sets?.length ? entryText(e, units) : "Done") : "",
         change: e.done && e.change ? changeText(e) : "", pain: e.pain ? painText(e) : "",
@@ -793,7 +877,11 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         const endMs = msOf(doneOn, extra.end) ?? Date.now();
         const work = rows.map(r => asSets(r).filter(x => !x.warmup));
         const startMs = startedMs ?? endMs - 60000;
+        /* The same workout before, without this one when it is an edit (Glenn, 31 Dec 2026). */
+        const before = (day.lastSessions || []).filter(x => x.id !== existing?.id && x.doneOn <= doneOn);
+        const lastOfRow = (r) => (r.e.recent || []).find(x => x.doneOn < doneOn || (!existing && x.doneOn === doneOn)) || null;
         setSummary({
+          before,
           out, dayName: day.name, who: self ? "" : program.clientName || "", self, units, plannedMins,
           startMs, endMs: Math.max(endMs, startMs + 60000),
           total: rows.length, done: entries.filter(x => x.done).length,
@@ -804,7 +892,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           effort: details.effort || null, felt: (FELT.find(([k]) => k === details.felt) || [])[1] || "",
           items: rows.map((r, i) => {
             const got = asSets(r);
-            return { label: labels[i]?.label, color: groupColor[i], name: r.e.name,
+            /* A swap for another exercise isn't compared with the planned one's last time. */
+            return { ...(r.change?.exerciseId ? {} : wasOf(got.length ? { done: true, sets: got } : null, lastOfRow(r), units)),
+              label: labels[i]?.label, color: groupColor[i], name: r.e.name,
               text: got.length ? entryText({ done: true, planned: r.planned, sets: got }, units) : r.change?.kind ? "Done" : "",
               change: r.change?.kind ? changeText({ ...r, done: true }) : "", pain: r.pain && (r.pain.joints?.length || r.pain.level) ? painText(r) : "" };
           }),
@@ -881,6 +971,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
        automatically added to reps on pull ups"). A range (8–12) stays the grey hint: there is no one number to put. */
     const one = (key) => { if (/[–—-]|\bto\b/.test(String(r.planned.reps || ""))) return ""; const v = planHint(r, key); return v && /^\d+(\.\d+)?$/.test(v.trim()) ? v.trim() : ""; };
     const m = r.planned.measure;
+    /* With earlier sessions, it starts where they point (Glenn, 31 Dec 2026: "incorporate those values from older
+       sessions to determine the better reps/load/time for the exercises ... during the next time we log a session";
+       next-time.js startSet, from the server): up after every set reached the top, the same after a miss. */
+    const st = r.e.start;
+    if (st) {
+      return { ...EMPTY_SET, bw: !!st.bw, ...(st.weightKg ? { weight: shownWeight(st.weightKg, units) } : {}),
+        ...(m === "time" ? { seconds: st.seconds != null ? String(st.seconds) : one("seconds") } : { reps: st.reps != null ? String(st.reps) : one("reps") }) };
+    }
     /* Done at body weight last time, it starts at body weight again. */
     return { ...EMPTY_SET, bw: !!lastSets(r)[0]?.bodyweight, ...(m === "time" ? { seconds: one("seconds") } : m === "distance" ? { distance: one("distance") } : { reps: one("reps") }) };
   };
@@ -1109,6 +1207,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>{r.e.name}</span>
                       <span className={`block text-xs leading-4${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
                       {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
+                      {r.open && r.e.start?.why && <span className="block text-xs" style={{ color: "var(--accent)" }} data-log-start="">Start: {r.e.start.why}</span>}
                     </button>
                     {/* Its note, what was changed, pain and Check with Billy, under a ⋯ (Studio's MoreMenu). */}
                     <div className="flex-none" onClick={e => e.stopPropagation()} data-log-more="">
@@ -1255,6 +1354,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>{r.e.name}</span>
                       <span className={`block text-xs leading-4${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
                       {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
+                      {open && r.e.start?.why && <span className="block text-xs" style={{ color: "var(--accent)" }} data-log-start="">Start: {r.e.start.why}</span>}
                     </button>
                     <div className="flex-none" onClick={e => e.stopPropagation()} data-log-more="">{moreMenu(r, i)}</div>
                   </div>

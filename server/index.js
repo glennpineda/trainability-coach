@@ -1666,11 +1666,15 @@ const programForClient = (full) => {
     /* How to do it, once Glenn has reviewed the family's words (Ideas scout idea 3). */
     ...(library.clientHowTo(e.exerciseId) ? { howTo: library.clientHowTo(e.exerciseId) } : {}),
     /* Last time without the note written on it, which may be the trainer's (Glenn, 26 Dec 2026: "Keep it private"). */
-    ...(e.lastTime ? { lastTime: { ...e.lastTime, entry: { ...e.lastTime.entry, note: "" } } } : {}) });
+    ...(e.lastTime ? { lastTime: { ...e.lastTime, entry: { ...e.lastTime.entry, note: "" } } } : {}),
+    /* Their earlier times and where the first set starts (Glenn, 31 Dec 2026), the notes left out the same way. */
+    ...(e.recent ? { recent: e.recent.map(x => ({ ...x, entry: { ...x.entry, note: "" } })) } : {}),
+    ...(e.start ? { start: e.start } : {}) });
   const brief = (list) => (list || []).map(e => ({ id: e.id, name: e.name, sets: e.sets, reps: e.reps, note: e.note }));
   return { id: full.id, name: full.name, clientId: full.clientId, clientName: full.clientName, goalLabel: full.goalLabel, kindLabel: full.kindLabel,
     notes: full.notes || "", updatedAt: full.updatedAt,
-    days: full.days.map(d => ({ id: d.id, name: d.name, notes: d.notes || "", minutes: d.minutes ?? null, warmup: brief(d.warmup), cooldown: brief(d.cooldown), exercises: d.exercises.map(ex) })) };
+    days: full.days.map(d => ({ id: d.id, name: d.name, notes: d.notes || "", minutes: d.minutes ?? null, warmup: brief(d.warmup), cooldown: brief(d.cooldown), exercises: d.exercises.map(ex),
+      ...(d.lastSessions ? { lastSessions: d.lastSessions } : {}) })) };
 };
 /* What a client sees of their programs (programs.js forClientRows; Glenn, 30 Dec 2026): the current one first, the
    rest as earlier ones, none hidden, and only the current one where the trainer chose that. */
