@@ -183,8 +183,9 @@ function setsText(entry, sets, units) {
   const one = (s) => (m === "time" ? secondsText(s.seconds) : m === "distance" ? `${s.distance ?? "?"} ${entry.planned?.unit || ""}`.trim() : String(s.reps ?? "?"));
   const same = (k) => sets.every(s => (s[k] ?? null) === (sets[0][k] ?? null));
   /* "at 115 lb", or at body weight: "at body weight", "at body weight + 25 lb". */
-  const at = (s) => (s.bodyweight ? ` at body weight${s.weightKg ? ` + ${weightText(s.weightKg, units)}` : ""}` : s.weightKg ? ` at ${weightText(s.weightKg, units)}` : "");
-  const load = same("weightKg") && same("bodyweight");
+  /* With their body weight then, when it was kept: "at body weight (180 lb) + 25 lb". */
+  const at = (s) => (s.bodyweight ? ` at body weight${s.bodyKg ? ` (${weightText(s.bodyKg, units)})` : ""}${s.weightKg ? ` + ${weightText(s.weightKg, units)}` : ""}` : s.weightKg ? ` at ${weightText(s.weightKg, units)}` : "");
+  const load = same("weightKg") && same("bodyweight") && same("bodyKg");
   if (same(key) && load) return `${sets.length} × ${one(sets[0])}${at(sets[0])}`;
   if (load) return `${sets.map(one).join(", ")}${at(sets[0])}`;
   return sets.map(s => `${one(s)}${at(s)}`).join(", ");

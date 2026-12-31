@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A set at body weight keeps the client's latest body weight from Measurements with it, for reference: "10 at body weight (180 lb) + 25 lb".
+
 - Logging a session: the first set starts at the plan's reps when the plan gives one number, and a set can be at body weight (BW), with anything added, from Plates.
 
 - Logging a session: Plates on every exercise's weight box, and the quick reps behind a circled r button beside it.

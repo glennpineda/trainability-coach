@@ -2940,7 +2940,10 @@ client's own:
    from Measurements; about 205 lb in all*.
 3. Tap **Use BW + 25 lb for set 1**. The box shows **BW+** and *25*.
 
-The set is saved as *10 at body weight + 25 lb*. The next set starts at body
+The set is saved as *10 at body weight + 25 lb*, and, when they have a
+weight in their Measurements, with it for reference: *10 at body weight
+(180 lb) + 25 lb*. That weight stays as it was on the day, even after a
+new measurement. The next set starts at body
 weight too, and so does the first set next time. A set at body weight is
 never used to work out a 1RM.
 

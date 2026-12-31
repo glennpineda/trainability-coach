@@ -358,7 +358,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const toBox = (s) => ({
     reps: s.reps == null ? "" : String(s.reps), weight: shownWeight(s.weightKg, units),
     seconds: s.seconds == null ? "" : String(s.seconds), distance: s.distance == null ? "" : String(s.distance),
-    warmup: !!s.warmup, form: !!s.form, bw: !!s.bodyweight,
+    warmup: !!s.warmup, form: !!s.form, bw: !!s.bodyweight, bodyKg: s.bodyweight ? s.bodyKg ?? null : null,
   });
   /* Each exercise starts with no sets (Glenn, 30 Dec 2026: "all exercises need to start empty"), the first opened. A
      session being changed shows its sets; one logged as done as planned (before 1.0.271) shows the plan's. */
@@ -429,6 +429,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     reps: n(x.reps), weightKg: kgFrom(x.weight, units),
     ...(r.planned.measure === "time" ? { seconds: n(x.seconds) } : r.planned.measure === "distance" ? { distance: n(String(x.distance).replace(",", ".")) } : {}),
     ...(x.warmup ? { warmup: true } : {}), ...(x.form ? { form: true } : {}), ...(x.bw ? { bodyweight: true } : {}),
+    /* With it, their body weight then (Glenn, 31 Dec 2026: "When we save BW, and we have had a measurement, can we
+       save the current weight (last weight measurement) that we have. It will be good for reference"): the one the
+       set already kept, if it was saved before, or their latest from Measurements. */
+    ...(x.bw && (x.bodyKg ?? bodyKg) ? { bodyKg: x.bodyKg ?? bodyKg } : {}),
   }));
   const tick = (r) => tickOf({ planned: r.planned, working: filled(r).filter(x => !x.warmup).length, change: r.change });
   const ticks = rows.map(tick);

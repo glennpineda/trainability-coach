@@ -161,6 +161,8 @@ export function check(body = {}, program, names = new Map()) {
           ...(x?.warmup ? { warmup: true } : {}), ...(x?.form ? { form: true } : {}),
           /* Done at body weight; weightKg is then what was added to it, if anything (Glenn, 31 Dec 2026). */
           ...(x?.bodyweight ? { bodyweight: true } : {}),
+          /* And their body weight then, from Measurements, for reference. */
+          ...(x?.bodyweight && num(x?.bodyKg) >= 20 && num(x?.bodyKg) <= 400 ? { bodyKg: Math.round(num(x.bodyKg) * 10) / 10 } : {}),
         });
       }
       if (sets.every(x => x.warmup)) return { error: `${e.name}: a warm-up set needs a working set after it.` };
