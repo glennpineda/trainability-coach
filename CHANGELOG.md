@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The load calculator on a lift that isn't a barbell is one number with +1 to +55 (and minus) steps.
+
 - Logging: each set is just its number, bold in the exercise's colour (W for a warm-up), so the boxes are wider.
 
 - Workout done compares with the same workout's last sessions (time, sets, reps, lifted) and each exercise with its last time; the next session's first set starts from how the last ones went (up after every set at the top, the same after a miss).

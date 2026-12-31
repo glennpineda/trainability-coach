@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The load calculator off the barbell: one number with steps** (31 Dec 2026; Glenn: "also on the load calculator, when it is not a barbell exercise, maybe we can just have a number that we edit but have +1, +2.5, +5, +10, +15, +25, +35, +45, +55 ? and the negative values as well."). Build 1.0.316.
+
+src/programs/Plates.jsx takes `barbell` (LogSession passes the program exercise's `barbell`, set by programs.js from the library's isBarbell, and already on /me's programs). Not a barbell, the **Weights** side is titled **Weight** and is one big box (*The weight, in lb*, `data-plates-amount`, the set's weight to start) with **Add** (+1 … +55) and **Take off** (−1 … −55, and **Clear**) in rows of five: the plate sizes, `PLATES[unit]` smallest first, so in kg +0.5 … +25. A step never goes under 0 (the minus buttons are off at 0); lb/kg converts the number (`shownWeight`, to the gym step); **Use 37.5 lb for set 1** puts it in the set in the log's units. A barbell lift keeps Plates as it was; **Body weight (BW)** is the same on both. Checked in Chromium at 390, dark, on /me: a push-up set at 25, +10 +5 −2.5 → *37.5*, **Use 37.5 lb for set 1**, the box then 37.5; no page errors. (The sample push-up isn't a barbell lift; a dumbbell lift opens the same.)
+
+Files: src/programs/Plates.jsx, src/programs/LogSession.jsx, MANUAL.md (5.5, Plates, Weight), CHANGELOG.md.
+
 **A set is its number** (31 Dec 2026; Glenn, marking *Set 1* in a log: "Let's just shorten this to the number in bold, larger and maybe in a different color. To make room for the fields"). Build 1.0.315.
 
 src/programs/LogSession.jsx, an open single exercise's set rows: the label column went from 2.8rem to 1.5rem and shows just the number (`text-lg font-bold`, centred, in the exercise's group colour, `groupColor[i]`, as its number in the head), *W* in grey italics for a warm-up; `title` keeps *Set 1* / *Warm-up*, and the boxes' own labels still say *set 1* for screen readers, so the number itself is aria-hidden. The reps and weight boxes take the 1.3rem freed. Exercises done together keep their *Set 1* / *Warm-up* row heads: those sit above the boxes, not beside them. Checked in Chromium at 390, dark, on /me: *1* in the push-up's blue, wider boxes; no page errors.
@@ -5201,8 +5207,9 @@ it.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
    - On every exercise, the **lb** (or **kg**) in a set's weight box is a
-     button with a small plate on it. Tap it for **Plates**, below. For
-     dumbbells or a machine, choose **No bar** in it.
+     button with a small plate on it. Tap it for **Plates** on a barbell
+     lift, or **Weight** on anything else (dumbbells, a machine, a cable),
+     below.
    - **Exercises done together** are one card, with each exercise's tick,
      number, name and **⋯** at the top, and then a block for each set:
      **Set 1** holds set 1 of each of them, a line for each with its
@@ -5336,8 +5343,8 @@ or Escape) leaves without saving; with something changed it asks *Discard
 what you've changed?* first. An older session, logged as done as planned,
 opens with the plan's sets filled in.
 
-**Plates.** Works out the plates for a weight, or the weight of the plates
-you load:
+**Plates.** On a barbell lift, works out the plates for a weight, or the
+weight of the plates you load:
 
 1. Tap the **lb** in a set's weight box. **Plates** opens with the
    exercise and the set at the top, such as *Back squat · set 3*.
@@ -5360,11 +5367,23 @@ you load:
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
 
+**Weight.** On anything that isn't a barbell lift (dumbbells, a machine,
+a cable), the button opens **Weight**: one number to change.
+
+1. The set's weight is in the big box under **The weight, in lb**; type
+   in it, or:
+2. Under **Add**, tap **+1**, **+2.5**, **+5**, **+10**, **+15**, **+25**,
+   **+35**, **+45** or **+55**; under **Take off**, the same with a minus
+   (in kg, the kg plates' sizes, **+0.5** to **+25**). It never goes under
+   0. **Clear** empties it.
+3. Tap **lb** or **kg** at the top right to work in the other.
+4. Tap **Use 37.5 lb for set 1** to put it in the set, or **Cancel**.
+
 **Body weight.** For a pull-up, a dip or a push-up, the weight is the
 client's own:
 
 1. Tap the plate button in the set's weight box, then **Body weight (BW)**
-   at the top of **Plates** (**Weights** goes back).
+   at the top of **Plates** or **Weight** (**Weights** goes back).
 2. If they wear a belt or a vest, tap what is added, such as **+25**, or
    type it in **Added weight, if any, in lb**. **Nothing added** is body
    weight alone. Under **BW + 25 lb** it says their body weight from their

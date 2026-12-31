@@ -1575,7 +1575,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       {plating && rows[plating.i] && (
         <Plates units={units} start={rows[plating.i].sets[plating.k]?.weight || ""}
           label={`${rows[plating.i].e.name} · ${(() => { let m = 0; return rows[plating.i].sets.map(x => (x.warmup ? "warm-up" : `set ${++m}`))[plating.k]; })()}`}
-          bw={!!rows[plating.i].sets[plating.k]?.bw} bodyKg={bodyKg} who={(program.clientName || "").split(" ")[0]}
+          bw={!!rows[plating.i].sets[plating.k]?.bw} barbell={!!rows[plating.i].e.barbell} bodyKg={bodyKg} who={(program.clientName || "").split(" ")[0]}
           onUse={(w, bw) => { setSet(plating.i, plating.k, { weight: w, bw: !!bw }); setPlating(null); }} onClose={() => setPlating(null)} />
       )}
       {asking && (live

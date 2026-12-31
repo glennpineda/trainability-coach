@@ -2853,8 +2853,9 @@ it.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
    - On every exercise, the **lb** (or **kg**) in a set's weight box is a
-     button with a small plate on it. Tap it for **Plates**, below. For
-     dumbbells or a machine, choose **No bar** in it.
+     button with a small plate on it. Tap it for **Plates** on a barbell
+     lift, or **Weight** on anything else (dumbbells, a machine, a cable),
+     below.
    - **Exercises done together** are one card, with each exercise's tick,
      number, name and **⋯** at the top, and then a block for each set:
      **Set 1** holds set 1 of each of them, a line for each with its
@@ -2988,8 +2989,8 @@ or Escape) leaves without saving; with something changed it asks *Discard
 what you've changed?* first. An older session, logged as done as planned,
 opens with the plan's sets filled in.
 
-**Plates.** Works out the plates for a weight, or the weight of the plates
-you load:
+**Plates.** On a barbell lift, works out the plates for a weight, or the
+weight of the plates you load:
 
 1. Tap the **lb** in a set's weight box. **Plates** opens with the
    exercise and the set at the top, such as *Back squat · set 3*.
@@ -3012,11 +3013,23 @@ you load:
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
 
+**Weight.** On anything that isn't a barbell lift (dumbbells, a machine,
+a cable), the button opens **Weight**: one number to change.
+
+1. The set's weight is in the big box under **The weight, in lb**; type
+   in it, or:
+2. Under **Add**, tap **+1**, **+2.5**, **+5**, **+10**, **+15**, **+25**,
+   **+35**, **+45** or **+55**; under **Take off**, the same with a minus
+   (in kg, the kg plates' sizes, **+0.5** to **+25**). It never goes under
+   0. **Clear** empties it.
+3. Tap **lb** or **kg** at the top right to work in the other.
+4. Tap **Use 37.5 lb for set 1** to put it in the set, or **Cancel**.
+
 **Body weight.** For a pull-up, a dip or a push-up, the weight is the
 client's own:
 
 1. Tap the plate button in the set's weight box, then **Body weight (BW)**
-   at the top of **Plates** (**Weights** goes back).
+   at the top of **Plates** or **Weight** (**Weights** goes back).
 2. If they wear a belt or a vest, tap what is added, such as **+25**, or
    type it in **Added weight, if any, in lb**. **Nothing added** is body
    weight alone. Under **BW + 25 lb** it says their body weight from their
