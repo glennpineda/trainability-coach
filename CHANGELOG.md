@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Notifications: a device keeps what it was turned off for, so a kind added later (such as Program changes clients ask for) reaches devices already turned on, without ticking it. New column `coach_push_subscriptions.kinds_off`, added on start.
+
 - A client's record: each logged session has **Summary**, the same Workout done screen the client sees, with the comparison with earlier sessions and the tracker's heart rate.
 
 - Coach IQ's Next time, the 1RM, Progress and Lifting no longer read a body-weight set's added weight (a belt or vest) as the weight lifted: at body weight, reps go up, then the harder version.

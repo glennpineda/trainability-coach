@@ -764,7 +764,10 @@ each one you want told.
 
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one. Before
-   1.0.270, tick **Your library suggestions** there too.
+   1.0.270, tick **Your library suggestions** there too. Anything added to
+   this list since 1.0.324 starts ticked on every device that is already
+   on, such as **Program changes clients ask for**; take it off there if
+   you don't want it.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
    seconds.*
 

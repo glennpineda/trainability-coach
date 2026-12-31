@@ -746,6 +746,9 @@ const SCHEMA = [
  * NOT EXISTS can't add: each is added once, where it is missing. Newest last.
  */
 const COLUMNS = [
+  /* The kinds a device was turned off for (push.js), so a kind added later reaches it at once (Glenn, 31 Dec 2026).
+     NULL on a row saved before: push.js reads its offs from `kinds` and the kinds there were then. */
+  ["coach_push_subscriptions", "kinds_off", "VARCHAR(255) NULL"],
   /* When the other side first read a message, for "Read 2:14 PM" (review
      phase 5; Studio's chat_messages.read_at). */
   ["coach_messages", "read_at", "VARCHAR(32) NULL"],

@@ -34,6 +34,7 @@ before(async () => {
   pushSvc = await listen((req, res) => { req.resume(); req.on("end", () => { pushed.push(req.url); res.writeHead(201); res.end(); }); });
   const vapid = webpush.generateVAPIDKeys();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "coach-me-"));
+  dbPath = path.join(dir, "coach.sqlite");
   const port = 5200 + Math.floor(Math.random() * 90);
   base = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, ["server/index.js"], {
@@ -73,7 +74,7 @@ const codeFor = async (email, seen = 0) => {
 };
 const today = () => new Date().toISOString().slice(0, 10);
 
-let clientId, program, day, signIn;
+let clientId, program, day, signIn, dbPath;
 
 test("a trainer with a phone to tell, a client and a program", async () => {
   assert.equal((await call("trainer", "POST", "/auth/signup", { name: "Casey Lane", email: "casey@example.test", password: "goodpassword", country: "US" })).status, 200);
@@ -87,6 +88,23 @@ test("a trainer with a phone to tell, a client and a program", async () => {
   program = (await call("trainer", "POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "full", minutes: 45 }], level: "beginner", name: "Home block" })).body;
   day = program.days[0];
   assert.ok(day.exercises.length >= 2);
+});
+
+/* A device keeps what it was turned off for, so a kind added later is on for it at once (31 Dec 2026). */
+test("a device's unticked kinds stay off; a kind added since it was turned on is on", async () => {
+  const ecdh = crypto.createECDH("prime256v1"); ecdh.generateKeys();
+  const sub = { endpoint: `${pushSvc.url}/device-2`, keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url") } };
+  const on = await call("trainer", "PUT", "/push", { subscription: sub, kinds: ["client_message", "client_pain"] });
+  assert.deepEqual(on.body.kinds, ["client_message", "client_pain"]);
+  const seen = async () => (await call("trainer", "POST", "/push/lookup", { endpoint: sub.endpoint })).body.kinds;
+  assert.deepEqual(await seen(), ["client_message", "client_pain"], "the two unticked stay off");
+  /* A row saved before kinds_off (its ticks only, from before Program changes clients ask for). */
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(dbPath);
+  db.prepare("UPDATE coach_push_subscriptions SET kinds = 'client_message,client_pain', kinds_off = NULL WHERE endpoint LIKE '%/device-2'").run();
+  db.close();
+  assert.deepEqual(await seen(), ["client_message", "client_pain", "client_change"], "library answers stay off; the new kind is on");
+  await call("trainer", "POST", "/push/off", { endpoint: sub.endpoint });
 });
 
 test("asking for a code answers alike for anybody, and is limited", async () => {

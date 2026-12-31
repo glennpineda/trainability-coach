@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**New kinds of notification start on for devices already turned on** (31 Dec 2026; Glenn: "Yes", to: a device keeps the kinds it was turned off for, so every new kind reaches existing phones at once, and can still be taken off). Build 1.0.324.
+
+The problem: server/push.js kept on each device row the kinds ticked (`kinds`), so a kind added later (`client_change`, *Program changes clients ask for*, build 1.0.308) reached a device only once it was ticked in Notifications. Studio was looked at first: it has moved on (since 25 Oct 2026 a device is only On or Off and each message's channel is chosen on Communication, message-prefs.js), too big a change for this; Coach keeps its ticks and stores them the other way round.
+
+server/db.js COLUMNS: `coach_push_subscriptions.kinds_off VARCHAR(255) NULL`, added on start. server/push.js: `subscribe` saves both `kinds` (the ticks, as before) and `kinds_off` (the person's kinds not ticked); `offOf(row)` reads `kinds_off`, or, for a row saved before (NULL), the kinds there were then (`KINDS_BEFORE`: client_message, client_pain, library_answer, trainer_message, new_program) not in its `kinds`; `carries(row, kind)` is not off. `lookup` gives the person's kinds the device carries (so Notifications shows the new one ticked) and `pushTo` sends to devices that carry the kind. What it can't tell: a row saved between builds 1.0.308 and 1.0.323 with Program changes clients ask for deliberately unticked reads it as on (rows then kept ticks only); and a device from before 1.0.181 or 1.0.270 still has pain or library answers off, as the manual says.
+
+Test: test/me-flow.test.mjs, "a device's unticked kinds stay off; a kind added since it was turned on is on": a second device with two ticked keeps the other two off; with its row made as before (ticks only, kinds_off NULL) the lookup gives client_message, client_pain and client_change. `npm test` 190 pass, 0 fail.
+
+Files: server/push.js, server/db.js, test/me-flow.test.mjs, MANUAL.md (Turning them on), CHANGELOG.md.
+
 **The Workout done summary on the client's record** (31 Dec 2026; Glenn: "Yes, add the summary to the client's record", after it was opened from Your sessions on /me in build 1.0.313). Build 1.0.323.
 
 src/clients/ClientPrograms.jsx `Sessions`: the row still folds open (it holds Change and the bin); in the fold a **Summary** button (`data-session-summary`, ListChecks, cx-btn-row, before Change) on every session logged in Coach, by the trainer or by the client on /me (not Studio's, which have no times or plan). `see(log)` reads the program for the day (the exercises' numbers and the planned minutes; a program deleted since leaves those out, and a 401 signs out), then `SessionSummary` (LogSession.jsx, as /me) with the client's name, `clientId`, the log's units, and their other Coach sessions for **Against the last N times** and each exercise's last time. Not `self`, even on the trainer's own record: `self` means /me, and the heart rate is read through the trainer's /api/clients/:id/tracker/session (which has the date of birth for Hard). Close goes back to the list.
@@ -3172,7 +3182,10 @@ each one you want told.
 
    If you turned notifications on before 1.0.181, only messages are
    ticked: open **Settings for this device** and tick the pain one. Before
-   1.0.270, tick **Your library suggestions** there too.
+   1.0.270, tick **Your library suggestions** there too. Anything added to
+   this list since 1.0.324 starts ticked on every device that is already
+   on, such as **Program changes clients ask for**; take it off there if
+   you don't want it.
 4. Tap **Send a test** to see one arrive: *Sent. It should arrive in a few
    seconds.*
 

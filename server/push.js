@@ -91,6 +91,16 @@ export function endpointAllowed(endpoint) {
 
 const kindsOf = (row) => String(row?.kinds || "").split(",").filter(Boolean);
 
+/* What a device was turned off for. A device keeps the kinds unticked, not the ones ticked, so a kind added since it
+   was turned on is on for it straight away (Glenn, 31 Dec 2026: "Yes", to new kinds such as Program changes clients
+   ask for starting on). A row saved before that (kinds_off NULL) kept only its ticks: its offs are the kinds there
+   were then (KINDS_BEFORE, both sides) that it hadn't ticked. */
+const KINDS_BEFORE = ["client_message", "client_pain", "library_answer", "trainer_message", "new_program"];
+const offOf = (row) => row?.kinds_off == null
+  ? KINDS_BEFORE.filter(k => !kindsOf(row).includes(k))
+  : String(row.kinds_off).split(",").filter(Boolean);
+const carries = (row, kind) => !offOf(row).includes(kind);
+
 /* What a person may ask for, from what they sent; everything theirs when nothing was said. */
 function cleanKinds(user, kinds) {
   const allowed = kindsFor(user);
@@ -114,16 +124,17 @@ export async function subscribe(user, { subscription, kinds, userAgent = null } 
   }
   if (!endpointAllowed(endpoint)) throw failure(400, "push_endpoint", "That notification address isn't a push service's.");
   const chosen = cleanKinds(user, kinds);
+  const off = kindsFor(user).filter(k => !chosen.includes(k)).join(",");
   const hash = hashOf(endpoint);
   const agent = userAgent ? String(userAgent).slice(0, 255) : null;
   const existing = await get(`SELECT endpoint_hash FROM coach_push_subscriptions WHERE endpoint_hash = ? AND user_id = ?`, [hash, user.id]);
   if (existing) {
     /* The browser may have renewed its keys; the newest are the ones that work. */
-    await run(`UPDATE coach_push_subscriptions SET endpoint = ?, p256dh = ?, auth = ?, kinds = ?, user_agent = ?, failures = 0, last_error = NULL
-      WHERE endpoint_hash = ? AND user_id = ?`, [endpoint, p256dh, auth, chosen.join(","), agent, hash, user.id]);
+    await run(`UPDATE coach_push_subscriptions SET endpoint = ?, p256dh = ?, auth = ?, kinds = ?, kinds_off = ?, user_agent = ?, failures = 0, last_error = NULL
+      WHERE endpoint_hash = ? AND user_id = ?`, [endpoint, p256dh, auth, chosen.join(","), off, agent, hash, user.id]);
   } else {
-    await run(`INSERT INTO coach_push_subscriptions (endpoint_hash, user_id, endpoint, p256dh, auth, kinds, user_agent, created_at, failures)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`, [hash, user.id, endpoint, p256dh, auth, chosen.join(","), agent, now()]);
+    await run(`INSERT INTO coach_push_subscriptions (endpoint_hash, user_id, endpoint, p256dh, auth, kinds, kinds_off, user_agent, created_at, failures)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`, [hash, user.id, endpoint, p256dh, auth, chosen.join(","), off, agent, now()]);
   }
   return { on: true, kinds: chosen };
 }
@@ -143,9 +154,9 @@ export async function unsubscribe(user, endpoint) {
 /** Whether this device is on for a trainer, and with what. */
 export async function lookup(user, endpoint) {
   const row = endpoint
-    ? await get(`SELECT kinds FROM coach_push_subscriptions WHERE endpoint_hash = ? AND user_id = ?`, [hashOf(endpoint), user.id])
+    ? await get(`SELECT kinds, kinds_off FROM coach_push_subscriptions WHERE endpoint_hash = ? AND user_id = ?`, [hashOf(endpoint), user.id])
     : null;
-  return row ? { on: true, kinds: kindsOf(row) } : { on: false, kinds: [] };
+  return row ? { on: true, kinds: kindsFor(user).filter(k => carries(row, k)) } : { on: false, kinds: [] };
 }
 
 /* Studio's deliver: encrypted and signed by web-push, then posted here so the
@@ -200,7 +211,7 @@ async function noteFailure(row, reason) {
 export async function pushTo(userId, kind, payload) {
   try {
     if (!pushConfigured()) return { sent: 0, reason: "push not set up" };
-    const rows = (await all(`SELECT * FROM coach_push_subscriptions WHERE user_id = ?`, [userId])).filter(r => kindsOf(r).includes(kind));
+    const rows = (await all(`SELECT * FROM coach_push_subscriptions WHERE user_id = ?`, [userId])).filter(r => carries(r, kind));
     if (!rows.length) return { sent: 0, reason: "no device" };
     if (messagesOff()) return { sent: 0, off: true, reason: "messages are off" };
     let sent = 0;
