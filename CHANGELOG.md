@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- On a client's own page, each of Your sessions opens its Workout done summary (with a chevron on the row).
+
 - Workout done: time, exercises and sets against the plan, such as 2 of 6 exercises done and 5 of 15 sets completed.
 
 - Workout done: only the tracker's numbers for the workout itself; that morning's readiness is no longer shown.

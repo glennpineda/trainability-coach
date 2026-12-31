@@ -255,7 +255,8 @@ function WorkoutSummary({ s, onDone }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onDone]);
-  const mins = Math.max(1, Math.round((s.endMs - s.startMs) / 60000));
+  const timed = !!(s.startMs && s.endMs);
+  const mins = timed ? Math.max(1, Math.round((s.endMs - s.startMs) / 60000)) : null;
   const lb = s.units !== "metric";
   const vol = Math.round(lb ? s.volumeKg * 2.20462 : s.volumeKg);
   const tile = (label, big, small, key) => (
@@ -275,12 +276,13 @@ function WorkoutSummary({ s, onDone }) {
           <Check size={30} strokeWidth={2.5} aria-hidden="true" /> Workout done
         </p>
         <h2 id="cx-summary-title" className="cx-display text-xl mt-1">{s.dayName}</h2>
-        <p className="text-sm" style={muted}>{[s.who, new Date(s.startMs).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), `${clockText(s.startMs)} to ${clockText(s.endMs)}`].filter(Boolean).join(" · ")}</p>
+        <p className="text-sm" style={muted}>{[s.who, new Date(s.startMs || `${s.doneOn}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), timed ? `${clockText(s.startMs)} to ${clockText(s.endMs)}` : ""].filter(Boolean).join(" · ")}</p>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-4 grid gap-3 content-start">
         <div className="grid grid-cols-2 gap-2">
           {/* Done against planned (Glenn, 31 Dec 2026: "Let's have 10 of 10 exercises done, 20 of 24 sets completed. Etc as well"). */}
-          {tile("Time", `${mins} of ${s.plannedMins || mins} min`, s.plannedMins ? "minutes, of the plan" : "minutes", "time")}
+          {timed ? tile("Time", `${mins} of ${s.plannedMins || mins} min`, s.plannedMins ? "minutes, of the plan" : "minutes", "time")
+            : tile("Time", "Not kept", "no start or end", "time")}
           {tile("Exercises", `${s.done} of ${s.total}`, "exercises done", "exercises")}
           {tile("Sets", `${s.sets} of ${s.plannedSets}`, `sets completed${s.reps ? ` · ${s.reps.toLocaleString("en-US")} reps` : ""}`, "sets")}
           {vol > 0 ? tile("Lifted", `${vol.toLocaleString("en-US")} ${lb ? "lb" : "kg"}`, "reps × weight, working sets", "volume")
@@ -292,11 +294,12 @@ function WorkoutSummary({ s, onDone }) {
           <section className="rounded-[10px] border p-3 grid gap-2" style={{ borderColor: "var(--iron-line)" }} data-summary-device={dev.tracker}>
             <p className="text-sm font-medium">From {t.by === "the ring" ? "the Oura ring" : t.by}</p>
             {heart ? (
-              <div className="grid grid-cols-3 gap-2">
+              <div className={`grid gap-2 ${heart.strain != null || heart.hardMinutes != null ? "grid-cols-3" : "grid-cols-2"}`}>
                 {tile("Average", `${heart.avg}`, "bpm", "avg")}
                 {tile("Peak", `${heart.peak}`, "bpm", "peak")}
+                {/* Minutes hard need a maximum heart rate, from their date of birth; without one, left out. */}
                 {heart.strain != null ? tile("Strain", `${Math.round(heart.strain * 10) / 10}`, "WHOOP, of 21", "strain")
-                  : tile("Hard", heart.hardMinutes != null ? `${heart.hardMinutes} min` : "–", heart.hardMinutes != null ? "at 80% of max" : "no max heart rate", "hard")}
+                  : heart.hardMinutes != null ? tile("Hard", `${heart.hardMinutes} min`, "at 80% of max", "hard") : null}
               </div>
             ) : (
               <p className="text-sm" style={muted} data-summary-waiting="">
@@ -328,9 +331,49 @@ function WorkoutSummary({ s, onDone }) {
         )}
       </div>
       <div className="p-4 border-t flex-none" style={{ borderColor: "var(--iron-line)" }}>
-        <button type="button" autoFocus className="cx-btn-primary w-full py-2.5 text-sm" onClick={onDone} data-summary-done="">Done</button>
+        <button type="button" autoFocus className="cx-btn-primary w-full py-2.5 text-sm" onClick={onDone} data-summary-done="">{s.closeWord || "Done"}</button>
       </div>
     </div>
+  );
+}
+
+/*
+ * A logged session's summary, opened from its row (Glenn, 31 Dec 2026: "Let's have this summary accessible on the
+ * completed session when we click it. Let's put a chevron on that card"): the same screen, built from what was kept,
+ * the log's entries and its start and end; the tracker asked again over those times. `day` (from the program, if it
+ * is still there) gives the exercises' numbers and the planned minutes.
+ */
+export function SessionSummary({ log, day = null, units = "imperial", self = false, who = "", clientId = "", onClose }) {
+  const s = (() => {
+    const marked = !!log.details?.marked;
+    const startMs = msOf(log.doneOn, log.details?.start), endMs = msOf(log.doneOn, log.details?.end);
+    const timed = startMs != null && endMs != null && endMs > startMs;
+    const labels = day ? labelsFor(day.exercises) : [];
+    const at = new Map((day?.exercises || []).map((e, i) => [e.id, labels[i]?.label]));
+    const work = log.entries.map(e => (e.sets || []).filter(x => !x.warmup));
+    return {
+      dayName: log.dayName, who, self, units, doneOn: log.doneOn, closeWord: "Close",
+      plannedMins: day ? (day.minutes || Math.round((sessionSeconds(day.exercises) + partSeconds(day.warmup) + partSeconds(day.cooldown)) / 60)) : null,
+      startMs: timed ? startMs : null, endMs: timed ? endMs : null,
+      total: log.entries.length, done: marked ? log.entries.length : log.entries.filter(e => e.done).length,
+      sets: work.reduce((t, w) => t + w.length, 0),
+      plannedSets: log.entries.reduce((t, e) => t + plannedSetCount(e.planned), 0),
+      reps: work.reduce((t, w) => t + w.reduce((u, x) => u + (x.reps || 0), 0), 0),
+      volumeKg: work.reduce((t, w) => t + w.reduce((u, x) => u + (!x.bodyweight && x.reps && x.weightKg ? x.reps * x.weightKg : 0), 0), 0),
+      effort: log.details?.effort || null, felt: (FELT.find(([k]) => k === log.details?.felt) || [])[1] || "",
+      items: log.entries.map((e, i) => ({
+        label: at.get(e.peId) || String(i + 1), color: "var(--accent)", name: e.name,
+        text: marked ? "As planned" : e.done ? (e.sets?.length ? entryText(e, units) : "Done") : "",
+        change: e.done && e.change ? changeText(e) : "", pain: e.pain ? painText(e) : "",
+      })),
+      trackerPath: timed ? `${self ? "/me" : `/clients/${encodeURIComponent(clientId)}`}/tracker/session?start=${startMs}&end=${endMs}` : null,
+    };
+  })();
+  return createPortal(
+    <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
+      <WorkoutSummary s={s} onDone={onClose} />
+    </div>,
+    document.body,
   );
 }
 

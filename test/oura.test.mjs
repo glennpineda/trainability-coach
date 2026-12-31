@@ -177,6 +177,7 @@ test("a workout just ended: the ring's heart rate over it, for its summary", asy
   assert.ok(Number.isInteger(r.body.after.heart.hardMinutes), "with their age, minutes hard");
   const mine = await call("client", "GET", `/me/tracker/session?start=${start}&end=${end}&${tz}`);
   assert.equal(mine.body.after.heart.avg, r.body.after.heart.avg);
+  assert.equal(mine.body.after.heart.hardMinutes, r.body.after.heart.hardMinutes, "their date of birth on /me too");
   /* Not a workout to come, nor one longer than ten hours; nobody else's client. */
   assert.equal((await call("trainer", "GET", `/clients/${clientId}/tracker/session?start=${start}&end=${Date.now() + 3600000}`)).status, 400);
   assert.equal((await call("trainer", "GET", `/clients/${clientId}/tracker/session?start=${end - 11 * 3600000}&end=${end}`)).status, 400);

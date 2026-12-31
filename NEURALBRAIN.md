@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A logged session opens its summary, on /me** (31 Dec 2026; Glenn, marking a row of Your sessions on his own training page: "Let's have this summary accessible on the completed session when we click it. Let's put a chevron on that card."). Build 1.0.313.
+
+src/programs/LogSession.jsx `SessionSummary({ log, day, units, self, who, clientId, onClose })`, exported: the same `WorkoutSummary` built from a saved log: start and end from `details.start`/`end` on `doneOn` (`msOf`), entries' sets for the tiles (working sets against `plannedSetCount` of each entry's kept plan), the numbers from the program's day if it is still there (`labelsFor`), else 1, 2, 3; *As planned* for a session marked done; the tracker asked again over those times. No start or end: **Time** *Not kept* / *no start or end*, no tracker, and the date alone in the head. Its button says **Close** (`closeWord`). `WorkoutSummary` also leaves **Hard** out when there's no maximum heart rate (the three tiles become two) instead of a cut-off *no max heart rate*.
+
+src/me/MePage.jsx `Sessions`: each row's text is a button with a **›** (ChevronRight) beside the delete, opening the summary (`data-me-session`); it gets `programs` and `units` from /me.
+
+**Found doing it.** /me's client (client-portal.js `signInClients`) has no `date_of_birth`, so /me's tracker views had no maximum heart rate. GET /api/me/tracker/session now reads it from coach_clients; the Oura test checks /me gives the same minutes hard as the trainer's. (The older /me/oura view, `meTracker`, still passes the missing field: left as it was.)
+
+**Checked.** test/oura.test.mjs (the summary test, with minutes hard on /me). In Chromium at 390, dark and light, signed in on /me with the stand-in Oura: the row with its chevron, tapped: *Workout done*, 50 of 45 min, 3 of 3 exercises, 8 of 8 sets, 2,193 lb, the ring's average, peak and 34 min hard, the exercises with pain and a change, How it went; Close back. No page errors. The trainer's lists of sessions (a client's record) don't open it yet: only asked for /me. Not seen on the iPhone.
+
+Files: src/programs/LogSession.jsx, src/me/MePage.jsx, server/index.js, test/oura.test.mjs, MANUAL.md (5.7, 5.8), CHANGELOG.md.
+
 **Workout done: done against the plan** (31 Dec 2026; Glenn: "Let's have 10 of 10 exercises done, 20 of 24 sets completed. Etc as well"). Build 1.0.312.
 
 src/programs/LogSession.jsx `WorkoutSummary` tiles: **Time** *47 of 45 min* / *minutes, of the plan* (the day's minutes, or the worked-out ones; *minutes* alone when there is no plan), **Exercises** *2 of 6* / *exercises done*, **Sets** (was Working sets) *5 of 15* / *sets completed · 50 reps*: working sets against `plannedSetCount` summed over the day (the first number of "3–4"), kept as `plannedSets` when End workout saves. **Lifted** unchanged. The first try, *minutes, of about the planned*, was cut off at 390, so shorter. Checked in Chromium at 390, dark and light, with the stand-in Oura; no page errors.
@@ -5260,7 +5272,8 @@ or **Close**.
      workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP
      gives its **Strain**) and how far it came down in the 15 minutes
      after: only what is about this workout. The ring sends when their phone syncs
-     with its app, so it may not be in yet: *The heart rate isn't in yet
+     with its app, so it may not be in yet (with no date of birth for
+     their maximum heart rate, **Hard** is left out): *The heart rate isn't in yet
      ... It shows on the session later.*;
    - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or
      *Not done*, with any change or pain.
@@ -5564,7 +5577,11 @@ have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
 this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
-with who logged it: the newest 30, then **Show all** for the rest.
+with who logged it: the newest 30, then **Show all** for the rest. Each
+has a **›**: tapping the session opens its **Workout done** summary, as
+when the workout ended (5.7), with the ring's or watch's heart rate over
+the times it was logged at; **Close** goes back. A session with no start
+or end says *Not kept* for the time, and has no heart rate.
 
 **A change they want to keep.** Logging, they can **Change something** as
 you can (5.7), and tick **Make this a permanent change**: *Asks your

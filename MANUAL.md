@@ -2942,7 +2942,8 @@ or **Close**.
      workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP
      gives its **Strain**) and how far it came down in the 15 minutes
      after: only what is about this workout. The ring sends when their phone syncs
-     with its app, so it may not be in yet: *The heart rate isn't in yet
+     with its app, so it may not be in yet (with no date of birth for
+     their maximum heart rate, **Hard** is left out): *The heart rate isn't in yet
      ... It shows on the session later.*;
    - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or
      *Not done*, with any change or pain.
@@ -3246,7 +3247,11 @@ have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
 this session**. A program you hid isn't there. Under the
 programs, **Your sessions** lists every session logged, yours and theirs,
-with who logged it: the newest 30, then **Show all** for the rest.
+with who logged it: the newest 30, then **Show all** for the rest. Each
+has a **›**: tapping the session opens its **Workout done** summary, as
+when the workout ended (5.7), with the ring's or watch's heart rate over
+the times it was logged at; **Close** goes back. A session with no start
+or end says *Not kept* for the time, and has no heart rate.
 
 **A change they want to keep.** Logging, they can **Change something** as
 you can (5.7), and tick **Make this a permanent change**: *Asks your

@@ -2458,7 +2458,9 @@ app.get("/api/clients/:client/tracker/session", asSignedIn("GET /clients/tracker
   await sessionTracker(req, res, req.params.client, client?.dateOfBirth || "");
 }));
 app.get("/api/me/tracker/session", asClient("GET /me/tracker/session", async (req, res, me) => {
-  await sessionTracker(req, res, me.client.id, me.client.date_of_birth || "");
+  /* The sign-in's client row has no date of birth (client-portal.js signInClients): read it, for minutes hard. */
+  const born = (await db.get(`SELECT date_of_birth FROM coach_clients WHERE id = ?`, [me.client.id]).catch(() => null))?.date_of_birth || "";
+  await sessionTracker(req, res, me.client.id, born);
 }));
 app.get("/api/clients/:client/oura", clientTracker);
 app.get("/api/clients/:client/tracker", clientTracker);

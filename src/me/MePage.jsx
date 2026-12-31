@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { History, KeyRound, NotebookPen, ScanFace, Trash2 } from "lucide-react";
+import { ChevronRight, History, KeyRound, NotebookPen, ScanFace, Trash2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { applyLook, lookOf, rememberLook, DEFAULT_LOOK } from "../lib/look";
 import { AccessibilityDialog } from "../chrome/AccessibilityDialog";
@@ -14,7 +14,7 @@ import badgeMarkBlack from "../assets/coach-badge-black.svg";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
 import { Fold } from "../chrome/Fold";
 import { Toast } from "../chrome/Toast";
-import { LogSession } from "../programs/LogSession";
+import { LogSession, SessionSummary } from "../programs/LogSession";
 import { LiveWorkout } from "../programs/LiveWorkout";
 import { dropDrafts } from "../lib/log-drafts";
 import { clearLive } from "../lib/live-workout";
@@ -298,8 +298,11 @@ function Program({ p, units, onLog, trainerFirst }) {
 }
 
 const SESSIONS_FIRST = 30;
-function Sessions({ sessions, trainerName, onDelete }) {
+function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imperial", self = false }) {
   const [asking, setAsking] = useState(null);
+  /* The session whose summary is open (Glenn, 31 Dec 2026: "Let's have this summary accessible on the completed session
+     when we click it. Let's put a chevron on that card"). */
+  const [seeing, setSeeing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
   /* The delete's error here, beside the list, not at the top of the page (review phase 6). */
@@ -313,13 +316,17 @@ function Sessions({ sessions, trainerName, onDelete }) {
         {(all ? sessions : sessions.slice(0, SESSIONS_FIRST)).map(log => {
           return (
             <li key={log.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: "1px solid var(--iron-line)" }}>
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{dayText(log.doneOn)}</span>
-                <span className="block text-xs" style={muted}>
-                  {log.programName}, {log.dayName} · {doneLine(log)}{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
-                  {log.entries.some(e => e.pain) ? " · pain" : ""} · logged by {log.byClient ? "you" : (log.loggedBy || trainerName)}
+              <button type="button" className="min-w-0 flex-1 flex items-center gap-2 text-left" onClick={() => setSeeing(log)} data-me-session={log.id}
+                aria-label={`The summary of ${dayText(log.doneOn)}, ${log.dayName}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{dayText(log.doneOn)}</span>
+                  <span className="block text-xs" style={muted}>
+                    {log.programName}, {log.dayName} · {doneLine(log)}{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
+                    {log.entries.some(e => e.pain) ? " · pain" : ""} · logged by {log.byClient ? "you" : (log.loggedBy || trainerName)}
+                  </span>
                 </span>
-              </span>
+                <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+              </button>
               {log.byClient && (
                 <button type="button" className="cx-icon-btn" aria-label={`Delete the session on ${dayText(log.doneOn)}`} title="Delete" onClick={() => setAsking(log)}>
                   <Trash2 size={16} aria-hidden="true" />
@@ -332,6 +339,10 @@ function Sessions({ sessions, trainerName, onDelete }) {
       {/* The newest 30, then the rest (review phase 6), as Studio's Show older. */}
       {!all && sessions.length > SESSIONS_FIRST && (
         <button type="button" className="cx-btn-quiet w-full py-2 text-sm mt-2" onClick={() => setAll(true)}>Show all {sessions.length}</button>
+      )}
+      {seeing && (
+        <SessionSummary log={seeing} self units={units} onClose={() => setSeeing(null)}
+          day={programs.find(p => p.id === seeing.programId)?.days?.find(d => d.id === seeing.dayId) || null} />
       )}
       {asking && (
         <ConfirmDialog title="Delete this session?" yes="Delete" no="Keep it" busy={busy} onNo={() => setAsking(null)}
@@ -494,7 +505,7 @@ export function MePage() {
                 </Fold>
               </div>
             )}
-            <Sessions sessions={me.sessions} trainerName={me.trainerName}
+            <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
               onDelete={async (log) => {
                 try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
                 catch (err) { if (err.status === 401) { signedOut(); return ""; } return err.message; }
