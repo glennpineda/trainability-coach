@@ -167,6 +167,22 @@ test("a client connects their ring from /me; their trainer sees it", async () =>
   assert.equal(r.body.readiness[clientId].score, 58);
 });
 
+/* A workout's summary (Glenn, 31 Dec 2026): the ring's heart rate over a workout just ended, for the trainer and on /me. */
+test("a workout just ended: the ring's heart rate over it, for its summary", async () => {
+  const end = Date.now() - 60000, start = end - 50 * 60000;
+  const r = await call("trainer", "GET", `/clients/${clientId}/tracker/session?start=${start}&end=${end}&${tz}`);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.connected, r.body.tracker], [true, "oura"]);
+  assert.ok(r.body.after.heart.peak >= r.body.after.heart.avg && r.body.after.heart.avg > 0, JSON.stringify(r.body.after));
+  assert.ok(Number.isInteger(r.body.after.heart.hardMinutes), "with their age, minutes hard");
+  const mine = await call("client", "GET", `/me/tracker/session?start=${start}&end=${end}&${tz}`);
+  assert.equal(mine.body.after.heart.avg, r.body.after.heart.avg);
+  /* Not a workout to come, nor one longer than ten hours; nobody else's client. */
+  assert.equal((await call("trainer", "GET", `/clients/${clientId}/tracker/session?start=${start}&end=${Date.now() + 3600000}`)).status, 400);
+  assert.equal((await call("trainer", "GET", `/clients/${clientId}/tracker/session?start=${end - 11 * 3600000}&end=${end}`)).status, 400);
+  assert.notEqual((await call("trainer", "GET", `/clients/cli000nope000/tracker/session?start=${start}&end=${end}`)).status, 200);
+});
+
 /* Oura's API agreement, 4(d): its data is never given to an AI model (Glenn, 29 Dec 2026: "Yes take Oura out of
    Billy"). With Avery's ring connected, Billy's client_progress carries nothing of it, and Oura isn't asked. */
 test("Billy never gets the ring: nothing of Oura in client_progress, and Oura not asked", async () => {

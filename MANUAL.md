@@ -2927,7 +2927,25 @@ or **Close**.
    *It finishes at 7:31 PM (49 min). 1 exercise has fewer sets than planned
    and 1 has none: they're kept as they are.* Tap **End workout**, or **Keep
    going** to carry on.
-3. It says *Saving…*, then *Day A logged.*, and the card goes.
+3. It says *Saving…*, and the card goes. **Workout done** shows a summary
+   of it before anything else:
+   - the day, who it was for, the date and the times, such as *Avery Stone
+     · Wed, Dec 30 · 5:47 PM to 6:35 PM*;
+   - **Time** (*47 min*, *planned about 45*), **Exercises** (*2 of 6*, *4
+     not done*), **Working sets** (with the reps), and **Lifted**: reps
+     times weight over the working sets, such as *1,400 lb* (with no
+     weights, **Effort** from **How it went** instead);
+   - with a ring or watch connected (4.11), **From the Oura ring** (or
+     WHOOP, or the Fitbit): **Average** and **Peak** heart rate over the
+     workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP
+     gives its **Strain**), how far it came down in the 15 minutes after,
+     and that morning's readiness. The ring sends when their phone syncs
+     with its app, so it may not be in yet: *The heart rate isn't in yet
+     ... It shows on the session later.*;
+   - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or
+     *Not done*, with any change or pain.
+4. Tap **Done**: it says *Day A logged.* and goes back to where you
+   started it.
 
 **Cancel** at the foot asks **Cancel the workout?** (*Nothing of it is
 saved, and the clock stops.*): tap **Cancel the workout**, or **Keep

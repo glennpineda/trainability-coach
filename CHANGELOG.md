@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Ending a workout shows Workout done: its time, exercises, sets and weight lifted, each exercise, and, with a ring or watch connected, the heart rate over it and that morning's readiness. Done goes back.
+
 - Logging a session: Change something (was Something was changed) opens in a box, with Make this a permanent change. A trainer's own goes on the program when the log is saved; a client's is sent to the trainer, under Needs you now and on the program, to Approve, Change it or Dismiss. A new notification, Program changes clients ask for.
 
 - Logging a session: Warm-up is a button beside Add a set, which is the wider of the two.

@@ -2429,6 +2429,37 @@ const clientTracker = asSignedIn("GET /clients/tracker", async (req, res, user) 
     res.json({ ...(await trackerAnswer(client.id, { tz, client, sessions, studioClient })), units: await trainerSettings.unitsOf(user.id) });
   } catch (err) { console.warn(`A tracker couldn't be read: ${err.message}`); trackerDown(res, err, { tracker: (await trackers.statusOf(client.id).catch(() => null))?.kind || null }); }
 });
+/* Around a workout just ended, for its summary (Glenn, 31 Dec 2026: "when you end a workout, it would be nice to have
+   a summary of the workout (including data from the connected device if possible)"): the tracker's heart rate over
+   it, the recovery after and the readiness that morning (trackers.around, as Studio's /client-link/oura/session).
+   ?start=&end= in ms. `{ connected: false }` without a tracker. */
+const MAX_SESSION_MS = 10 * 3600000;
+const sessionTracker = async (req, res, clientId, dateOfBirth) => {
+  res.set("Cache-Control", "private, no-store");
+  const startMs = Number(req.query.start), endMs = Number(req.query.end);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs || endMs - startMs > MAX_SESSION_MS || endMs > Date.now() + 60000) {
+    return res.status(400).json({ error: "Which workout? start and end.", code: "invalid" });
+  }
+  const status = await trackers.statusOf(clientId);
+  if (!status) return res.json({ connected: false });
+  const tracker = { tracker: status.kind, scoreName: TRACKERS[status.kind].score };
+  let date;
+  try { date = new Intl.DateTimeFormat("en-CA", { timeZone: tzOf(req) }).format(new Date(startMs)); } catch { date = new Date(startMs).toISOString().slice(0, 10); }
+  try {
+    const got = await trackers.around(status.kind, clientId, { date, startMs, endMs, dateOfBirth });
+    if (!got) return res.json({ connected: false });
+    res.json({ connected: true, ...tracker, ...got });
+  } catch (err) { console.warn(`A tracker couldn't be read for a summary: ${err.message}`); trackerDown(res, err, tracker); }
+};
+app.get("/api/clients/:client/tracker/session", asSignedIn("GET /clients/tracker/session", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const client = (await myClients(req, user)).find(c => c.id === req.params.client);
+  await sessionTracker(req, res, req.params.client, client?.dateOfBirth || "");
+}));
+app.get("/api/me/tracker/session", asClient("GET /me/tracker/session", async (req, res, me) => {
+  await sessionTracker(req, res, me.client.id, me.client.date_of_birth || "");
+}));
 app.get("/api/clients/:client/oura", clientTracker);
 app.get("/api/clients/:client/tracker", clientTracker);
 /* A link for a client who can't sign in to Coach's /me (a client of Trainability Studio): seven days, once; they pick

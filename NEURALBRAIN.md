@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Workout done: a summary when a workout ends, with the tracker's heart rate** (31 Dec 2026; Glenn: "when you end a workout, it would be nice to have a summary of the workout (including data from the connected device if possible) before you go back to the training page."). Build 1.0.309.
+
+Studio first: it has no workout summary (searched its src for one), so this is Coach's own, built from what Coach already has: the log's own sets, and for the device `trackers.around`, the same reading Studio's member page gets through /api/client-link/oura/session.
+
+**The screen** (src/programs/LogSession.jsx `WorkoutSummary`). After **End workout** has saved (not Mark it done, Save the session or a change to a past one), `save` keeps a summary instead of calling `onSaved`, and the log's form is hidden under it: *✓ Workout done*, the day, then who (not on /me), the date and *5:47 PM to 6:35 PM*. Four tiles: **Time** (minutes, *planned about 45*), **Exercises** (*2 of 6*, *4 not done* or *every one*), **Working sets** (with the reps), **Lifted** (reps × weight over working sets, body-weight sets left out, in lb or kg), or **Effort** in its place when nothing was weighed. With a tracker: **From the Oura ring** (WHOOP, the Fitbit) with **Average** and **Peak** bpm and **Hard** minutes at 80% of the maximum (WHOOP's **Strain** in its place), *Down to 113 bpm within 15 minutes, 58 under the peak.*, and that morning's readiness (`MorningCard`, as Start the workout? shows it); while the ring hasn't synced, *The heart rate isn't in yet: it comes when their phone syncs with the Oura app. It shows on the session later.* (WHOOP: it scores a workout a little after it ends). Then **Exercises**: each with its number in its colour, what was done (`entryText`) or *Not done*, the change and the pain. **Done** (also Enter or Escape) calls `onSaved`, so the toast *Push logged.* and going back are as before.
+
+**Server.** GET /api/clients/:client/tracker/session and GET /api/me/tracker/session, `?start=&end=` in ms (refused when it ends in the future or runs over ten hours): `{ connected: false }`, or the tracker, its score name and `trackers.around` for the day in the person's zone, with the client's date of birth for the maximum heart rate. Only for the trainer's own clients (`ownClient`).
+
+**Checked.** test/oura.test.mjs, new test: against the stand-in Oura, the trainer's and the client's routes give the heart rate over a 50-minute workout (peak ≥ average, whole minutes hard), refused for a workout to come, one over ten hours and another trainer's client. In Chromium at 390 (dark and light) with the stand-in Oura (node test/fake-oura.mjs) connected from /me and the page's clock started 48 minutes back: two exercises logged, End workout, the summary with the ring's numbers and the morning's readiness, Done gone back with the toast. No page errors. Not seen on /me in the browser, with WHOOP or a Fitbit, nor on the iPhone.
+
+Files: src/programs/LogSession.jsx, server/index.js, test/oura.test.mjs, MANUAL.md (5.7 Ending it), CHANGELOG.md.
+
 **Change something, in a box, with a permanent change the trainer approves** (31 Dec 2026; Glenn: "During logging, we need a way to permanently change (swap) an exercise on the workout. Maybe as part of "something was changed" (also rename this to "change something). Can we have something was changed content into a dialog instead so we don't need to scroll? On that dialog, have a tick box that says it's a permanent change, that sends it to the trainer for approval (or any changes the trainer decides)"; asked how the trainer approves, he chose "On the program": the client's waits on the program with Approve, Change it and Dismiss, plus a notification and Needs you now; the trainer's own goes on when the log is saved). Build 1.0.308.
 
 **The log** (src/programs/LogSession.jsx). The ⋯'s *Something was changed* / *Nothing was changed* pair is one row, **Change something** (*Change what was changed* once there is one), opening `ChangeDialog`: the same What was changed? and Why? chips and `PickExercise` as were under the exercise, then a tick, **Make this a permanent change**, with *Changes Avery's program to this from now on, when you save the log.* for the trainer, or *Asks your trainer to change your program to this from now on. They approve it, or change it their own way.* on /me. **Save** (off until a swap's exercise is chosen), and **Take the change off** (or **Cancel** when there is none). Under the exercise the change is a tappable amber line that opens the box again: *Swapped for Wall push-up (pain) · permanent* (· *asking to keep it* on /me, · *on the program* once answered). A change already answered shows *Put on the program* (or what the trainer did) in place of the tick. The inline section under the exercise is gone.
@@ -5215,7 +5227,25 @@ or **Close**.
    *It finishes at 7:31 PM (49 min). 1 exercise has fewer sets than planned
    and 1 has none: they're kept as they are.* Tap **End workout**, or **Keep
    going** to carry on.
-3. It says *Saving…*, then *Day A logged.*, and the card goes.
+3. It says *Saving…*, and the card goes. **Workout done** shows a summary
+   of it before anything else:
+   - the day, who it was for, the date and the times, such as *Avery Stone
+     · Wed, Dec 30 · 5:47 PM to 6:35 PM*;
+   - **Time** (*47 min*, *planned about 45*), **Exercises** (*2 of 6*, *4
+     not done*), **Working sets** (with the reps), and **Lifted**: reps
+     times weight over the working sets, such as *1,400 lb* (with no
+     weights, **Effort** from **How it went** instead);
+   - with a ring or watch connected (4.11), **From the Oura ring** (or
+     WHOOP, or the Fitbit): **Average** and **Peak** heart rate over the
+     workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP
+     gives its **Strain**), how far it came down in the 15 minutes after,
+     and that morning's readiness. The ring sends when their phone syncs
+     with its app, so it may not be in yet: *The heart rate isn't in yet
+     ... It shows on the session later.*;
+   - **Exercises**: each one, what was done (such as *2 × 10 at 25 lb*) or
+     *Not done*, with any change or pain.
+4. Tap **Done**: it says *Day A logged.* and goes back to where you
+   started it.
 
 **Cancel** at the foot asks **Cancel the workout?** (*Nothing of it is
 saved, and the clock stops.*): tap **Cancel the workout**, or **Keep

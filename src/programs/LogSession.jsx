@@ -231,6 +231,104 @@ function Countdown({ onGo }) {
 /* This morning's from their tracker, on Start the workout? (Glenn, 30 Dec 2026: "If connected to a device (such as
    Oura), let's show relevant info before you start the exercise?"): the score in its colour, then HRV, resting heart
    rate, the night's sleep and what was low. A Fitbit has no score, only the rest. */
+/*
+ * The workout's summary, once it has ended (Glenn, 31 Dec 2026: "when you end a workout, it would be nice to have a
+ * summary of the workout (including data from the connected device if possible) before you go back to the training
+ * page"). Shown in the log's place after End workout has saved it: how long, how much was done, each exercise in a
+ * line, how it went, and, with a tracker connected, the heart rate over it from the ring or watch (trackers.around,
+ * as Studio's session readout): average, peak, minutes hard and, for WHOOP, strain; the readiness that morning. The
+ * ring sends when the phone syncs, so it may not be in yet: it says so, and it is on the session later. Done goes
+ * back to where the workout was started from.
+ */
+function WorkoutSummary({ s, onDone }) {
+  const [dev, setDev] = useState(s.trackerPath ? "loading" : null);
+  useEffect(() => {
+    if (!s.trackerPath) return undefined;
+    let alive = true;
+    apiRequest("GET", s.trackerPath).then(o => alive && setDev(o)).catch(() => alive && setDev(null));
+    return () => { alive = false; };
+  }, [s.trackerPath]);
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape" || e.key === "Enter") onDone(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onDone]);
+  const mins = Math.max(1, Math.round((s.endMs - s.startMs) / 60000));
+  const lb = s.units !== "metric";
+  const vol = Math.round(lb ? s.volumeKg * 2.20462 : s.volumeKg);
+  const tile = (label, big, small, key) => (
+    <div key={key} className="rounded-[10px] border px-3 py-2 min-w-0" style={{ borderColor: "var(--iron-line)" }} data-summary-tile={key}>
+      <span className="block text-xs" style={muted}>{label}</span>
+      <span className="block text-xl font-medium tabular-nums truncate">{big}</span>
+      {small && <span className="block text-xs truncate" style={muted}>{small}</span>}
+    </div>
+  );
+  const t = dev && dev !== "loading" && dev.connected ? trackerOf(dev.tracker) : null;
+  const heart = t ? dev.after?.heart : null;
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="cx-summary-title" className="cx-card w-full sm:max-w-lg flex flex-col" style={{ maxHeight: "92dvh", color: "var(--ink)" }} data-log-summary="">
+      <div className="p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
+        <p className="text-sm font-medium flex items-center gap-1.5" style={{ color: "var(--accent)" }}><Check size={16} aria-hidden="true" /> Workout done</p>
+        <h2 id="cx-summary-title" className="cx-display text-xl">{s.dayName}</h2>
+        <p className="text-sm" style={muted}>{[s.who, new Date(s.startMs).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), `${clockText(s.startMs)} to ${clockText(s.endMs)}`].filter(Boolean).join(" · ")}</p>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 grid gap-3 content-start">
+        <div className="grid grid-cols-2 gap-2">
+          {tile("Time", `${mins} min`, s.plannedMins ? `planned about ${s.plannedMins}` : null, "time")}
+          {tile("Exercises", `${s.done} of ${s.total}`, s.done === s.total ? "every one" : `${s.total - s.done} not done`, "exercises")}
+          {tile("Working sets", s.sets, s.reps ? `${s.reps.toLocaleString("en-US")} reps` : null, "sets")}
+          {vol > 0 ? tile("Lifted", `${vol.toLocaleString("en-US")} ${lb ? "lb" : "kg"}`, "reps × weight, working sets", "volume")
+            : tile("Effort", s.effort ? `${s.effort} / 10` : "Not said", s.effort ? EFFORT[s.effort] : "on How it went", "effort")}
+        </div>
+
+        {dev === "loading" && <p className="text-sm" style={muted} data-summary-device="loading"><BusyWords>Asking the tracker…</BusyWords></p>}
+        {t && (
+          <section className="rounded-[10px] border p-3 grid gap-2" style={{ borderColor: "var(--iron-line)" }} data-summary-device={dev.tracker}>
+            <p className="text-sm font-medium">From {t.by === "the ring" ? "the Oura ring" : t.by}</p>
+            {heart ? (
+              <div className="grid grid-cols-3 gap-2">
+                {tile("Average", `${heart.avg}`, "bpm", "avg")}
+                {tile("Peak", `${heart.peak}`, "bpm", "peak")}
+                {heart.strain != null ? tile("Strain", `${Math.round(heart.strain * 10) / 10}`, "WHOOP, of 21", "strain")
+                  : tile("Hard", heart.hardMinutes != null ? `${heart.hardMinutes} min` : "–", heart.hardMinutes != null ? "at 80% of max" : "no max heart rate", "hard")}
+              </div>
+            ) : (
+              <p className="text-sm" style={muted} data-summary-waiting="">
+                {dev.after?.waiting
+                  ? `The heart rate isn't in yet: ${dev.tracker === "whoop" ? "WHOOP scores a workout a little after it ends" : `it comes when ${s.self ? "your" : "their"} phone syncs with the ${t.name} app`}. It shows on the session later.`
+                  : "No heart rate came for this workout."}
+              </p>
+            )}
+            {dev.after?.recovery && <p className="text-xs" style={muted}>Down to {dev.after.recovery.bpm} bpm within {dev.after.recovery.minutes} minutes, {dev.after.recovery.drop} under the peak.</p>}
+            {dev.before && <MorningCard m={{ ...dev.before, tracker: dev.tracker }} />}
+          </section>
+        )}
+
+        <section className="grid gap-1" data-summary-exercises="">
+          <p className="text-sm font-medium">Exercises</p>
+          {s.items.map((x, k) => (
+            <div key={k} className="flex gap-2 text-sm py-1 border-t first:border-t-0" style={{ borderColor: "var(--iron-line)" }}>
+              <span className="w-7 flex-none text-xs font-semibold pt-0.5" style={{ color: x.color }}>{x.label}</span>
+              <div className="min-w-0">
+                <span className="block font-medium">{x.name}</span>
+                <span className="block text-xs" style={x.text ? muted : { color: "var(--ember)" }}>{x.text || "Not done"}</span>
+                {x.change && <span className="block text-xs" style={{ color: "#B7791F" }}>{x.change}</span>}
+                {x.pain && <span className="block text-xs" style={{ color: "var(--ember)" }}>{x.pain}</span>}
+              </div>
+            </div>
+          ))}
+        </section>
+        {(s.effort || s.felt) && vol > 0 && (
+          <p className="text-sm" data-summary-went=""><span style={muted}>How it went: </span>{[s.effort ? `${s.effort} out of 10, ${EFFORT[s.effort].toLowerCase()}` : "", s.felt].filter(Boolean).join(" · ")}</p>
+        )}
+      </div>
+      <div className="p-4 border-t flex-none" style={{ borderColor: "var(--iron-line)" }}>
+        <button type="button" autoFocus className="cx-btn-primary w-full py-2.5 text-sm" onClick={onDone} data-summary-done="">Done</button>
+      </div>
+    </div>
+  );
+}
+
 function MorningCard({ m }) {
   const t = trackerOf(m.tracker);
   const bits = [m.hrv != null ? `HRV ${m.hrv}` : "", m.restingHr != null ? `resting ${m.restingHr} bpm` : "", m.sleepSeconds ? `slept ${sleepWords(m.sleepSeconds)}` : ""].filter(Boolean);
@@ -472,6 +570,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const [touched, setTouched] = useState(null);
   const [focusAt, setFocusAt] = useState(null);
   const [plating, setPlating] = useState(null);
+  /* The summary shown once End workout has saved it. */
+  const [summary, setSummary] = useState(null);
   /* The exercise Change something is open for. */
   const [changingAt, setChangingAt] = useState(null);
   /* The client's latest body weight (Measurements), shown in Plates beside BW; the trainer's view only (/me can't
@@ -641,7 +741,27 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         : existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
       dropDraft(keyOf);
       clearLive(keyOf);
-      onSaved?.(out, day);
+      if (extra.end && !marked) {
+        const endMs = msOf(doneOn, extra.end) ?? Date.now();
+        const work = rows.map(r => asSets(r).filter(x => !x.warmup));
+        const startMs = startedMs ?? endMs - 60000;
+        setSummary({
+          out, dayName: day.name, who: self ? "" : program.clientName || "", self, units, plannedMins,
+          startMs, endMs: Math.max(endMs, startMs + 60000),
+          total: rows.length, done: entries.filter(x => x.done).length,
+          sets: work.reduce((t, w) => t + w.length, 0),
+          reps: work.reduce((t, w) => t + w.reduce((u, x) => u + (x.reps || 0), 0), 0),
+          volumeKg: work.reduce((t, w) => t + w.reduce((u, x) => u + (!x.bodyweight && x.reps && x.weightKg ? x.reps * x.weightKg : 0), 0), 0),
+          effort: details.effort || null, felt: (FELT.find(([k]) => k === details.felt) || [])[1] || "",
+          items: rows.map((r, i) => {
+            const got = asSets(r);
+            return { label: labels[i]?.label, color: groupColor[i], name: r.e.name,
+              text: got.length ? entryText({ done: true, planned: r.planned, sets: got }, units) : r.change?.kind ? "Done" : "",
+              change: r.change?.kind ? changeText({ ...r, done: true }) : "", pain: r.pain && (r.pain.joints?.length || r.pain.level) ? painText(r) : "" };
+          }),
+          trackerPath: existing ? null : `${self ? "/me" : `/clients/${encodeURIComponent(program.clientId)}`}/tracker/session?start=${startMs}&end=${Math.max(endMs, startMs + 60000)}`,
+        });
+      } else onSaved?.(out, day);
     } catch (err) {
       if (err.status === 401 && onSignedOut) onSignedOut();
       else setError(err.message || "That didn't save. Try again.");
@@ -1111,8 +1231,9 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* Sent to the page's body, as every other dialog is (ExerciseDialog). */
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
-      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start" || mode === "count"}
-        className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ height: "92dvh", maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" ? { display: "none" } : {}) }}>
+      {summary && <WorkoutSummary s={summary} onDone={() => onSaved?.(summary.out, day)} />}
+      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start" || mode === "count" || !!summary}
+        className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ height: "92dvh", maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" || summary ? { display: "none" } : {}) }}>
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
           {/* Its how-to behind an (i) beside the title, Studio's Intro (its primitives.jsx; Glenn, 30 Dec 2026: "Let's put
