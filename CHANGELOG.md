@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Program designer: a link button on the line between two exercises makes them a superset in one tap.
+
 - The load calculator on a lift that isn't a barbell is one number with +1 to +55 (and minus) steps.
 
 - Logging: each set is just its number, bold in the exercise's colour (W for a warm-up), so the boxes are wider.

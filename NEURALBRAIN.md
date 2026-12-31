@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Link two exercises from the line between them** (31 Dec 2026; Glenn, marking the gap between Lat pulldown and Seated row machine in the designer: "It would be nice if we have an icon here as a short cut to linking these two exercises as a superset"). Build 1.0.317.
+
+src/programs/Designer.jsx, the day's exercise list: with Edit on, each exercise after the first that isn't already with the one above has a round icon button (Link2, 36px, chalk behind it so it sits on the hairline) centred on the line above it (`data-link-above`; aria *Do Inverted row and Chin-up together*, title *Link: do these together*). It sends the PATCH /program-exercises/:id `{ superset: true }` the Details tick sends, so nothing new on the server; the toast *Inverted row and Chin-up: done together.* Linking onto a superset makes a giant set, as the tick does. Unlink stays beside the bin; no link button between two already together. Icon button, as Unlink: it saves at once and a word wouldn't fit the line. Checked in Chromium at 390, dark and light, on a Coach IQ pull day: six link buttons, one tap, *1a Inverted row* and *1b Chin-up* under *Superset · 2 together*, five left; check-ui passes; no page errors.
+
+Files: src/programs/Designer.jsx, MANUAL.md (the superset bullet), CHANGELOG.md.
+
 **The load calculator off the barbell: one number with steps** (31 Dec 2026; Glenn: "also on the load calculator, when it is not a barbell exercise, maybe we can just have a number that we edit but have +1, +2.5, +5, +10, +15, +25, +35, +45, +55 ? and the negative values as well."). Build 1.0.316.
 
 src/programs/Plates.jsx takes `barbell` (LogSession passes the program exercise's `barbell`, set by programs.js from the library's isBarbell, and already on /me's programs). Not a barbell, the **Weights** side is titled **Weight** and is one big box (*The weight, in lb*, `data-plates-amount`, the set's weight to start) with **Add** (+1 … +55) and **Take off** (−1 … −55, and **Clear**) in rows of five: the plate sizes, `PLATES[unit]` smallest first, so in kg +0.5 … +25. A step never goes under 0 (the minus buttons are off at 0); lb/kg converts the number (`shownWeight`, to the gym step); **Use 37.5 lb for set 1** puts it in the set in the log's units. A barbell lift keeps Plates as it was; **Body weight (BW)** is the same on both. Checked in Chromium at 390, dark, on /me: a push-up set at 25, +10 +5 −2.5 → *37.5*, **Use 37.5 lb for set 1**, the box then 37.5; no page errors. (The sample push-up isn't a barbell lift; a dumbbell lift opens the same.)
@@ -4964,9 +4970,12 @@ of your own, such as a client's home, is never questioned.
 - **A superset or a giant set**: in its box (**Details**), tick **Done
   together with the exercise above (a superset; three or more together are a
   giant set)**. (A day's first exercise has nothing above it, so it has no
-  tick box.) They then share a number, such as **2a** and **2b**, and the
+  tick box.) Or, with **Edit** on, tap the **link** button (a chain in a
+  circle) on the line between two exercises: it says, for example,
+  *Inverted row and Chin-up: done together.* Two that are already together
+  have none. They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
-  for three or more).
+  for three or more; linking an exercise to a superset makes one).
   To take one out, tap the **unlink** button (a broken chain, beside the
   bin; it says *Unlink* when you hold the pointer on it). It says, for example,
   *Dumbbell fly: out of the giant set.* The rest stay together (a giant set

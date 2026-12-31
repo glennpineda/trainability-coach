@@ -746,7 +746,17 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 const starts = size > 1 && !e.superset;
                 const mine = points(c => c.exercise === e.id);
                 return (
-                  <div id={`ex-${e.id}`} className={`py-2.5 rounded-lg transition-colors duration-700${i > 0 ? " border-t" : ""}`} style={{ ...line, ...(flash === e.id ? { background: "var(--accent-soft)" } : {}) }}>
+                  <div id={`ex-${e.id}`} className={`relative py-2.5 rounded-lg transition-colors duration-700${i > 0 ? " border-t" : ""}`} style={{ ...line, ...(flash === e.id ? { background: "var(--accent-soft)" } : {}) }}>
+                    {/* Link it with the one above in one tap, on the line between them (Glenn, 31 Dec 2026: "It would be nice
+                        if we have an icon here as a short cut to linking these two exercises as a superset"): a superset,
+                        or a giant set when either is in one already. Unlink stays beside the bin. */}
+                    {editing && i > 0 && !e.superset && (
+                      <button type="button" className="cx-icon-btn absolute left-1/2 -translate-x-1/2 -top-[18px] !w-9 !h-9 !rounded-full z-[1]" style={{ background: "var(--chalk)" }}
+                        disabled={busy} data-link-above={e.id} aria-label={`Do ${d.exercises[i - 1].name} and ${e.name} together`} title="Link: do these together"
+                        onClick={async () => { if (await call("PATCH", `/program-exercises/${e.id}`, { superset: true })) setToast({ message: `${d.exercises[i - 1].name} and ${e.name}: done together.`, id: Date.now() }); }}>
+                        <Link2 size={15} aria-hidden="true" />
+                      </button>
+                    )}
                     {starts && <div className="text-sm font-semibold mb-1 ml-9" style={{ color: "var(--accent)" }}>{groupName(size)} · {size} together, little rest between</div>}
                     <div className="flex items-start gap-2">
                       <span className="text-xs font-semibold w-7 flex-none pt-0.5" style={{ color: inPair ? "var(--accent)" : "var(--iron)" }}>

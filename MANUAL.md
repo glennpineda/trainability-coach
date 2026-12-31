@@ -2610,9 +2610,12 @@ of your own, such as a client's home, is never questioned.
 - **A superset or a giant set**: in its box (**Details**), tick **Done
   together with the exercise above (a superset; three or more together are a
   giant set)**. (A day's first exercise has nothing above it, so it has no
-  tick box.) They then share a number, such as **2a** and **2b**, and the
+  tick box.) Or, with **Edit** on, tap the **link** button (a chain in a
+  circle) on the line between two exercises: it says, for example,
+  *Inverted row and Chin-up: done together.* Two that are already together
+  have none. They then share a number, such as **2a** and **2b**, and the
   first is headed *Superset · 2 together, little rest between* (or *Giant set*
-  for three or more).
+  for three or more; linking an exercise to a superset makes one).
   To take one out, tap the **unlink** button (a broken chain, beside the
   bin; it says *Unlink* when you hold the pointer on it). It says, for example,
   *Dumbbell fly: out of the giant set.* The rest stay together (a giant set
