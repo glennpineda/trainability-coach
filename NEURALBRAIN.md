@@ -22,6 +22,21 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A day's Log this session says just Log on a phone** (31 Dec 2026; Glenn, with a phone screenshot of the day's
+buttons wrapped under its name: "when theres little room, rename the "log this session" to just "log"").
+
+Build 1.0.337.
+
+How it was done. In the day's head (`src/programs/Designer.jsx`, `data-log-day`) the words are two spans: *Log*
+below Tailwind's `sm` width (640px) and *Log this session* from it up; the button keeps `aria-label="Log this
+session"` for screen readers. On a phone, Edit and Log now fit on the line beside the day's name instead of wrapping
+under it. The manual (6.1) says that on a phone it reads just **Log**.
+
+Checks: check-ui, build, `npm test` 201 pass. Screenshots: phone dark and light (Log, beside the name), computer dark
+(Log this session).
+
+Files: src/programs/Designer.jsx, MANUAL.md, package.json, package-lock.json.
+
 **A day's Edit on the left, Log this session on the right** (31 Dec 2026; Glenn: "put the edit button to the left and
 more button to the right of that row of buttons. The same with the workout day buttons, let's put the "log" button to
 the right and the edit button to the left").
@@ -5464,7 +5479,7 @@ it.
 **Starting it.**
 
 1. Open the program (5.1) and find the day you're training. At the top of
-   the day, to the right of **Edit**, tap **Log this session**. (From the **Programs** list it is
+   the day, to the right of **Edit**, tap **Log this session** (on a phone it says just **Log**). (From the **Programs** list it is
    quicker: tap **Log a session** on the program's row. A program with one
    day goes straight on; with more, **Which day was it?** asks first: tap
    the day. Each row also says when the program was last logged, such as

@@ -712,8 +712,10 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                     button to the left"); not while the day is being edited ("I think the log session button should
                     be hidden when we are on edit mode"). */}
                 {!p.frozen && !editing && d.exercises.length > 0 && p.clientId && (
-                  <button type="button" className="cx-btn-primary min-h-[40px] ml-1 inline-flex items-center gap-1.5 px-3.5 text-sm" onClick={() => setLogging(d)} data-log-day="">
-                    <ClipboardCheck size={15} aria-hidden="true" /> Log this session
+                  <button type="button" className="cx-btn-primary min-h-[40px] ml-1 inline-flex items-center gap-1.5 px-3.5 text-sm" onClick={() => setLogging(d)} data-log-day="" aria-label="Log this session">
+                    {/* Just "Log" where there is little room (Glenn, 31 Dec 2026: "when theres little room, rename the "log
+                        this session" to just "log""). */}
+                    <ClipboardCheck size={15} aria-hidden="true" /> <span className="sm:hidden">Log</span><span className="hidden sm:inline">Log this session</span>
                   </button>
                 )}
               </div>

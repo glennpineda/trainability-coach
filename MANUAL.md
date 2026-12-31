@@ -2787,7 +2787,7 @@ it.
 **Starting it.**
 
 1. Open the program (5.1) and find the day you're training. At the top of
-   the day, to the right of **Edit**, tap **Log this session**. (From the **Programs** list it is
+   the day, to the right of **Edit**, tap **Log this session** (on a phone it says just **Log**). (From the **Programs** list it is
    quicker: tap **Log a session** on the program's row. A program with one
    day goes straight on; with more, **Which day was it?** asks first: tap
    the day. Each row also says when the program was last logged, such as
