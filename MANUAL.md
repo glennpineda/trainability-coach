@@ -2931,10 +2931,12 @@ or **Close**.
    shows a summary of it before anything else:
    - the day, who it was for, the date and the times, such as *Avery Stone
      · Wed, Dec 30 · 5:47 PM to 6:35 PM*;
-   - **Time** (*47 min*, *planned about 45*), **Exercises** (*2 of 6*, *4
-     not done*), **Working sets** (with the reps), and **Lifted**: reps
-     times weight over the working sets, such as *1,400 lb* (with no
-     weights, **Effort** from **How it went** instead);
+   - what was done against the plan: **Time** (*47 of 45 min*),
+     **Exercises** (*2 of 6*, *exercises done*), **Sets** (*5 of 15*, *sets
+     completed · 50 reps*: working sets, against the first number of each
+     plan's sets), and **Lifted**: reps times weight over the working
+     sets, such as *1,400 lb* (with no weights, **Effort** from **How it
+     went** instead);
    - with a ring or watch connected (4.11), **From the Oura ring** (or
      WHOOP, or the Fitbit): **Average** and **Peak** heart rate over the
      workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP

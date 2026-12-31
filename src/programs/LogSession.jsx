@@ -279,9 +279,10 @@ function WorkoutSummary({ s, onDone }) {
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-4 grid gap-3 content-start">
         <div className="grid grid-cols-2 gap-2">
-          {tile("Time", `${mins} min`, s.plannedMins ? `planned about ${s.plannedMins}` : null, "time")}
-          {tile("Exercises", `${s.done} of ${s.total}`, s.done === s.total ? "every one" : `${s.total - s.done} not done`, "exercises")}
-          {tile("Working sets", s.sets, s.reps ? `${s.reps.toLocaleString("en-US")} reps` : null, "sets")}
+          {/* Done against planned (Glenn, 31 Dec 2026: "Let's have 10 of 10 exercises done, 20 of 24 sets completed. Etc as well"). */}
+          {tile("Time", `${mins} of ${s.plannedMins || mins} min`, s.plannedMins ? "minutes, of the plan" : "minutes", "time")}
+          {tile("Exercises", `${s.done} of ${s.total}`, "exercises done", "exercises")}
+          {tile("Sets", `${s.sets} of ${s.plannedSets}`, `sets completed${s.reps ? ` · ${s.reps.toLocaleString("en-US")} reps` : ""}`, "sets")}
           {vol > 0 ? tile("Lifted", `${vol.toLocaleString("en-US")} ${lb ? "lb" : "kg"}`, "reps × weight, working sets", "volume")
             : tile("Effort", s.effort ? `${s.effort} / 10` : "Not said", s.effort ? EFFORT[s.effort] : "on How it went", "effort")}
         </div>
@@ -754,6 +755,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           startMs, endMs: Math.max(endMs, startMs + 60000),
           total: rows.length, done: entries.filter(x => x.done).length,
           sets: work.reduce((t, w) => t + w.length, 0),
+          plannedSets: rows.reduce((t, r) => t + plannedSetCount(r.planned), 0),
           reps: work.reduce((t, w) => t + w.reduce((u, x) => u + (x.reps || 0), 0), 0),
           volumeKg: work.reduce((t, w) => t + w.reduce((u, x) => u + (!x.bodyweight && x.reps && x.weightKg ? x.reps * x.weightKg : 0), 0), 0),
           effort: details.effort || null, felt: (FELT.find(([k]) => k === details.felt) || [])[1] || "",

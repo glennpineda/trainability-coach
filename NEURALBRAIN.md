@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Workout done: done against the plan** (31 Dec 2026; Glenn: "Let's have 10 of 10 exercises done, 20 of 24 sets completed. Etc as well"). Build 1.0.312.
+
+src/programs/LogSession.jsx `WorkoutSummary` tiles: **Time** *47 of 45 min* / *minutes, of the plan* (the day's minutes, or the worked-out ones; *minutes* alone when there is no plan), **Exercises** *2 of 6* / *exercises done*, **Sets** (was Working sets) *5 of 15* / *sets completed · 50 reps*: working sets against `plannedSetCount` summed over the day (the first number of "3–4"), kept as `plannedSets` when End workout saves. **Lifted** unchanged. The first try, *minutes, of about the planned*, was cut off at 390, so shorter. Checked in Chromium at 390, dark and light, with the stand-in Oura; no page errors.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 Ending it), CHANGELOG.md.
+
 **Workout done: only the tracker's numbers for the workout** (31 Dec 2026; Glenn: "On the summary, just show the data from the connected device that is related to the workout they just did. If the readiness was from this morning then we don't need to show that."). Build 1.0.311.
 
 src/programs/LogSession.jsx `WorkoutSummary`: the morning's readiness card (`MorningCard` of `before`) is gone from **From the Oura ring**; it keeps **Average**, **Peak**, **Hard** (or WHOOP's **Strain**), the recovery after, and the not-yet-synced line. The route still sends `before` (it is `trackers.around`, as Studio's); the summary just doesn't show it. Start the workout? still shows the morning, as before. Checked in Chromium at 390, dark and light, with the stand-in Oura; no page errors.
@@ -5243,10 +5249,12 @@ or **Close**.
    shows a summary of it before anything else:
    - the day, who it was for, the date and the times, such as *Avery Stone
      · Wed, Dec 30 · 5:47 PM to 6:35 PM*;
-   - **Time** (*47 min*, *planned about 45*), **Exercises** (*2 of 6*, *4
-     not done*), **Working sets** (with the reps), and **Lifted**: reps
-     times weight over the working sets, such as *1,400 lb* (with no
-     weights, **Effort** from **How it went** instead);
+   - what was done against the plan: **Time** (*47 of 45 min*),
+     **Exercises** (*2 of 6*, *exercises done*), **Sets** (*5 of 15*, *sets
+     completed · 50 reps*: working sets, against the first number of each
+     plan's sets), and **Lifted**: reps times weight over the working
+     sets, such as *1,400 lb* (with no weights, **Effort** from **How it
+     went** instead);
    - with a ring or watch connected (4.11), **From the Oura ring** (or
      WHOOP, or the Fitbit): **Average** and **Peak** heart rate over the
      workout, minutes **Hard** (at 80% of their maximum heart rate; WHOOP
