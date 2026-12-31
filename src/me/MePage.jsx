@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronRight, History, KeyRound, NotebookPen, ScanFace, Trash2 } from "lucide-react";
+import { ChevronRight, History, KeyRound, NotebookPen, ScanFace, Store, Trash2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { applyLook, lookOf, rememberLook, DEFAULT_LOOK } from "../lib/look";
 import { AccessibilityDialog } from "../chrome/AccessibilityDialog";
@@ -27,6 +27,7 @@ import { entryText, painText, changeText, doneLine } from "../lib/workout-log";
 import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
 import { MeOura } from "../oura/MeOura";
 import { MeNutrition } from "./MeNutrition";
+import { StoreBrowse } from "../store/StoreBrowse";
 import { Lifting } from "../clients/Lifting";
 import { HowToLink, HowToSheet } from "./HowTo";
 import { SegRow } from "../chrome/SegRow";
@@ -473,6 +474,9 @@ export function MePage() {
       <main className="max-w-3xl mx-auto px-4 pt-4 pb-10 grid gap-4">
         {view === "messages" ? (
           <MeMessages me={me} onBack={() => setView("page")} onSignedOut={signedOut} onRead={() => setMe(m => (m ? { ...m, unread: 0 } : m))} />
+        ) : view === "store" && me.store ? (
+          /* The Program Store (step 4), only while it is open. */
+          <StoreBrowse base="/me/store" onBack={() => setView("page")} backLabel="Your page" onSignedOut={signedOut} />
         ) : (
           <>
             <div className="cx-card p-4 sm:p-5">
@@ -504,6 +508,17 @@ export function MePage() {
                   </div>
                 </Fold>
               </div>
+            )}
+            {/* The Program Store (step 4; Glenn, 31 Dec 2026): only while the Primary Master has it open. */}
+            {me.store && (
+              <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" onClick={() => { setView("store"); window.scrollTo?.({ top: 0 }); }} data-me-store="">
+                <Store size={24} aria-hidden="true" style={{ color: "var(--accent)", flexShrink: 0 }} />
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium block">Program Store</span>
+                  <span className="text-sm" style={muted}>Programs written by Trainability coaches, to follow on your own.</span>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" style={muted} />
+              </button>
             )}
             <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
               onDelete={async (log) => {

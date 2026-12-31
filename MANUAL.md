@@ -3466,6 +3466,12 @@ On your side:
   with them before the next session.* The program shows the same red box
   as for a session you log (5.7).
 
+**The Program Store on their page.** Once the Primary Master has opened the
+store (5.9), their page has a **Program Store** card under their programs:
+*Programs written by Trainability coaches, to follow on your own.* Tapping
+it shows the store, as in 5.9; **Your page** takes them back. While the
+store is closed, the card isn't there.
+
 ### 5.9 Program templates
 
 A template is a program you keep to use for any client. It belongs to no
@@ -3652,6 +3658,25 @@ The store itself opens when the Primary Master opens it. Until then each
 listing says *The Program Store isn't open yet. Programs listed now go on sale
 when it opens.*, and nothing of it, its pictures included, is shown to anybody
 outside Coach.
+
+**Browsing the store.** Everybody signed in to Coach can look at the store,
+open or closed.
+
+1. On **Programs**, tap **Templates**, then **Browse the Program Store**.
+2. Each program on sale is a tile: its picture, name, author, level, weeks
+   and days a week (*Beginner · 8 wk · 3×/wk*), and its price, or **Free**.
+   While the store is closed it says *Closed: only people signed in to Coach
+   see this until the Primary Master opens it.*
+3. Tap a category, such as **Strength** or **Mobility**, to see only those;
+   **All** shows them all. Or type in **Find a program**: it finds the name,
+   the one line, the author, the category and the tags.
+4. Tap a tile for the program's page, the same as **Preview** shows, as a
+   master approved it. **All programs** goes back. Nothing can be bought
+   yet: *Nothing can be bought yet. Buying comes next.*
+5. **Templates** at the top goes back to your templates.
+
+The store shows each program as a master approved it, with the author's
+store profile as it is now.
 
 **For masters: reviewing the store.** Masters have **Program Store** under
 **Business** in Settings. Its line says how many are waiting, such as *1

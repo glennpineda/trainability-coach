@@ -16,7 +16,7 @@ import { AuthorFace, credentialLine } from "./StoreProfile";
  */
 const muted = { color: "var(--iron)" };
 const line = { borderColor: "var(--iron-line)" };
-const LEVEL = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+export const LEVEL = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 export const money = (cents) => (cents == null ? "" : cents === 0 ? "Free" : `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const dateWords = (iso) => { const d = new Date(iso); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; };
@@ -379,16 +379,25 @@ const needWords = (f) => f.needs;
 
 /** The program's page in the store, as a client or member will see it. Nothing can be bought yet. */
 export function StorePreview({ p, onClose }) {
-  const l = p.storeListing;
-  const a = l.author;
-  const creds = credentialLine(a);
-  const f = l.facts;
-  const title = l.title || p.name;
-  const category = l.categories.find(c => c.key === l.category)?.label;
   return (
     <DialogShell title="Preview" onClose={onClose}
       footer={<p className="text-xs" style={muted}>This is how the Program Store will show it. Nothing can be bought yet.</p>}>
-      <div className="-mx-4 -mt-4" data-store-page="">
+      <div className="-mx-4 -mt-4"><StoreProgramPage l={p.storeListing} title={p.storeListing.title || p.name} basedOn={p.basedOn} /></div>
+    </DialogShell>
+  );
+}
+
+/**
+ * The program's page itself: the trainer's preview and the store's (step 4; src/store/StoreBrowse.jsx) draw the same.
+ * `l` is the listing's shape: the words, `coverUrl`, `pictures`, `facts`, `author`, `categories`.
+ */
+export function StoreProgramPage({ l, title, basedOn = null }) {
+  const a = l.author;
+  const creds = credentialLine(a);
+  const f = l.facts;
+  const category = l.categories.find(c => c.key === l.category)?.label;
+  return (
+      <div data-store-page="">
         <div className="relative" style={{ aspectRatio: "16 / 9", background: "linear-gradient(135deg, var(--navy, #172A3A), var(--accent))" }}>
           {l.coverUrl
             ? <img src={l.coverUrl} alt="" className="w-full h-full object-cover" />
@@ -419,7 +428,7 @@ export function StorePreview({ p, onClose }) {
             {a.bio ? <p className="text-sm">{a.bio}</p>
               : <p className="text-xs" style={muted}>Your store profile goes here: tap Your store profile on the template to write it.</p>}
             {(a.place || a.website) && <p className="text-xs" style={muted}>{[a.place, a.website.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")}</p>}
-            {p.basedOn && <p className="text-xs" style={muted}>Based on “{p.basedOn.name}” by {p.basedOn.by}</p>}
+            {basedOn && <p className="text-xs" style={muted}>Based on “{basedOn.name}” by {basedOn.by}</p>}
           </div>
           <div className="cx-card p-3 grid gap-2.5 text-sm" data-store-needs="">
             <div><div className="text-xs" style={muted}>What you'll need</div><div>{needWords(f)}</div></div>
@@ -459,7 +468,6 @@ export function StorePreview({ p, onClose }) {
           </div>
         </div>
       </div>
-    </DialogShell>
   );
 }
 const Words = ({ title, text }) => (

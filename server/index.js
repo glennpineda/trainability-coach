@@ -19,6 +19,7 @@ import * as storeListing from "./store-listing.js";
 import * as storeProfile from "./store-profile.js";
 import * as storeCredentials from "./store-credentials.js";
 import * as storeReview from "./store-review.js";
+import * as storeShop from "./store-shop.js";
 import { storeOpen, setStoreOpen } from "./store-open.js";
 import * as taste from "./taste.js";
 import * as payouts from "./payouts.js";
@@ -1724,6 +1725,8 @@ const meAnswer = async (me) => {
     ...(self ? { self: true } : {}),
     programs: shown, sessions: logs.map(sessionForClient), ...(progress ? { progress } : {}), ...(lifting ? { lifting } : {}),
     welcomed: !!c.welcomed_at, unread, look: await handover.lookOf(c.id),
+    /* The Program Store's card (step 4), only while it is open. */
+    ...(await storeOpen() ? { store: true } : {}),
     /* A member Studio handed over (studio-handover.js): back to Studio's own page, while this session came from there. */
     ...(Number(c.studio) ? { studio: true } : {}), ...(me.via === "studio" ? { backToStudio: `${STUDIO_PUBLIC}/me` } : {}),
     ...(me.choices.length > 1 ? { others: await meChoices(me) } : {}) };
@@ -3474,6 +3477,30 @@ app.get("/api/store/review/credentials/:id/file", asMaster("GET /store/review/cr
   res.set("Content-Disposition", `inline; filename="${f.name.replace(/[^\w. -]/g, "_")}"`);
   res.sendFile(f.file, (err) => { if (err && !res.headersSent) res.status(404).json({ error: "Not found", code: "not_found" }); });
 }));
+/* The store to browse (step 4; store-shop.js). In Coach for anybody signed in, open or not, so it can be looked at
+   before it opens; on /me only while it is open (Glenn, 31 Dec 2026: "not visible anywhere publicly"). */
+app.get("/api/store/programs", asSignedIn("GET /store/programs", async (_req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json(await storeShop.shelf());
+}));
+app.get("/api/store/programs/:id", asSignedIn("GET /store/programs/one", async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  const out = await storeShop.page(req.params.id);
+  if (!out) return notFound(res);
+  res.json(out);
+}));
+const storeClosed = (res) => res.status(404).json({ error: "The Program Store isn't open yet.", code: "store_closed" });
+app.get("/api/me/store/programs", asClient("GET /me/store/programs", async (_req, res) => {
+  if (!(await storeOpen())) return storeClosed(res);
+  res.json(await storeShop.shelf());
+}));
+app.get("/api/me/store/programs/:id", asClient("GET /me/store/programs/one", async (req, res) => {
+  if (!(await storeOpen())) return storeClosed(res);
+  const out = await storeShop.page(req.params.id);
+  if (!out) return notFound(res);
+  res.json(out);
+}));
+
 /* The store's switch: the Primary Master's alone, closed until they open it (Glenn, 31 Dec 2026). */
 app.put("/api/store/open", asPrimary("PUT /store/open", async (req, res, user) => {
   if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Choose on or off.", code: "invalid" });

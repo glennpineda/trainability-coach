@@ -203,8 +203,17 @@ at any time.
    the Primary Master opens it, and while closed its pictures go only to
    somebody signed in. Not yet: version numbers and *What's new* for buyers
    (with step 5), a changed price going back for review on its own.
-4. **The store** to browse on the client's /me: tiles, categories, search, the
-   program's page.
+4. **The store** to browse. Built (build 1.0.333; Glenn, 31 Dec 2026: "Start
+   step 4"): Studio's kiosk shop as the template, a row of categories (All
+   first, only those with programs) over a grid of tiles (square picture,
+   name, author, level, weeks and days, price or Free), a search box, and
+   the program's page, the same as the trainer's Preview. Only the copy a
+   master approved: approval now keeps the program's facts (weeks, days,
+   equipment, the first day) with the words, and a picture on sale stays
+   until a newer one is approved. In Coach for anybody signed in, open or
+   not (Templates › **Browse the Program Store**); on the client's /me a
+   **Program Store** card only while the store is open. Not yet: Studio's
+   members (step 6), buying (step 5).
 5. **Buying and getting it**: *Is this for you?*, the one-off payment, the
    program on their /me, the receipt, refunds; their trainer told.
 6. **Studio's members**: the Studio prompt, so Studio's /me shows the store.

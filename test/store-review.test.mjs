@@ -127,19 +127,54 @@ test("let in, send, changes asked, approved, changed after, off sale and back; t
   assert.equal(p.storeListing.changed, false);
   assert.equal(p.storeListing.live, undefined, "the reviewed copy isn't sent to the page");
 
+  /* The store to browse (step 4): the tile and the page, in Coach for anybody signed in while it is closed. */
+  let shelf = (await morgan("GET", "/store/programs")).body;
+  assert.equal(shelf.open, false);
+  assert.equal(shelf.programs.length, 1);
+  const tile = shelf.programs[0];
+  assert.equal(tile.title, "Strength Foundations");
+  assert.equal(tile.priceCents, 0);
+  assert.equal(tile.author, "Casey Lane");
+  assert.match(tile.squareUrl, /\.s\.jpg$/);
+  assert.deepEqual(shelf.categories.map(c => c.key), [tile.category]);
+  let pg = (await casey("GET", `/store/programs/${id}`)).body;
+  assert.equal(pg.line, "Strong in eight weeks");
+  assert.equal(pg.notFor, "A recent back injury.");
+  assert.ok(pg.facts.firstDay?.exercises.length > 0, "a look inside, as reviewed");
+  assert.equal(pg.author.bio, "I coach beginners.");
+  /* Not to anybody outside, nor on /me while closed. */
+  assert.equal((await fetch(`${base}/api/store/programs`)).status, 401);
+  assert.equal((await fetch(`${base}/api/me/store/programs`)).status, 401);
+  const firstCover = pg.coverUrl;
+
   /* Changed after listing: still on sale as reviewed, the changes to send. */
   await casey("PUT", `/programs/${id}/store/listing`, { line: "Strong in eight weeks, two days a week" });
+  await casey("POST", `/programs/${id}/store/cover`, { cover: JPEG, square: JPEG });
   p = (await casey("GET", `/programs/${id}`)).body;
   assert.equal(p.storeListing.status, "listed");
   assert.equal(p.storeListing.changed, true);
+  pg = (await casey("GET", `/store/programs/${id}`)).body;
+  assert.equal(pg.line, "Strong in eight weeks", "the store keeps what a master saw");
+  assert.equal(pg.coverUrl, firstCover, "and its cover");
+  assert.equal((await fetch(base + firstCover, { headers: { Cookie: (await casey("GET", "/store-profile")).cookie() } })).status, 200, "the reviewed cover's file stays");
 
   /* Off sale; back on only once the changes are reviewed. */
   assert.equal((await casey("POST", `/programs/${id}/store/off`)).body.storeListing.status, "off");
+  assert.equal((await morgan("GET", "/store/programs")).body.programs.length, 0, "off sale: not on the store");
+  assert.equal((await morgan("GET", `/store/programs/${id}`)).status, 404);
   r = await casey("POST", `/programs/${id}/store/on`);
   assert.equal(r.status, 409);
   assert.match(r.body.error, /Send the changes for review/);
   await casey("PUT", `/programs/${id}/store/listing`, { line: "Strong in eight weeks" });
+  assert.equal((await casey("POST", `/programs/${id}/store/on`)).status, 409, "the new cover is a change still");
+  assert.equal((await casey("POST", `/programs/${id}/store/send`, {})).status, 200);
+  await morgan("POST", `/store/review/${id}/approve`);
+  pg = (await casey("GET", `/store/programs/${id}`)).body;
+  assert.notEqual(pg.coverUrl, firstCover, "the new cover on the store once approved");
+  assert.equal((await fetch(base + firstCover, { headers: { Cookie: (await casey("GET", "/store-profile")).cookie() } })).status, 404, "the old one's file gone");
+  assert.equal((await casey("POST", `/programs/${id}/store/off`)).status, 200);
   assert.equal((await casey("POST", `/programs/${id}/store/on`)).body.storeListing.status, "listed", "nothing changed since it was reviewed");
+  p = (await casey("GET", `/programs/${id}`)).body;
 
   /* The switch: closed, the pictures only to somebody signed in; the Primary Master opens it. */
   const cover = p.storeListing.coverUrl;
@@ -148,5 +183,6 @@ test("let in, send, changes asked, approved, changed after, off sale and back; t
   assert.equal((await casey("PUT", "/store/open", { on: true })).status, 404, "only the Primary Master");
   assert.equal((await morgan("PUT", "/store/open", { on: true })).body.open, true);
   assert.equal((await fetch(base + cover)).status, 200, "open: shown");
+  assert.equal((await morgan("GET", "/store/programs")).body.open, true);
   await morgan("PUT", "/store/open", { on: false });
 });

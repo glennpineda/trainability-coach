@@ -22,6 +22,55 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Program Store, step 4: the store to browse** (31 Dec 2026; Glenn: "Start step 4").
+
+Build 1.0.333.
+
+How it was done. Studio first: its Store tab is the staff's; the buyer's side is the kiosk shop
+(`src/kiosk/Shop.jsx`, `AislesRow` and `ProductTile` in `src/kiosk/parts.jsx`): one row of category pills over a
+grid of tiles, a square picture, the name and the price each. Copied in Coach's colours, as cards.
+
+- **Only what a master saw.** The store reads the approved copy (`live`, step 3), never the template as it is now.
+  Approving now keeps the program's facts too (`live.facts`: weeks, days a week, minutes, level, the equipment and
+  the first day's exercises), since the fingerprint alone couldn't draw the page. A listing approved on 1.0.332 has
+  none; the store takes its facts from the program as it is (`withFacts`), so nothing approved disappears. The
+  author's store profile is read as it is now (with only in-date credentials).
+- **Pictures on sale stay.** A cover or picture changed after approval used to delete the old file, which the store
+  still showed. `remove` in store-listing.js now keeps any file the copy on sale uses, and `removeUnused` deletes the
+  old copy's files once a newer one is approved.
+- **server/store-shop.js** (new): `shelf()` (every program on sale as a tile, newest listed first, the categories that
+  have any, and `open`) and `page(id)` (the program's page in the shape the trainer's preview draws). Not on sale, off
+  sale or archived: not there.
+- **Routes**: `GET /api/store/programs` and `/api/store/programs/:id` for anybody signed in to Coach, open or closed
+  (so the Primary Master can look before opening it); `GET /api/me/store/programs` and `/:id` for a client on /me only
+  while the store is open, else 404 *The Program Store isn't open yet.* `/api/me` says `store: true` while open, for
+  the card.
+- **Screens.** `src/store/StoreBrowse.jsx` (new), the same in Coach (`base` "/store") and on /me ("/me/store"): the
+  heading in a card (*Programs written by Trainability coaches, to follow on your own.*, and while closed *Closed: only
+  people signed in to Coach see this until the Primary Master opens it.*), **Find a program** (every word in the name,
+  line, author, category or tags), the category row (All first, scrolls sideways), tiles two across on a phone and
+  three wider, and the page with **All programs** to go back and *Nothing can be bought yet. Buying comes next.* The
+  preview's body became `StoreProgramPage` in StoreListing.jsx, drawn by both. In Coach: **Browse the Program Store**
+  on the Templates tab, **Templates** to go back. On /me: a **Program Store** card under the programs while open,
+  **Your page** to go back.
+- **What turned out differently.** On /me the heading and the unpicked category pills sat on the page's blue ground
+  and couldn't be read: the heading went into a card and the pills got the card's fill. The screenshot script's
+  first programs used aims that don't exist (`fat-loss`; the build's aims are strength, muscle, power, cardio,
+  endurance, balance, mobility, general): cardio, with the Fat loss category set on the listing. The review test's
+  "put back on sale" now first sends and approves the new cover, since a new cover is a change.
+
+Checks: `npm test` 201 pass (store-review.test.mjs extended: the tile and the page in Coach while closed, free shown
+as 0, the look inside as reviewed, the author's bio, nothing to anybody outside or on /me while closed, a changed
+line and cover still showing the approved ones with the old cover's file kept, off sale gone from the store, the new
+cover on once approved and the old file deleted, the shelf open once opened). check-docs consistent, check-ui on their
+level, build. Screenshots at phone width dark and light (the store closed, a category picked, the page, the /me card
+and the store on /me) and at desktop width. Untested here: a real client's /me (the screenshots use a trainer's own
+page, which is the same page).
+
+Files: server/store-shop.js, server/store-review.js, server/store-listing.js, server/index.js,
+src/store/StoreBrowse.jsx, src/programs/StoreListing.jsx, src/tabs/ProgramsTab.jsx, src/me/MePage.jsx,
+test/store-review.test.mjs, MANUAL.md, docs/PROGRAM-STORE.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Program Store, step 3: getting listed, and the store's switch** (31 Dec 2026; Glenn: "Build it", after answering the
 plan's questions: "Masters let them in", "Any master", "Yes, free allowed", "Keep these six"; and mid-build: "let's put
 the program store behind a master switch, allow trainers to add their programs to it for when it is enabled (when I
@@ -6034,6 +6083,12 @@ On your side:
   with them before the next session.* The program shows the same red box
   as for a session you log (5.7).
 
+**The Program Store on their page.** Once the Primary Master has opened the
+store (5.9), their page has a **Program Store** card under their programs:
+*Programs written by Trainability coaches, to follow on your own.* Tapping
+it shows the store, as in 5.9; **Your page** takes them back. While the
+store is closed, the card isn't there.
+
 #### 5.9 Program templates
 
 A template is a program you keep to use for any client. It belongs to no
@@ -6220,6 +6275,25 @@ The store itself opens when the Primary Master opens it. Until then each
 listing says *The Program Store isn't open yet. Programs listed now go on sale
 when it opens.*, and nothing of it, its pictures included, is shown to anybody
 outside Coach.
+
+**Browsing the store.** Everybody signed in to Coach can look at the store,
+open or closed.
+
+1. On **Programs**, tap **Templates**, then **Browse the Program Store**.
+2. Each program on sale is a tile: its picture, name, author, level, weeks
+   and days a week (*Beginner · 8 wk · 3×/wk*), and its price, or **Free**.
+   While the store is closed it says *Closed: only people signed in to Coach
+   see this until the Primary Master opens it.*
+3. Tap a category, such as **Strength** or **Mobility**, to see only those;
+   **All** shows them all. Or type in **Find a program**: it finds the name,
+   the one line, the author, the category and the tags.
+4. Tap a tile for the program's page, the same as **Preview** shows, as a
+   master approved it. **All programs** goes back. Nothing can be bought
+   yet: *Nothing can be bought yet. Buying comes next.*
+5. **Templates** at the top goes back to your templates.
+
+The store shows each program as a master approved it, with the author's
+store profile as it is now.
 
 **For masters: reviewing the store.** Masters have **Program Store** under
 **Business** in Settings. Its line says how many are waiting, such as *1

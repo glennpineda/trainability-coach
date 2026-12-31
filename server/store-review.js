@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { all, get, run } from "./db.js";
-import { listingOf, saveListing } from "./store-listing.js";
+import { listingOf, saveListing, factsOf, removeUnused } from "./store-listing.js";
 import { alertBusiness } from "./alerts.js";
 import { pushTo, logPush } from "./push.js";
 import { sendEmail } from "./email.js";
@@ -153,8 +153,11 @@ export async function approve(program, full, master) {
   const l = listingOf(program);
   if (l.review?.state !== "sent") return { status: 409, error: "It isn't waiting for review." };
   const at = nowIso();
-  await saveListing(program, { ...l, review: null, off: false, live: { at, by: { id: master.id, name: master.name || "" }, words: wordsOf(l), program: fingerprint(full) },
-    history: step(l, "Approved and listed", master) });
+  /* The program's facts kept too (step 4): the store shows the weeks, days, equipment and first day as reviewed. */
+  const next = { ...l, review: null, off: false, live: { at, by: { id: master.id, name: master.name || "" }, words: wordsOf(l), program: fingerprint(full), facts: factsOf(full) },
+    history: step(l, "Approved and listed", master) };
+  await saveListing(program, next);
+  await removeUnused(program, l.live, next);
   await tellTrainer(program.trainer_id, `"${l.title || program.name}" is on the Program Store`,
     `${master.name || "A master"} approved "${l.title || program.name}". It's listed on the Program Store as you sent it.`);
   return {};

@@ -137,7 +137,16 @@ function jpegOf(dataUrl, max) {
   return { bytes };
 }
 
-const remove = (programId, tag) => Promise.all([fs.rm(fileOf(programId, tag), { force: true }), fs.rm(fileOf(programId, tag, true), { force: true })]);
+const removeFiles = (programId, tag) => Promise.all([fs.rm(fileOf(programId, tag), { force: true }), fs.rm(fileOf(programId, tag, true), { force: true })]);
+/* The pictures of the copy on sale (step 3's `live`) stay while it is: a cover changed since is on the store until the
+   change is approved. */
+const onSale = (listing) => new Set([listing.live?.words?.cover, ...(listing.live?.words?.pictures || [])].filter(Boolean));
+const remove = (programId, tag, listing) => (onSale(listing).has(tag) ? Promise.resolve() : removeFiles(programId, tag));
+/** After an approval, the pictures the old copy on sale had that neither the new one nor the listing uses. */
+export async function removeUnused(program, oldLive, listing) {
+  const keep = new Set([listing.cover, ...listing.pictures, ...onSale(listing)].filter(Boolean));
+  for (const tag of [oldLive?.words?.cover, ...(oldLive?.words?.pictures || [])].filter(Boolean)) if (!keep.has(tag)) await removeFiles(program.id, tag);
+}
 
 /** The cover, 16:9, and its square for the tiles, both cut in the browser: `{ cover, square }`. The old ones go. */
 export async function setCover(program, { cover, square }) {
@@ -148,14 +157,14 @@ export async function setCover(program, { cover, square }) {
   await fs.mkdir(dir(), { recursive: true });
   await fs.writeFile(fileOf(program.id, tag), c.bytes);
   await fs.writeFile(fileOf(program.id, tag, true), s.bytes);
-  if (listing.cover) await remove(program.id, listing.cover);
+  if (listing.cover) await remove(program.id, listing.cover, listing);
   await save(program, { ...listing, cover: tag });
   return {};
 }
 
 export async function removeCover(program) {
   const listing = listingOf(program);
-  if (listing.cover) await remove(program.id, listing.cover);
+  if (listing.cover) await remove(program.id, listing.cover, listing);
   await save(program, { ...listing, cover: null });
 }
 
@@ -174,7 +183,7 @@ export async function addPicture(program, { picture: data }) {
 export async function removePicture(program, tag) {
   const listing = listingOf(program);
   if (!listing.pictures.includes(tag)) return { error: "That picture isn't there." };
-  await remove(program.id, tag);
+  await remove(program.id, tag, listing);
   await save(program, { ...listing, pictures: listing.pictures.filter(t => t !== tag) });
   return {};
 }

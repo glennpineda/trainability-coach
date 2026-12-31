@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus, BookCopy } from "lucide-react";
+import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus, BookCopy, Store } from "lucide-react";
 import { ProgramMarks } from "../programs/ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { Designer, DetailsForm, KindForm } from "../programs/Designer";
+import { StoreBrowse } from "../store/StoreBrowse";
 import { ProgramSteps } from "../programs/ProgramSteps";
 import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
@@ -104,6 +105,8 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   /* A program just made opens on its first day, editing (Glenn, 29 Dec 2026: "After first creating a program, go
      directly to day 1 on edit page rather than the overview of day 1"). */
   const [fresh, setFresh] = useState(null);
+  /* The Program Store to browse (step 4), from the Templates tab. */
+  const [browsing, setBrowsing] = useState(false);
   const openNew = (pid) => { setFresh(pid); setOpenId(pid); };
   /* Started from a client's page (Run 1, U-9): the steps open with them chosen. */
   const [forClient] = useState(() => { try { const id = sessionStorage.getItem("coach-new-program"); sessionStorage.removeItem("coach-new-program"); return id || null; } catch { return null; } });
@@ -276,12 +279,19 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
         <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} clients={active} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); setFresh(null); load(); }}
           startEditing={fresh === openId} notice={made}
           onOpen={(next, words, o) => { setMade(words); if (o && typeof o.template === "boolean") { setView(o.template ? "templates" : "programs"); setShowPutAway(false); } setOpenId(next); load(); }} />
+      ) : browsing ? (
+        <StoreBrowse base="/store" onBack={() => setBrowsing(false)} backLabel="Templates" onSignedOut={onSignedOut} />
       ) : (
         <>
           <p className="text-sm mb-4" style={muted}>
             {tpl ? "Programs you keep to use for any client. Use one for a client and Coach IQ fits it to them; kept in step, what you change in the template is offered to their program. Only you see your templates."
               : "Programs you design for your clients, day by day. Coach IQ checks each one as you build it and suggests what could come next. Only you see your programs."}
           </p>
+          {tpl && !making && (
+            <button type="button" className="cx-link text-sm mb-4 -mt-2" onClick={() => { setBrowsing(true); window.scrollTo?.({ top: 0 }); }} data-store-browse-open="">
+              <Store size={15} aria-hidden="true" /> Browse the Program Store
+            </button>
+          )}
           {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
           {making ? (
             /* The frosted frame of the lists (calm look). */
