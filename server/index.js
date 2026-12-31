@@ -1256,7 +1256,8 @@ function studioNumbersRaw(req, user, clientId) {
   return req._numbersRaw.get(clientId);
 }
 function studioSessions(req, user, clientId) {
-  if (!req || user.coachAccount || isId("client", clientId)) return Promise.resolve([]);
+  /* A template has no client (Program Templates). */
+  if (!req || !clientId || user.coachAccount || isId("client", clientId)) return Promise.resolve([]);
   req._numbers ||= new Map();
   if (!req._numbers.has(clientId)) {
     req._numbers.set(clientId, (async () => {
@@ -3155,7 +3156,7 @@ const programNamed = (list, said) => {
    counts as on it) is frozen (Run 1, B-2; Glenn, 19 Oct 2026: "Freeze them"):
    read and printed as it stands, with nothing new of the client's read into
    it, and not changed. */
-const stillTheirs = async (req, user, program) => (await myClients(req, user)).some(c => c.id === program.client_id);
+const stillTheirs = async (req, user, program) => !!Number(program.template) || (await myClients(req, user)).some(c => c.id === program.client_id);
 const FROZEN = { error: "This client is no longer on your list, so the program can be read and printed but not changed.", code: "not_your_client" };
 const changeable = async (req, res, user, program) => {
   if (await stillTheirs(req, user, program)) return true;
@@ -3168,7 +3169,10 @@ app.get("/api/programs", asSignedIn("GET /programs", async (req, res, user) => {
   res.set("Cache-Control", "private, no-store");
   const theirs = new Set((await myClients(req, user)).map(c => c.id));
   const marked = (list) => list.map(p => (theirs.has(p.clientId) ? p : { ...p, frozen: true }));
-  res.json({ programs: marked(await programs.list(user.id)), putAway: marked(await programs.list(user.id, { putAway: true })), goals: programs.goalsList(), ...programs.kindsFor() });
+  res.json({ programs: marked(await programs.list(user.id)), putAway: marked(await programs.list(user.id, { putAway: true })),
+    /* Program Templates, on their own tab (Glenn, 30 Dec 2026). */
+    templates: await programs.list(user.id, { templates: true }), putAwayTemplates: await programs.list(user.id, { templates: true, putAway: true }),
+    goals: programs.goalsList(), ...programs.kindsFor() });
 }));
 
 /* A client of theirs and one of their places, or a 400 saying which. */
@@ -3191,13 +3195,20 @@ const tellNewProgram = (user, client, name) => {
   push.pushTo(client.id, "new_program", { title: `A new program from ${user.name || "your trainer"}`, body: String(name || "").slice(0, 140), url: "/me", tag: `program-${client.id}` }).catch(() => {});
 };
 
+/* A new template (New template on the Templates tab): made as a program with no client, then marked one, its maker kept. */
+const NOBODY = { id: "", firstName: "", lastName: "" };
+const markTemplate = (id, user) => db.run(`UPDATE coach_programs SET template = 1, client_id = '', client_name = '', made_by_id = ?, made_by_name = ? WHERE id = ?`,
+  [user.id, user.name || "", id]);
+
 app.post("/api/programs", asSignedIn("POST /programs", async (req, res, user) => {
   const wrong = programs.checkDetails(req.body, { creating: true });
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
-  const world = await programWorld(req, user, { clientId: req.body.clientId ?? "", placeId: req.body.placeId ?? "" });
+  const template = req.body.template === true;
+  const world = await programWorld(req, user, { ...(template ? {} : { clientId: req.body.clientId ?? "" }), placeId: req.body.placeId ?? "" });
   if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
-  const id = await programs.create(user.id, world.client, world.placeId, req.body);
-  tellNewProgram(user, world.client, req.body.name);
+  const id = await programs.create(user.id, template ? NOBODY : world.client, world.placeId, req.body);
+  if (template) await markTemplate(id, user);
+  else tellNewProgram(user, world.client, req.body.name);
   await sendProgram(res, user, { id });
 }));
 
@@ -3206,10 +3217,13 @@ app.post("/api/programs", asSignedIn("POST /programs", async (req, res, user) =>
 app.post("/api/programs/build", asSignedIn("POST /programs/build", async (req, res, user) => {
   const wrong = programs.checkSteps(req.body || {});
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
-  const world = await programWorld(req, user, { clientId: req.body.clientId ?? "", placeId: req.body.placeId ?? "" });
+  const template = req.body.template === true;
+  const world = await programWorld(req, user, { ...(template ? {} : { clientId: req.body.clientId ?? "" }), placeId: req.body.placeId ?? "" });
   if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
-  const id = await programs.build(user.id, world.client, world.placeId, req.body);
-  tellNewProgram(user, world.client, req.body.name);
+  /* A template has no client, so Coach IQ builds it with no one's history read in. */
+  const id = await programs.build(user.id, template ? NOBODY : world.client, world.placeId, req.body);
+  if (template) await markTemplate(id, user);
+  else tellNewProgram(user, world.client, req.body.name);
   await sendProgram(res, user, { id });
 }));
 
@@ -3256,17 +3270,77 @@ for (const [mark, set] of [["current", programs.setCurrent], ["hidden", programs
     const program = await programs.programOf(user.id, req.params.id);
     if (!program) return notFound(res);
     if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Choose on or off.", code: "invalid" });
+    if (Number(program.template)) return res.status(400).json({ error: "A template is nobody's program until you use it for a client.", code: "template" });
     if (!await changeable(req, res, user, program)) return;
     await set(program, req.body.on);
     await sendProgram(res, user, program);
   }));
 }
 
+/* ------------------------------------------------- Program Templates (programs.js, "templates") */
+const templateLists = async (user) => ({ templates: await programs.list(user.id, { templates: true }), putAwayTemplates: await programs.list(user.id, { templates: true, putAway: true }) });
+
+/* Save as a template (a client's program) or Save as a new template (a template): `{ name }`; answers the new one's id. */
+app.post("/api/programs/:id/template", asSignedIn("POST /programs/template", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  const name = String(req.body?.name || "").trim();
+  if (!name) return res.status(400).json({ error: "Give the template a name.", code: "invalid" });
+  const id = await programs.saveAsTemplate(user, program, name);
+  res.json({ id, ...await templateLists(user) });
+}));
+
+/* On the Program Store, or taken off it (Glenn, 31 Dec 2026): `{ on }`. The store itself is to come. */
+app.post("/api/programs/:id/store", asSignedIn("POST /programs/store", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Choose on or off.", code: "invalid" });
+  if (!Number(program.template)) return res.status(400).json({ error: "Only a template goes on the Program Store. Save it as a template first.", code: "not_template" });
+  await programs.setStore(program, req.body.on, user.name);
+  await sendProgram(res, user, program);
+}));
+
+/* Keep it in step with the template, or not (`{ on }`); the link stays either way. On needs the template still there. */
+app.post("/api/programs/:id/sync", asSignedIn("POST /programs/sync", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: "Choose on or off.", code: "invalid" });
+  if (!program.template_id) return res.status(400).json({ error: "This program wasn't made from a template.", code: "no_template" });
+  if (!await changeable(req, res, user, program)) return;
+  if (req.body.on && !await programs.templateOf(user.id, program.template_id)) {
+    return res.status(409).json({ error: `The template “${program.template_name}” is archived, so there is nothing to keep in step with. Put it back on the Templates tab first.`, code: "template_gone" });
+  }
+  await programs.setSync(program, req.body.on);
+  await sendProgram(res, user, program);
+}));
+
+/* What the template changed, checked against the client's program (See the changes). */
+app.get("/api/programs/:id/template-changes", asSignedIn("GET /programs/template-changes", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  const out = await programs.changesOf(user.id, program);
+  if (!out.template) return res.status(409).json({ error: "The template is archived, so there are no changes to bring in.", code: "template_gone" });
+  res.set("Cache-Control", "private, no-store");
+  res.json({ templateName: out.template.name, items: out.items });
+}));
+
+/* Bring them in (`{ take: [keys] }`) or Skip these (`{ take: [] }`): answers the program. */
+app.post("/api/programs/:id/template-changes", asSignedIn("POST /programs/template-changes", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  const take = req.body?.take;
+  if (!Array.isArray(take) || take.some(k => typeof k !== "string")) return res.status(400).json({ error: "Choose the changes to bring in.", code: "invalid" });
+  if (!await changeable(req, res, user, program)) return;
+  if (!Number(program.template_sync)) return res.status(409).json({ error: "This program isn't kept in step with its template. Turn it on first.", code: "not_in_step" });
+  if (!await programs.bringIn(user.id, program, take)) return res.status(409).json({ error: "The template is archived, so there are no changes to bring in.", code: "template_gone" });
+  await sendProgram(res, user, program);
+}));
+
 app.delete("/api/programs/:id", asSignedIn("DELETE /programs", async (req, res, user) => {
   const program = await programs.programOf(user.id, req.params.id);
   if (!program) return notFound(res);
   await programs.archive(program);
-  res.json({ programs: await programs.list(user.id), putAway: await programs.list(user.id, { putAway: true }) });
+  res.json({ programs: await programs.list(user.id), putAway: await programs.list(user.id, { putAway: true }), ...await templateLists(user) });
 }));
 
 /* The next block, when most of a program's main lifts have stalled (programs.nextBlock;
@@ -3291,7 +3365,7 @@ app.post("/api/programs/:id/copy", asSignedIn("POST /programs/copy", async (req,
   const world = await programWorld(req, user, { clientId: body.clientId ?? "", placeId: body.placeId ?? "" });
   if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
   const studio = (await studioSessions(req, user, world.client.id)) || [];
-  const out = await programs.copyFor(user.id, program, world.client, world.placeId, { name: body.name, level: body.level }, { studio, make: !!body.make });
+  const out = await programs.copyFor(user.id, program, world.client, world.placeId, { name: body.name, level: body.level }, { studio, make: !!body.make, sync: body.sync === true });
   if (out.id) tellNewProgram(user, world.client, body.name);
   res.json({ ...out, ...(out.id ? { programs: await programs.list(user.id) } : {}) });
 }));

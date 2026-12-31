@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus } from "lucide-react";
+import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus, BookCopy } from "lucide-react";
 import { ProgramMarks } from "../programs/ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
@@ -38,13 +38,26 @@ const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US"
 export const loggedWords = (last) => (last ? `Last logged ${shortDay(last.doneOn)}${last.dayName ? ` · ${last.dayName}` : ""}` : "Not logged yet");
 
 function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive, onLog }) {
+  const Icon = p.template ? BookCopy : ClipboardList;
   const line = (
     <>
-      <span className="flex items-center gap-2 min-w-0"><span className="font-semibold truncate">{p.name}</span><ProgramMarks p={p} who={p.forYou ? "you" : (p.clientName || "").split(" ")[0]} className="flex-none" /></span>
+      {p.template ? (
+        /* A template's name in full, its store mark on a line of its own. */
+        <>
+          <span className="block font-semibold truncate">{p.name}</span>
+          <ProgramMarks p={p} className="my-0.5" />
+        </>
+      ) : (
+        <span className="flex items-center gap-2 min-w-0"><span className="font-semibold truncate">{p.name}</span><ProgramMarks p={p} who={p.forYou ? "you" : (p.clientName || "").split(" ")[0]} className="flex-none" /></span>
+      )}
       <span className="block text-xs" style={muted}>
-        For {p.forYou ? "you" : p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}
+        {p.template ? (p.basedOn ? `Based on “${p.basedOn.name}”` : `Made ${shortDay(p.madeAt.slice(0, 10))}`) : `For ${p.forYou ? "you" : p.clientName}`} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}
       </span>
-      <span className="block text-xs" style={muted} data-last-logged="">{p.frozen ? `${p.clientName} is no longer on your list · read only` : loggedWords(p.lastLogged)}</span>
+      {p.template ? (
+        <span className="block text-xs" style={muted} data-used-for="">{p.usedFor ? `Used for ${plural(p.usedFor, "client")}` : "Not used for a client yet"}</span>
+      ) : (
+        <span className="block text-xs" style={muted} data-last-logged="">{p.frozen ? `${p.clientName} is no longer on your list · read only` : loggedWords(p.lastLogged)}</span>
+      )}
     </>
   );
   if (picking) {
@@ -52,18 +65,18 @@ function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive, onLog }) {
       <li className="cx-client-row">
         <label className="w-full flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--ghost-fill)]">
           <input type="checkbox" className="cx-tick flex-none" checked={picked} onChange={onPick} />
-          <ClipboardList size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+          <Icon size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
           <span className="min-w-0 flex-1">{line}</span>
         </label>
       </li>
     );
   }
-  const canLog = onLog && !p.frozen && p.exercises > 0;
+  const canLog = onLog && !p.template && !p.frozen && p.exercises > 0;
   return (
     <li className="cx-client-row">
       <div className="flex items-start">
         <button type="button" className="min-w-0 flex-1 flex items-center gap-3 pl-4 pr-1 py-3 text-left hover:bg-[var(--ghost-fill)] transition-colors self-stretch" onClick={onOpen}>
-          <ClipboardList size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+          <Icon size={20} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
           <span className="min-w-0 flex-1">{line}</span>
           <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
         </button>
@@ -95,6 +108,11 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   /* Started from a client's page (Run 1, U-9): the steps open with them chosen. */
   const [forClient] = useState(() => { try { const id = sessionStorage.getItem("coach-new-program"); sessionStorage.removeItem("coach-new-program"); return id || null; } catch { return null; } });
   const [making, setMaking] = useState(!!forClient);
+  /* Programs, or Program Templates (Glenn, 30 Dec 2026: "From the "Program Templates" list, we can assign/copy the
+     program to a client"), on a tab of their own, remembered for the session. */
+  const [view, setView] = useState(() => { try { return forClient ? "programs" : sessionStorage.getItem("coach-programs-view") || "programs"; } catch { return "programs"; } });
+  const tpl = view === "templates";
+  useEffect(() => { try { sessionStorage.setItem("coach-programs-view", view); } catch { /* not kept */ } }, [view]);
   /* The answers to the first step, what kind of program, until the second is saved. */
   const [kind, setKind] = useState(null);
   /* A new program starts with a choice of two (Glenn, 29 Dec 2026: "Let's have two big buttons to choose from if they
@@ -140,7 +158,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
 
   const create = async (body) => {
     setBusy(true); setError("");
-    try { const p = await apiRequest("POST", "/programs", { ...body, ...kind }); stopMaking(); openNew(p.id); load(); }
+    try { const p = await apiRequest("POST", "/programs", { ...body, ...kind, ...(tpl ? { template: true } : {}) }); stopMaking(); openNew(p.id); load(); }
     catch (err) { fail(err); } finally { setBusy(false); }
   };
   const archive = async (p) => {
@@ -155,7 +173,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   };
   const putBack = async (p) => {
     setBusy(true); setError("");
-    try { const o = await apiRequest("POST", `/programs/${p.id}/back`); setData(d => ({ ...d, ...o })); if (!(o.putAway || []).length) setShowPutAway(false); setToast({ message: `${p.name} is back on your list.`, id: Date.now() }); }
+    try { const o = await apiRequest("POST", `/programs/${p.id}/back`); setData(d => ({ ...d, ...o })); load(); if (!(tpl ? [] : o.putAway || []).length) setShowPutAway(false); setToast({ message: `${p.name} is back on your list.`, id: Date.now() }); }
     catch (err) { fail(err); } finally { setBusy(false); }
   };
 
@@ -163,7 +181,10 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   const stuck = useStuck(headRef, openId);
   /* A program for the trainer themselves (their own record, Glenn 28 Dec 2026) says "For you". */
   const selfId = (clients || []).find(c => c.self)?.id;
-  const list = (data ? (showPutAway ? data.putAway || [] : data.programs) : []).map(p => (selfId && p.clientId === selfId ? { ...p, forYou: true } : p));
+  const list = (data ? (tpl ? (showPutAway ? data.putAwayTemplates || [] : data.templates || []) : showPutAway ? data.putAway || [] : data.programs) : [])
+    .map(p => (selfId && p.clientId === selfId ? { ...p, forYou: true } : p));
+  const awayCount = data ? (tpl ? data.putAwayTemplates || [] : data.putAway || []).length : 0;
+  const pickView = (v) => { setView(v); setShowPutAway(false); setQuery(""); setPicking(false); setPicked([]); };
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? list.filter(p => `${p.name} ${p.clientName}`.toLowerCase().includes(q)) : list;
@@ -179,6 +200,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
       catch (err) { if (err.status === 401) { onSignedOut?.(); return; } failed.push(id); }
     }
     if (last) setData(d => ({ ...d, ...last }));
+    load();
     setBusy(false); setConfirming(null); setPicking(false); setPicked([]);
     const done = ids.length - failed.length;
     if (failed.length) {
@@ -206,7 +228,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
       {asking && (
         <ConfirmDialog title={`Archive “${asking.name}”?`} yes={busy ? "Archiving…" : "Archive"} no="Keep it" busy={busy}
           onNo={() => setAsking(null)} onYes={() => archive(asking)}>
-          It goes under Archived, where you can put it back.
+          It goes under Archived, where you can put it back.{asking.template ? " Clients' programs made from it keep their link, but its changes aren't offered while it is archived." : ""}
         </ConfirmDialog>
       )}
       {confirming && (
@@ -216,7 +238,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           text={confirming.kind === "archive"
             ? "They come off your list of programs, with every day, exercise and logged session kept. A copy already sent to a client stays with them."
             : "They go back on your list of programs exactly as they were."}
-          names={confirming.ids.map(id => { const p = list.find(x => x.id === id); return p ? `${p.name}, for ${p.clientName}` : ""; })} />
+          names={confirming.ids.map(id => { const p = list.find(x => x.id === id); return p ? (p.template ? p.name : `${p.name}, for ${p.clientName}`) : ""; })} />
       )}
       {notice && <NoticeDialog title={notice.title} onClose={() => setNotice(null)}><p>{notice.text}</p></NoticeDialog>}
       {deleting && (
@@ -233,31 +255,39 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           <div className="flex items-center justify-between gap-3">
             <h1 className="cx-display text-2xl">Programs</h1>
             {!making && data && (
-              <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" onClick={() => setMaking(true)}>
-                <Plus size={16} aria-hidden="true" /> New program
+              <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" onClick={() => setMaking(true)} data-new={tpl ? "template" : "program"}>
+                <Plus size={16} aria-hidden="true" /> {tpl ? "New template" : "New program"}
               </button>
             )}
           </div>
           <p className="text-sm mt-1" style={muted}>
-            {!data ? "Loading…" : `${plural(data.programs.length, "program")}${(data.putAway || []).length ? ` · ${data.putAway.length} archived` : ""}`}
+            {!data ? "Loading…" : tpl ? `${plural((data.templates || []).length, "template")}${awayCount ? ` · ${awayCount} archived` : ""}`
+              : `${plural(data.programs.length, "program")}${(data.putAway || []).length ? ` · ${data.putAway.length} archived` : ""}`}
           </p>
+          {!making && data && (
+            <div className="mt-3" data-programs-view="">
+              <SegRow pick label="Programs or templates" value={view} onPick={pickView}
+                items={[{ key: "programs", label: "Programs", figure: data.programs.length }, { key: "templates", label: "Templates", figure: (data.templates || []).length }]} />
+            </div>
+          )}
         </div>
       )}
       {openId && data ? (
         <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} clients={active} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); setFresh(null); load(); }}
-          startEditing={fresh === openId} notice={made} onOpen={(next, words) => { setMade(words); setOpenId(next); load(); }} />
+          startEditing={fresh === openId} notice={made}
+          onOpen={(next, words, o) => { setMade(words); if (o && typeof o.template === "boolean") { setView(o.template ? "templates" : "programs"); setShowPutAway(false); } setOpenId(next); load(); }} />
       ) : (
         <>
           <p className="text-sm mb-4" style={muted}>
-            Programs you design for your clients, day by day. Coach IQ checks each one as you build it and suggests what
-            could come next. Only you see your programs.
+            {tpl ? "Programs you keep to use for any client. Use one for a client and Coach IQ fits it to them; kept in step, what you change in the template is offered to their program. Only you see your templates."
+              : "Programs you design for your clients, day by day. Coach IQ checks each one as you build it and suggests what could come next. Only you see your programs."}
           </p>
           {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
           {making ? (
             /* The frosted frame of the lists (calm look). */
             <section className="cx-card cx-panel cx-frost-behind p-4 mb-4">
-              <h2 className="cx-display text-xl mb-3">A new program</h2>
-              {active.length === 0 ? (
+              <h2 className="cx-display text-xl mb-3">{tpl ? "A new template" : "A new program"}</h2>
+              {active.length === 0 && !tpl ? (
                 <div className="grid gap-3">
                   <p className="text-sm" style={muted}>You have no clients yet. Add them on the Clients page first.</p>
                   <button type="button" className="cx-quiet py-2 text-sm justify-self-start px-4" onClick={stopMaking}>Cancel</button>
@@ -270,24 +300,24 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
                       <button type="button" className="cx-btn-row cx-way" onClick={() => setWay("iq")} data-way="iq">
                         <CoachIQIcon size={28} aria-hidden="true" style={{ color: "var(--accent)" }} />
                         <span className="cx-way-title">Build it with Coach IQ</span>
-                        <span className="cx-way-line">Answer a few questions, and Coach IQ makes the program for you to change.</span>
+                        <span className="cx-way-line">Answer a few questions, and Coach IQ makes the {tpl ? "template" : "program"} for you to change.</span>
                       </button>
                       <button type="button" className="cx-btn-row cx-way" onClick={() => setWay("blank")} data-way="blank">
                         <FilePlus size={28} aria-hidden="true" style={{ color: "var(--accent)" }} />
                         <span className="cx-way-title">Start from blank</span>
-                        <span className="cx-way-line">An empty program, with suggestions as you add the exercises yourself.</span>
+                        <span className="cx-way-line">An empty {tpl ? "template" : "program"}, with suggestions as you add the exercises yourself.</span>
                       </button>
                     </div>
                     <button type="button" className="cx-quiet py-2 text-sm justify-self-center px-4" onClick={stopMaking}>Cancel</button>
                   </div>
                 ) : way === "iq" ? (
-                  <ProgramSteps vocab={data} clients={active} places={places} forClient={forClient} onSignedOut={onSignedOut}
+                  <ProgramSteps vocab={data} clients={active} places={places} forClient={forClient} onSignedOut={onSignedOut} template={tpl}
                     onCancel={stopMaking}
                     onMade={(p) => { stopMaking(); openNew(p.id); load(); }} />
                 ) : !kind ? (
                   <KindForm vocab={data} onCancel={stopMaking} onNext={setKind} />
                 ) : (
-                  <DetailsForm key={kind.kind} clients={active} goals={data.goals || []} places={places} busy={busy} word="Start designing"
+                  <DetailsForm key={kind.kind} clients={tpl ? undefined : active} goals={data.goals || []} places={places} busy={busy} word="Start designing"
                     initial={{ goal: data.kinds.find(k => k.key === kind.kind)?.goal, ...(forClient && active.some(c => c.id === forClient) ? { clientId: forClient, name: `${active.find(c => c.id === forClient).firstName}'s program` } : {}) }}
                     onBack={() => setKind(null)} onCancel={stopMaking} onSave={create} />
                 )}
@@ -296,24 +326,25 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           {/* While a new program is being made, only its questions. */}
           {!making && data && (
             <>
-              <SearchBox id="program-search" label="Search programs" value={query} onChange={setQuery} placeholder="Search by program or client" />
+              <SearchBox id="program-search" label={tpl ? "Search templates" : "Search programs"} value={query} onChange={setQuery} placeholder={tpl ? "Search by template" : "Search by program or client"} />
               <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
                 {/* Archived only once something is (Studio: a list with nobody in it gets no tab). */}
-                {((data.putAway || []).length > 0 || showPutAway) && (
+                {(awayCount > 0 || showPutAway) && (
                   <div className="p-3 border-b" style={{ borderColor: "var(--iron-line)" }}>
                     <SegRow className="cx-seg-small" label="Which programs" value={showPutAway ? "away" : "active"} onPick={(k) => pickTab(k === "away")}
-                      items={[{ key: "active", label: "Active", figure: data.programs.length }, { key: "away", label: "Archived", figure: (data.putAway || []).length }]} />
+                      items={[{ key: "active", label: "Active", figure: tpl ? (data.templates || []).length : data.programs.length }, { key: "away", label: "Archived", figure: awayCount }]} />
                   </div>
                 )}
                 {shown.length === 0 ? (
                   <EmptyState>
                     {query.trim() ? `No program matches “${query.trim()}”.`
-                      : showPutAway ? "You have no archived programs."
+                      : showPutAway ? (tpl ? "You have no archived templates." : "You have no archived programs.")
+                      : tpl ? "No templates yet. Tap New template, or Save as a template on any program."
                       : "No programs yet. Make the first one above."}
                   </EmptyState>
                 ) : (
                   <>
-                    <PickBar total={shown.length} count={(n) => plural(n, "program")} picking={picking} picked={picked.length} archived={showPutAway}
+                    <PickBar total={shown.length} count={(n) => plural(n, tpl ? "template" : "program")} picking={picking} picked={picked.length} archived={showPutAway}
                       onStart={() => { setPicking(true); setPicked([]); }} onAll={() => setPicked(picked.length === shown.length ? [] : shown.map(p => p.id))}
                       onStop={() => { setPicking(false); setPicked([]); }} onAct={() => setConfirming({ kind: showPutAway ? "restore" : "archive", ids: picked })} />
                     {/* Two across from a tablet up, as Clients (Studio's ClientBox). */}
@@ -323,7 +354,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
                           <ClipboardList size={20} className="flex-none mt-0.5" style={muted} aria-hidden="true" />
                           <span className="min-w-0 flex-1">
                             <span className="block font-semibold truncate">{p.name}</span>
-                            <span className="block text-xs" style={muted}>For {p.forYou ? "you" : p.clientName} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}</span>
+                            <span className="block text-xs" style={muted}>{p.template ? "Template" : `For ${p.forYou ? "you" : p.clientName}`} · {p.kindLabel || p.goalLabel} · {plural(p.days, "day")}, {plural(p.exercises, "exercise")}</span>
                             {p.logged > 0 && <span className="block text-xs" style={muted}>Kept: {p.logged === 1 ? "a logged session uses" : `${p.logged} logged sessions use`} it.</span>}
                             <button type="button" className="cx-link text-sm mt-1 inline-flex items-center gap-1" disabled={busy} onClick={() => putBack(p)}><ArchiveRestore size={14} aria-hidden="true" /> Put back</button>
                           </span>

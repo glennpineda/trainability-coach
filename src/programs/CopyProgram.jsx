@@ -19,7 +19,9 @@ const LEVELS = ["beginner", "intermediate", "advanced"];
 
 export function CopyProgram({ program, clients, places, onClose, onMade, onSignedOut }) {
   const from = (program.clientName || "").split(" ")[0];
-  const [f, setF] = useState({ clientId: "", name: program.name, level: program.level, placeId: program.placeId || "" });
+  /* From a template, Use for a client, kept in step at first (Program Templates; Glenn, 31 Dec 2026). */
+  const template = !!program.template;
+  const [f, setF] = useState({ clientId: "", name: program.name, level: program.level, placeId: program.placeId || "", sync: true });
   const [plan, setPlan] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -49,7 +51,7 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
   }, [f.clientId]);
   const placeList = gym && !(places || []).some(p => p.id === gym.id) ? [...(places || []), gym] : (places || []);
 
-  const body = (make) => ({ clientId: f.clientId, name: f.name, level: f.level, placeId: f.placeId, make });
+  const body = (make) => ({ clientId: f.clientId, name: f.name, level: f.level, placeId: f.placeId, make, ...(template ? { sync: f.sync } : {}) });
   async function look(e) {
     e.preventDefault();
     if (!f.clientId) { setError("Choose a client."); return; }
@@ -103,7 +105,7 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
 
   const lab = (name, el) => <label className="grid gap-1 text-xs" style={muted}>{name}{el}</label>;
   return (
-    <DialogShell title={`Use ${program.name} for another client`} onClose={onClose} as="form" onSubmit={look}
+    <DialogShell title={template ? `Use ${program.name} for a client` : `Use ${program.name} for another client`} onClose={onClose} as="form" onSubmit={look}
       footer={(
         <div className="cx-btn-share">
           <button type="submit" className="cx-btn-primary py-2.5 text-sm" disabled={busy} aria-busy={busy}>{busy ? <BusyWords>Checking…</BusyWords> : "Next"}</button>
@@ -112,7 +114,7 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
       )}>
       <div className="grid gap-3">
         <p className="text-sm" style={muted}>
-          Coach IQ copies it for them: it swaps what their place, level or limitations rule out, works out the weights from their own 1RMs, and shows you every change before it&apos;s made. {from ? `${from}'s` : "This"} program stays as it is.
+          Coach IQ copies it for them: it swaps what their place, level or limitations rule out, works out the weights from their own 1RMs, and shows you every change before it&apos;s made. {template ? "The template" : from ? `${from}'s program` : "This program"} stays as it is.
         </p>
         <div className="grid gap-1 text-xs" style={muted}>
           <span>Client</span>
@@ -121,7 +123,10 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
             onChange={(id) => {
               const c = others.find(x => x.id === id);
               /* "Avery's strength" becomes "Jordan's strength". */
-              setF(d => ({ ...d, clientId: id, name: c && from && d.name.includes(from) ? d.name.split(from).join(c.firstName) : d.name }));
+              /* From a template, "Hypertrophy A" becomes "Blair's Hypertrophy A" (and follows the client chosen). */
+              const was = others.find(x => x.id === f.clientId);
+              setF(d => ({ ...d, clientId: id, name: c && template ? (d.name === program.name || (was && d.name === `${was.firstName}'s ${program.name}`) ? `${c.firstName}'s ${program.name}` : d.name)
+                : c && from && d.name.includes(from) ? d.name.split(from).join(c.firstName) : d.name }));
             }} />
         </div>
         {lab("Name", <input className="cx-input" value={f.name} maxLength={120} required onChange={e => setF(d => ({ ...d, name: e.target.value }))} style={{ color: "var(--ink)" }} />)}
@@ -139,6 +144,19 @@ export function CopyProgram({ program, clients, places, onClose, onMade, onSigne
           ))}
         </div>
         {known?.level && <p className="text-xs" style={muted}>Coach IQ: {known.why}</p>}
+        {/* The link to the template is kept either way; in step, its changes are offered to you later. */}
+        {template && (
+          <div>
+            <button type="button" role="switch" aria-checked={f.sync} className="flex items-center gap-2.5 text-sm text-left" onClick={() => setF(d => ({ ...d, sync: !d.sync }))} data-copy-sync="">
+              <span className={`cx-switch${f.sync ? " cx-switch-on" : ""}`} aria-hidden="true" />
+              <span style={{ color: "var(--ink)" }}>Keep it in step with the template</span>
+            </button>
+            <p className="text-xs mt-1.5" style={muted}>
+              {f.sync ? "When you change the template, their program shows what changed, for you to bring in or not. Nothing changes by itself."
+                : "A copy, still linked to the template. You can keep it in step later, on their program."}
+            </p>
+          </div>
+        )}
         {!known?.level && known?.fromTests && <p className="text-xs" style={muted}>Coach IQ: {known.fromTests.why}</p>}
         {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       </div>

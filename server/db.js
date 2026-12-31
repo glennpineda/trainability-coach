@@ -791,6 +791,37 @@ const COLUMNS = [
      their "current" program", "The client should be able to see past programs, unless the trainer decides to hide it"). */
   ["coach_programs", "current", "INTEGER NOT NULL DEFAULT 0"],
   ["coach_programs", "hidden", "INTEGER NOT NULL DEFAULT 0"],
+  /* Program Templates (Glenn, 30-31 Dec 2026: "add created programs as "template" programs, option to copy or keep
+     syncing with the original program it was copied from"). A template is a program with `template` 1 and no client.
+     Its history is kept for the Program Store to come ("let's make sure we keep the history of it (who made it)"):
+     who made it and when; the program it was saved from; the template it was copied from (`based_on_…`) and the first
+     template in the line (`origin_…`), each with its name and maker as they were. `store_…`: published on the Program
+     Store, by whom and when, or taken off ("let's have some settings for it that tells us that it is published"). */
+  ["coach_programs", "template", "INTEGER NOT NULL DEFAULT 0"],
+  ["coach_programs", "made_by_id", "VARCHAR(64) NOT NULL DEFAULT ''"],
+  ["coach_programs", "made_by_name", "VARCHAR(200) NOT NULL DEFAULT ''"],
+  ["coach_programs", "from_program_id", "VARCHAR(40) NOT NULL DEFAULT ''"],
+  ["coach_programs", "from_program_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
+  ["coach_programs", "from_client_name", "VARCHAR(200) NOT NULL DEFAULT ''"],
+  ["coach_programs", "based_on_id", "VARCHAR(40) NOT NULL DEFAULT ''"],
+  ["coach_programs", "based_on_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
+  ["coach_programs", "based_on_by", "VARCHAR(200) NOT NULL DEFAULT ''"],
+  ["coach_programs", "origin_id", "VARCHAR(40) NOT NULL DEFAULT ''"],
+  ["coach_programs", "origin_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
+  ["coach_programs", "origin_by", "VARCHAR(200) NOT NULL DEFAULT ''"],
+  ["coach_programs", "store_on", "INTEGER NOT NULL DEFAULT 0"],
+  ["coach_programs", "store_at", "VARCHAR(32) NOT NULL DEFAULT ''"],
+  ["coach_programs", "store_by", "VARCHAR(200) NOT NULL DEFAULT ''"],
+  ["coach_programs", "store_off_at", "VARCHAR(32) NOT NULL DEFAULT ''"],
+  /* A client's program made from a template keeps the link, kept in step or not (Glenn, 31 Dec 2026: "even if we just
+     copy a template to a clients program list, let's not lose the connection where that program started"): the
+     template, its name as it was, whether changes to it are offered (`template_sync`), and `template_base`, what both
+     were when last matched (JSON: days and rows, the template's and the client's), so a change to the template, and
+     one the trainer made for the client, can be told apart. */
+  ["coach_programs", "template_id", "VARCHAR(40) NOT NULL DEFAULT ''"],
+  ["coach_programs", "template_name", "VARCHAR(120) NOT NULL DEFAULT ''"],
+  ["coach_programs", "template_sync", "INTEGER NOT NULL DEFAULT 0"],
+  ["coach_programs", "template_base", "MEDIUMTEXT NULL"],
   ["coach_program_days", "kind", "VARCHAR(16) NOT NULL DEFAULT 'full'"],
   /* A place that is one of Studio's (build 1.0.34; Glenn, 18 Oct 2026: "if
      the trainer is connected to a place in Studio, let's get that

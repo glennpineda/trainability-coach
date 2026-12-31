@@ -58,6 +58,7 @@ own chapter here as it arrives.
    - [5.6 Printing it for the client](#56-printing-it-for-the-client)
    - [5.7 Logging a session](#57-logging-a-session)
    - [5.8 Your client's own page](#58-your-clients-own-page)
+   - [5.9 Program templates](#59-program-templates)
 6. [Asking Billy](#6-asking-billy)
    - [6.1 Opening Billy](#61-opening-billy)
    - [6.2 Asking a question](#62-asking-a-question)
@@ -2262,6 +2263,9 @@ first client's program stays as it is.
    *Jordan's strength made for Jordan.* **Back** goes back to the first step;
    **Cancel** or the **×** leaves everything as it was.
 
+A program you'd like to start from again and again can be kept as a template
+instead (5.9).
+
 **Finding a program.** Type in **Search by program or client** above the
 list: part of the program's name or the client's. The **×** in the box clears
 it. With nothing found it says *No program matches “…”.*
@@ -3271,6 +3275,101 @@ On your side:
   Stone: pain during Arnold press*, with how bad and where, and *Check
   with them before the next session.* The program shows the same red box
   as for a session you log (5.7).
+
+### 5.9 Program templates
+
+A template is a program you keep to use for any client. It belongs to no
+client, so nobody logs on it and no client sees it. Use it for a client, and
+Coach IQ fits a copy to them; the copy remembers which template it came from.
+
+**Seeing your templates.** On the Programs page, tap **Templates** at the
+top, beside **Programs**. Each one shows its name, when it was made (or
+*Based on “…”*), its days and exercises, and *Used for 2 clients* or *Not
+used for a client yet*. Search, **Pick several**, archiving and **Archived**
+work as they do for programs (5.1).
+
+**Saving a program as a template.**
+
+1. Open any program and tap **Save as a template**, at the top.
+2. A box opens, *Save as a template*. Change the **Name** if you like.
+3. Tap **Save the template**. The template opens, and a note says
+   *Hypertrophy A saved as a template.*
+
+Every day and exercise is copied. Sets, reps, rest and a percentage of a 1RM
+are kept; a weight in kg or lb is left out, since it was that client's. The
+client's program stays as it is.
+
+**Making a new template.** On the **Templates** tab, tap **New template**.
+Choose **Build it with Coach IQ** or **Start from blank**, as for a new
+program (5.1). The questions are the same, without a client: the first asks
+*Where will it be done?*
+
+**What a template page shows.** Under the name: *Template · made by Casey
+Lane, Dec 31, 2026*, and where it came from, such as *Saved from Avery's
+block, Avery Stone's program*. You change its days and exercises as on any
+program, and Coach IQ checks it the same way. It has no **Log this
+session**, **Make it current** or **Send to**. Under the buttons:
+
+- **Used for** — each client's program made from it, with *kept in step* or
+  *a copy*. Tap a name to open it.
+- **Program Store** — see below.
+
+**Copying a template.** Tap **Save as a new template** on a template to make
+a copy you can change. The copy keeps where it came from: *Based on
+“Hypertrophy A” by Casey Lane*, and, if that one was itself a copy, *First
+made as “…” by …*. This history stays even if the first one is changed,
+archived or deleted.
+
+**Using a template for a client.**
+
+1. Open the template and tap **Use for a client**.
+2. A box opens, *Use Hypertrophy A for a client*. Choose the client. The
+   name becomes *Blair's Hypertrophy A*; change it if you like.
+3. Check **Fitness level** and **Where they train**, as for **Use for
+   another client** (5.1).
+4. **Keep it in step with the template** is on at first. On, when you
+   change the template, their program shows what changed, for you to bring
+   in or not. Off, it is a plain copy. Either way it stays linked to the
+   template.
+5. Tap **Next**, look over Coach IQ's changes for them, and tap **Make it
+   for Blair**. Their program opens.
+
+Their program says *From the template “Hypertrophy A”* under its details.
+Tap the name to open the template. Change their program as you like: those
+changes are yours, and the template never undoes them.
+
+**When the template changes.** On a program kept in step, a box says *The
+template has changed (3 changes)*. Nothing changes until you choose.
+
+1. Tap **See the changes**. *What changed in Hypertrophy A* lists each one,
+   such as *Push: Push-up, 3–4 × 6–12 · rest 75 s → 3–4 × 5 · rest 75 s*,
+   *Added Inverted row to Push: 3 × 10* or *Removed Hollow hold from Push*.
+2. Coach IQ checks each against the client's place, limitations and level:
+   - Ticked: it suits them and you haven't changed that part for them.
+   - *Coach IQ's swap: …*: the exercise doesn't suit them, so the nearest
+     one that does is brought in instead, with why. Ticked.
+   - *You changed this one for them. Tick it to take the template's
+     instead.* Not ticked, so your change stays.
+   - *Doesn't suit them*, in red, with why: nothing in the library suits
+     them in its place. It can't be ticked.
+3. Tick or untick as you like, then tap **Bring in 3** (or **Bring it
+   in**). A note says *3 changes brought in.*
+4. **Skip these: keep Blair's program as it is** brings in none of them;
+   they aren't offered again. **Not now** or the **×** leaves the box, and
+   the changes wait.
+
+To stop being offered changes, turn **Keep it in step with the template**
+off on their program. Turn it on again later, and you are offered whatever
+the template changed since their program last matched it. While a template
+is archived, nothing is offered and the switch can't be turned on.
+
+**The Program Store.** Templates are the programs that will go on the
+Program Store, which is coming. On a template, under **Program Store**, turn
+on **Publish on the Program Store**. The template is marked **On the Program
+Store**, on its page and in the list, with *Published Dec 31, 2026 by Casey
+Lane*. Turn it off to take it off: it says *Taken off the store* with the
+date. Nothing is sold or shown to anyone yet; the line under the switch says
+*The Program Store is coming.*
 
 <div style="page-break-after: always;"></div>
 

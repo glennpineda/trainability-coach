@@ -47,15 +47,6 @@ _Things actually ready to do._
 
 - **Google Health, for Fitbit and Pixel Watch** (from the ideas scout of 28 Dec 2026, idea 6): built with WHOOP on 29 Dec 2026 (build 1.0.236) and hidden until Coach is released (build 1.0.237). Glenn's to do: a Google Cloud project. Then 100 users until Google verifies it, and a yearly security assessment of about $500 to $4,500 (https://developers.google.com/health/app-verification). See NEURALBRAIN, "Ideas scout batch".
 
-- **Program Templates.** (30 Dec 2026; Glenn: "add to up next: add created programs as "template" programs, option
-  to copy or keep syncing with the original program it was copied from. From the "Program Templates" list, we can
-  assign/copy the program to a client, then the trainer is able to edit the program (with the help of Coach IQ and
-  the found limitations, equipment availability, training goal etc) to customize for the client.") Any program can be
-  kept as a template; a **Program Templates** list; assigning one to a client as a copy, or kept in sync with the
-  original; then the client's copy adjusted with Coach IQ (their limitations, the place's equipment, their goal). Not
-  designed yet: propose first. Open: what syncing does once the client's copy has been changed; whether a template
-  belongs to no client; how it sits beside **Use for another client** and **Make it current** (build 1.0.298).
-
 ## Found in testing
 
 - **studio-numbers.test.mjs fails twice** (found 28 Dec 2026, build 1.0.232, with or without that build's change): "a Studio trainer sees a client's Studio sessions, read-only" gets 404 where it expects 200, and "Last time, Next time and the 1RM read them; nothing is kept" gets 400. Probably the date: the test's sessions may have fallen out of a window. Not looked into.
@@ -77,6 +68,14 @@ in that run's write-up._
 ## Ideas
 
 _Not thought through yet._
+
+- **The Program Store, and templates shared across the system.** (31 Dec 2026; Glenn: "In the future, we can submit
+  the template as a system-wide template, let's make sure we keep the history of it (who made it)", then "We are not
+  going to build this now, but we can have the setting for it, templates are the programs we can publish to the
+  program store (program marketplace)".) Templates already keep who made them, what they came from and the first in
+  their line, and a **Publish on the Program Store** switch records who published and when (build 1.0.299). Still to
+  decide: price, a description for the store, review before a template is listed, who can buy, and how another
+  trainer's copy is credited.
 
 - **Workout logging, phases 2 to 4.** (3 Dec 2026; Glenn: "Let's plan how
   we can log a workout … The log should help with modifying the next

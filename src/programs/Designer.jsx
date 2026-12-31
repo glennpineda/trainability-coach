@@ -6,7 +6,7 @@ import { loadLine, percentOf } from "../lib/one-rm";
 import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
   ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, Unlink2, X,
-  Copy, Eye, EyeOff, Star,
+  Copy, Eye, EyeOff, Star, BookCopy,
 } from "lucide-react";
 import { ProgramMarks } from "./ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
@@ -30,6 +30,7 @@ import { runsWords } from "../lib/program-end";
 import { SegRow } from "../chrome/SegRow";
 import { PersonPicker } from "../chrome/PersonPicker";
 import { CopyProgram } from "./CopyProgram";
+import { SaveTemplate, StoreSection, TemplateChanges, TemplateHistory, TemplateLink, TemplateUses } from "./Templates";
 import { clientInitials, personOptions } from "../clients/format";
 import { Select } from "../chrome/Picker";
 
@@ -313,6 +314,9 @@ const putAside = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /*
 export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice, clients, startEditing = false }) {
   /* Use for another client (CopyProgram.jsx; Ideas scout idea 1, 29 Dec 2026). */
   const [copying, setCopying] = useState(false);
+  /* Program Templates (Templates.jsx): Save as a template, and the template's changes being looked at. */
+  const [saving, setSaving] = useState(false);
+  const [seeing, setSeeing] = useState(false);
   const [p, setP] = useState(null);
   const [{ programEvery }] = useMySettings();
   const [error, setError] = useState("");
@@ -453,7 +457,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
 
   return (
     <div className="grid gap-4">
-      <BackRow to="Programs" label="All programs" onBack={onBack} />
+      <BackRow to={p.template ? "Templates" : "Programs"} label={p.template ? "All templates" : "All programs"} onBack={onBack} />
       {/* Its client no longer on the trainer's list (Run 1, B-2; Glenn: "Freeze them"). */}
       {p.frozen && (
         <p className="cx-note text-sm p-3 flex items-start gap-2">
@@ -467,17 +471,22 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
           <>
             <h2 className="cx-display text-2xl">{p.name}</h2>
             <ProgramMarks p={p} who={(clients || []).some(c => c.self && c.id === p.clientId) ? "you" : firstOf(p.clientName)} className="mt-1 mb-0.5" />
+            {p.template && <TemplateHistory p={p} />}
             <div className="text-sm" style={muted}>
-              For {p.clientName} · {p.goalLabel} · {p.level} · {p.placeName ? `at “${p.placeName}”` : "no place chosen"}
+              {p.template ? null : <>For {p.clientName} · </>}{p.goalLabel} · {p.level} · {p.placeName ? `at “${p.placeName}”` : "no place chosen"}
             </div>
             <div className="text-sm" style={muted}>
-              {[p.kindLabel, p.minutes ? `${p.minutes}-minute sessions` : null, runsWords(p, programEvery), p.focusLabels.length ? `focus: ${p.focusLabels.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
+              {[p.kindLabel, p.minutes ? `${p.minutes}-minute sessions` : null, p.template ? (p.weeks ? `runs ${p.weeks === 1 ? "1 week" : `${p.weeks} weeks`}` : null) : runsWords(p, programEvery), p.focusLabels.length ? `focus: ${p.focusLabels.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
             </div>
             {/* Moved here from the Programs list, whose row now says when it was last logged (Glenn, 29 Dec 2026). */}
             <div className="text-sm" style={muted} data-program-changed="">
               Changed {fmtDay(p.updatedAt)}
-              {p.lastLogged ? ` · last logged ${new Date(`${p.lastLogged.doneOn}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : " · not logged yet"}
+              {p.template ? "" : p.lastLogged ? ` · last logged ${new Date(`${p.lastLogged.doneOn}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : " · not logged yet"}
             </div>
+            {p.fromTemplate && (
+              <TemplateLink p={p} busy={busy} onSync={(on) => call("POST", `/programs/${p.id}/sync`, { on }, true)} onSee={() => setSeeing(true)}
+                onOpenTemplate={(tid) => onOpen?.(tid, "", { template: true })} />
+            )}
             {/* Progress towards the goal (workout logging, phase 2's rest; Glenn, 26 Dec 2026: "Line in the designer"). */}
             {p.progressLine && (
               <p className="text-sm mt-1" data-progress-line="">
@@ -493,19 +502,21 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
             )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
               {!p.frozen && <button type="button" className="cx-btn-row" onClick={() => setEditing({ kind: "details" })}><Pencil size={15} aria-hidden="true" /> Edit the details</button>}
-              <button type="button" className="text-sm cx-link" onClick={() => setPrinting(true)}><Printer size={15} aria-hidden="true" /> Print for the client</button>
-              {clients && <button type="button" className="text-sm cx-link" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> Use for another client</button>}
+              <button type="button" className="text-sm cx-link" onClick={() => setPrinting(true)}><Printer size={15} aria-hidden="true" /> {p.template ? "Print" : "Print for the client"}</button>
+              {clients && <button type="button" className="text-sm cx-link" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> {p.template ? "Use for a client" : "Use for another client"}</button>}
+              {/* Any program kept as a template; a template copied to a new one (Glenn, 30-31 Dec 2026). */}
+              <button type="button" className="text-sm cx-link" data-save-as-template="" onClick={() => setSaving(true)}><BookCopy size={15} aria-hidden="true" /> {p.template ? "Save as a new template" : "Save as a template"}</button>
               {/* Straight to the client's conversation with it attached (Run 1,
                   U-8; Glenn: "Send button + check"); a client kept in Coach
                   reads it on /me (review phase 6). */}
-              {onSend && !p.frozen && (
+              {onSend && !p.frozen && !p.template && (
                 <button type="button" className="text-sm cx-link" onClick={() => (sendIssues(p).length ? setSending(true) : onSend(p.clientId, p))}>
                   <Send size={15} aria-hidden="true" /> Send to {firstOf(p.clientName)}
                 </button>
               )}
               {/* The client's current program, and whether they see it (Glenn, 30 Dec 2026: "the trainer has to be able to
                   assign the client their "current" program", "unless the trainer decides to hide it"). */}
-              {!p.frozen && (() => {
+              {!p.frozen && !p.template && (() => {
                 const own = (clients || []).some(c => c.self && c.id === p.clientId);
                 const who = own ? "you" : firstOf(p.clientName);
                 return (
@@ -522,16 +533,18 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 );
               })()}
               {billy?.available && !p.frozen && (
-                <button type="button" className="text-sm cx-link" onClick={() => askBilly(`Look over my program “${p.name}” for ${p.clientName} (${p.id}). What would you change or add next?`)}>
+                <button type="button" className="text-sm cx-link" onClick={() => askBilly(p.template ? `Look over my template “${p.name}” (${p.id}). What would you change or add next?` : `Look over my program “${p.name}” for ${p.clientName} (${p.id}). What would you change or add next?`)}>
                   <Sparkles size={15} aria-hidden="true" /> Ask Billy about it
                 </button>
               )}
             </div>
+            {p.template && <TemplateUses p={p} onOpen={(pid) => onOpen?.(pid, "", { template: false })} />}
+            {p.template && <StoreSection p={p} busy={busy} onSet={async (on) => { const out = await call("POST", `/programs/${p.id}/store`, { on }, true); if (out) setToast({ message: on ? "Published on the Program Store." : "Taken off the Program Store.", id: Date.now() }); }} />}
             {/* A load the client can't use on paper: a share of a 1RM with no
                 weight worked out prints as the bare percentage (Run 1, B-11). */}
             {(() => {
               const bare = p.days.flatMap(d => d.exercises).filter(e => percentOf(e.load) != null && !e.loadKg).length;
-              return bare > 0 && (
+              return bare > 0 && !p.template && (
                 <p className="text-xs mt-2 flex items-start gap-1" style={muted}>
                   <TriangleAlert size={13} className="flex-none mt-px" style={{ color: LEVEL_COLOR.warn }} aria-label="Take care" />
                   {bare === 1 ? "One load is" : `${bare} loads are`} a share of a 1RM {p.clientName} hasn't got, so {bare === 1 ? "it prints" : "they print"} as a bare percentage. Write the weight, or add the 1RM in their Fitness tests.
@@ -571,9 +584,17 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
           </span>
         </div>
       )}
+      {saving && (
+        <SaveTemplate program={p} onSignedOut={onSignedOut} onClose={() => setSaving(false)}
+          onMade={(next, words) => { setSaving(false); onOpen?.(next, words, { template: true }); }} />
+      )}
+      {seeing && (
+        <TemplateChanges p={p} onSignedOut={onSignedOut} onClose={() => setSeeing(false)}
+          onDone={(out, words) => { setSeeing(false); setP(out); setVersion(v => v + 1); setToast({ message: words, id: Date.now() }); }} />
+      )}
       {copying && (
         <CopyProgram program={p} clients={clients} places={p.places} onSignedOut={onSignedOut} onClose={() => setCopying(false)}
-          onMade={(next, words) => { setCopying(false); onOpen?.(next, words); }} />
+          onMade={(next, words) => { setCopying(false); onOpen?.(next, words, { template: false }); }} />
       )}
       {blockAsk && p.nextBlock && (
         <ConfirmDialog title="Start the next block?" yes="Make it" no="Cancel" danger={false} busy={busy} onNo={() => setBlockAsk(false)}

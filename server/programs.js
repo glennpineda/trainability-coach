@@ -319,7 +319,8 @@ export async function lastLogged(ids) {
 }
 
 /* Current and hidden, as the screens take them. */
-const marksOf = (r) => ({ ...(Number(r.current) ? { current: true } : {}), ...(Number(r.hidden) ? { hidden: true } : {}) });
+const marksOf = (r) => ({ ...(Number(r.current) ? { current: true } : {}), ...(Number(r.hidden) ? { hidden: true } : {}),
+  ...(Number(r.template) ? { template: true } : {}), ...(Number(r.store_on) ? { onStore: true } : {}) });
 
 /**
  * The client's current program (Glenn, 30 Dec 2026): at most one per client and trainer, so making one current takes
@@ -353,17 +354,21 @@ export async function forClientRows(rows, onlyCurrent) {
   return out;
 }
 
-export async function list(trainerId, { putAway = false } = {}) {
-  const rows = await all(`SELECT * FROM coach_programs WHERE trainer_id = ? AND archived = ? ORDER BY updated_at DESC`, [trainerId, putAway ? 1 : 0]);
+export async function list(trainerId, { putAway = false, templates = false } = {}) {
+  const t = templates ? 1 : 0;
+  const rows = await all(`SELECT * FROM coach_programs WHERE trainer_id = ? AND archived = ? AND template = ? ORDER BY updated_at DESC`, [trainerId, putAway ? 1 : 0, t]);
   /* Days and exercises counted for all of them at once, not two questions a
      program (Run 1, O-10). */
   const counts = async (table) => new Map((await all(`SELECT t.program_id, COUNT(*) AS n FROM ${table} t JOIN coach_programs p ON p.id = t.program_id
-    WHERE p.trainer_id = ? AND p.archived = ? GROUP BY t.program_id`, [trainerId, putAway ? 1 : 0])).map(r => [r.program_id, Number(r.n)]));
+    WHERE p.trainer_id = ? AND p.archived = ? AND p.template = ? GROUP BY t.program_id`, [trainerId, putAway ? 1 : 0, t])).map(r => [r.program_id, Number(r.n)]));
   const [days, ex] = await Promise.all([counts("coach_program_days"), counts("coach_program_exercises")]);
   /* Put away, how many logged sessions use each: those can't be deleted for good. */
   const logged = putAway ? await counts("coach_workout_logs") : new Map();
   const last = await lastLogged(rows.map(r => r.id));
-  return rows.map(r => ({ id: r.id, name: r.name, clientId: r.client_id, clientName: r.client_name, ...marksOf(r), goal: r.goal, goalLabel: GOALS[r.goal]?.label || r.goal, kindLabel: (KINDS[r.kind] || KINDS.full).label,
+  /* A template: how many clients' programs (not archived) were made from it. */
+  const used = templates ? new Map((await all(`SELECT template_id, COUNT(*) AS n FROM coach_programs WHERE trainer_id = ? AND template = 0 AND archived = 0
+    AND template_id <> '' GROUP BY template_id`, [trainerId])).map(r => [r.template_id, Number(r.n)])) : null;
+  return rows.map(r => ({ ...(templates ? { ...madeOf(r), usedFor: used.get(r.id) || 0 } : {}), ...(r.template_id ? { fromTemplate: { id: r.template_id, name: r.template_name, sync: !!Number(r.template_sync) } } : {}), id: r.id, name: r.name, clientId: r.client_id, clientName: r.client_name, ...marksOf(r), goal: r.goal, goalLabel: GOALS[r.goal]?.label || r.goal, kindLabel: (KINDS[r.kind] || KINDS.full).label,
     level: r.level, days: days.get(r.id) || 0, exercises: ex.get(r.id) || 0, weeks: r.weeks == null ? null : Number(r.weeks), createdAt: r.created_at, updatedAt: r.updated_at,
     ...(last.get(r.id) ? { lastLogged: last.get(r.id) } : {}), ...(putAway ? { logged: logged.get(r.id) || 0 } : {}) }));
 }
@@ -958,6 +963,8 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     oneRms: Object.fromEntries(ctx.oneRms),
     /* Its latest logged session, under its lines with when it changed. */
     lastLogged: (await lastLogged([program.id])).get(program.id) || null,
+    ...(Number(program.template) ? { ...madeOf(program), usedFor: await usedFor(trainerId, program.id) } : {}),
+    ...(program.template_id ? { fromTemplate: await linkOf(trainerId, program, ctx) } : {}),
   };
   /* About how long each day takes, all of it (src/lib/session-time.js). */
   const restDefault = ctx.taste?.usualRest(program.goal) ?? REST_DEFAULT;
@@ -1080,7 +1087,7 @@ export async function nextBlock(trainerId, program, { studio = [] } = {}) {
   const best = new Map(liftTrends(ctx.logged.logs).map(l => [l.id, l.points[l.points.length - 1].value]));
   const lifts = new Map(mainLifts(out, ctx).map(e => [e.exerciseId, e]));
   const stamp = now();
-  const id = await insertWithNewId("program", (newId) => insertRow("coach_programs", { ...program, id: newId, name: out.nextBlock.name, archived: 0, created_at: stamp, updated_at: stamp }));
+  const id = await insertWithNewId("program", (newId) => insertRow("coach_programs", { ...program, ...FRESH, id: newId, name: out.nextBlock.name, archived: 0, created_at: stamp, updated_at: stamp }));
   const days = await all(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [program.id]);
   const rows = await all(`SELECT * FROM coach_program_exercises WHERE program_id = ? ORDER BY pos, id`, [program.id]);
   for (const d of days) {
@@ -1109,7 +1116,7 @@ export async function nextBlock(trainerId, program, { studio = [] } = {}) {
  * blank when they have none. Every change is said with its day and why. Nothing is made until `make`; the program
  * copied is left as it is. `{ total, changes: [{ day, from, to, why }], notes: [..], id? }`.
  */
-export async function copyFor(trainerId, program, client, placeId, { name, level }, { studio = [], make = false } = {}) {
+export async function copyFor(trainerId, program, client, placeId, { name, level }, { studio = [], make = false, sync = false } = {}) {
   const target = { ...program, client_id: client.id, client_name: `${client.firstName} ${client.lastName}`.trim(), place_id: placeId || "", level };
   const ctx = await context(trainerId, target, { studio });
   const first = ctx.clientFirst, units = await trainerSettings.unitsOf(trainerId), names = await theirNames(trainerId);
@@ -1151,20 +1158,324 @@ export async function copyFor(trainerId, program, client, placeId, { name, level
           notes.push(`${label} (${d.name}): ${first} has no 1RM for it, so ${program.client_name.split(" ")[0] || "the first client"}'s ${r.load_text} is left out. Test it, or set it after their first session.`);
         }
       }
-      planned.push({ d, row });
+      planned.push({ d, row, r });
     }
   }
   const out = { total: rows.length, changes, notes };
   if (!make) return out;
   const stamp = now();
+  /* From a template, the link is kept, in step or not (Glenn, 31 Dec 2026); from a client's program, none. */
+  const fromTemplate = !!Number(program.template);
   const id = await insertWithNewId("program", (newId) => insertRow("coach_programs", {
-    ...program, id: newId, client_id: target.client_id, client_name: target.client_name, place_id: target.place_id,
+    ...program, ...FRESH, id: newId, client_id: target.client_id, client_name: target.client_name, place_id: target.place_id,
     name: text(name, 120) || program.name, level, archived: 0, created_at: stamp, updated_at: stamp,
+    ...(fromTemplate ? { template_id: program.id, template_name: program.name, template_sync: sync ? 1 : 0 } : {}),
   }));
   const dayIds = new Map();
   for (const d of days) dayIds.set(d.id, await insertWithNewId("programDay", (newId) => insertRow("coach_program_days", { ...d, id: newId, program_id: id })));
-  for (const { d, row } of planned) await insertWithNewId("programExercise", (newId) => insertRow("coach_program_exercises", { ...row, id: newId, program_id: id, day_id: dayIds.get(d.id) }));
+  const made = [];
+  for (const { d, row, r } of planned) made.push({ r, row, c: await insertWithNewId("programExercise", (newId) => insertRow("coach_program_exercises", { ...row, id: newId, program_id: id, day_id: dayIds.get(d.id) })) });
+  if (fromTemplate) {
+    const base = {
+      days: days.map(d => ({ t: d.id, c: dayIds.get(d.id), tname: d.name, cname: d.name })),
+      rows: made.map(({ r, row, c }) => ({ t: r.id, c, tv: fieldsOf(r), cv: fieldsOf(row) })),
+    };
+    await run(`UPDATE coach_programs SET template_base = ? WHERE id = ?`, [JSON.stringify(base), id]);
+  }
   return { ...out, id };
+}
+
+/* ------------------------------------------------------------ templates */
+
+/*
+ * Program Templates (Glenn, 30 Dec 2026: "add created programs as "template" programs, option to copy or keep syncing
+ * with the original program it was copied from. From the "Program Templates" list, we can assign/copy the program to a
+ * client, then the trainer is able to edit the program (with the help of Coach IQ …) to customize for the client").
+ * A template is a program with `template` 1 and no client; a client's program made from one keeps the link
+ * (template_id), and, kept in step (template_sync), is offered what changes in it, checked against what the trainer
+ * changed for the client and what suits them ("we can offer what has changed (if that exercise, equipment etc is
+ * compatible with the client's copied program)").
+ */
+
+/* A new program row's own marks: never current, hidden, a template or linked, whatever it was copied from. */
+const FRESH = {
+  current: 0, hidden: 0, template: 0, made_by_id: "", made_by_name: "", from_program_id: "", from_program_name: "", from_client_name: "",
+  based_on_id: "", based_on_name: "", based_on_by: "", origin_id: "", origin_name: "", origin_by: "",
+  store_on: 0, store_at: "", store_by: "", store_off_at: "", template_id: "", template_name: "", template_sync: 0, template_base: null,
+};
+
+/* What an exercise row is, for telling a change: the exercise and every part of its dose. */
+const FIELDS = ["exercise_id", "sets", "reps", "load_text", "effort", "tempo", "rest_seconds", "note", "superset", "technique", "drops", "part", "display_name"];
+const fieldsOf = (r) => Object.fromEntries(FIELDS.map(k => [k, r[k] ?? null]));
+const same = (a, b) => !!a && !!b && FIELDS.every(k => String(a[k] ?? "") === String(b[k] ?? ""));
+const parseBase = (s) => { try { const v = JSON.parse(s || "{}"); return { days: Array.isArray(v.days) ? v.days : [], rows: Array.isArray(v.rows) ? v.rows : [] }; } catch { return { days: [], rows: [] }; } };
+
+/* "3×8 · 70% · rest 90 s", for the list of changes. */
+function changeWords(v) {
+  const sr = v.sets && v.reps ? `${v.sets} × ${v.reps}` : v.sets ? `${v.sets} sets` : v.reps ? `${v.reps} reps` : "";
+  return [sr, v.load_text, v.effort, v.tempo ? `tempo ${v.tempo}` : "", v.rest_seconds == null || v.rest_seconds === "" ? "" : `rest ${restWords(Number(v.rest_seconds))}`]
+    .filter(Boolean).join(" · ") || "no dose written";
+}
+
+/* A template's history, for its page and the list (Glenn, 31 Dec 2026: "let's make sure we keep the history of it (who
+   made it), so if another trainer uses that template and copies it to a new template, it has its origin still"). */
+function madeOf(r) {
+  return {
+    madeBy: { id: r.made_by_id, name: r.made_by_name }, madeAt: r.created_at,
+    ...(r.from_program_id ? { fromProgram: { id: r.from_program_id, name: r.from_program_name, clientName: r.from_client_name } } : {}),
+    ...(r.based_on_id ? { basedOn: { id: r.based_on_id, name: r.based_on_name, by: r.based_on_by } } : {}),
+    ...(r.origin_id && r.origin_id !== r.based_on_id ? { origin: { id: r.origin_id, name: r.origin_name, by: r.origin_by } } : {}),
+    store: { on: !!Number(r.store_on), at: r.store_at || null, by: r.store_by || null, offAt: r.store_off_at || null },
+  };
+}
+
+/* The clients' programs made from a template, archived ones left out. */
+const usedFor = async (trainerId, id) => (await all(`SELECT id, name, client_name, template_sync FROM coach_programs WHERE trainer_id = ? AND template = 0
+  AND archived = 0 AND template_id = ? ORDER BY updated_at DESC`, [trainerId, id])).map(r => ({ id: r.id, name: r.name, clientName: r.client_name, sync: !!Number(r.template_sync) }));
+
+/** One of this trainer's templates, not archived, or null. */
+export const templateOf = (trainerId, id) => get(`SELECT * FROM coach_programs WHERE id = ? AND trainer_id = ? AND template = 1 AND archived = 0`, [id, trainerId]);
+
+/* A client's program's link: its template (its name now, or as it was), whether it is kept in step, whether the
+   template is still there (archived, nothing is offered), and, kept in step, how many changes wait. */
+async function linkOf(trainerId, program, ctx) {
+  const template = await templateOf(trainerId, program.template_id);
+  const sync = !!Number(program.template_sync);
+  return { id: program.template_id, name: template?.name || program.template_name, sync, live: !!template,
+    changes: sync && template ? (await changesOf(trainerId, program, ctx)).items.length : 0 };
+}
+
+/**
+ * A program saved as a template (Save as a template), or a template copied to a new one (Save as a new template). The
+ * program is left as it is. From a client's program a weight in kg or lb is left out, a % of a 1RM kept (Glenn, 31 Dec
+ * 2026, "Drop numbers, keep %s"). Its history: who made it, and the program or the template it came from, and the first
+ * template in that line, with their names and makers as they are now. Answers the new template's id.
+ */
+export async function saveAsTemplate(trainer, program, name) {
+  const stamp = now();
+  const fromTemplate = !!Number(program.template);
+  const id = await insertWithNewId("program", (newId) => insertRow("coach_programs", {
+    ...program, ...FRESH, id: newId, template: 1, client_id: "", client_name: "", name: text(name, 120) || program.name,
+    archived: 0, created_at: stamp, updated_at: stamp, made_by_id: trainer.id, made_by_name: trainer.name || "",
+    ...(fromTemplate ? {
+      based_on_id: program.id, based_on_name: program.name, based_on_by: program.made_by_name,
+      origin_id: program.origin_id || program.id, origin_name: program.origin_id ? program.origin_name : program.name,
+      origin_by: program.origin_id ? program.origin_by : program.made_by_name,
+    } : { from_program_id: program.id, from_program_name: program.name, from_client_name: program.client_name }),
+  }));
+  const days = await all(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [program.id]);
+  const rows = await all(`SELECT * FROM coach_program_exercises WHERE program_id = ? ORDER BY pos, id`, [program.id]);
+  for (const d of days) {
+    const dayId = await insertWithNewId("programDay", (newId) => insertRow("coach_program_days", { ...d, id: newId, program_id: id }));
+    for (const r of rows.filter(x => x.day_id === d.id)) {
+      const theirs = !fromTemplate && !partOf(r.part) && r.load_text && /\d/.test(r.load_text) && percentOf(r.load_text) == null && !/%/.test(r.load_text);
+      await insertWithNewId("programExercise", (newId) => insertRow("coach_program_exercises", { ...r, id: newId, program_id: id, day_id: dayId, ...(theirs ? { load_text: "" } : {}) }));
+    }
+  }
+  return id;
+}
+
+/** On the Program Store, or taken off it (Glenn, 31 Dec 2026): who and when are kept; the store itself is to come. */
+export async function setStore(program, on, by) {
+  if (on) await run(`UPDATE coach_programs SET store_on = 1, store_at = ?, store_by = ?, store_off_at = '' WHERE id = ?`, [now(), by || "", program.id]);
+  else await run(`UPDATE coach_programs SET store_on = 0, store_off_at = ? WHERE id = ?`, [now(), program.id]);
+}
+
+/** Kept in step with its template, or not; the link stays either way. */
+export async function setSync(program, on) {
+  await run(`UPDATE coach_programs SET template_sync = ? WHERE id = ?`, [on ? 1 : 0, program.id]);
+}
+
+/* Does an exercise suit the client (their place, limitations and level), as Use for another client checks; if not,
+   why, and the library's nearest one that does and isn't on the day already. */
+function fitFor(ctx, level, exerciseId, taken, first) {
+  const x = library.exerciseById(exerciseId);
+  if (!x) return { ok: true };
+  const why = [];
+  if (ctx.place && library.placeCheck(x, ctx.place) === "no") why.push(`needs equipment ${ctx.place.name} doesn't have`);
+  if (ctx.hasLimitations && library.limitsCheck(x, ctx.rules) === "no") why.push(`${first}'s limitations say to avoid it`);
+  if (LEVELS.indexOf(x.level) > LEVELS.indexOf(level)) why.push(`${x.level}, above ${first}'s level (${level})`);
+  if (!why.length) return { ok: true };
+  const alts = library.alternativesFor(x.id, { place: ctx.place, level, rules: ctx.hasLimitations ? ctx.rules : null }).alternatives || [];
+  const fresh = alts.filter(a => !taken.has(a.id));
+  const alt = fresh.find(a => !a.askFirst) || fresh[0];
+  return { ok: false, why: why.join("; "), alt: alt?.id || null };
+}
+
+/* Both programs as they are, and what the template's link remembers. */
+async function bothOf(trainerId, program) {
+  const template = program.template_id ? await templateOf(trainerId, program.template_id) : null;
+  if (!template) return null;
+  const q = (table, id) => all(`SELECT * FROM ${table} WHERE program_id = ? ORDER BY pos, id`, [id]);
+  const [tDays, tRows, cDays, cRows] = await Promise.all([q("coach_program_days", template.id), q("coach_program_exercises", template.id),
+    q("coach_program_days", program.id), q("coach_program_exercises", program.id)]);
+  return { template, base: parseBase(program.template_base), tDays, tRows, cDays, cRows };
+}
+
+/**
+ * What changed in the template since the client's program last matched it, each checked against the client's program:
+ * `fits` (ticked), `swap` (it doesn't suit them, Coach IQ's nearest instead, ticked), `yours` (the trainer changed this
+ * part for the client: unticked, theirs kept unless ticked) or `no` (nothing suits them: unticked, with why).
+ * Items: { key, kind, text, state, take, why?, swapTo?, swapName? }.
+ */
+export async function changesOf(trainerId, program, given = null) {
+  const both = await bothOf(trainerId, program);
+  if (!both) return { template: null, items: [] };
+  const { template, base, tDays, tRows, cDays, cRows } = both;
+  const ctx = given || await context(trainerId, program);
+  const first = ctx.clientFirst, level = program.level;
+  const names = await theirNames(trainerId);
+  const nameOf = async (id) => names.get(id) || library.exerciseById(id)?.name || (await library.privateBrief(trainerId, id, { removed: true }))?.name || "an exercise";
+  const cDay = new Map(cDays.map(d => [d.id, d])), cRow = new Map(cRows.map(r => [r.id, r]));
+  const tDay = new Map(tDays.map(d => [d.id, d])), tRow = new Map(tRows.map(r => [r.id, r]));
+  const baseDay = new Map(base.days.map(b => [b.t, b])), baseRow = new Map(base.rows.map(b => [b.t, b]));
+  const taken = (dayId) => new Set(cRows.filter(r => r.day_id === dayId).map(r => r.exercise_id));
+  const fitted = async (item, exerciseId, dayId) => {
+    const f = fitFor(ctx, level, exerciseId, taken(dayId), first);
+    if (f.ok) return { ...item, state: "fits", take: true };
+    if (f.alt) return { ...item, state: "swap", take: true, why: f.why, swapTo: f.alt, swapName: await nameOf(f.alt) };
+    return { ...item, state: "no", take: false, why: `${f.why}, and the library has nothing near it that suits ${first}` };
+  };
+  const part = (r) => (partOf(r.part) ? ` (${PARTS[r.part].toLowerCase()})` : "");
+  const items = [];
+  for (const td of tDays) {
+    const b = baseDay.get(td.id);
+    if (!b) {
+      const rows = tRows.filter(r => r.day_id === td.id);
+      const fits = rows.map(r => fitFor(ctx, level, r.exercise_id, new Set(rows.map(y => y.exercise_id)), first));
+      const swapped = fits.filter(f => !f.ok && f.alt).length, left = fits.filter(f => !f.ok && !f.alt).length;
+      items.push({ key: `day+:${td.id}`, kind: "addDay", text: `Added ${td.name}${rows.length ? ` (${plural(rows.length, "exercise")})` : ""}`,
+        state: swapped || left ? "swap" : "fits", take: true,
+        ...(swapped || left ? { why: [swapped && `Coach IQ swaps ${swapped} that ${swapped === 1 ? "doesn't" : "don't"} suit ${first}`, left && `${left} with nothing that suits ${first} left out`].filter(Boolean).join("; ") } : {}) });
+    } else if (td.name !== b.tname && cDay.get(b.c)) {
+      const yours = cDay.get(b.c).name !== b.cname;
+      items.push({ key: `dayname:${td.id}`, kind: "renameDay", text: `${b.tname} renamed ${td.name}`, state: yours ? "yours" : "fits", take: !yours });
+    }
+  }
+  for (const b of base.days) {
+    if (String(b.t).startsWith("gone:") || tDay.has(b.t) || !cDay.get(b.c)) continue;
+    const mine = cRows.filter(r => r.day_id === b.c);
+    const kept = base.rows.filter(x => mine.some(r => r.id === x.c));
+    const untouched = mine.length === kept.length && kept.every(x => same(cRow.get(x.c) && fieldsOf(cRow.get(x.c)), x.cv)) && cDay.get(b.c).name === b.cname;
+    items.push({ key: `day-:${b.t}`, kind: "removeDay", text: `Removed ${b.tname}`, state: untouched ? "fits" : "yours", take: untouched });
+  }
+  for (const tr of tRows) {
+    const b = baseRow.get(tr.id), bd = baseDay.get(tr.day_id);
+    if (!b) {
+      const cd = bd && cDay.get(bd.c);
+      if (cd) items.push(await fitted({ key: `row+:${tr.id}`, kind: "addRow", text: `Added ${await nameOf(tr.exercise_id)}${part(tr)} to ${cd.name}: ${changeWords(tr)}` }, tr.exercise_id, cd.id));
+      continue;
+    }
+    const cr = cRow.get(b.c);
+    if (!cr || same(fieldsOf(tr), b.tv)) continue;
+    const day = cDay.get(cr.day_id)?.name || "";
+    const swapped = String(tr.exercise_id) !== String(b.tv.exercise_id);
+    const doseChanged = FIELDS.some(k => k !== "exercise_id" && String(tr[k] ?? "") !== String(b.tv[k] ?? ""));
+    const text = swapped
+      ? `${day}: ${await nameOf(b.tv.exercise_id)} changed to ${await nameOf(tr.exercise_id)}${doseChanged ? `, ${changeWords(tr)}` : ""}`
+      : `${day}: ${await nameOf(tr.exercise_id)}, ${changeWords(b.tv)} → ${changeWords(tr)}`;
+    const item = { key: `row:${tr.id}`, kind: "changeRow", text };
+    if (!same(fieldsOf(cr), b.cv)) items.push({ ...item, state: "yours", take: false });
+    else if (swapped) items.push(await fitted(item, tr.exercise_id, cr.day_id));
+    else items.push({ ...item, state: "fits", take: true });
+  }
+  for (const b of base.rows) {
+    if (tRow.has(b.t)) continue;
+    const cr = cRow.get(b.c);
+    if (!cr || !tDay.has(base.days.find(d => d.c === cr.day_id)?.t)) continue;
+    const yours = !same(fieldsOf(cr), b.cv);
+    items.push({ key: `row-:${b.t}`, kind: "removeRow", text: `Removed ${await nameOf(cr.exercise_id)}${part(cr)} from ${cDay.get(cr.day_id)?.name || "its day"}`, state: yours ? "yours" : "fits", take: !yours });
+  }
+  return { template, items };
+}
+
+/**
+ * The changes the trainer ticked brought into the client's program (Bring them in), Coach IQ's swap where one was
+ * offered; then the link matched to the template as it is now, so what wasn't ticked isn't offered again (Skip these
+ * is this with nothing ticked). A part of the client's program the trainer had changed stays counted as theirs.
+ * False when the template is gone.
+ */
+export async function bringIn(trainerId, program, takeKeys = []) {
+  const { template, items } = await changesOf(trainerId, program);
+  if (!template) return false;
+  const take = new Set(items.filter(i => takeKeys.includes(i.key)).map(i => i.key));
+  const item = new Map(items.map(i => [i.key, i]));
+  const both = await bothOf(trainerId, program);
+  const { base, tDays, tRows, cRows } = both;
+  const cRow = new Map(cRows.map(r => [r.id, r]));
+  const baseDay = new Map(base.days.map(b => [b.t, b])), baseRow = new Map(base.rows.map(b => [b.t, b]));
+  const ctx = await context(trainerId, program);
+  const newRow = async (tr, dayId, exerciseId) => {
+    const top = await get(`SELECT MAX(pos) AS top FROM coach_program_exercises WHERE day_id = ?`, [dayId]);
+    const row = { ...tr, exercise_id: exerciseId, by_iq: 0, pos: (Number(top?.top) || 0) + 1 };
+    const id = await insertWithNewId("programExercise", (newId) => insertRow("coach_program_exercises", { ...row, id: newId, program_id: program.id, day_id: dayId }));
+    return { id, cv: fieldsOf(row) };
+  };
+  const days = [], rows = [];
+  for (const b of base.days) {
+    if (String(b.t).startsWith("gone:")) days.push(b);
+    else if (!tDays.some(d => d.id === b.t)) {
+      if (take.has(`day-:${b.t}`)) await deleteDay(b.c, program.id);
+      else if (b.c) days.push({ ...b, t: `gone:${b.t}` });   // kept for its rows' sake; never matched again
+    }
+  }
+  for (const td of tDays) {
+    const b = baseDay.get(td.id);
+    if (!b) {
+      let c = "";
+      if (take.has(`day+:${td.id}`)) {
+        c = await addDay(program.id, td.name, td.kind, { minutes: td.minutes, muscles: parseList(td.muscles) });
+        if (td.notes) await run(`UPDATE coach_program_days SET notes = ? WHERE id = ?`, [td.notes, c]);
+        const dayRows = tRows.filter(r => r.day_id === td.id);
+        const there = new Set(dayRows.map(r => r.exercise_id));
+        for (const tr of dayRows) {
+          const f = fitFor(ctx, program.level, tr.exercise_id, there, ctx.clientFirst);
+          if (!f.ok && !f.alt) { rows.push({ t: tr.id, c: "", tv: fieldsOf(tr), cv: null }); continue; }
+          const made = await newRow(tr, c, f.ok ? tr.exercise_id : f.alt);
+          rows.push({ t: tr.id, c: made.id, tv: fieldsOf(tr), cv: made.cv });
+        }
+      } else for (const tr of tRows.filter(r => r.day_id === td.id)) rows.push({ t: tr.id, c: "", tv: fieldsOf(tr), cv: null });
+      days.push({ t: td.id, c, tname: td.name, cname: c ? td.name : "" });
+      continue;
+    }
+    let cname = b.cname;
+    if (take.has(`dayname:${td.id}`)) { await run(`UPDATE coach_program_days SET name = ? WHERE id = ?`, [td.name, b.c]); cname = td.name; }
+    days.push({ ...b, tname: td.name, cname });
+  }
+  const dayOf = new Map(days.map(d => [d.t, d]));
+  for (const tr of tRows) {
+    if (rows.some(r => r.t === tr.id)) continue;
+    const b = baseRow.get(tr.id);
+    if (!b) {
+      const key = `row+:${tr.id}`, cd = dayOf.get(tr.day_id)?.c;
+      if (take.has(key) && cd && item.get(key).state !== "no") {
+        const made = await newRow(tr, cd, item.get(key).swapTo || tr.exercise_id);
+        rows.push({ t: tr.id, c: made.id, tv: fieldsOf(tr), cv: made.cv });
+      } else rows.push({ t: tr.id, c: "", tv: fieldsOf(tr), cv: null });
+      continue;
+    }
+    const key = `row:${tr.id}`, cr = cRow.get(b.c);
+    if (take.has(key) && cr && item.get(key).state !== "no") {
+      const change = {};
+      for (const k of FIELDS) if (String(tr[k] ?? "") !== String(b.tv[k] ?? "")) change[k] = tr[k];
+      if (change.exercise_id !== undefined && item.get(key).swapTo) change.exercise_id = item.get(key).swapTo;
+      const keys = Object.keys(change);
+      if (keys.length) await run(`UPDATE coach_program_exercises SET ${keys.map(k => `${k} = ?`).join(", ")} WHERE id = ?`, [...keys.map(k => change[k]), cr.id]);
+      rows.push({ t: tr.id, c: b.c, tv: fieldsOf(tr), cv: fieldsOf({ ...cr, ...change }) });
+    } else rows.push({ ...b, tv: fieldsOf(tr) });
+  }
+  for (const b of base.rows) {
+    if (tRows.some(r => r.id === b.t)) continue;
+    if (take.has(`row-:${b.t}`) && cRow.get(b.c)) await deleteExercise(b.c, program.id);
+  }
+  /* Days taken out of the template but kept in the client's program keep their rows' entries, so those rows still
+     count as the template's (or the trainer's) and a later Removed … isn't offered twice. */
+  for (const d of days.filter(x => String(x.t).startsWith("gone:"))) {
+    for (const b of base.rows) if (cRow.get(b.c)?.day_id === d.c && !rows.some(r => r.c === b.c)) rows.push({ ...b, t: String(b.t).startsWith("gone:") ? b.t : `gone:${b.t}` });
+  }
+  await run(`UPDATE coach_programs SET template_base = ?, template_name = ? WHERE id = ?`, [JSON.stringify({ days, rows }), template.name, program.id]);
+  await touch(program.id);
+  return true;
 }
 
 /* ------------------------------------------------------------ the check */

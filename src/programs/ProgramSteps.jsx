@@ -28,10 +28,12 @@ const muted = { color: "var(--iron)" };
 
 const PARTS = ["Who", "Focus", "Days", "Warm-up", "Level", "Make it"];
 
-function StepBar({ at }) {
+function StepBar({ at, template = false }) {
+  /* A template has no client: its first part is where it is done. */
+  const parts = template ? ["Where", ...PARTS.slice(1)] : PARTS;
   return (
-    <div className="flex items-center gap-2 mb-4" role="img" aria-label={`Part ${at + 1} of ${PARTS.length}: ${PARTS[at]}`}>
-      {PARTS.map((s, i) => (
+    <div className="flex items-center gap-2 mb-4" role="img" aria-label={`Part ${at + 1} of ${parts.length}: ${parts[at]}`}>
+      {parts.map((s, i) => (
         <React.Fragment key={s}>
           {i > 0 && <span className="flex-1 border-t" style={{ borderColor: i <= at ? "var(--accent)" : "var(--iron-line)" }} />}
           <span className="flex items-center gap-1.5 text-sm" style={{ color: i === at ? "var(--ink)" : "var(--iron)" }}>
@@ -124,8 +126,9 @@ const PART_CHOICES = [
   { key: "stretching", label: "Stretching", about: "Held stretches for the muscles the day worked." },
 ];
 
-export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMade, onSignedOut }) {
-  const first = forClient && clients.some(c => c.id === forClient) ? forClient : clients.length === 1 ? clients[0].id : "";
+export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMade, onSignedOut, template = false }) {
+  /* A new template (Program Templates): the same questions, with no client to choose. */
+  const first = template ? "" : forClient && clients.some(c => c.id === forClient) ? forClient : clients.length === 1 ? clients[0].id : "";
   const [a, setA] = useState(() => ({
     clientId: first, placeId: "", aim: "", focus: [], count: null,
     days: [], warmup: true, cooldown: true, stretching: true, level: "", name: "",
@@ -178,12 +181,12 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
 
   /* The questions, in order: one a screen. */
   const steps = useMemo(() => [
-    { key: "client", part: 0 }, { key: "place", part: 0 },
+    ...(template ? [] : [{ key: "client", part: 0 }]), { key: "place", part: 0 },
     { key: "aim", part: 1 }, { key: "extras", part: 1 },
     { key: "count", part: 2 },
     ...a.days.flatMap((_, i) => [{ key: "day", part: 2, day: i }, { key: "length", part: 2, day: i }]),
     { key: "parts", part: 3 }, { key: "level", part: 4 }, { key: "review", part: 5 },
-  ], [a.days.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  ], [a.days.length, template]);   // eslint-disable-line react-hooks/exhaustive-deps
   const step = steps[Math.min(at, steps.length - 1)];
 
   /* Each question starts at its top: Next on a long one would otherwise
@@ -218,7 +221,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
     setBusy(true); setError("");
     try {
       const p = await apiRequest("POST", "/programs/build", {
-        clientId: a.clientId, placeId: a.placeId, aim: a.aim, focus: a.focus, level: a.level, name: a.name.trim(),
+        ...(template ? { template: true } : { clientId: a.clientId }), placeId: a.placeId, aim: a.aim, focus: a.focus, level: a.level, name: a.name.trim(),
         days: a.days.map(d => ({ kind: d.kind, muscles: d.muscles, minutes: d.minutes })),
         warmup: a.warmup, cooldown: a.cooldown, stretching: a.stretching,
       });
@@ -253,7 +256,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
   } else if (step.key === "place") {
     body = (
       <>
-        <Ask hint="Coach IQ only chooses what can be done there.">Where does {firstName} train?</Ask>
+        <Ask hint="Coach IQ only chooses what can be done there.">{template ? "Where will it be done?" : `Where does ${firstName} train?`}</Ask>
         <Cards label="Where they train" value={a.placeId} onPick={(id) => set("placeId", id)}
           options={[...placeList.map(p => ({ key: p.id, label: p.name, about: gym && p.id === gym.id ? `${firstName}'s gym in Studio.` : null })),
             { key: "", label: "Not chosen", about: "The equipment isn't checked." }]} />
@@ -316,7 +319,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
       </>
     );
   } else if (step.key === "level") {
-    const why = known && (known.level ? `Coach IQ: ${known.why}` : known.fromTests ? `Coach IQ: ${known.fromTests.why}` : `No programs for ${firstName} yet. What's their fitness level?`);
+    const why = known && (known.level ? `Coach IQ: ${known.why}` : known.fromTests ? `Coach IQ: ${known.fromTests.why}` : `No programs for ${firstName} yet. What's their fitness level?`) || (template ? "Who is it for: a beginner, or someone further on?" : null);
     body = (
       <>
         <Ask hint={why}>How hard should it be?</Ask>
@@ -333,14 +336,16 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
     );
     body = (
       <>
-        <Ask hint={`Coach IQ fills each day from these answers, ${firstName}'s earlier programs and 1RMs, and ${place ? `the equipment at “${place.name}”` : "any equipment"}. You can change anything after.`}>
+        <Ask hint={template ? `Coach IQ fills each day from these answers and ${place ? `the equipment at “${place.name}”` : "any equipment"}. You can change anything after, and fit it to each client when you use it.`
+          : `Coach IQ fills each day from these answers, ${firstName}'s earlier programs and 1RMs, and ${place ? `the equipment at “${place.name}”` : "any equipment"}. You can change anything after.`}>
           Ready to make it?
         </Ask>
         <label className="grid gap-1 text-xs mb-3" style={muted}>Name
           <input className="cx-input" value={a.name} maxLength={120} onChange={e => set("name", e.target.value)} style={{ color: "var(--ink)" }} />
         </label>
         <ul>
-          {row("For", `${client ? `${client.firstName} ${client.lastName}`.trim() : ""}${place ? `, at “${place.name}”` : ""}`, "client")}
+          {template ? row("Where", place ? `“${place.name}”` : "Not chosen", "place")
+            : row("For", `${client ? `${client.firstName} ${client.lastName}`.trim() : ""}${place ? `, at “${place.name}”` : ""}`, "client")}
           {row("Focus", [aim?.label, ...a.focus.map(f => vocab.focus.find(x => x.key === f)?.label.toLowerCase())].filter(Boolean).join(", also "), "aim")}
           {a.days.map((d, i) => row(`Day ${i + 1}`, [kindLabel(d.kind), d.muscles.length ? `more ${andList(d.muscles.map(g => groupLabel(g).toLowerCase()))}` : null, `${d.minutes} min`].filter(Boolean).join(" · "), "day", i))}
           {row("Warm-up and cool-down", parts.length ? andList(parts).replace(/^./, c => c.toUpperCase()) : "None", "parts")}
@@ -353,7 +358,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
   const last = step.key === "review";
   return (
     <section ref={top} aria-label="A new program, step by step" style={{ scrollMarginTop: 72 }}>
-      <StepBar at={step.part} />
+      <StepBar at={step.part} template={template} />
       {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {body}
       {/* Studio's step footer (its SessionsSetup; CONTRIBUTING, Glenn 15 Nov

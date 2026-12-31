@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Program Templates, kept in step or as a copy, with their history and a Program Store setting** (30-31 Dec 2026; Glenn: "add to up next: add created programs as "template" programs, option to copy or keep syncing with the original program it was copied from. From the "Program Templates" list, we can assign/copy the program to a client, then the trainer is able to edit the program (with the help of Coach IQ and the found limitations, equipment availability, training goal etc) to customize for the client."; on syncing: "I think we can offer it, since the clients' program copied from the templates are (hopefully) customized, so its slightly different from the template. I guess we can offer what has changed (if that exercise, equipment etc is compatible with the client's copied program)."; templates "Only the trainer"; weights "Drop numbers, keep %s"; then "one change, even if we just copy a template to a clients program list, let's not lose the connection where that program started (which template). Let's just make the syncing an option as we've stated."; "In the future, we can submit the template as a system-wide template, let's make sure we keep the history of it (who made it), so if another trainer uses that template and copies it to a new template, it has its origin still."; "We are not going to build this now, but we can have the setting for it, templates are the programs we can publish to the program store (program marketplace), so let's have some settings for it that tells us that it is published on the store."; then "yes" to build it). Build 1.0.299.
+
+**Studio first.** Studio has no templates of programs: its only templates are a campaign's emails (CampaignsView.jsx, CampaignTemplates). So designed fresh, on Coach's own **Use for another client** (CopyProgram.jsx, programs.copyFor), which already copies a program and has Coach IQ fit it to the new client.
+
+**Kept** (server/db.js, all on `coach_programs`, so a template is a program with `template` 1 and `client_id` '' and every designer route works on it unchanged; no new id prefix): `template`; its history, `made_by_id`/`made_by_name`, `from_program_id`/`from_program_name`/`from_client_name` (saved from a client's program), `based_on_id`/`_name`/`_by` (copied from a template) and `origin_id`/`_name`/`_by` (the first template in the line), each name and maker as they were, so the history outlives a change, an archive or a delete; the store, `store_on`, `store_at`, `store_by`, `store_off_at`; and on a client's program the link, `template_id`, `template_name` (as it was), `template_sync`, and `template_base` (MEDIUMTEXT JSON: each template day and row matched to the client's, with the template's and the client's fields as they were when last matched).
+
+**Server** (server/programs.js, "templates"). `FRESH`: a new row's own marks cleared; now spread into copyFor and nextBlock too, which also fixes a copy or next block carrying over *current* and *hidden* from build 1.0.298. `saveAsTemplate(trainer, program, name)`: every day and row copied; from a client's program a weight in kg or lb left out (the same test copyFor uses), a % kept; from a template, `based_on` it and `origin` its origin (or itself). `setStore`, `setSync`, `templateOf`. `list(…, { templates })` keeps templates out of Programs (and so out of Billy, At a glance and client pages, which all read by client) and adds `usedFor` and the history; `full` adds the history and the clients' programs made from it (`usedFor`), or, on a client's program, `fromTemplate` { id, name, sync, live, changes }. `copyFor(… { sync })` from a template keeps the link and writes `template_base` from what it planned. `changesOf` compares the template now with `template_base`, and the client's program now with it: an added or removed day, a renamed day, an added, removed or changed row; each is `fits` (ticked), `swap` (`fitFor`, copyFor's own check of place, limitations and level, with the library's nearest not already on the day; ticked), `yours` (the trainer changed that row or day for the client since: unticked) or `no` (nothing suits them: can't be ticked). `bringIn(keys)` applies the ticked ones (a swap brings Coach IQ's exercise; a new day comes with its rows fitted, any that nothing suits left out), then rebases the template side for every change, so what wasn't ticked isn't offered again (Skip these is this with nothing ticked), while a row the trainer changed keeps its old client side and stays *yours*. A day the template dropped but the client kept is kept as `gone:` so it isn't offered twice.
+
+**Routes** (server/index.js). GET /api/programs adds `templates` and `putAwayTemplates`. POST /api/programs and /programs/build take `template: true` (no client; `markTemplate` sets the maker). POST /programs/:id/template `{ name }` (Save as a template or as a new template), /store `{ on }` (templates only: *Only a template goes on the Program Store. Save it as a template first.*), /sync `{ on }` (409 when the template is archived), GET and POST /programs/:id/template-changes (`{ take: [keys] }`; 409 when not kept in step or the template is gone). Current and hidden refuse a template (*A template is nobody's program until you use it for a client.*). `stillTheirs` counts a template as changeable; `studioSessions` asks Studio nothing without a client. DELETE answers the template lists too.
+
+**Screens.** src/programs/Templates.jsx (new): **SaveTemplate** (*Save as a template* / *Save as a new template*, **Save the template**), **TemplateHistory** (*Template · made by Casey Lane, Dec 31, 2026*, *Based on “…” by …*, *First made as “…” by …*, *Saved from …*), **StoreSection** (**Program Store**, the switch **Publish on the Program Store**, *Published … by …* or *Taken off the store …*, and *The Program Store is coming.*), **TemplateUses** (**Used for**, each client's program, *kept in step* or *a copy*), **TemplateLink** (*From the template “…”*, the switch **Keep it in step with the template**, and *The template has changed (N changes)* with **See the changes**), **TemplateChanges** (*What changed in …*, a tick box per change with its state and why, **Bring in 3** / **Bring it in**, **Not now**, **Skip these: keep Blair's program as it is**). src/programs/Designer.jsx: on a template the history, *All templates* back, **Print**, **Use for a client**, **Save as a new template**, Used for and the store; no Send, Make it current, Hide, logging, end date or bare-% warning; on any program **Save as a template**; on a linked one the link. src/programs/CopyProgram.jsx: from a template, *Use … for a client*, the name *Blair's Hypertrophy A*, and the switch, on at first. src/programs/ProgramMarks.jsx: **On the Program Store**. src/tabs/ProgramsTab.jsx: **Programs** · **Templates** under the heading (remembered for the session), **New template**, its own intro, search, empty line and Archived; a template row with its store mark on its own line, *Made Dec 31* or *Based on “…”*, and *Used for N clients*. src/programs/ProgramSteps.jsx: `template`, no client question, *Where will it be done?*, the first part *Where*, and its own review line.
+
+What turned out differently: the name line of a template row truncated beside its store mark, so the mark went under it. A template's *runs 6 weeks, to Feb 11* meant nothing without a start, so a template shows only its own **Runs for**.
+
+**Checked** against a throwaway database at the API (33 checks): saved as a template, kg dropped and % kept, kept off Programs, can't be current, published and refused on a client's program, based on and origin two copies down, store not copied, used for a client kept in step and as a copy (both linked, used for 2), then the template changed (reps, a row added, a row removed, a day renamed, a day added) and a row the trainer had changed: six changes, the trainer's one *yours* and unticked; brought in, nothing left, the trainer's 15 reps kept; the plain copy offered nothing, then, kept in step later, the changes since it was made; skipped; with the template archived, the link stays and the switch is refused; a new template built by Coach IQ and a blank one. In Chromium at 390, light and dark: Save as a template, the template page with history and the store on, the Templates list, Use for a client with the switch, the changed note, What changed, after Bring in, and a new template's first question; no page errors. npm test: 176 pass, the same 2 known failures. **Not checked:** a change that Coach IQ swaps or can't fit (the same check Use for another client uses, not driven here), and a Studio trainer's clients (needs Studio's fixture).
+
+Files: server/db.js, server/programs.js, server/index.js, src/programs/Templates.jsx (new), src/programs/Designer.jsx, src/programs/CopyProgram.jsx, src/programs/ProgramMarks.jsx, src/programs/ProgramSteps.jsx, src/tabs/ProgramsTab.jsx, MANUAL.md (5.9 Program templates, and a line in 5.1), BRAINSTORM.md (out of Next up; the Program Store into Ideas), CHANGELOG.md.
+
 **A client's current program, hiding a program from them, and only the current one** (30 Dec 2026; Glenn: "eventually, each client is going to have more than one program (older ones), so the trainer has to be able to assign the client their "current" program they are doing."; to the first plan (a new program current by itself, older ones look-only): "A new program is not necessarily the current program. The client should be able to see past programs, unless the trainer decides to hide it. Maybe a setting on the trainer side as well that only allows current programs as the only visible program would be good."; then "Build it"). Build 1.0.298.
 
 Studio has nothing like it for programs (its `is_current` is a price group's), so designed fresh, in its words and parts.
@@ -2242,6 +2260,7 @@ own chapter here as it arrives.
    - [5.6 Printing it for the client](#56-printing-it-for-the-client)
    - [5.7 Logging a session](#57-logging-a-session)
    - [5.8 Your client's own page](#58-your-clients-own-page)
+   - [5.9 Program templates](#59-program-templates)
 6. [Asking Billy](#6-asking-billy)
    - [6.1 Opening Billy](#61-opening-billy)
    - [6.2 Asking a question](#62-asking-a-question)
@@ -4446,6 +4465,9 @@ first client's program stays as it is.
    *Jordan's strength made for Jordan.* **Back** goes back to the first step;
    **Cancel** or the **×** leaves everything as it was.
 
+A program you'd like to start from again and again can be kept as a template
+instead (5.9).
+
 **Finding a program.** Type in **Search by program or client** above the
 list: part of the program's name or the client's. The **×** in the box clears
 it. With nothing found it says *No program matches “…”.*
@@ -5455,6 +5477,101 @@ On your side:
   Stone: pain during Arnold press*, with how bad and where, and *Check
   with them before the next session.* The program shows the same red box
   as for a session you log (5.7).
+
+#### 5.9 Program templates
+
+A template is a program you keep to use for any client. It belongs to no
+client, so nobody logs on it and no client sees it. Use it for a client, and
+Coach IQ fits a copy to them; the copy remembers which template it came from.
+
+**Seeing your templates.** On the Programs page, tap **Templates** at the
+top, beside **Programs**. Each one shows its name, when it was made (or
+*Based on “…”*), its days and exercises, and *Used for 2 clients* or *Not
+used for a client yet*. Search, **Pick several**, archiving and **Archived**
+work as they do for programs (5.1).
+
+**Saving a program as a template.**
+
+1. Open any program and tap **Save as a template**, at the top.
+2. A box opens, *Save as a template*. Change the **Name** if you like.
+3. Tap **Save the template**. The template opens, and a note says
+   *Hypertrophy A saved as a template.*
+
+Every day and exercise is copied. Sets, reps, rest and a percentage of a 1RM
+are kept; a weight in kg or lb is left out, since it was that client's. The
+client's program stays as it is.
+
+**Making a new template.** On the **Templates** tab, tap **New template**.
+Choose **Build it with Coach IQ** or **Start from blank**, as for a new
+program (5.1). The questions are the same, without a client: the first asks
+*Where will it be done?*
+
+**What a template page shows.** Under the name: *Template · made by Casey
+Lane, Dec 31, 2026*, and where it came from, such as *Saved from Avery's
+block, Avery Stone's program*. You change its days and exercises as on any
+program, and Coach IQ checks it the same way. It has no **Log this
+session**, **Make it current** or **Send to**. Under the buttons:
+
+- **Used for** — each client's program made from it, with *kept in step* or
+  *a copy*. Tap a name to open it.
+- **Program Store** — see below.
+
+**Copying a template.** Tap **Save as a new template** on a template to make
+a copy you can change. The copy keeps where it came from: *Based on
+“Hypertrophy A” by Casey Lane*, and, if that one was itself a copy, *First
+made as “…” by …*. This history stays even if the first one is changed,
+archived or deleted.
+
+**Using a template for a client.**
+
+1. Open the template and tap **Use for a client**.
+2. A box opens, *Use Hypertrophy A for a client*. Choose the client. The
+   name becomes *Blair's Hypertrophy A*; change it if you like.
+3. Check **Fitness level** and **Where they train**, as for **Use for
+   another client** (5.1).
+4. **Keep it in step with the template** is on at first. On, when you
+   change the template, their program shows what changed, for you to bring
+   in or not. Off, it is a plain copy. Either way it stays linked to the
+   template.
+5. Tap **Next**, look over Coach IQ's changes for them, and tap **Make it
+   for Blair**. Their program opens.
+
+Their program says *From the template “Hypertrophy A”* under its details.
+Tap the name to open the template. Change their program as you like: those
+changes are yours, and the template never undoes them.
+
+**When the template changes.** On a program kept in step, a box says *The
+template has changed (3 changes)*. Nothing changes until you choose.
+
+1. Tap **See the changes**. *What changed in Hypertrophy A* lists each one,
+   such as *Push: Push-up, 3–4 × 6–12 · rest 75 s → 3–4 × 5 · rest 75 s*,
+   *Added Inverted row to Push: 3 × 10* or *Removed Hollow hold from Push*.
+2. Coach IQ checks each against the client's place, limitations and level:
+   - Ticked: it suits them and you haven't changed that part for them.
+   - *Coach IQ's swap: …*: the exercise doesn't suit them, so the nearest
+     one that does is brought in instead, with why. Ticked.
+   - *You changed this one for them. Tick it to take the template's
+     instead.* Not ticked, so your change stays.
+   - *Doesn't suit them*, in red, with why: nothing in the library suits
+     them in its place. It can't be ticked.
+3. Tick or untick as you like, then tap **Bring in 3** (or **Bring it
+   in**). A note says *3 changes brought in.*
+4. **Skip these: keep Blair's program as it is** brings in none of them;
+   they aren't offered again. **Not now** or the **×** leaves the box, and
+   the changes wait.
+
+To stop being offered changes, turn **Keep it in step with the template**
+off on their program. Turn it on again later, and you are offered whatever
+the template changed since their program last matched it. While a template
+is archived, nothing is offered and the switch can't be turned on.
+
+**The Program Store.** Templates are the programs that will go on the
+Program Store, which is coming. On a template, under **Program Store**, turn
+on **Publish on the Program Store**. The template is marked **On the Program
+Store**, on its page and in the list, with *Published Dec 31, 2026 by Casey
+Lane*. Turn it off to take it off: it says *Taken off the store* with the
+date. Nothing is sold or shown to anyone yet; the line under the switch says
+*The Program Store is coming.*
 
 <div style="page-break-after: always;"></div>
 
