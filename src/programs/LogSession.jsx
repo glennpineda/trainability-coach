@@ -851,6 +851,21 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     );
   };
   /* An exercise on its own: its card as before. */
+  /* Add a set, and beside it the warm-up set as a button of its own (Glenn, 31 Dec 2026: "Can we move + add warmup set
+     as a button next to + add a set. If there's no room just write + warm-up and + set. Just make sure the set button
+     is wider"): the set's button takes two thirds. Short words on a phone, the full ones where there is room. */
+  const addRow = (warm, onWarm, onSet) => (
+    <div className={warm ? "grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-1.5 mt-0.5" : "mt-0.5"}>
+      {warm && (
+        <button type="button" className="cx-btn-row w-full px-2" onClick={onWarm} data-log-add-warmup="" aria-label="Add a warm-up set">
+          <Plus size={15} aria-hidden="true" /> <span className="sm:hidden">Warm-up</span><span className="hidden sm:inline">A warm-up set</span>
+        </button>
+      )}
+      <button type="button" className="cx-btn-row w-full px-2" data-log-add-set="" onClick={onSet} aria-label="Add a set">
+        <Plus size={15} aria-hidden="true" /> Add a set
+      </button>
+    </div>
+  );
   const singleCard = (i) => {
     const { r, t, summary, tickWords, last } = infoOf(i);
     let num = 0;
@@ -906,24 +921,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                         </div>
                         );
                       })}
-                      {r.sets.length < MAX_SETS && (
-                        <button type="button" className="cx-btn-row w-full mt-0.5" data-log-add-set=""
-                          onClick={() => addSet(i)}>
-                          <Plus size={15} aria-hidden="true" /> Add a set
-                        </button>
-                      )}
-                      <div className="flex flex-wrap gap-x-4">
-                        {r.sets.length < MAX_SETS && !r.sets.some(x => x.warmup) && (
-                          <button type="button" className="cx-link text-xs" onClick={() => {
-                            const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
-                            const kg = kgFrom(w.weight, units);
-                            /* The warm-up sets principle: 8–10 easy reps at about half the working weight. */
-                            set(i, { sets: [{ ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false }, ...r.sets] });
-                          }}>
-                            <Plus size={13} aria-hidden="true" /> A warm-up set
-                          </button>
-                        )}
-                      </div>
+                      {r.sets.length < MAX_SETS && addRow(!r.sets.some(x => x.warmup), () => {
+                        const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
+                        const kg = kgFrom(w.weight, units);
+                        /* The warm-up sets principle: 8–10 easy reps at about half the working weight. */
+                        set(i, { sets: [{ ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false }, ...r.sets] });
+                      }, () => addSet(i))}
                       {nextLink(i, i)}
                     </div>
                   )}
@@ -1042,14 +1045,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           <div className="mt-2 grid gap-1.5" data-log-sets="">
             {hasWarm && setRow(-1)}
             {Array.from({ length: rounds }, (_, n) => setRow(n))}
-            {idx.some(i => rows[i].sets.length < MAX_SETS) && (
-              <button type="button" className="cx-btn-row w-full mt-0.5" data-log-add-set="" onClick={() => addSet(a)}>
-                <Plus size={15} aria-hidden="true" /> Add a set
-              </button>
-            )}
-            {!idx.every(i => rows[i].sets.some(x => x.warmup)) && (
-              <div><button type="button" className="cx-link text-xs" onClick={() => addWarmup(a, b)}><Plus size={13} aria-hidden="true" /> A warm-up set</button></div>
-            )}
+            {idx.some(i => rows[i].sets.length < MAX_SETS) && addRow(!idx.every(i => rows[i].sets.some(x => x.warmup)), () => addWarmup(a, b), () => addSet(a))}
             {nextLink(a, b)}
           </div>
         )}

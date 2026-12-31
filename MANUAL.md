@@ -2828,7 +2828,8 @@ it.
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
      empty is left out when it is saved.
-   - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
+   - **Warm-up**, the button beside **Add a set** (**A warm-up set** on a
+     wider screen), adds a light set at the top, marked *Warm-up*, at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
@@ -2847,7 +2848,7 @@ it.
      - **Add a set** adds a set to each of them. Where one has fewer sets,
        its place in the set has **Add 2b's set**, to add one to it alone. A
        set past what its plan asks for is faded.
-     - **A warm-up set** adds one to each.
+     - **Warm-up** adds one to each.
      - You can do one and not the other: leave its boxes empty and they
        aren't saved. Its tick shows it's behind.
 6. The box beside each exercise ticks itself; you don't tap it:

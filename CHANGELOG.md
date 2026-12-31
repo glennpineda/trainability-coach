@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Logging a session: Warm-up is a button beside Add a set, which is the wider of the two.
+
 - Logging a session: once an exercise or group has its planned sets, a Next link closes it and opens the next one, scrolled to its top.
 
 - Logging a session: opening an exercise or a group no longer brings up the keyboard.

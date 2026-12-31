@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Warm-up as a button beside Add a set** (31 Dec 2026; Glenn: "Can we move + add warmup set as a button next to + add a set. If there's no room just write + warm-up and + set. Just make sure the set button is wider"). Build 1.0.307.
+
+src/programs/LogSession.jsx `addRow(warm, onWarm, onSet)`, used by the single card and the group card: while the exercise (or any in the group) has no warm-up set, a `cx-btn-row` **+ Warm-up** (*+ A warm-up set* from `sm` up) in a third of the row and **+ Add a set** in two thirds (`grid-cols-[1fr_2fr]`); with a warm-up in, Add a set alone across. The link under it is gone. At 390 *+ Add a set* fits in its two thirds, so it keeps its full words; only the warm-up's is short. What each does is unchanged (single: the warm-up from the first working set at half the weight; group: `addWarmup`).
+
+**Checked** in Chromium at 390, dark and light: *+ Warm-up* and *+ Add a set* side by side, the set's the wider, with Next under them; Next still opens the next card. No page errors. Not checked on the iPhone.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 step 5), CHANGELOG.md.
+
 **Next in the log, once the planned sets are in** (31 Dec 2026; Glenn: "On the open exercises or group accordion, when we've reached the amount of sets that the program asks for for that exercise/group, then let's show a next link on the bottom right of that card that when clicked, it closes the current accordion and opens the next one (make sure we scroll to the top of that accordion)."). Build 1.0.306.
 
 src/programs/LogSession.jsx. `planMet(a, b)`: every exercise of the card has at least the plan's working sets in (`plannedSetCount`, the first number of "3–4"; a set counts once its reps, time or distance is in, warm-ups don't). `nextLink(a, b)`: a `cx-link` at the right, after A warm-up set, in an open single card and an open group card, when the plan is met and another card follows: *Next: 2 Arnold press*, or for a group its numbers, *Next: 3a and 3b*, with a chevron (`data-log-next`). `goNext(b)` opens the next card (`openOnly`, which closes the rest and focuses nothing, build 1.0.305) and, after two frames for the redraw, scrolls its `li` (`data-log-card-at`, `scroll-mt-2`) to the top of the log's scroll. The last card has none.
@@ -5094,7 +5102,8 @@ it.
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
      empty is left out when it is saved.
-   - **A warm-up set** adds a light set at the top, marked *Warm-up*, at
+   - **Warm-up**, the button beside **Add a set** (**A warm-up set** on a
+     wider screen), adds a light set at the top, marked *Warm-up*, at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
@@ -5113,7 +5122,7 @@ it.
      - **Add a set** adds a set to each of them. Where one has fewer sets,
        its place in the set has **Add 2b's set**, to add one to it alone. A
        set past what its plan asks for is faded.
-     - **A warm-up set** adds one to each.
+     - **Warm-up** adds one to each.
      - You can do one and not the other: leave its boxes empty and they
        aren't saved. Its tick shows it's behind.
 6. The box beside each exercise ticks itself; you don't tap it:
