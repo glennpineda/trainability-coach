@@ -47,9 +47,8 @@ built for somebody who trains, not for a trainer:
 
 - **Clients** buy on Coach's /me, where they already follow and log their
   programs, and a program bought lands there with the rest.
-- **Studio's members** buy on Studio's /me. That needs a Studio prompt (Studio
-  shows the store and takes the payment, or sends them to Coach's): see
-  question 10.
+- **Studio's members** see a **Program Store** card on Studio's /me that opens
+  Coach's store, where they buy (question 10; a Studio prompt, step 6).
 - **For a trainer** (a template to use for their clients) is second, later,
   if at all.
 - The words are a member's, not a coach's: *Get the program*, *What you'll
@@ -120,7 +119,7 @@ Shown as a row of chips and a facts table:
 - **Price**, or **Free**.
 - **For yourself**: a client or member gets it on their /me to follow and
   log. This is the store's main sale.
-- **For a trainer**, later if at all: a trainer gets it as a template of their
+- **For a trainer**, not for now (question 2): a trainer gets it as a template of their
   own, to use for their clients, credited *Based on … by …*.
 - **Updates**: *Keep getting the author's changes*, on by default (keep in
   step), or a copy as bought.
@@ -144,9 +143,10 @@ at any time.
   changed price or a new *Not for* goes back for review.
 
 ### 9. After a sale
-- **Sales** for the author: how many, their share, paid through Payouts.
-- **Ratings** later: stars and a line, only from a buyer who has logged at
-  least 3 sessions of it.
+- **Sales** for the author: how many, their share (their own split, 70% by
+  default), paid through Payouts.
+- **Ratings** (step 7): stars and a line, only from a buyer who has logged at
+  least 3 sessions of it, shown once a program has 3.
 - **Refunds** by a master, whole sale, with a reason, as Studio's.
 
 ## Data (to build)
@@ -224,16 +224,23 @@ Step 1 can start now: it needs nothing decided below but the fields.
 ## Glenn's to decide
 
 1. ~~Who buys~~: clients and members, primarily (decided, above).
-2. **Selling to trainers at all** (the second licence), and when?
-3. **The author's share**, and whether the Primary Master's own templates pay
-   anybody.
+2. ~~Selling to trainers~~: not for now (decided 31 Dec 2026). Step 5 sells to
+   clients for themselves only; trainers are decided later, once clients buy.
+3. ~~The author's share~~: each trainer has their own split with the business,
+   **70% to the author by default** unless changed (decided 31 Dec 2026: "I
+   think every trainer can have a set % split with the business, but let's set
+   70% as the default for now, unless changed"). Set by a master on **Trainers
+   who may list** (proposed). The Primary Master's own business's templates pay
+   nobody: it keeps the whole sale.
 4. ~~Who may list~~: trainers a master lets in (decided 31 Dec 2026).
 5. ~~Who reviews~~: any master (decided 31 Dec 2026).
 6. ~~Free listings~~: allowed (decided 31 Dec 2026): a price of $0 is free.
-7. **Ratings**: wanted, and shown from how many?
+7. ~~Ratings~~: yes (decided 31 Dec 2026): stars and a line, only from a buyer
+   who has logged at least 3 sessions of it, shown once a program has 3.
 8. ~~Credentials~~: only with the certificate uploaded and in date
    (decided and built, build 1.0.331).
 9. ~~The categories~~: the six, Strength, Muscle size, Fat loss and
    conditioning, Mobility, Sport, General fitness (decided 31 Dec 2026).
-10. **Studio**: does Studio's /me show and sell the store (a Studio prompt), or
-    only Coach?
+10. ~~Studio~~: Studio shows, Coach sells (decided 31 Dec 2026). Studio's /me
+    gets a **Program Store** card (a Studio prompt, step 6) that opens Coach's
+    store, where the member buys.

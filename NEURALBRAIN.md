@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Program Store: the last four questions answered** (31 Dec 2026; Glenn: "Go through questions").
+
+Build 1.0.339.
+
+Glenn's answers, written into `docs/PROGRAM-STORE.md` (Glenn's to decide, Who buys, Price, After a sale):
+- **Selling to trainers** (question 2): "Not for now". Step 5 sells to clients for themselves only.
+- **The author's share** (question 3): "I think every trainer can have a set % split with the business, but let's
+  set 70% as the default for now, unless changed." Proposed: a master sets each trainer's split on **Trainers who may
+  list**. The Primary Master's own business's templates pay nobody.
+- **Ratings** (question 7): yes, shown from 3; only from a buyer who has logged at least 3 sessions of it.
+- **Studio** (question 10): "Studio shows, Coach sells". Studio's /me gets a Program Store card (a Studio prompt,
+  step 6) that opens Coach's store, where the member buys.
+
+Nothing is built for them yet; step 5 (buying) waits for Glenn.
+
+Files: docs/PROGRAM-STORE.md, package.json, package-lock.json.
+
 **The program's Current mark after its name, below it when there's no room** (31 Dec 2026; Glenn, with a screenshot of
 *Current* under "Standard Build": "move the current badge after the name of the program, unless theres no room there
 (with the buttons) then move it below the name").
