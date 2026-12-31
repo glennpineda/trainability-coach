@@ -221,6 +221,41 @@ at any time.
 
 Step 1 can start now: it needs nothing decided below but the fields.
 
+## Coach's own Stripe account (Glenn's to set up)
+
+Coach takes its own payments in a Stripe account of its own, not Studio's (Glenn, 31 Dec 2026: "Actually, lets just
+set it up for coach itself. We would just have to transfer the same settings to Coach from Studio."). Coach's code
+already expects that: its own `STRIPE_SECRET_KEY` and webhooks (README, Payouts). Stripe has no copy button between
+accounts, so the settings are copied by hand, from Studio's account to Coach's, **in a sandbox (test mode) first**:
+
+**Copied from Studio's account**
+1. **Business details** (Settings → Business): the legal business, address, tax id, support email and phone.
+2. **Public details and statement descriptor**: what a buyer sees on their card statement and receipt. For Coach,
+   a short descriptor such as *TRAINABILITY COACH* rather than Studio's.
+3. **Branding** (Settings → Branding): the icon, logo and the colours (Cerulean `#007BA7`), for receipts and
+   Stripe's hosted pages.
+4. **Bank account** for the business's payouts, and the payout schedule.
+5. **Customer emails** (Settings → Customer emails): receipts for successful payments and refunds on, as Studio has.
+6. **Payment methods**: cards, Apple Pay and Google Pay, as on Studio's. Coach's address, `trainabilitycoach.com`,
+   is registered for Apple Pay and Google Pay by the app itself once step 5 is built (as Studio's does).
+7. **Radar** rules and **tax** settings, if Studio's have any beyond the defaults.
+
+**Coach's own, not Studio's**
+8. **Connect** on, with **Global Payouts** (needs Treasury) for trainers outside Stripe's countries: authors' payout
+   accounts are made here (Settings → Payouts in Coach). Connect's branding is the same as step 3.
+9. **API keys**, set on Coach's host (never in chat): `STRIPE_SECRET_KEY` (`sk_test_…` in the sandbox) and, for step
+   5, `STRIPE_PUBLISHABLE_KEY` (`pk_test_…`).
+10. **Webhooks**, two endpoints, each with its own signing secret on the host:
+    - `https://trainabilitycoach.com/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET`. Events: `account.updated` now;
+      step 5 adds `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`,
+      `charge.dispute.created` and `charge.dispute.closed` (Studio's list, less what Coach doesn't sell).
+    - `https://trainabilitycoach.com/api/stripe/events` (an event destination, thin events) →
+      `STRIPE_THIN_WEBHOOK_SECRET`: `v2.core.account[requirements].updated`,
+      `v2.core.account[configuration.merchant].capability_status_updated`,
+      `v2.core.account[configuration.recipient].capability_status_updated`.
+
+Once the sandbox works end to end, the same is done in live mode, with live keys and live endpoints.
+
 ## Glenn's to decide
 
 1. ~~Who buys~~: clients and members, primarily (decided, above).

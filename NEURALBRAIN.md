@@ -22,6 +22,25 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach's own Stripe account: what to set up, copied from Studio's** (31 Dec 2026; Glenn, asked "Is there a way we can
+use Studios stripe payments/checkout/account so Coach doesn't have to set it up?", was told it could share the one
+account with a small Studio change (Studio's nightly check for payments with no record, `server/stripe-unrecorded.js`,
+would otherwise tell masters of every Coach sale); then: "Actually, lets just set it up for coach itself. We would just
+have to transfer the same settings to Coach from Studio.").
+
+Build 1.0.340.
+
+How it was done. A section in `docs/PROGRAM-STORE.md`, "Coach's own Stripe account (Glenn's to set up)": copied from
+Studio's account by hand, in a sandbox first (business details, public details and a Coach statement descriptor,
+branding, bank and payout schedule, customer emails, payment methods, Radar and tax); Coach's own (Connect with Global
+Payouts, the keys on Coach's host, and the two webhook endpoints Coach already has, `/api/stripe/webhook` and
+`/api/stripe/events`, with the events they take now and the ones step 5 adds, from Studio's DEPLOYMENT.md list less
+what Coach doesn't sell). Read for it: Studio's DEPLOYMENT.md "Stripe", Coach's README "Payouts" and
+`server/payouts.js` (already its own account and keys since 9 Nov 2026, option B). Nothing in code changed. It is
+Glenn's to do in Stripe's dashboard and on the host.
+
+Files: docs/PROGRAM-STORE.md, package.json, package-lock.json.
+
 **Program Store: the last four questions answered** (31 Dec 2026; Glenn: "Go through questions").
 
 Build 1.0.339.
