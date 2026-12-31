@@ -383,6 +383,17 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const [touched, setTouched] = useState(null);
   const [focusAt, setFocusAt] = useState(null);
   const [plating, setPlating] = useState(null);
+  /* Quick picks on a set's reps (Glenn, 31 Dec 2026: "Make it possible to click the reps text on the reps field so I can
+     get access to the shortcut values like when we are designing the program (except ranges)"): the designer's
+     numbers (ExerciseDialog's PICKS), a set's count of what was done, so no ranges; a time in seconds the same way.
+     `{ i, k }`, the set whose list is open; closed by a tap anywhere else. */
+  const [quick, setQuick] = useState(null);
+  useEffect(() => {
+    if (!quick) return undefined;
+    const away = (e) => { if (!e.target.closest?.("[data-quick-wrap]")) setQuick(null); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [quick]);
   /* Check with Billy (billy/LiftCheck.jsx; Glenn, 28 Dec 2026: "Billy, and the session log"): trainers only, where
      Billy is set up. `checking` the row being checked. */
   const [canCheck, setCanCheck] = useState(false);
@@ -574,8 +585,16 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     setRows(rs => rs.map((r, j) => {
       if (j < a || j > b || r.sets.length >= MAX_SETS) return r;
       if (j !== i && working(r) >= want) return r;
-      return { ...r, sets: [...r.sets, { ...EMPTY_SET }] };
+      return { ...r, sets: [...r.sets, nextSet(r)] };
     }));
+  };
+  /* A new set starts as the last one written (Glenn, 31 Dec 2026: "When you already have a set in, and create a new
+     set, copy the values from the last set and use that as the starting values for the new set"): its reps, time,
+     distance and weight, from the last working set with anything in it; a warm-up's are not a working set's, so with
+     only a warm-up in, it starts empty, with the plan's faint hint. Never its form flag. */
+  const nextSet = (r) => {
+    const last = [...r.sets].reverse().find(x => !x.warmup && ["reps", "weight", "seconds", "distance"].some(k => String(x[k] ?? "").trim() !== ""));
+    return last ? { ...EMPTY_SET, reps: last.reps ?? "", weight: last.weight ?? "", seconds: last.seconds ?? "", distance: last.distance ?? "" } : { ...EMPTY_SET };
   };
   /* One exercise open at a time, or one superset or giant set (Glenn, 30 Dec 2026: "lets just have one exercise or
      supersets/giant sets open at a time, collapsing all other exercises"): opening one closes the rest. */
@@ -607,14 +626,33 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const key = m === "time" ? "seconds" : m === "distance" ? "distance" : "reps";
     const tail = m === "time" ? "s" : m === "distance" ? (r.planned.unit || "") : "reps";
     const words = m === "time" ? "seconds" : m === "distance" ? `distance in ${r.planned.unit || "units"}` : "reps";
+    const picks = m === "reps" ? ["5", "6", "8", "10", "12", "15", "20"] : m === "time" ? ["15", "20", "30", "45", "60", "90", "120"] : null;
+    const open = quick?.i === i && quick?.k === k;
     return (
-      <label className="relative min-w-0">
+      <label className="relative min-w-0" data-quick-wrap="">
         <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && flag ? { borderColor: "#B7791F" } : {}) }}
           value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
           aria-label={`${r.e.name}, ${label}, ${words}`} />
         {/* Small and close to the edge, so a hint as wide as "8–12" fits beside it on a phone (Glenn, 30 Dec 2026: "Fix
             the reps hint getting cut off"). */}
-        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>
+        {picks ? (
+          /* The word itself opens the quick picks, without bringing up the keyboard. */
+          <button type="button" className="absolute right-0 top-0 bottom-0 pl-1 pr-2 text-[11px] flex items-center"
+            style={{ color: open ? "var(--accent)" : undefined, textDecoration: "underline dotted", textUnderlineOffset: 3 }}
+            aria-label={`Common ${words}`} aria-expanded={open} data-quick-picks=""
+            onPointerDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); setQuick(open ? null : { i, k }); }}>{tail}</button>
+        ) : <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>}
+        {open && (
+          /* The designer's own pick buttons (ExerciseDialog), in a small panel under the box. */
+          <span className="absolute left-0 top-full mt-1 z-30 p-2 rounded-lg border grid grid-cols-4 gap-1.5 shadow-lg" style={{ width: "max(100%, 13.5rem)", background: "var(--chalk)", borderColor: "var(--iron-line)" }}
+            role="group" aria-label={`Common ${words}`}>
+            {picks.map(v => (
+              <button key={v} type="button" className="cx-btn-row min-h-[40px] px-2 justify-center" aria-pressed={String(s[key]) === v} data-quick-pick={v}
+                style={String(s[key]) === v ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
+                onClick={(e) => { e.preventDefault(); setSet(i, k, { [key]: v }); setQuick(null); }}>{m === "time" ? `${v} s` : v}</button>
+            ))}
+          </span>
+        )}
       </label>
     );
   };
@@ -830,7 +868,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       const hit = n < 0 ? r.sets.findIndex(x => x.warmup) : workOf(r)[n]?.[1];
       return hit == null || hit < 0 ? r : { ...r, sets: r.sets.filter((_, x) => x !== hit) };
     }));
-    const addOne = (i) => { setFocusAt({ i, k: rows[i].sets.length }); set(i, { sets: [...rows[i].sets, { ...EMPTY_SET }] }); };
+    const addOne = (i) => { setFocusAt({ i, k: rows[i].sets.length }); set(i, { sets: [...rows[i].sets, nextSet(rows[i])] }); };
     /* One exercise's boxes in one set: a line with its number. */
     const cell = (i, n, label) => {
       const r = rows[i];

@@ -2799,11 +2799,16 @@ it.
      done together, one after the other, then 90 s rest*. They are one
      card, and open and close together (below, **Exercises done
      together**).
-5. As each set is done, tap **Add a set**. A new set comes in with empty
-   boxes, showing last time's numbers in grey (or, with no last time, the
-   plan's, such as *8–12*). Type the **reps** and the weight. The grey
-   numbers are only a reminder, and aren't saved unless you type them. The
-   **X** takes a set off.
+5. As each set is done, tap **Add a set**. The first set comes in with
+   empty boxes, showing last time's numbers in grey (or, with no last time,
+   the plan's, such as *8–12*). Type the **reps** and the weight. The grey
+   numbers are only a reminder, and aren't saved unless you type them. Each
+   set after that starts with the reps and weight of the set before it;
+   change them if this one was different. The **X** takes a set off.
+   - **Quick reps.** Tap the word **reps** in a set's box (it has a dotted
+     line under it) for the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one
+     to put it in, without the keyboard. An exercise done for time has
+     *15 s* to *120 s* the same way.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left

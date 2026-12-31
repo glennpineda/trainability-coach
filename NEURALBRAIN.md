@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Quick reps in the log, and a new set starting as the last one** (31 Dec 2026; Glenn, with a phone screenshot of the log: "Make it possible to click the reps text on the reps field so I can get access to the shortcut values like when we are designing the program (except ranges)", then, with another: "When you already have a set in, and create a new set, copy the values from the last set and use that as the starting values for the new set."). Build 1.0.300.
+
+**Quick reps.** In src/programs/LogSession.jsx `amountBox`, the word at the end of a set's box (*reps*, or *s* for a timed exercise) is now a button with a dotted underline (aria-label *Common reps*, `data-quick-picks`). It opens a small panel under the box with the designer's own picks (ExerciseDialog.jsx `PICKS`, its `cx-btn-row` buttons, the chosen one in the accent colour), without the ranges, since a set logs what was done: 5, 6, 8, 10, 12, 15, 20; for time 15, 20, 30, 45, 60, 90, 120 s. Its pointerdown is prevented, so the tap doesn't bring up the keyboard; one tap fills the box and closes the panel; a tap anywhere else closes it (`quick` state, `data-quick-wrap`, as the designer's `picking`). A distance has none.
+
+**A new set starts as the last one.** `nextSet(r)`: a new set copies reps, seconds, distance and weight from the last working set with anything in it; with only a warm-up (whose numbers are a warm-up's) or nothing, it starts empty with the grey hints as before. Never the form flag. Used by **Add a set** (`addSet`, so the other exercises of a superset or giant set each copy their own last set) and the superset's one-round add (`addOne`).
+
+**Checked** in Chromium at 390, dark and light, on a throwaway database: two pick buttons with two sets, the tap left the focus on the page (no keyboard), 8 went into the box and the panel closed; Set 1 at 8 × 115 lb, then Add a set came in at 8 and 115. No page errors. Not checked on the iPhone itself.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7 step 5), CHANGELOG.md.
+
 **Program Templates, kept in step or as a copy, with their history and a Program Store setting** (30-31 Dec 2026; Glenn: "add to up next: add created programs as "template" programs, option to copy or keep syncing with the original program it was copied from. From the "Program Templates" list, we can assign/copy the program to a client, then the trainer is able to edit the program (with the help of Coach IQ and the found limitations, equipment availability, training goal etc) to customize for the client."; on syncing: "I think we can offer it, since the clients' program copied from the templates are (hopefully) customized, so its slightly different from the template. I guess we can offer what has changed (if that exercise, equipment etc is compatible with the client's copied program)."; templates "Only the trainer"; weights "Drop numbers, keep %s"; then "one change, even if we just copy a template to a clients program list, let's not lose the connection where that program started (which template). Let's just make the syncing an option as we've stated."; "In the future, we can submit the template as a system-wide template, let's make sure we keep the history of it (who made it), so if another trainer uses that template and copies it to a new template, it has its origin still."; "We are not going to build this now, but we can have the setting for it, templates are the programs we can publish to the program store (program marketplace), so let's have some settings for it that tells us that it is published on the store."; then "yes" to build it). Build 1.0.299.
 
 **Studio first.** Studio has no templates of programs: its only templates are a campaign's emails (CampaignsView.jsx, CampaignTemplates). So designed fresh, on Coach's own **Use for another client** (CopyProgram.jsx, programs.copyFor), which already copies a program and has Coach IQ fit it to the new client.
@@ -5001,11 +5011,16 @@ it.
      done together, one after the other, then 90 s rest*. They are one
      card, and open and close together (below, **Exercises done
      together**).
-5. As each set is done, tap **Add a set**. A new set comes in with empty
-   boxes, showing last time's numbers in grey (or, with no last time, the
-   plan's, such as *8–12*). Type the **reps** and the weight. The grey
-   numbers are only a reminder, and aren't saved unless you type them. The
-   **X** takes a set off.
+5. As each set is done, tap **Add a set**. The first set comes in with
+   empty boxes, showing last time's numbers in grey (or, with no last time,
+   the plan's, such as *8–12*). Type the **reps** and the weight. The grey
+   numbers are only a reminder, and aren't saved unless you type them. Each
+   set after that starts with the reps and weight of the set before it;
+   change them if this one was different. The **X** takes a set off.
+   - **Quick reps.** Tap the word **reps** in a set's box (it has a dotted
+     line under it) for the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one
+     to put it in, without the keyboard. An exercise done for time has
+     *15 s* to *120 s* the same way.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left

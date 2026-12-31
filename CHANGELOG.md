@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Logging a session: tap the word reps in a set for the common numbers, and a new set starts with the last set's reps and weight.
+
 - Program templates: Save as a template on any program, a Templates tab with New template, Use for a client kept in step with the template or as a copy, the template's changes offered with Coach IQ's check, each template's history, and a Publish on the Program Store setting for the store to come.
 
 - A client's current program: Make it current on a program, Hide from the client, and a setting for clients to see only their current program. Their page shows the current one first and the rest under Earlier programs.
