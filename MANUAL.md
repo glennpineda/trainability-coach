@@ -2829,6 +2829,8 @@ it.
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
+   Each set is numbered at its left, in the exercise's colour (**1**,
+   **2**, **3**), to leave the boxes the room.
    Opening an exercise doesn't bring up the keyboard; **Add a set** puts
    you in the new set's reps.
    - **Next.** Once an exercise (or every exercise done together) has the
@@ -2845,7 +2847,8 @@ it.
    - A set counts once its reps (or time, or distance) is in. One left
      empty is left out when it is saved.
    - **Warm-up**, the button beside **Add a set** (**A warm-up set** on a
-     wider screen), adds a light set at the top, marked *Warm-up*, at
+     wider screen), adds a light set at the top, marked **W** (*Warm-up* on exercises
+     done together), at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.

@@ -22,6 +22,12 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A set is its number** (31 Dec 2026; Glenn, marking *Set 1* in a log: "Let's just shorten this to the number in bold, larger and maybe in a different color. To make room for the fields"). Build 1.0.315.
+
+src/programs/LogSession.jsx, an open single exercise's set rows: the label column went from 2.8rem to 1.5rem and shows just the number (`text-lg font-bold`, centred, in the exercise's group colour, `groupColor[i]`, as its number in the head), *W* in grey italics for a warm-up; `title` keeps *Set 1* / *Warm-up*, and the boxes' own labels still say *set 1* for screen readers, so the number itself is aria-hidden. The reps and weight boxes take the 1.3rem freed. Exercises done together keep their *Set 1* / *Warm-up* row heads: those sit above the boxes, not beside them. Checked in Chromium at 390, dark, on /me: *1* in the push-up's blue, wider boxes; no page errors.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.5 step 5), CHANGELOG.md.
+
 **Workout done compares with earlier sessions; the next session starts from them** (31 Dec 2026; Glenn: "once we have multiple sessions of the same workouts or exercises, it would be good to compare them there on the summary as well. When you are done with that, we need to somehow incorporate those values from older sessions to determine the better reps/load/time for the exercises (based on if we failed, went down in sets and/or reps/time etc) during the next time we log a session."). Build 1.0.314.
 
 Studio has no summary or start values to copy; built on Coach's own Coach IQ Next time (src/lib/next-time.js), so the start and the trainer's suggestion never disagree.
@@ -5171,6 +5177,8 @@ it.
    numbers are only a reminder, and aren't saved unless you type them. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
+   Each set is numbered at its left, in the exercise's colour (**1**,
+   **2**, **3**), to leave the boxes the room.
    Opening an exercise doesn't bring up the keyboard; **Add a set** puts
    you in the new set's reps.
    - **Next.** Once an exercise (or every exercise done together) has the
@@ -5187,7 +5195,8 @@ it.
    - A set counts once its reps (or time, or distance) is in. One left
      empty is left out when it is saved.
    - **Warm-up**, the button beside **Add a set** (**A warm-up set** on a
-     wider screen), adds a light set at the top, marked *Warm-up*, at
+     wider screen), adds a light set at the top, marked **W** (*Warm-up* on exercises
+     done together), at
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.

@@ -1220,8 +1220,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       {r.sets.map((s, k) => {
                         const was = lastOf(r, k);
                         return (
-                        <div key={k} className={`grid grid-cols-[2.8rem_minmax(0,1fr)_minmax(0,1.3fr)_44px_44px] items-center gap-1 text-xs`} style={muted}>
-                          <span style={s.warmup ? { fontStyle: "italic" } : undefined}>{setLabels[k]}</span>
+                        <div key={k} className={`grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.3fr)_44px_44px] items-center gap-1 text-xs`} style={muted}>
+                          {/* Just the set's number, bold and big in the exercise's colour, to give the boxes the room (Glenn,
+                              31 Dec 2026: "Let's just shorten this to the number in bold, larger and maybe in a different
+                              color. To make room for the fields"); a warm-up is a W. */}
+                          <span className="text-center text-lg font-bold tabular-nums" title={setLabels[k]} aria-hidden="true"
+                            style={s.warmup ? { ...muted, fontStyle: "italic" } : { color: groupColor[i] }} data-log-set-no="">{s.warmup ? "W" : setLabels[k].replace("Set ", "")}</span>
                           {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
                           <label className="relative min-w-0">
                             <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: s.bw ? "2.4rem" : "3.2rem", ...(s.bw ? { paddingLeft: "2.15rem" } : {}) }}
