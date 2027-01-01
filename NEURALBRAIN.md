@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me Programs: the other programs inside the Other programs card** (1 Jan 2027; Glenn, seeing 1.0.366 put them as cards on the page under it: "Why are these outside the other programs card then?")
+
+Build 1.0.367. Follows 1.0.366, where "We probably don't need two cards to hold these?" was read as taking both the card and the fold's box away; he meant one card holding them.
+
+- src/me/MePage.jsx: Other programs is one `cx-card` (`data-me-others`) holding its heading row (`data-me-earlier`, the count, the ⌄) and, open, each program as a row: `Program`'s new `bare` (no card of its own, a line above it, py-3), with `mini` (name and kind, a ⌄; open, the whole program in the row).
+- Screenshots at 390: the card open with Spring mobility and Summer size as rows; one of them opened inside the card. 219 tests pass; check-ui, check-docs, build good.
+- MANUAL: *the others are in one card, Other programs …*
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **/me Programs: Other programs, one card, not a fold in a card** (1 Jan 2027; Glenn, seeing the Earlier programs fold inside its card with the name-only program cards in it: "We probably don't need two cards to hold these?"; then "Call it "other programs" rather than earlier")
 
 Build 1.0.366. Follows 1.0.365.
@@ -6527,7 +6537,7 @@ it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
-are under **Other programs** (one card with how many, *2*; tap it to show them), with no **Log
+are in one card, **Other programs**, with how many (*2*); tap it to list them in the card, with no **Log
 this session**, each showing only its name and kind (*Summer size · Muscle
 size · Full body*) and a **⌄**; tap it to open the whole program. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then

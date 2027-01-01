@@ -273,7 +273,7 @@ function setsOf(list) {
   return lo === hi ? `${lo} ${lo === 1 ? "set" : "sets"}` : `${lo}–${hi} sets`;
 }
 
-function Program({ p, units, onLog, trainerFirst, mini = false }) {
+function Program({ p, units, onLog, trainerFirst, mini = false, bare = false }) {
   const days = p.days.filter(d => d.exercises.length > 0);
   const [at, setAt] = useState(0);
   /* An accordion (Glenn, 1 Jan 2027: "Can we make this card an accordion and just show the info i highlighted when
@@ -290,7 +290,9 @@ function Program({ p, units, onLog, trainerFirst, mini = false }) {
   const labels = labelsFor(d.exercises);
   const facts = [d.minutes ? `${d.minutes} min` : null, setsOf(d.exercises)].filter(Boolean);
   return (
-    <section className="cx-card p-4 sm:p-5 grid gap-3" data-me-program={p.id} style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>
+    /* `bare`: a row inside the Other programs card, a line above it, no card of its own. */
+    <section className={bare ? "grid gap-3 py-3" : "cx-card p-4 sm:p-5 grid gap-3"} data-me-program={p.id}
+      style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))", ...(bare ? { borderTop: "1px solid var(--iron-line)" } : {}) }}>
       {/* Log this session at the card's top right, for the day picked below (Glenn, 1 Jan 2027: "let's move the log
           button to the top right of this card"). An earlier program is to look at, not to log on (Glenn, 30 Dec 2026). */}
       <div className="flex items-start justify-between gap-3">
@@ -742,17 +744,17 @@ export function MePage() {
                 to hide it"). */}
             {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini={!p.current && me.programs.filter(x => !x.earlier).length > 1} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             {me.programs.some(p => p.earlier) && (
-              /* One card, not a fold in a card (Glenn, 1 Jan 2027: "We probably don't need two cards to hold these?"): the
-                 row opens, and the earlier programs' own cards follow it on the page. */
-              <>
-                <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" data-me-earlier=""
+              /* One card, not a fold in a card (Glenn, 1 Jan 2027: "We probably don't need two cards to hold these?"), the
+                 programs inside it as rows ("Why are these outside the other programs card then?"). */
+              <section className="cx-card px-4 sm:px-5" data-me-others="">
+                <button type="button" className="w-full py-4 sm:py-5 text-left flex items-center gap-3" data-me-earlier=""
                   aria-expanded={earlierOpen} onClick={() => setEarlierOpen(o => !o)}>
                   <span className="font-medium flex-1">Other programs</span>
                   <span className="text-sm" style={muted}>{me.programs.filter(p => p.earlier).length}</span>
                   <ChevronDown size={18} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)", transform: earlierOpen ? "rotate(180deg)" : "none", transition: "transform 160ms ease" }} />
                 </button>
-                {earlierOpen && me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini trainerFirst={null} onLog={() => {}} />)}
-              </>
+                {earlierOpen && <div className="pb-1">{me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini bare trainerFirst={null} onLog={() => {}} />)}</div>}
+              </section>
             )}
             {/* What they got from the store, theirs whoever trains them (step 5; Get it again). */}
             <YourStorePrograms onSignedOut={signedOut} refresh={storeGot} />
