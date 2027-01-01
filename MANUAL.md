@@ -3402,8 +3402,9 @@ habits card brings them the same way, onto their habits. Someone who is both a m
 their member page as well: the programs, habits and targets on their own
 page (3.4, **My training page**), after any a trainer gave them. Tapping
 **Open your program** opens their own page in Coach. If another trainer
-also gave them a program, **Switch to …** in the menu goes to that one. While they came from Studio, **Back to Studio** at the
-top takes them back. They can also sign in at
+also gave them a program, **Switch to …** in the menu goes to that one. While they came from Studio, **Back to Studio**, the
+first row of their menu (tap their initials at the top right), takes them
+back. They can also sign in at
 **trainabilitycoach.com/me** with a code, like any client. If the link has
 run out, Coach says *That link has run out. Open your program again from
 your member page.*
@@ -3485,7 +3486,8 @@ again.
 **At the top of their page** are **Messages** (7.4), with a number when you
 have written something they haven't read, and their initials. Tapping
 their initials opens their menu: their name and email, then
-**Back to Coach** (only in a browser signed in to Coach as them, 3.4),
+**Back to Studio** (only when they came from Studio), **Back to Coach**
+(only in a browser signed in to Coach as them, 3.4),
 **Notifications** (where this server sends them), **Settings**, **Add to Home
 Screen** (where their phone offers it), **Switch to …** for anybody else
 using the same email, and **Log out**.

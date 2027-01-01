@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Back to Studio into /me's account menu too** (1 Jan 2027; Glenn, with a screenshot of his own page opened from Studio, Back to Studio circled in the header: "Didn't we move back to studio inside the account menu?")
+
+Build 1.0.358. 1.0.353 put Back to Coach in the menu (Studio's row) and took Coach's header link away, but the header's *Back to Studio* link (a hand-over from Studio's member page, me.backToStudio, 29 Dec 2026) stayed. Now it is the menu's first row too, with the same ArrowLeft in the accent, going to Studio's /me; Back to Coach under it when both apply, then one divider. The header has only the mark, Messages and the account button, so the wordmark no longer hides on a phone to make room.
+
+- src/me/MePage.jsx: the header link and the wordmark's `hidden sm:inline` gone. src/me/MeParts.jsx MeMenu: the Back to Studio row (`data-back-to-studio`).
+- MANUAL: Back to Studio is the first row of their menu; the menu's rows list it.
+- Screenshot at 390, a trainer's own page with a Studio session (via = studio) and a Coach session: Back to Studio, Back to Coach, Settings, Log out. 215 tests pass; check-ui passes; check-docs consistent; build good.
+
+Files: src/me/MePage.jsx, src/me/MeParts.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio's look on every open from Studio, existing accounts and selfOf too** (1 Jan 2027; Glenn, pasting Studio's request: "Coach: on every sign-in from Studio (/me/studio with a good ticket), copy the person's appearance from Studio onto their Coach account, not only when the account is made. … Only the look. Name, email and phone stay as they are, still copied only at creation. … Apply it before the landing page draws … Never block the open on it.")
 
 Build 1.0.357. What turned out differently: Coach already copied the look on every hand-over since 30 Dec 2026 (Glenn then: "can we do it for every handover?"), onto the Studio member record only, and it also rewrote name, email and phone every time. So the change was: details only at creation, the look onto whichever record they land on (the self record since selfOf, 1.0.356), not blocking on Studio, and no flash.
@@ -6362,8 +6372,9 @@ habits card brings them the same way, onto their habits. Someone who is both a m
 their member page as well: the programs, habits and targets on their own
 page (3.4, **My training page**), after any a trainer gave them. Tapping
 **Open your program** opens their own page in Coach. If another trainer
-also gave them a program, **Switch to …** in the menu goes to that one. While they came from Studio, **Back to Studio** at the
-top takes them back. They can also sign in at
+also gave them a program, **Switch to …** in the menu goes to that one. While they came from Studio, **Back to Studio**, the
+first row of their menu (tap their initials at the top right), takes them
+back. They can also sign in at
 **trainabilitycoach.com/me** with a code, like any client. If the link has
 run out, Coach says *That link has run out. Open your program again from
 your member page.*
@@ -6445,7 +6456,8 @@ again.
 **At the top of their page** are **Messages** (7.4), with a number when you
 have written something they haven't read, and their initials. Tapping
 their initials opens their menu: their name and email, then
-**Back to Coach** (only in a browser signed in to Coach as them, 3.4),
+**Back to Studio** (only when they came from Studio), **Back to Coach**
+(only in a browser signed in to Coach as them, 3.4),
 **Notifications** (where this server sends them), **Settings**, **Add to Home
 Screen** (where their phone offers it), **Switch to …** for anybody else
 using the same email, and **Log out**.

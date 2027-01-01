@@ -144,6 +144,16 @@ export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onSettings 
           <div className="my-1 border-t" />
           {/* Back to Coach (Glenn, 1 Jan 2027: "just like “back to studio” here from Studio"): Studio's row on its /me,
               first, with its arrow in the accent, while this browser is signed in to Coach as them too (me.coachHere). */}
+          {/* Back to Studio in the menu too (Glenn, 1 Jan 2027: "Didn't we move back to studio inside the account menu?"):
+              handed over from Studio's member page, the way back there, as Studio's own menu has Back to Studio. */}
+          {me.backToStudio && (
+            <>
+              <button role="menuitem" type="button" className="cx-acct-row" onClick={() => { setOpen(false); window.location.assign(me.backToStudio); }} data-back-to-studio="">
+                <ArrowLeft size={18} aria-hidden="true" style={{ color: "var(--accent)" }} /><span className="truncate">Back to Studio</span>
+              </button>
+              {!me.coachHere && <div className="my-1 border-t" />}
+            </>
+          )}
           {me.coachHere && (
             <>
               <button role="menuitem" type="button" className="cx-acct-row" onClick={() => { setOpen(false); window.location.assign("/"); }} data-me-back-to-coach="">

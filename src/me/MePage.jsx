@@ -505,12 +505,10 @@ export function MePage() {
         <div className="flex items-center gap-2 max-w-3xl mx-auto" style={{ minHeight: 36 }}>
           {/* Under Black, the header's silver badge (Glenn, 29 Dec 2026: "the logo and wordmark is not following the black theme here"). */}
           <img src={scheme === "black" ? badgeMarkBlack : scheme === "dark" ? badgeMarkDark : badgeMark} alt="" style={{ width: 36, height: 36, display: "block" }} />
-          {/* With Back to Studio beside it, the wordmark makes way on a phone (large text would push the row off the screen). */}
-          <span className={me.backToStudio ? "hidden sm:inline" : undefined} style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
+          <span style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
           <span className="flex-1" />
           {/* A trainer's own page (Glenn, 28 Dec 2026): back to Coach, and no trainer to write to. */}
           {/* Handed over from Studio's member page (Studio's Coach prompt 8): back there, in this window. */}
-          {me.backToStudio && <a href={me.backToStudio} className="cx-link text-sm px-1 whitespace-nowrap" data-back-to-studio="">Back to Studio</a>}
           {!me.self && <MessagesButton unread={view === "messages" ? 0 : me.unread} on={view === "messages"} onClick={() => setView(v => (v === "messages" ? "page" : "messages"))} />}
           <MeMenu me={me} onSwitch={switchTo} onOut={signOut} push={push} onNotifications={() => setNotifying(true)} onSettings={() => { setView("settings"); toTop(); }} />
         </div>
