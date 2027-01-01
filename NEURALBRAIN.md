@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me Programs: Other programs, one card, not a fold in a card** (1 Jan 2027; Glenn, seeing the Earlier programs fold inside its card with the name-only program cards in it: "We probably don't need two cards to hold these?"; then "Call it "other programs" rather than earlier")
+
+Build 1.0.366. Follows 1.0.365.
+
+- src/me/MePage.jsx: the `cx-card` holding a `Fold` (a bordered box) holding the program cards is now one card-row button (`data-me-earlier`, `aria-expanded`): *Other programs*, how many (*2*), and a ⌄ that turns up while open (the page's `earlierOpen`, closed at first). Open, the other programs' own name-only cards (`mini`) follow it on the page, at the same level as every other card. The count lost "to look back at".
+- *Earlier programs* renamed *Other programs* where it shows: the card, the trainer's Settings line on the current mark (src/chrome/SettingsDialog.jsx), and the MANUAL (3 places).
+- Screenshot at 390 with three programs: Winter strength current and closed, Other programs open with Spring mobility and Summer size name-only. 219 tests pass; check-ui, check-docs, build good.
+
+Files: src/me/MePage.jsx, src/chrome/SettingsDialog.jsx, MANUAL.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **/me Programs: every program starts closed, the others name-only; Log next opens Start the workout** (1 Jan 2027; Glenn, asked whether the current program should start closed: "Yes current program starts closed. For other programs, below the current program, if you have more than one, they should be closed to but showing only the name of the program as i circled on the screenshot."; then "I think "log next" should go directly to the "start workout" dialog when clicked rather than going to the programs tab"; and "Can you seed the programs list so I can see it with multiple programs")
 
 Build 1.0.365. Follows 1.0.364.
@@ -3773,7 +3783,7 @@ with:
        your 8-week retest. Retest it so the load is still right.*
      - **Clients' programs** — **Clients see only their current program**,
        off at first. Off, a client's page shows the program you made
-       current first, and their others under **Earlier programs**, except
+       current first, and their others under **Other programs**, except
        any you hid. On, it shows only the current one, and a client with
        none sees no program until you make one current (5.5).
 
@@ -5811,7 +5821,7 @@ off this one. **Not current any more** takes it off. A new program is never
 made current by itself. Archiving a program takes its mark off too.
 
 On their own page, their current program comes first, with **Log this
-session**; their other programs are under **Earlier programs**, to look back
+session**; their other programs are under **Other programs**, to look back
 at but not to log on. Until you make one current, they see all their
 programs as before.
 
@@ -6517,7 +6527,7 @@ it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
-are folded under **Earlier programs** (*1 to look back at*), with no **Log
+are under **Other programs** (one card with how many, *2*; tap it to show them), with no **Log
 this session**, each showing only its name and kind (*Summer size · Muscle
 size · Full body*) and a **⌄**; tap it to open the whole program. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then

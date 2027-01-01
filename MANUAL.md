@@ -724,7 +724,7 @@ with:
        your 8-week retest. Retest it so the load is still right.*
      - **Clients' programs** — **Clients see only their current program**,
        off at first. Off, a client's page shows the program you made
-       current first, and their others under **Earlier programs**, except
+       current first, and their others under **Other programs**, except
        any you hid. On, it shows only the current one, and a client with
        none sees no program until you make one current (5.5).
 
@@ -2762,7 +2762,7 @@ off this one. **Not current any more** takes it off. A new program is never
 made current by itself. Archiving a program takes its mark off too.
 
 On their own page, their current program comes first, with **Log this
-session**; their other programs are under **Earlier programs**, to look back
+session**; their other programs are under **Other programs**, to look back
 at but not to log on. Until you make one current, they see all their
 programs as before.
 
@@ -3468,7 +3468,7 @@ it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
-are folded under **Earlier programs** (*1 to look back at*), with no **Log
+are under **Other programs** (one card with how many, *2*; tap it to show them), with no **Log
 this session**, each showing only its name and kind (*Summer size · Muscle
 size · Full body*) and a **⌄**; tap it to open the whole program. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then

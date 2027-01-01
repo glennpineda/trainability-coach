@@ -104,7 +104,7 @@ export function SettingsDialog({ onClose }) {
           <div className="text-sm mt-2" style={{ color: "var(--iron)" }}>
             {s.onlyCurrent
               ? "Their page shows only the program you made current. A client with no current program sees none until you make one current."
-              : "Their page shows the program you made current first, and their others under Earlier programs, except any you hid."}
+              : "Their page shows the program you made current first, and their others under Other programs, except any you hid."}
           </div>
         </div>
 

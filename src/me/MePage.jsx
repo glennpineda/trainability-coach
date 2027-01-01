@@ -572,6 +572,7 @@ export function MePage() {
     return [v, q.get("said") || "", q.get("kind") || "oura"];
   });
   /* The tab on screen, kept for this browser tab; a link back from Studio or a tracker opens its own. */
+  const [earlierOpen, setEarlierOpen] = useState(false);
   const [tab, setTab] = useState(() => {
     if (fromStudio === "habits") return "food";
     if (fromStudio === "program") return "programs";
@@ -741,13 +742,17 @@ export function MePage() {
                 to hide it"). */}
             {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini={!p.current && me.programs.filter(x => !x.earlier).length > 1} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             {me.programs.some(p => p.earlier) && (
-              <div className="cx-card p-4 sm:p-5" data-me-earlier="">
-                <Fold title="Earlier programs" said={`${me.programs.filter(p => p.earlier).length} to look back at`}>
-                  <div className="grid gap-3">
-                    {me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini trainerFirst={null} onLog={() => {}} />)}
-                  </div>
-                </Fold>
-              </div>
+              /* One card, not a fold in a card (Glenn, 1 Jan 2027: "We probably don't need two cards to hold these?"): the
+                 row opens, and the earlier programs' own cards follow it on the page. */
+              <>
+                <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" data-me-earlier=""
+                  aria-expanded={earlierOpen} onClick={() => setEarlierOpen(o => !o)}>
+                  <span className="font-medium flex-1">Other programs</span>
+                  <span className="text-sm" style={muted}>{me.programs.filter(p => p.earlier).length}</span>
+                  <ChevronDown size={18} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)", transform: earlierOpen ? "rotate(180deg)" : "none", transition: "transform 160ms ease" }} />
+                </button>
+                {earlierOpen && me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini trainerFirst={null} onLog={() => {}} />)}
+              </>
             )}
             {/* What they got from the store, theirs whoever trains them (step 5; Get it again). */}
             <YourStorePrograms onSignedOut={signedOut} refresh={storeGot} />
