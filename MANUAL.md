@@ -3433,8 +3433,8 @@ under it says so. Then a short summary, one card each:
   something is booked; otherwise the card isn't there.
 - **Log next**: the day to do next on their current program, the one after
   the day they last logged (round to the first), with its minutes and sets
-  and a **›**. Tap it to open **Programs** on that day, ready to **Log this
-  session**.
+  and a **›**. Tap it to log that day: it opens straight at *Start the
+  workout?*, as **Log this session** does (5.7).
 - **Last session**: the last session logged (*Wed, Dec 30 · Day A*, the
   program, how much was done and the effort). Tap it for its **Workout
   done** summary. With none yet: *Nothing logged yet. Your last session
@@ -3459,8 +3459,8 @@ and your measurements show here once you've logged a few sessions.* Their
 Oura ring is here too (below).
 
 On **Programs**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*).
-The current program is open, showing its exercises; the others are folded
-shut at first, showing just the name,
+Each program is folded shut at first, the current one too, showing just its
+name,
 **Log this session**, its note, the days and that line; tapping the line (the
 **⌄** at its end) opens it to show its exercises as you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
@@ -3469,7 +3469,8 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
-this session**. A program you hid isn't there. Under them are the programs
+this session**, each showing only its name and kind (*Summer size · Muscle
+size · Full body*) and a **⌄**; tap it to open the whole program. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then
 **Sessions**, the sessions they have logged (below).
 

@@ -273,16 +273,17 @@ function setsOf(list) {
   return lo === hi ? `${lo} ${lo === 1 ? "set" : "sets"}` : `${lo}–${hi} sets`;
 }
 
-function Program({ p, units, onLog, trainerFirst, defaultOpen = false }) {
+function Program({ p, units, onLog, trainerFirst, mini = false }) {
   const days = p.days.filter(d => d.exercises.length > 0);
-  /* The day Today's Log next card chose (coach-me-day-<id>), else the first. */
-  const [at, setAt] = useState(() => { try { const i = days.findIndex(x => x.id === sessionStorage.getItem(`coach-me-day-${p.id}`)); return i >= 0 ? i : 0; } catch { return 0; } });
-  useEffect(() => { try { sessionStorage.removeItem(`coach-me-day-${p.id}`); } catch { /* not kept */ } }, [p.id]);
+  const [at, setAt] = useState(0);
   /* An accordion (Glenn, 1 Jan 2027: "Can we make this card an accordion and just show the info i highlighted when
      closed?"): closed, the heading, Log this session, the notes, the day band and the day's minutes and sets; the
      day's line opens it (Studio's FoldCard, its InsightsFold.jsx: one chevron on the right, down while closed, up while
-     open). Closed at first; kept for the visit per program, so coming back from logging finds it as it was. */
-  const [open, setOpen] = useState(() => { try { const k = sessionStorage.getItem(`coach-me-open-${p.id}`); return k ? k === "1" : defaultOpen; } catch { return defaultOpen; } });
+     open). Closed at first, the current one too (Glenn, 1 Jan 2027: "Yes current program starts closed"); kept for the
+     visit per program, so coming back from logging finds it as it was. `mini`, the programs under the current one
+     ("they should be closed to but showing only the name of the program"): closed, just the name and its kind, with the
+     chevron beside them; open, the whole card. */
+  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(`coach-me-open-${p.id}`) === "1"; } catch { return false; } });
   const toggle = () => setOpen(o => { try { sessionStorage.setItem(`coach-me-open-${p.id}`, o ? "0" : "1"); } catch { /* private mode */ } return !o; });
   const d = days[Math.min(at, days.length - 1)];
   if (!d) return null;
@@ -293,16 +294,28 @@ function Program({ p, units, onLog, trainerFirst, defaultOpen = false }) {
       {/* Log this session at the card's top right, for the day picked below (Glenn, 1 Jan 2027: "let's move the log
           button to the top right of this card"). An earlier program is to look at, not to log on (Glenn, 30 Dec 2026). */}
       <div className="flex items-start justify-between gap-3">
+        {mini ? (
+          <button type="button" className="min-w-0 flex-1 flex items-center justify-between gap-2 text-left" onClick={toggle}
+            aria-expanded={open} aria-controls={`me-program-body-${p.id}`} data-me-fold="" data-me-program-head="">
+            <span className="min-w-0">
+              <span className="cx-display text-xl block">{p.name}</span>
+              <span className="text-sm block" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</span>
+            </span>
+            {!open && <ChevronDown size={18} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)" }} />}
+          </button>
+        ) : (
         <div className="min-w-0">
           <h2 className="cx-display text-xl">{p.name}{p.current && <span className="cx-mark cx-mark-on ml-2 align-middle" data-me-current="">Current</span>}</h2>
           <p className="text-sm" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</p>
         </div>
-        {!p.earlier && (
+        )}
+        {!p.earlier && (!mini || open) && (
           <button type="button" className="cx-btn-primary px-3 py-2 text-sm flex items-center gap-1.5 shrink-0" onClick={() => onLog(p, d)} data-me-log="">
             <NotebookPen size={15} aria-hidden="true" /> Log this session
           </button>
         )}
       </div>
+      {(!mini || open) && <>
       {p.notes && <p className="text-sm -mt-2 cx-wrap">{p.notes}</p>}
       {/* The days on a band of tabs, as the trainer's program page (Studio's SegRow; Glenn, 30 Dec 2026: "Let's keep
           the days here in a tab band instead"), in the grey second look (Studio's `pills`, a row inside another: Glenn,
@@ -333,6 +346,7 @@ function Program({ p, units, onLog, trainerFirst, defaultOpen = false }) {
         {labels.some(l => l.inPair) && <p className="text-xs mt-2" style={muted}>Exercises sharing a number (3a, 3b) are done together, one after the other, before resting.</p>}
         </div>
       </div>
+      </>}
     </section>
   );
 }
@@ -420,7 +434,7 @@ function nextDayOf(p, sessions) {
  * session with their trainer (Studio's schedule, GET /me/next-session, only when one is booked), the last session logged
  * (tap it for its summary, as on Programs), and the day to log next on the current program, with Log this session.
  */
-function TodayCards({ me, onPrograms, onFood, onProgress, onSignedOut }) {
+function TodayCards({ me, onLog, onFood, onProgress, onSignedOut }) {
   const [next, setNext] = useState(null);
   const [food, setFood] = useState(null);
   const [seeing, setSeeing] = useState(null);
@@ -476,11 +490,12 @@ function TodayCards({ me, onPrograms, onFood, onProgress, onSignedOut }) {
           </div>
         </section>
       )}
-      {/* The whole card opens the program on that day, a chevron at its end (Glenn, 1 Jan 2027: "Let's just change the
-          button into a chevron and just go there when the card is clicked"). */}
+      {/* The whole card, a chevron at its end (Glenn, 1 Jan 2027: "Let's just change the button into a chevron and just go
+          there when the card is clicked"), opens the log for that day, at Start workout ("I think "log next" should go
+          directly to the "start workout" dialog when clicked rather than going to the programs tab"). */}
       {day && (
         <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" data-me-next-up=""
-          onClick={() => { try { sessionStorage.setItem(`coach-me-day-${current.id}`, day.id); sessionStorage.setItem(`coach-me-open-${current.id}`, "1"); } catch { /* not kept */ } onPrograms(current.id); }}>
+          onClick={() => onLog(current, day)}>
           <span className="min-w-0 flex-1">
             <span className={`${label} block`} style={muted}>Log next</span>
             <span className="font-medium block">{current.name}: {day.name}</span>
@@ -724,12 +739,12 @@ export function MePage() {
             {/* The current program in full, open at first; every one when none is current; the others under Earlier
                 programs (Glenn, 30 Dec 2026: "The client should be able to see past programs, unless the trainer decides
                 to hide it"). */}
-            {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} defaultOpen={!!p.current || me.programs.filter(x => !x.earlier).length === 1} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
+            {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini={!p.current && me.programs.filter(x => !x.earlier).length > 1} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             {me.programs.some(p => p.earlier) && (
               <div className="cx-card p-4 sm:p-5" data-me-earlier="">
                 <Fold title="Earlier programs" said={`${me.programs.filter(p => p.earlier).length} to look back at`}>
                   <div className="grid gap-3">
-                    {me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} trainerFirst={null} onLog={() => {}} />)}
+                    {me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini trainerFirst={null} onLog={() => {}} />)}
                   </div>
                 </Fold>
               </div>
@@ -777,8 +792,7 @@ export function MePage() {
                 </p>
               )}
             </div>
-            <TodayCards me={me} onSignedOut={signedOut}
-              onPrograms={(pid) => { setTab("programs"); toTop(); if (pid) setTimeout(() => document.querySelector(`[data-me-program="${pid}"]`)?.scrollIntoView({ block: "start" }), 60); }} onFood={() => { setTab("food"); toTop(); }} onProgress={() => { setTab("progress"); toTop(); }} />
+            <TodayCards me={me} onSignedOut={signedOut} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} onFood={() => { setTab("food"); toTop(); }} onProgress={() => { setTab("progress"); toTop(); }} />
           </>
         )}
       </main>

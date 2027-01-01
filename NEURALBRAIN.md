@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me Programs: every program starts closed, the others name-only; Log next opens Start the workout** (1 Jan 2027; Glenn, asked whether the current program should start closed: "Yes current program starts closed. For other programs, below the current program, if you have more than one, they should be closed to but showing only the name of the program as i circled on the screenshot."; then "I think "log next" should go directly to the "start workout" dialog when clicked rather than going to the programs tab"; and "Can you seed the programs list so I can see it with multiple programs")
+
+Build 1.0.365. Follows 1.0.364.
+
+- src/me/MePage.jsx `Program`: `defaultOpen` gone; every program starts closed (sessionStorage `coach-me-open-<id>` still keeps a tap for the visit). New `mini`: closed, only the name and its goal · kind line, the whole heading a button with a ⌄ beside it (`data-me-program-head`, `data-me-fold`); open, the whole card (the day line's chevron closes it again). `mini` for every program in Earlier programs, and for programs other than the current one when more than one is not earlier (no current chosen yet).
+- Today's Log next card calls `onLog(current, day)` again: the log box opens at *Start the workout?* for that day. The day hand-off to Programs (`coach-me-day-<id>`, the scroll to the program) is gone, with Program's day state back to the first day.
+- Seen with three programs (Winter strength current; Summer size and Spring mobility under Earlier programs): Programs closed, Earlier programs open showing the name-only cards, one of them opened, and Log next's Start the workout box. 219 tests pass; check-ui, check-docs, build good.
+- MANUAL: Log next opens *Start the workout?*; each program folded at first, the current one too; earlier ones show only name and kind with a ⌄.
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **/me: a Programs tab (programs, then sessions), and Today a short summary** (1 Jan 2027; Glenn: "Actually lets create a Programs tab, move the full list of the current program and list other programs on your account underneath it, then out the Sessions under that again. Leave today with just a short summary of what was last session, and what should be logged next. Another card that should be shown is their next session (if they have a trainer)."; then, mid-build: "Today tab should have a card each with a summary of nutrition and progress too.")
 
 Build 1.0.364. Answered the earlier question (Your sessions onto Today) by a new layout instead.
@@ -6471,8 +6482,8 @@ under it says so. Then a short summary, one card each:
   something is booked; otherwise the card isn't there.
 - **Log next**: the day to do next on their current program, the one after
   the day they last logged (round to the first), with its minutes and sets
-  and a **›**. Tap it to open **Programs** on that day, ready to **Log this
-  session**.
+  and a **›**. Tap it to log that day: it opens straight at *Start the
+  workout?*, as **Log this session** does (5.7).
 - **Last session**: the last session logged (*Wed, Dec 30 · Day A*, the
   program, how much was done and the effort). Tap it for its **Workout
   done** summary. With none yet: *Nothing logged yet. Your last session
@@ -6497,8 +6508,8 @@ and your measurements show here once you've logged a few sessions.* Their
 Oura ring is here too (below).
 
 On **Programs**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*).
-The current program is open, showing its exercises; the others are folded
-shut at first, showing just the name,
+Each program is folded shut at first, the current one too, showing just its
+name,
 **Log this session**, its note, the days and that line; tapping the line (the
 **⌄** at its end) opens it to show its exercises as you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
@@ -6507,7 +6518,8 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
-this session**. A program you hid isn't there. Under them are the programs
+this session**, each showing only its name and kind (*Summer size · Muscle
+size · Full body*) and a **⌄**; tap it to open the whole program. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then
 **Sessions**, the sessions they have logged (below).
 
