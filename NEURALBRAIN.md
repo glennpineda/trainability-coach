@@ -30,7 +30,7 @@ Billy's voice plays on Glenn's iPhone, so the chime was set beside Studio's src/
 - `chime()` set `currentTime = 0` straight after a new src, before it had loaded, which Safari can answer with an error, which sent it to the muted Web Audio. Gone: a new src starts at the start.
 - Turning the bell on now plays the chime once (in that tap), so the sound can be checked before a rest; the manual says so, and that it is the media volume, turned up with the side buttons while Coach is open.
 
-Checked in Chromium with the play calls recorded (chime.cjs): the silence at the first tap, the chime's 0.7 s file at 0:00, both played. Not tried on an iPhone here (the cloud has none); Glenn to try. If it is still silent, the next step is a rest that plays one file of silence with the chime at its end, started in the tap itself (nothing to play later), at the cost of pausing music from another app for the whole rest.
+Checked in Chromium with the play calls recorded (chime.cjs): the silence at the first tap, the chime's 0.7 s file at 0:00, both played. Not tried on an iPhone here (the cloud has none). Glenn tried it on his iPhone after the push (1 Jan 2027: "Chime works now"), so the fallback held in reserve (one file of silence with the chime at its end, started in the tap, which would pause music from another app for the whole rest) wasn't needed. Noted in build 1.0.350.
 
 Files: src/programs/RestBar.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json.
 
