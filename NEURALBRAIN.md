@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The log's own number pad, in place of the phone's keyboard** (31 Dec 2026; Glenn: "i don't like that the os keyboard keeps pushing up everything when it pops out when we focus on the fields. Why don't we use our load calculator and set dialog and just build that out together with a numeric pad we just tap. The value should be in larger font on top (along with some info of what we are inputting for - info sent by the field itself)"; on the mockup: "doing two at the time is great! It is also able to do 1 at a time right?", "Build it"; while building: "When we have information back last weight/reps done, PR weight, Coach IQ recommendation etc, we should be able to see it below the typed value", "Are those new buttons (info below the type value) clickable so they can automatically set the fields?", "Make these buttons different color from the numeric pad and shortcut buttons below so we can separate them properly").
+Build 1.0.344.
+Mocked up first over a real screenshot of the log (reps, weight, and a plank's time), then built. A set's reps, time, distance and weight boxes in the log are buttons now (`data-pad-box="i:k:amount|weight"`), so the phone's keyboard never comes up; each opens `SetPad` (src/programs/SetPad.jsx), a panel over the foot of the screen (portal, z 55, max 94vh and scrolls inside on a short phone). The keys are Studio's kiosk `NumberPad` (its src/kiosk/parts.jsx): 1–9, 0, delete in three columns, typed on a computer's keys too (Enter is Next, Esc is Done and is caught before the log's own Esc; the log's Esc handler also skips while `pad` is set). Top: what is being filled, sent by the box (*2a Barbell deadlift · Set 2*, in the exercise's colour); when the set has two boxes they are tabs (**Reps 10** / **Weight 185 lb**), one box has none (the box's word is added to the title instead). The value is large (56px) with its unit (*reps*, *lb*, *min:sec*, the distance's unit); empty, the grey plan or last-time hint stands in. The first key replaces the value, later ones add on; weight and distance have a point. A time is typed from the right like a microwave (4, 5 is 0:45; 1, 3, 0 is 1:30), kept in seconds: the maths is in src/lib/padkeys.js (`clockOf`, `digitsOfTime`, `secondsOfDigits`) with test/set-pad.test.mjs. Reps keep the quick picks (5–20), a time 0:15–2:00; weight has −10/−5/−2.5/+2.5/+5/+10 (kg: 1, 2.5, 5) from the value or its grey hint, **Body weight** (the set's `bw`) and **Plates**, which closes the pad and opens the Plates dialog as the old unit button did. **Next** goes to the set's weight, then the same working set of the next exercise in the group (*Next: 2b reps*); **Done**, ✕ or a tap on the dim log above closes it. The box being filled is outlined and scrolled to just under the top (its `data-log-set-row` in a group), with 62vh of room added under the last card while the pad is up. Add a set (and the group's add) open the pad on the new set's reps, in place of the old autofocus (`focusAt` is gone).
+Under the value, facts on what is known about the set (`facts`, at most four, two across): **Last time, Dec 22** (the same working set last time), **Best** (the heaviest working set, then most reps, over `e.recent` and `lastTime`; left out when it is last time's), **Coach IQ** (today's start from next-time.js `e.start`, stronger tint, with its `why` on a line under them), **Earlier today** (the set before this one) and **Plan** (when there is room, or no history). Each is a button: tapping it puts its reps (or time) and weight and body weight into the set, both at once; checked in the browser (a set started at Coach IQ's 11 took Last time's 10 × 140 lb). Tinted in the main colour (10% over the paper, Coach IQ 24%, a 45% outline, the label in the main colour), so they stand apart from the keys and picks.
+What went differently: my first wiring left two `setFocusAt(null)` calls (in `openOnly` and `toggle`) after the state was removed, so opening any exercise threw; the screenshot run caught it (the superset wouldn't open) and they were taken out. The old quick-picks popover (`quick`, `data-quick-picks`) and the plates button in the weight box are gone; an empty box with a range hint (*6–12*) shows it smaller on one line.
+Checks: `npx vite build`; `npm test` 202 pass, 0 fail; check-ui (1 exception, the known one); manual and check-docs (consistent). Screenshots at 390 wide, dark and light, from a scratch server (single exercise reps and weight, superset 2a → 2a weight → 2b reps, a timed exercise, facts with two earlier sessions). Untested on a real phone. MANUAL.md: the log's set steps (the number pad, numbered, with the facts) and Plates' first step.
+Files: src/programs/SetPad.jsx (new), src/lib/padkeys.js (new), test/set-pad.test.mjs (new), src/programs/LogSession.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **The rest's chime on an iPhone, and small rest buttons on the folded panel** (31 Dec 2026; Glenn, with a phone
 screenshot of the folded clock row circled: "The chime is not playing after the countdown. Also, can we make smaller
 buttons for the quickview here for the timer shortcuts as well?", then "Buttons can be rectangle with rounded corners
@@ -5691,14 +5699,41 @@ it.
      lighter;
    - more than two weeks away: about 10% lighter.
    If the trainer has changed the plan since, the plan's numbers count
-   instead. Type the **reps** and the weight. The grey
-   numbers are only a reminder, and aren't saved unless you type them. Each
+   instead. Tap the **reps** box to put in the reps and the weight on the
+   number pad (below). The grey
+   numbers are only a reminder, and aren't saved unless you put them in. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
    Each set is numbered at its left, in the exercise's colour (**1**,
    **2**, **3**), to leave the boxes the room.
-   Opening an exercise doesn't bring up the keyboard; **Add a set** puts
-   you in the new set's reps.
+   The phone's keyboard never comes up for a set; **Add a set** opens the
+   number pad on the new set's reps.
+   - **The number pad.** Tapping a set's reps, time, distance or weight
+     box opens a panel at the bottom of the screen, and the box being
+     filled is outlined above it. Nothing on the page moves.
+     1. At the top is what you're filling in, such as *2a Barbell
+        deadlift · Set 2*. When the set has both, **Reps** and **Weight**
+        sit under it side by side; tap either to fill it in.
+     2. The number is shown large, such as **10** *reps* or **185** *lb*.
+        Tap the keys to put it in: the first key takes the place of what
+        is there, and each one after it adds a digit. The delete key takes
+        the last digit off. Weight and distance have a point.
+     3. A time is shown as minutes and seconds and fills from the right:
+        tap **4** and **5** for *0:45*, or **1**, **3** and **0** for *1:30*.
+     4. Under the number is what is known about this set: **Last time**
+        (with its date), **Best** (the heaviest set before today, when it
+        isn't last time's), **Coach IQ** (where Coach IQ starts you today,
+        with its reason under it), **Earlier today** (the set before this
+        one) and the **Plan**. Tap one to put its numbers into the set.
+     5. Reps have the common ones to tap (*5, 6, 8, 10, 12, 15, 20*), and a
+        time *0:15* to *2:00*. Weight has **−10**, **−5**, **−2.5**,
+        **+2.5**, **+5** and **+10** (in kg, 1, 2.5 and 5),
+        **Body weight** for a set done at body weight (with anything typed
+        added to it), and **Plates** (below).
+     6. **Next** goes on to the set's weight, and then to the same set of
+        the next exercise done with it, such as **Next: 2b reps**. **Done**,
+        the **X**, or a tap on the log above closes it. On a computer the
+        number keys, Enter (Next) and Esc (Done) work too.
    - **One set open at a time.** The newest set is open; the ones before
      it fold to a line, such as *Set 1  10 × 135 lb*, or for exercises
      done together *Set 1  2a 10 × 175 lb · 2b 12 × 175 lb*. Tap a line to
@@ -5709,10 +5744,6 @@ it.
      what comes next, such as **Next: 2 Arnold press** or **Next: 3a and
      3b**. Tap it to close this one and open the next, scrolled to its top.
      The last one has none.
-   - **Quick reps.** Tap the circled **r** button in a set's reps box for
-     the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
-     without the keyboard. An exercise done for time has an **s** button
-     with *15 s* to *120 s* the same way.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
@@ -5723,10 +5754,9 @@ it.
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
-   - On every exercise, the **lb** (or **kg**) in a set's weight box is a
-     button with a small plate on it. Tap it for **Plates** on a barbell
-     lift, or **Weight** on anything else (dumbbells, a machine, a cable),
-     below.
+   - On every exercise, **Plates** on the number pad for a set's weight
+     opens **Plates** on a barbell lift, or **Weight** on anything else
+     (dumbbells, a machine, a cable), below.
    - **Exercises done together** are one card, with each exercise's tick,
      number, name and **⋯** at the top, and then a block for each set:
      **Set 1** holds set 1 of each of them, a line for each with its
@@ -5863,7 +5893,7 @@ opens with the plan's sets filled in.
 **Plates.** On a barbell lift, works out the plates for a weight, or the
 weight of the plates you load:
 
-1. Tap the **lb** in a set's weight box. **Plates** opens with the
+1. Tap a set's weight box, then **Plates** on the number pad. **Plates** opens with the
    exercise and the set at the top, such as *Back squat · set 3*.
 2. Under **The bar**, tap the bar you're using: **45 lb**, **35 lb**,
    **15 lb** or **No bar** (in kg, **20 kg**, **15 kg**, **7 kg**). The phone

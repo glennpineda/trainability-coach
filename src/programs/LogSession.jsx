@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { SetPad, clockOf } from "./SetPad";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Disc, Film, Info, Plus, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
@@ -700,7 +701,6 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* Pairs as /me numbers them (3a, 3b), the set last written in (for the rest bar) and the set Plates is open for. */
   const labels = labelsFor(day.exercises);
   const [touched, setTouched] = useState(null);
-  const [focusAt, setFocusAt] = useState(null);
   /* One set open at a time in each card, the rest folded to a line (Glenn, 31 Dec 2026: "Just like exercises when we go
      from to another, it closes and opens accordion, lets do the same with the sets, once we add another set close the
      other sets in an accordion and have the set info in one row closed instead. Show them like now when opened"). Kept
@@ -731,17 +731,19 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     }).catch(() => {});
     return () => { alive = false; };
   }, [self, program.clientId]);
-  /* Quick picks on a set's reps (Glenn, 31 Dec 2026: "Make it possible to click the reps text on the reps field so I can
-     get access to the shortcut values like when we are designing the program (except ranges)"): the designer's
-     numbers (ExerciseDialog's PICKS), a set's count of what was done, so no ranges; a time in seconds the same way.
-     `{ i, k }`, the set whose list is open; closed by a tap anywhere else. */
-  const [quick, setQuick] = useState(null);
+  /* The log's own number pad (SetPad; Glenn, 31 Dec 2026: "i don't like that the os keyboard keeps pushing up
+     everything ... a numeric pad we just tap"), in place of the phone's keyboard and the reps' quick picks: `{ i, k, f }`,
+     the set and its box ("amount" or "weight") being filled, or null. */
+  const [pad, setPad] = useState(null);
+  /* The box being filled is scrolled to just under the top, above the pad. */
   useEffect(() => {
-    if (!quick) return undefined;
-    const away = (e) => { if (!e.target.closest?.("[data-quick-wrap]")) setQuick(null); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [quick]);
+    if (!pad) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-pad-box="${pad.i}:${pad.k}:${pad.f}"]`);
+      const at = el?.closest("[data-log-set-row]") || el;
+      if (at) { at.style.scrollMarginTop = "12px"; at.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    }));
+  }, [pad]);
   /* Check with Billy (billy/LiftCheck.jsx; Glenn, 28 Dec 2026: "Billy, and the session log"): trainers only, where
      Billy is set up. `checking` the row being checked. */
   const [canCheck, setCanCheck] = useState(false);
@@ -855,7 +857,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   };
   const startAgain = () => { dropDraft(keyOf); setOffer(null); };
   useEffect(() => {
-    const key = (e) => { if (e.key === "Escape" && plating == null && !ending && mode !== "start") { if (live) putAway(); else tryClose(); } };
+    const key = (e) => { if (e.key === "Escape" && plating == null && !pad && !ending && mode !== "start") { if (live) putAway(); else tryClose(); } };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
@@ -960,7 +962,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const [a, b] = groupOf(i);
     const working = (r) => r.sets.filter(x => !x.warmup).length;
     const want = working(rows[i]) + 1;
-    setFocusAt({ i, k: rows[i].sets.length });
+    setPad({ i, k: rows[i].sets.length, f: "amount" });
     setRows(rs => rs.map((r, j) => {
       if (j < a || j > b || r.sets.length >= MAX_SETS) return r;
       if (j !== i && working(r) >= want) return r;
@@ -994,7 +996,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
      supersets/giant sets open at a time, collapsing all other exercises"): opening one closes the rest. */
   /* Opening or closing one focuses no box, so the phone's keyboard doesn't come up (Glenn, 31 Dec 2026: "When we open
      an accordion of exercises or groups, let's not focus on a field"): a box is focused only by Add a set, once. */
-  const openOnly = (i) => { setFocusAt(null); const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
+  const openOnly = (i) => { const [a, b] = groupOf(i); setRows(rs => rs.map((r, j) => ({ ...r, open: j >= a && j <= b }))); };
   /* Next (Glenn, 31 Dec 2026: "when we've reached the amount of sets that the program asks for for that
      exercise/group, then let's show a next link on the bottom right of that card that when clicked, it closes the
      current accordion and opens the next one (make sure we scroll to the top of that accordion)"): shown once every
@@ -1024,7 +1026,6 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   ) : null);
   const toggle = (i) => {
     if (!rows[i].open) return openOnly(i);
-    setFocusAt(null);
     const [a, b] = groupOf(i);
     setRows(rs => rs.map((r, j) => (j >= a && j <= b ? { ...r, open: false } : r)));
   };
@@ -1044,44 +1045,29 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   })();
   const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-  /* The boxes of one set: reps, a time or a distance, as the exercise is written, and the weight. */
+  /* The boxes of one set: reps, a time or a distance, as the exercise is written, and the weight. Each is a button now:
+     it opens the log's number pad (SetPad) for that box, so the phone's keyboard never comes up. What it shows is as
+     before: the value, or last time's or the plan's in grey, and its unit. */
+  const kindOf = (r) => (r.planned.measure === "time" ? "time" : r.planned.measure === "distance" ? "distance" : "reps");
+  const keyOfKind = (kind) => (kind === "time" ? "seconds" : kind === "distance" ? "distance" : "reps");
+  const amountHint = (r, k, s) => { const key = keyOfKind(kindOf(r)); return lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key); };
+  const weightHint = (r, k, s) => { const was = lastOf(r, k); return was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined; };
+  const boxStyle = (on, flagged) => ({ color: "var(--ink)", ...(on ? { borderColor: "var(--accent)", boxShadow: "0 0 0 1px var(--accent)" } : flagged ? { borderColor: "#B7791F" } : {}) });
   const amountBox = (r, i, s, k, label, flag = false) => {
-    const m = r.planned.measure;
-    const key = m === "time" ? "seconds" : m === "distance" ? "distance" : "reps";
-    const tail = m === "time" ? "s" : m === "distance" ? (r.planned.unit || "") : "reps";
-    const words = m === "time" ? "seconds" : m === "distance" ? `distance in ${r.planned.unit || "units"}` : "reps";
-    const picks = m === "reps" ? ["5", "6", "8", "10", "12", "15", "20"] : m === "time" ? ["15", "20", "30", "45", "60", "90", "120"] : null;
-    const open = quick?.i === i && quick?.k === k;
+    const kind = kindOf(r);
+    const key = keyOfKind(kind);
+    const tail = kind === "time" ? "" : kind === "distance" ? (r.planned.unit || "") : "reps";
+    const words = kind === "time" ? "time" : kind === "distance" ? `distance in ${r.planned.unit || "units"}` : "reps";
+    const v = String(s[key] ?? "");
+    const hint = amountHint(r, k, s);
+    const on = pad?.i === i && pad?.k === k && pad?.f === "amount";
+    const shown = v ? (kind === "time" ? clockOf(v) : v) : hint ? (kind === "time" ? clockOf(hint) : hint) : "";
     return (
-      <label className="relative min-w-0" data-quick-wrap="">
-        <input type="text" inputMode={m === "distance" ? "decimal" : "numeric"} className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingLeft: "0.5rem", paddingRight: picks ? "2.5rem" : tail.length > 2 ? "2.1rem" : "1.6rem", ...(s.form && flag ? { borderColor: "#B7791F" } : {}) }}
-          value={s[key]} placeholder={lastOf(r, k)?.[key] != null ? String(lastOf(r, k)[key]) : s.warmup ? undefined : planHint(r, key)} autoFocus={focusAt?.i === i && focusAt?.k === k} onFocus={() => { if (focusAt) setFocusAt(null); }} onChange={e => setSet(i, k, { [key]: (m === "distance" ? e.target.value.replace(/[^\d.,]/g, "") : e.target.value.replace(/\D/g, "")).slice(0, m === "reps" ? 3 : 6) })}
-          aria-label={`${r.e.name}, ${label}, ${words}`} />
-        {/* Small and close to the edge, so a hint as wide as "8–12" fits beside it on a phone (Glenn, 30 Dec 2026: "Fix
-            the reps hint getting cut off"). */}
-        {picks ? (
-          /* The word itself opens the quick picks, without bringing up the keyboard. */
-          /* A button like Plates beside it (Glenn, 31 Dec 2026: "Have as a button like the load calculator button. Use
-             the r in a circle icon we had used before"): the program's circled r (.cx-dose-mark), or s for a time. */
-          <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center text-xs font-semibold"
-            style={{ background: open ? "var(--accent)" : "var(--accent-soft)", color: open ? "#fff" : "var(--accent)" }}
-            aria-label={`Common ${words}`} title={`Common ${words}`} aria-expanded={open} data-quick-picks=""
-            onPointerDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); setQuick(open ? null : { i, k }); }}>
-            {m === "reps" ? <span className="cx-dose-mark" style={{ borderColor: "currentColor", color: "inherit", fontSize: 14, marginLeft: 0 }} aria-hidden="true">r</span> : tail}
-          </button>
-        ) : <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true">{tail}</span>}
-        {open && (
-          /* The designer's own pick buttons (ExerciseDialog), in a small panel under the box. */
-          <span className="absolute left-0 top-full mt-1 z-30 p-2 rounded-lg border grid grid-cols-4 gap-1.5 shadow-lg" style={{ width: "max(100%, 13.5rem)", background: "var(--chalk)", borderColor: "var(--iron-line)" }}
-            role="group" aria-label={`Common ${words}`}>
-            {picks.map(v => (
-              <button key={v} type="button" className="cx-btn-row min-h-[40px] px-2 justify-center" aria-pressed={String(s[key]) === v} data-quick-pick={v}
-                style={String(s[key]) === v ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
-                onClick={(e) => { e.preventDefault(); setSet(i, k, { [key]: v }); setQuick(null); }}>{m === "time" ? `${v} s` : v}</button>
-            ))}
-          </span>
-        )}
-      </label>
+      <button type="button" className="cx-input text-[15px] w-full min-w-0 min-h-[44px] flex items-center justify-between gap-1 text-left tabular-nums"
+        style={boxStyle(on, s.form && flag)} onClick={() => setPad({ i, k, f: "amount" })} data-pad-box={`${i}:${k}:amount`} aria-label={`${r.e.name}, ${label}, ${words}: ${v ? shown : "empty"}`}>
+        <span className={`min-w-0 truncate whitespace-nowrap${!v && shown.length > 3 ? " text-[12px]" : ""}`} style={v ? undefined : { color: "var(--iron)", opacity: 0.6 }}>{shown}</span>
+        {tail && <span className="text-[11px] flex-none" style={{ color: "var(--iron)" }} aria-hidden="true">{tail}</span>}
+      </button>
     );
   };
 
@@ -1108,23 +1094,21 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return { ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false };
   };
   const addWarmup = (a, b) => setRows(rs => rs.map((r, j) => (j < a || j > b || r.sets.some(x => x.warmup) || r.sets.length >= MAX_SETS ? r : { ...r, sets: [warmupOf(r), ...r.sets] })));
-  /* The weight box of a set, with its unit, or on a lift with a bar its Plates button. */
+  /* The weight box of a set, with its unit; BW+ when done at body weight. Plates is on the number pad now. */
   const weightBox = (r, i, s, k, label) => {
-    const was = lastOf(r, k);
+    const v = String(s.weight ?? "");
+    const hint = weightHint(r, k, s);
+    const on = pad?.i === i && pad?.k === k && pad?.f === "weight";
     return (
-      <label className="relative min-w-0">
-        <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]"
-          style={{ color: "var(--ink)", paddingRight: s.bw ? "2.4rem" : "3.2rem", ...(s.bw ? { paddingLeft: "2.15rem" } : {}), ...(s.form ? { borderColor: "#B7791F" } : {}) }}
-          value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
-          onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${label}, ${s.bw ? `body weight plus, in ${unit}` : `weight in ${unit}`}`} />
-        {s.bw && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold pointer-events-none" style={{ color: "var(--accent)" }} title="Body weight, plus what is typed">BW+</span>}
-        {/* Plates (Ideas scout idea 8): the unit opens the load calculator for this set, on every lift (Glenn, 31 Dec 2026: "Always have the load calculator available"). */}
-          <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
-            style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${label}`} title="Plates"
-            onClick={() => setPlating({ i, k })} data-plates-open="">
-            <Disc size={13} aria-hidden="true" />{s.bw ? null : unit}
-          </button>
-      </label>
+      <button type="button" className="cx-input text-[15px] w-full min-w-0 min-h-[44px] flex items-center justify-between gap-1 text-left tabular-nums"
+        style={boxStyle(on, s.form)} onClick={() => setPad({ i, k, f: "weight" })} data-pad-box={`${i}:${k}:weight`}
+        aria-label={`${r.e.name}, ${label}, ${s.bw ? `body weight plus, in ${unit}` : `weight in ${unit}`}: ${v || "empty"}`}>
+        <span className="min-w-0 truncate">
+          {s.bw && <span className="text-[11px] font-semibold mr-1" style={{ color: "var(--accent)" }}>BW+</span>}
+          <span style={v ? undefined : { color: "var(--iron)", opacity: 0.6 }}>{v || hint || ""}</span>
+        </span>
+        <span className="text-[11px] flex-none" style={{ color: "var(--iron)" }} aria-hidden="true">{unit}</span>
+      </button>
     );
   };
   /* A timed or distance exercise with no weight in its plan and none typed has no weight box in a group. */
@@ -1255,18 +1239,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                           <span className="text-center text-lg font-bold tabular-nums" title={setLabels[k]} aria-hidden="true"
                             style={s.warmup ? { ...muted, fontStyle: "italic" } : { color: groupColor[i] }} data-log-set-no="">{s.warmup ? "W" : setLabels[k].replace("Set ", "")}</span>
                           {amountBox(r, i, s, k, setLabels[k].toLowerCase())}
-                          <label className="relative min-w-0">
-                            <input type="text" inputMode="decimal" className="cx-input text-[15px] w-full min-w-0 min-h-[44px]" style={{ color: "var(--ink)", paddingRight: s.bw ? "2.4rem" : "3.2rem", ...(s.bw ? { paddingLeft: "2.15rem" } : {}) }}
-                              value={s.weight} placeholder={was?.weightKg != null ? shownWeight(was.weightKg, units) : s.warmup ? undefined : shownWeight(r.planned.weightKg, units) || undefined}
-                              onChange={e => setSet(i, k, { weight: e.target.value.slice(0, 6) })} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}, ${s.bw ? `body weight plus, in ${unit}` : `weight in ${unit}`}`} />
-                            {s.bw && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold pointer-events-none" style={{ color: "var(--accent)" }} title="Body weight, plus what is typed">BW+</span>}
-        {/* Plates (Ideas scout idea 8): the unit opens the load calculator for this set, on every lift (Glenn, 31 Dec 2026: "Always have the load calculator available"). */}
-                              <button type="button" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
-                                style={{ background: "var(--accent-soft)", color: "var(--accent)" }} aria-label={`Plates for ${r.e.name}, ${setLabels[k].toLowerCase()}`} title="Plates"
-                                onClick={() => setPlating({ i, k })} data-plates-open="">
-                                <Disc size={13} aria-hidden="true" />{s.bw ? null : unit}
-                              </button>
-                          </label>
+                          {weightBox(r, i, s, k, setLabels[k].toLowerCase())}
                           <button type="button" className="cx-icon-btn !w-11 !h-11" aria-pressed={s.form} aria-label={`${r.e.name}, ${setLabels[k].toLowerCase()}: form broke down`} title="Form broke down"
                             style={s.form ? { color: "#B7791F", background: "rgba(183,121,31,0.14)" } : undefined}
                             onClick={() => setSet(i, k, { form: !s.form })}><AlertTriangle size={16} aria-hidden="true" /></button>
@@ -1308,7 +1281,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       const hit = n < 0 ? r.sets.findIndex(x => x.warmup) : workOf(r)[n]?.[1];
       return hit == null || hit < 0 ? r : { ...r, sets: r.sets.filter((_, x) => x !== hit) };
     })); };
-    const addOne = (i) => { lastSetOpen(a); setFocusAt({ i, k: rows[i].sets.length }); set(i, { sets: [...rows[i].sets, nextSet(rows[i])] }); };
+    const addOne = (i) => { lastSetOpen(a); setPad({ i, k: rows[i].sets.length, f: "amount" }); set(i, { sets: [...rows[i].sets, nextSet(rows[i])] }); };
     /* One exercise's boxes in one set: a line with its number. */
     const cell = (i, n, label) => {
       const r = rows[i];
@@ -1519,6 +1492,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               );
             })}
           </ul>
+          {/* Room under the last card while the number pad is up, so the box being filled can sit above it. */}
+          {pad && <div style={{ height: "62vh" }} aria-hidden="true" data-pad-room="" />}
 
           <div hidden={tab !== "went"} className="grid gap-3 min-w-0" data-log-part="went">
           <div className="grid gap-1.5 text-xs" style={muted}>
@@ -1607,6 +1582,79 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         <ChangeDialog r={rows[changingAt]} label={labels[changingAt]?.label} base={base} self={self} who={first}
           onSave={(c) => { set(changingAt, { change: c, changing: !!c }); setChangingAt(null); }} onClose={() => setChangingAt(null)} />
       )}
+      {pad && rows[pad.i]?.sets[pad.k] && (() => {
+        /* The log's number pad (SetPad), for the box tapped: this exercise's boxes in this set as tabs, Next through
+           them and on to the same set of the next exercise in its group (2a reps, 2a weight, 2b reps...). */
+        const { i, k, f } = pad;
+        const r = rows[i];
+        const s = r.sets[k];
+        const [a, b] = groupOf(i);
+        const inGroup = b > a;
+        const hasWeight = (x) => !inGroup || weighed(x);
+        const kind = kindOf(r);
+        const key = keyOfKind(kind);
+        const nameOf = (j) => (labels[j]?.inPair ? labels[j].label : rows[j].e.name);
+        const boxWord = (x) => ({ time: "time", distance: "distance" }[kindOf(x)] || "reps");
+        let n = 0;
+        const setName = r.sets.map(x => (x.warmup ? "Warm-up" : `Set ${++n}`))[k];
+        const working = r.sets.slice(0, k + 1).filter(x => !x.warmup).length;
+        const amountWords = { reps: "Reps", time: "Time", distance: "Distance" }[kind];
+        const fields = [{ key: "amount", label: amountWords, shown: s[key] ? (kind === "time" ? clockOf(s[key]) : `${s[key]}${kind === "distance" ? ` ${r.planned.unit || ""}` : ""}`) : "" }];
+        if (hasWeight(r)) fields.push({ key: "weight", label: "Weight", shown: s.weight ? `${s.bw ? "BW+" : ""}${s.weight} ${unit}` : s.bw ? "BW" : "" });
+        /* Next: this set's weight, then the next exercise in the group at the same set. */
+        let next = null;
+        if (f === "amount" && hasWeight(r)) next = { label: inGroup ? `${labels[i]?.label || ""} weight`.trim() : "Weight", to: { i, k, f: "weight" } };
+        else if (!s.warmup) {
+          for (let j = i + 1; j <= b && !next; j++) {
+            let c = 0;
+            const at = rows[j].sets.findIndex(x => !x.warmup && ++c === working);
+            if (at >= 0) next = { label: `${nameOf(j)} ${boxWord(rows[j])}`, to: { i: j, k: at, f: "amount" } };
+          }
+        }
+        /* What is known about this set: last time (the same set), the best working set before today, Coach IQ's
+           start for today, the set before it today, and the plan when there is nothing else. */
+        const was = lastOf(r, k);
+        const plan = entryText({ done: true, planned: r.planned, sets: null }, units).replace(/^As planned: /, "");
+        const amountOf = (x) => (x?.[key] != null && x[key] !== "" ? String(x[key]) : null);
+        const amountText = (v) => (v == null ? "" : kind === "time" ? clockOf(v) : kind === "distance" ? `${v} ${r.planned.unit || ""}`.trim() : `${v}`);
+        const setText = (amt, kg, bw) => {
+          const w = kg != null && kg !== "" ? `${bw ? "BW+" : ""}${shownWeight(kg, units)} ${unit}` : bw ? "BW" : "";
+          return amt != null && w ? `${amountText(amt)} × ${w}` : amountText(amt) || w;
+        };
+        const useOf = (amt, kg, bw) => ({ amount: amt, weight: kg != null && kg !== "" ? shownWeight(kg, units) : null, bw: !!bw });
+        const facts = [];
+        if (was && !s.warmup) facts.push({ label: `Last time${r.e.lastTime?.doneOn ? `, ${shortDay(r.e.lastTime.doneOn)}` : ""}`, text: setText(amountOf(was), was.weightKg, was.bodyweight), use: useOf(amountOf(was), was.weightKg, was.bodyweight) });
+        const past = [...(r.e.recent || []), ...(r.e.lastTime ? [r.e.lastTime] : [])];
+        let best = null;
+        for (const h of past) for (const x of (h.entry?.sets || [])) {
+          if (x.warmup) continue;
+          const score = x.weightKg != null ? [Number(x.weightKg), Number(x[key]) || 0] : [-1, Number(x[key]) || 0];
+          if (!best || score[0] > best.score[0] || (score[0] === best.score[0] && score[1] > best.score[1])) best = { x, on: h.doneOn, score };
+        }
+        const sameAsLast = best && was && Number(best.x.weightKg ?? -1) === Number(was.weightKg ?? -1) && Number(best.x[key] || 0) === Number(was[key] || 0);
+        if (best && past.length > 1 && !s.warmup && !sameAsLast) facts.push({ label: `Best${best.on ? `, ${shortDay(best.on)}` : ""}`, text: setText(amountOf(best.x), best.x.weightKg, best.x.bodyweight), use: useOf(amountOf(best.x), best.x.weightKg, best.x.bodyweight) });
+        const st = r.e.start;
+        const stAmt = st ? (kind === "time" ? (st.seconds != null ? String(st.seconds) : null) : st.reps != null ? String(st.reps) : null) : null;
+        if (st && !s.warmup && (stAmt != null || st.weightKg)) facts.push({ label: "Coach IQ", text: setText(stAmt, st.weightKg, st.bw), use: useOf(stAmt, st.weightKg, st.bw), accent: true });
+        const before = r.sets.slice(0, k).filter(x => !x.warmup && (String(x[key] ?? "").trim() !== "" || String(x.weight ?? "").trim() !== "")).pop();
+        if (before) facts.push({ label: "Earlier today", text: setText(amountOf(before), before.weight ? kgFrom(before.weight, units) : null, before.bw), use: { amount: amountOf(before), weight: before.weight || null, bw: !!before.bw } });
+        if (plan && facts.length < 4 && (!was || facts.length % 2)) facts.push({ label: s.warmup ? "Warm-up" : "Plan", text: plan, use: null });
+        const why = st?.why && !s.warmup ? `Coach IQ: ${st.why}` : "";
+        const field = f === "weight"
+          ? { key: "weight", kind: "weight", value: s.weight ?? "", unit, bw: !!s.bw, base: weightHint(r, k, s) || "" }
+          : { key: "amount", kind, value: s[key] ?? "", unit: kind === "distance" ? (r.planned.unit || "") : "", base: amountHint(r, k, s) || "" };
+        return (
+          <SetPad key={`${i}:${k}:${f}`} who={{ label: labels[i]?.label || "", color: groupColor[i], name: r.e.name, set: setName }}
+            fields={fields} field={field} facts={facts.slice(0, 4)} why={why}
+            onUse={(u) => u && setSet(i, k, { ...(u.amount != null ? { [key]: u.amount } : {}), ...(u.weight != null && hasWeight(r) ? { weight: u.weight } : {}), bw: !!u.bw })}
+            picks={f === "amount" ? (kind === "reps" ? ["5", "6", "8", "10", "12", "15", "20"] : kind === "time" ? ["15", "20", "30", "45", "60", "90", "120"] : null) : null}
+            onValue={(v) => setSet(i, k, f === "weight" ? { weight: v } : { [key]: v })}
+            onBw={(on) => setSet(i, k, { bw: on })}
+            onPlates={() => { setPad(null); setPlating({ i, k }); }}
+            onField={(to) => setPad({ i, k, f: to })}
+            next={next} onNext={() => next && setPad(next.to)} onDone={() => setPad(null)} />
+        );
+      })()}
       {plating && rows[plating.i] && (
         <Plates units={units} start={rows[plating.i].sets[plating.k]?.weight || ""}
           label={`${rows[plating.i].e.name} · ${(() => { let m = 0; return rows[plating.i].sets.map(x => (x.warmup ? "warm-up" : `set ${++m}`))[plating.k]; })()}`}

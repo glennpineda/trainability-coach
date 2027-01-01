@@ -2879,14 +2879,41 @@ it.
      lighter;
    - more than two weeks away: about 10% lighter.
    If the trainer has changed the plan since, the plan's numbers count
-   instead. Type the **reps** and the weight. The grey
-   numbers are only a reminder, and aren't saved unless you type them. Each
+   instead. Tap the **reps** box to put in the reps and the weight on the
+   number pad (below). The grey
+   numbers are only a reminder, and aren't saved unless you put them in. Each
    set after that starts with the reps and weight of the set before it;
    change them if this one was different. The **X** takes a set off.
    Each set is numbered at its left, in the exercise's colour (**1**,
    **2**, **3**), to leave the boxes the room.
-   Opening an exercise doesn't bring up the keyboard; **Add a set** puts
-   you in the new set's reps.
+   The phone's keyboard never comes up for a set; **Add a set** opens the
+   number pad on the new set's reps.
+   - **The number pad.** Tapping a set's reps, time, distance or weight
+     box opens a panel at the bottom of the screen, and the box being
+     filled is outlined above it. Nothing on the page moves.
+     1. At the top is what you're filling in, such as *2a Barbell
+        deadlift · Set 2*. When the set has both, **Reps** and **Weight**
+        sit under it side by side; tap either to fill it in.
+     2. The number is shown large, such as **10** *reps* or **185** *lb*.
+        Tap the keys to put it in: the first key takes the place of what
+        is there, and each one after it adds a digit. The delete key takes
+        the last digit off. Weight and distance have a point.
+     3. A time is shown as minutes and seconds and fills from the right:
+        tap **4** and **5** for *0:45*, or **1**, **3** and **0** for *1:30*.
+     4. Under the number is what is known about this set: **Last time**
+        (with its date), **Best** (the heaviest set before today, when it
+        isn't last time's), **Coach IQ** (where Coach IQ starts you today,
+        with its reason under it), **Earlier today** (the set before this
+        one) and the **Plan**. Tap one to put its numbers into the set.
+     5. Reps have the common ones to tap (*5, 6, 8, 10, 12, 15, 20*), and a
+        time *0:15* to *2:00*. Weight has **−10**, **−5**, **−2.5**,
+        **+2.5**, **+5** and **+10** (in kg, 1, 2.5 and 5),
+        **Body weight** for a set done at body weight (with anything typed
+        added to it), and **Plates** (below).
+     6. **Next** goes on to the set's weight, and then to the same set of
+        the next exercise done with it, such as **Next: 2b reps**. **Done**,
+        the **X**, or a tap on the log above closes it. On a computer the
+        number keys, Enter (Next) and Esc (Done) work too.
    - **One set open at a time.** The newest set is open; the ones before
      it fold to a line, such as *Set 1  10 × 135 lb*, or for exercises
      done together *Set 1  2a 10 × 175 lb · 2b 12 × 175 lb*. Tap a line to
@@ -2897,10 +2924,6 @@ it.
      what comes next, such as **Next: 2 Arnold press** or **Next: 3a and
      3b**. Tap it to close this one and open the next, scrolled to its top.
      The last one has none.
-   - **Quick reps.** Tap the circled **r** button in a set's reps box for
-     the common ones: *5, 6, 8, 10, 12, 15, 20*. Tap one to put it in,
-     without the keyboard. An exercise done for time has an **s** button
-     with *15 s* to *120 s* the same way.
    - An exercise written as a time (such as *30–45 s*) asks for each set's
      seconds, and one written as a distance (such as *500 m*) its distance.
    - A set counts once its reps (or time, or distance) is in. One left
@@ -2911,10 +2934,9 @@ it.
      about half the weight; it is kept but never counted.
    - The warning sign beside a set marks that the **form broke down** on
      it. Tap it again to take it off.
-   - On every exercise, the **lb** (or **kg**) in a set's weight box is a
-     button with a small plate on it. Tap it for **Plates** on a barbell
-     lift, or **Weight** on anything else (dumbbells, a machine, a cable),
-     below.
+   - On every exercise, **Plates** on the number pad for a set's weight
+     opens **Plates** on a barbell lift, or **Weight** on anything else
+     (dumbbells, a machine, a cable), below.
    - **Exercises done together** are one card, with each exercise's tick,
      number, name and **⋯** at the top, and then a block for each set:
      **Set 1** holds set 1 of each of them, a line for each with its
@@ -3051,7 +3073,7 @@ opens with the plan's sets filled in.
 **Plates.** On a barbell lift, works out the plates for a weight, or the
 weight of the plates you load:
 
-1. Tap the **lb** in a set's weight box. **Plates** opens with the
+1. Tap a set's weight box, then **Plates** on the number pad. **Plates** opens with the
    exercise and the set at the top, such as *Back squat · set 3*.
 2. Under **The bar**, tap the bar you're using: **45 lb**, **35 lb**,
    **15 lb** or **No bar** (in kg, **20 kg**, **15 kg**, **7 kg**). The phone

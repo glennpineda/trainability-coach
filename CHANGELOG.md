@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The session log has its own number pad: tapping a set's reps, time or weight opens a panel with the number in large type, what is known about the set (last time, best, Coach IQ, earlier today, the plan) to tap and use, and Next through the set and its superset. The phone's keyboard no longer comes up and nothing jumps.
 - A program's page is calmer (1.0.334, 1.0.335): **Edit** and a ⋯ sit at the top right of the program, as on a day; sending, printing, making it current, hiding it and the copies are under the ⋯.
 
 - Program Store to browse (1.0.333): the programs on sale as tiles, by category and searched, each with its page, as a master approved it. In Coach from Templates, Browse the Program Store; on a client's page once the store is open.
