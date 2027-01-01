@@ -79,7 +79,9 @@ const ticket = (clientId, { exp = Date.now() + 600000, key = SECRET, selfOf } = 
 const open = async (t) => {
   const r = await fetch(`${base}/me/studio?ticket=${encodeURIComponent(t)}`, { redirect: "manual" });
   const c = (r.headers.getSetCookie?.() || []).find(x => x.startsWith("cx_client="));
-  return { status: r.status, to: r.headers.get("location"), cookie: c ? c.split(";")[0] : "" };
+  /* The look rides in the fragment (index.html puts it on before anything is drawn). */
+  const [to, fragment = ""] = String(r.headers.get("location") || "").split("#");
+  return { status: r.status, to, fragment, cookie: c ? c.split(";")[0] : "" };
 };
 const link = async (route) => {
   const r = await fetch(`${base}/api/client-link${route}`, { headers: { Authorization: `Bearer ${SECRET}` } });
@@ -139,9 +141,11 @@ test("a ticket with selfOf opens their own page; Switch offers the Studio record
   const me = await (await fetch(`${base}/api/me`, { headers: { Cookie: r.cookie } })).json();
   assert.equal(me.client.id, selfId, "their own page, not Which one are you");
   assert.equal(me.self, true);
+  /* Studio's look onto their own page too (every open from Studio). */
+  assert.deepEqual(me.look, { theme: "dark", tone: "", contrast: "system", motion: "reduced", color: "full", textSize: "large" });
   assert.deepEqual(me.others.map(o => o.id).sort(), [MEMBER, selfId].sort(), "the Studio record in Switch, Ria's program on it");
   /* to=nutrition: their own page's habits. */
-  assert.equal((await fetch(`${base}/me/studio?ticket=${encodeURIComponent(ticket(MEMBER, { selfOf: teamId }))}&to=nutrition`, { redirect: "manual" })).headers.get("location"), "/me?from=studio&to=nutrition");
+  assert.equal((await fetch(`${base}/me/studio?ticket=${encodeURIComponent(ticket(MEMBER, { selfOf: teamId }))}&to=nutrition`, { redirect: "manual" })).headers.get("location").split("#")[0], "/me?from=studio&to=nutrition");
   /* Without selfOf, as before: the Studio record. */
   const plain = await open(ticket(MEMBER));
   assert.equal((await (await fetch(`${base}/api/me`, { headers: { Cookie: plain.cookie } })).json()).client.id, MEMBER);

@@ -3390,9 +3390,13 @@ Studio's own member page: on its **Trainers** tab, each program you wrote
 for them has a card with **Open your program**. Tapping it brings them
 straight to their page in Coach, signed in with no code, on their newest
 program, ready to **Log this session**. The first time, Coach makes their
-page from what Studio has (their name, email and phone). Each time they
-come from Studio, their page in Coach looks the way Studio does for them
-(light or dark, text size and the rest). **Open in Coach** on Studio's
+page from what Studio has (their name, email and phone); after that their
+name, email and phone in Coach stay as they are. Each time they come from
+Studio, their page in Coach looks the way Studio does for them (light or
+dark, theme, contrast, color, motion and text size), from the first moment,
+even if they changed it in Coach since: the two are meant to feel like one
+app. Opening Coach any other way keeps what they chose. If Studio is slow to
+answer, they still get in, looking as they did last time. **Open in Coach** on Studio's
 habits card brings them the same way, onto their habits. Someone who is both a member and on Studio's team
 (a trainer who trains at the gym too) sees their own training from Coach on
 their member page as well: the programs, habits and targets on their own

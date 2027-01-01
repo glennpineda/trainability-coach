@@ -536,3 +536,17 @@ email is a team account's, not archived or locked, with a live Coach key; Studio
 Without `selfOf` every answer is as before. An unknown `selfOf`, or a team account with no own page yet, adds nothing;
 Coach never makes one here (ensureSelf stays Coach's own). `selfOf` is read only on these routes after the secret, or
 inside a good ticket; never from a browser. Coach's test: test/studio-selfof.test.mjs. Studio's: regression/p1379.
+
+## 18. From Studio: Studio's look on every open, existing accounts too
+
+Studio's request (1 Jan 2027), built in Coach at build 1.0.357. On every `/me/studio` open with a good ticket, Coach
+asks `GET /api/coach-handover/profile` as before and copies `appearance` onto the page they land on (handover.js
+`copyLook`, mapped by `lookFrom` exactly as before), and onto their Studio record too when selfOf lands them on their
+own page. Only the look: name, email and phone are copied only when the record is made (`memberFrom`). Their own
+changes in Coach are replaced at the next open from Studio; Coach's own sign-in and address change nothing. Studio's
+`language` has nothing to go onto: Coach's look is six settings (theme, tone, contrast, motion, color, text size).
+
+The redirect carries the look in its fragment (`/me?from=studio#look=…`), which index.html reads and keeps before
+anything is drawn, then takes off the address: no moment of the old theme. Studio slow (past 5 seconds) or answering
+404: somebody Coach already has is signed in with the look they had; only a first open still needs Studio's answer.
+Coach's tests: test/studio-handover.test.mjs (the last three) and test/studio-selfof.test.mjs.

@@ -33,6 +33,11 @@
     <script>
       (function () {
         var d = document.documentElement.dataset, l = {};
+        /* Handed over from Studio (/me/studio): its look, in the fragment, kept for this browser before it is read. */
+        try {
+          var h = /(?:^#|&)look=([^&]*)/.exec(location.hash);
+          if (h) { localStorage.setItem("cx-look", JSON.stringify(JSON.parse(decodeURIComponent(h[1])) || {})); history.replaceState(null, "", location.pathname + location.search); }
+        } catch (e) {}
         try { l = JSON.parse(localStorage.getItem("cx-look") || "{}") || {}; } catch (e) {}
         var m = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
         if (l.theme === "light" || l.theme === "dark") d.theme = l.theme;

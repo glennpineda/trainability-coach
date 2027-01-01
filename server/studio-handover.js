@@ -63,31 +63,43 @@ export function lookFrom(appearance = {}) {
 const clip = (v, n) => String(v || "").trim().slice(0, n);
 
 /**
- * Their member record from Studio's profile: made the first time (`made`), and on every hand-over their name, email,
- * phone and look as Studio has them. `{ error }` when Studio has no email.
+ * Their member record from Studio's profile: made the first time (`made`), with their name, email and phone as Studio
+ * has them; those are copied only then (Studio's request, 1 Jan 2027: "Only the look. Name, email and phone stay as
+ * they are, still copied only at creation"). The look is copyLook's, on every hand-over. `{ error }` when Studio has
+ * no email for a new one.
  */
 export async function memberFrom(p) {
   const id = clip(p.clientId, 64);
+  const had = await memberOf(id);
+  if (had) return { id, email: had.email, made: false };
   const email = clip(p.email, 190).toLowerCase();
   if (!looksLikeEmail(email)) return { error: "noemail" };
   const first = clip(p.firstName, 90), last = clip(p.lastName, 90), phone = clip(p.phone, 40), now = nowIso();
-  const had = await get(`SELECT studio_client_id FROM coach_studio_members WHERE studio_client_id = ?`, [id]);
-  if (had) {
-    await run(`UPDATE coach_studio_members SET email = ?, first_name = ?, last_name = ?, phone = ?, updated_at = ? WHERE studio_client_id = ?`,
-      [email, first, last, phone, now, id]);
-  } else {
-    await run(`INSERT INTO coach_studio_members (studio_client_id, email, first_name, last_name, phone, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
-      [id, email, first, last, phone, now, now]);
-  }
-  /* Their look as Studio has it, on every hand-over (Glenn, 30 Dec 2026: "I changed my mind with the handover theme
-     change, can we do it for every handover?"; it had been "Only at creation"): what Studio gives replaces Coach's. */
-  const look = lookFrom(p.appearance);
-  if (Object.keys(look).length) {
-    const was = await lookOf(id);
-    if (was) await run(`UPDATE coach_client_looks SET look = ?, updated_at = ? WHERE client_id = ?`, [JSON.stringify({ ...was, ...look }), now, id]);
-    else await run(`INSERT INTO coach_client_looks (client_id, look, updated_at) VALUES (?, ?, ?)`, [id, JSON.stringify(look), now]);
-  }
-  return { id, email, made: !had };
+  await run(`INSERT INTO coach_studio_members (studio_client_id, email, first_name, last_name, phone, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
+    [id, email, first, last, phone, now, now]);
+  return { id, email, made: true };
+}
+
+/** Their member record, if Coach has made one: `{ id, email }`. */
+export async function memberOf(clientId) {
+  const r = await get(`SELECT studio_client_id AS id, email FROM coach_studio_members WHERE studio_client_id = ?`, [clip(clientId, 64)]);
+  return r || null;
+}
+
+/**
+ * Their look as Studio has it, onto a /me record, on every hand-over (Glenn, 30 Dec 2026: "can we do it for every
+ * handover?"; Studio's request, 1 Jan 2027: every open, existing accounts and a trainer's own page through selfOf too):
+ * what Studio gives replaces Coach's, their own changes in Coach included. Studio's `language` has nothing to go onto:
+ * Coach's look is six settings. The record's whole look back, or null.
+ */
+export async function copyLook(recordId, appearance) {
+  const look = lookFrom(appearance);
+  const was = await lookOf(recordId);
+  if (!Object.keys(look).length) return was;
+  const now = nowIso(), merged = { ...(was || {}), ...look };
+  if (was) await run(`UPDATE coach_client_looks SET look = ?, updated_at = ? WHERE client_id = ?`, [JSON.stringify(merged), now, recordId]);
+  else await run(`INSERT INTO coach_client_looks (client_id, look, updated_at) VALUES (?, ?, ?)`, [recordId, JSON.stringify(merged), now]);
+  return merged;
 }
 
 /** A client's own look on /me, or null for the device's. */

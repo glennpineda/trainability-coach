@@ -1969,20 +1969,31 @@ app.get("/me/studio", async (req, res, next) => {
     const { clientId, selfOf } = studioTicketFull(ticket) || {};
     if (!clientId || !await handover.spend(ticket)) return res.redirect(302, "/me/studio?gone=1");
     const p = await handover.profileOf(STUDIO_ORIGIN, LINK_SECRET(), clientId);
-    if (p.gone) return res.redirect(302, "/me/studio?unknown=1");
-    if (p.down) return res.redirect(302, "/me/studio?down=1");
-    const m = await handover.memberFrom(p.profile);
+    /* Studio slow (5 seconds) or answering 404: somebody Coach already has is signed in with the look they have; only
+       a first open needs Studio's answer, to make their page. */
+    const had = p.profile ? null : await handover.memberOf(clientId);
+    if (!p.profile && !had) return res.redirect(302, p.gone ? "/me/studio?unknown=1" : "/me/studio?down=1");
+    const m = p.profile ? await handover.memberFrom(p.profile) : { id: had.id, email: had.email, made: false };
     if (m.error) return res.redirect(302, "/me/studio?noemail=1");
     /* A member who is also on Studio's team (selfOf, inside the signed ticket): their own page, not Which one are you,
        when that record is behind the same email. Their Studio client record stays in Switch while another trainer
        gives them something there. */
     const self = selfOf && await db.get(`SELECT id FROM coach_clients WHERE trainer_id = ? AND self = 1 AND archived = 0`, [selfOf]);
     const opens = self && (await portal.signInClients(m.email)).some(c => c.id === self.id) ? self.id : m.id;
+    /* Studio's look onto the page they land on, and onto their Studio record too when that isn't it (selfOf). */
+    if (p.profile) {
+      await handover.copyLook(m.id, p.profile.appearance);
+      if (opens !== m.id) await handover.copyLook(opens, p.profile.appearance);
+    }
     const t = await portal.startSession(req, m.email, opens, { via: "studio" });
     res.append("Set-Cookie", portal.cookieFor(req, t));
     console.log(`Studio handed over ${m.id}${m.made ? " (their Coach page made)" : ""}${opens !== m.id ? " onto their own page" : ""}`);
     /* Studio's habits card (its prompt 14, "as B") opens Coach on their habits: `to=nutrition`. */
-    res.redirect(302, req.query.to === "nutrition" ? "/me?from=studio&to=nutrition" : "/me?from=studio");
+    /* The look rides in the address's fragment (never sent to a server), so index.html puts it on before anything is
+       drawn: no moment of the old theme (Studio's request, 1 Jan 2027). */
+    const look = await handover.lookOf(opens);
+    const shown = look ? `#look=${encodeURIComponent(JSON.stringify(look))}` : "";
+    res.redirect(302, `${req.query.to === "nutrition" ? "/me?from=studio&to=nutrition" : "/me?from=studio"}${shown}`);
   } catch (err) {
     console.error(`/me/studio failed: ${err.message}`);
     res.redirect(302, "/me/studio?down=1");

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Opening Coach from Studio now takes Studio's look every time, from the first moment, and still gets in if Studio is slow. Name, email and phone come from Studio only the first time.
+
 - A trainer who is also a Studio member now sees their own training from Coach (programs, habits, targets) on their Studio member page, and Open your program opens their own page in Coach.
 
 - Fixed: on an iPhone Duo folded shut, in the Home Screen app, pages sometimes stopped scrolling (often after saving an edit).

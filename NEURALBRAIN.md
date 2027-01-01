@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio's look on every open from Studio, existing accounts and selfOf too** (1 Jan 2027; Glenn, pasting Studio's request: "Coach: on every sign-in from Studio (/me/studio with a good ticket), copy the person's appearance from Studio onto their Coach account, not only when the account is made. … Only the look. Name, email and phone stay as they are, still copied only at creation. … Apply it before the landing page draws … Never block the open on it.")
+
+Build 1.0.357. What turned out differently: Coach already copied the look on every hand-over since 30 Dec 2026 (Glenn then: "can we do it for every handover?"), onto the Studio member record only, and it also rewrote name, email and phone every time. So the change was: details only at creation, the look onto whichever record they land on (the self record since selfOf, 1.0.356), not blocking on Studio, and no flash.
+
+- server/studio-handover.js: `memberFrom` makes the record the first time only (name, email, phone); an existing one is returned as it is. New `memberOf(clientId)` and `copyLook(recordId, appearance)` (what Studio gives replaces Coach's, merged over the record's look; `lookFrom` unchanged). Studio's `language` isn't copied: Coach's look has six settings and no language, so there is nothing to put it on. Said so in the reply.
+- server/index.js /me/studio: profileOf as before (its 5-second timeout). No profile (slow, 500, 404) and a record Coach already has: signed in with their look as it was; no record: as before (unknown/down). With a profile: copyLook onto the Studio record, and onto the self record when selfOf opens it. The redirect carries the landing record's look in the fragment, `#look=<JSON>`.
+- index.html's start-up script reads `#look=` first, keeps it as `cx-look` and takes the fragment off the address, then applies `cx-look` as always, so the theme is right before anything is drawn. Checked in Chromium in dark mode: data-theme light and tone green at DOMContentLoaded, font size 112.5%, the address back to /me?from=studio.
+- Tests: studio-handover.test.mjs `open()` splits the fragment off; three new tests with the stand-in Studio (an existing account takes theme, tone, contrast, motion, colour and text size, the fragment the same, name and email unchanged; Studio failing (500) or slow (6.5 s) still signs them in under 6 seconds with the look they had; /me/studio and /me without a ticket sign nobody in and write nothing). studio-selfof.test.mjs: the self page takes Studio's look. 215 tests pass.
+- MANUAL (Studio members opening Coach) and docs/STUDIO-PROMPTS.md section 18.
+
+Files: server/studio-handover.js, server/index.js, index.html, test/studio-handover.test.mjs, test/studio-selfof.test.mjs, MANUAL.md, docs/STUDIO-PROMPTS.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **selfOf: a Studio team member's own Coach page on their Studio member page** (1 Jan 2027; Glenn, pasting Studio's request: "Coach: when Studio names a team account with selfOf, add what is on that account's own "yourself" page to what you answer, and open on it. … For everybody else nothing changes. A missing selfOf must give exactly today's answer.")
 
 Build 1.0.356. A trainer's own record (coach-clients.js ensureSelf, coach_clients.self = 1) is filed under their team account's id, never a Studio client id, so Studio's member page never showed it. Studio now decides who is both (server/coach-handover.js `selfOf(clientId)`: the member's email is a team account's, not archived or locked, with a live Coach key; its test regression/p1379 with trainer, admin and master, and the refusals) and adds `selfOf=<Studio user id>`.
@@ -6338,9 +6350,13 @@ Studio's own member page: on its **Trainers** tab, each program you wrote
 for them has a card with **Open your program**. Tapping it brings them
 straight to their page in Coach, signed in with no code, on their newest
 program, ready to **Log this session**. The first time, Coach makes their
-page from what Studio has (their name, email and phone). Each time they
-come from Studio, their page in Coach looks the way Studio does for them
-(light or dark, text size and the rest). **Open in Coach** on Studio's
+page from what Studio has (their name, email and phone); after that their
+name, email and phone in Coach stay as they are. Each time they come from
+Studio, their page in Coach looks the way Studio does for them (light or
+dark, theme, contrast, color, motion and text size), from the first moment,
+even if they changed it in Coach since: the two are meant to feel like one
+app. Opening Coach any other way keeps what they chose. If Studio is slow to
+answer, they still get in, looking as they did last time. **Open in Coach** on Studio's
 habits card brings them the same way, onto their habits. Someone who is both a member and on Studio's team
 (a trainer who trains at the gym too) sees their own training from Coach on
 their member page as well: the programs, habits and targets on their own

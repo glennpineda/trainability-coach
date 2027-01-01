@@ -19,6 +19,7 @@ const SECRET = "handover-test-secret-0123456789abcdef01";
 const MEMBER = "kla482mbr901";
 let studio, server, base, dbPath, log = "";
 const asked = [];
+let studioMood = "";
 const profiles = {
   [MEMBER]: { clientId: MEMBER, firstName: "Mara", lastName: "Quinn", email: "Mara.Quinn@example.test", phone: "415-555-0177",
     appearance: { theme: "dark", tone: "", contrast: "system", motion: "reduced", color: "full", textSize: "large", language: "en" } },
@@ -34,6 +35,9 @@ before(async () => {
     const u = new URL(req.url, "http://x");
     if (u.pathname === "/api/coach-handover/profile") {
       asked.push(req.headers.authorization);
+      /* Studio having a bad moment: too slow (past Coach's 5 seconds), or failing. */
+      if (studioMood === "slow") { setTimeout(() => { try { res.writeHead(200); res.end("{}"); } catch { /* gone */ } }, 6500); return; }
+      if (studioMood === "down") { res.writeHead(500); return res.end("{}"); }
       if (req.headers.authorization !== `Bearer ${SECRET}`) { res.writeHead(401); return res.end("{}"); }
       const p = profiles[u.searchParams.get("clientId")];
       res.writeHead(p ? 200 : 404, { "Content-Type": "application/json" });
@@ -75,7 +79,9 @@ const ticket = (clientId, { exp = Date.now() + 600000, key = SECRET } = {}) => {
 const open = async (t) => {
   const r = await fetch(`${base}/me/studio?ticket=${encodeURIComponent(t)}`, { redirect: "manual" });
   const c = (r.headers.getSetCookie?.() || []).find(x => x.startsWith("cx_client="));
-  return { status: r.status, to: r.headers.get("location"), cookie: c ? c.split(";")[0] : "" };
+  /* The look rides in the fragment (index.html puts it on before anything is drawn). */
+  const [to, fragment = ""] = String(r.headers.get("location") || "").split("#");
+  return { status: r.status, to, fragment, cookie: c ? c.split(";")[0] : "" };
 };
 let programId;
 
@@ -154,9 +160,9 @@ test("every hand-over brings Studio's look again; a code sign-in finds the same 
 
 test("Studio's habits card opens Coach on their habits (Studio's prompt 14, as B)", async () => {
   const r = await fetch(`${base}/me/studio?ticket=${encodeURIComponent(ticket(MEMBER))}&to=nutrition`, { redirect: "manual" });
-  assert.equal(r.headers.get("location"), "/me?from=studio&to=nutrition");
+  assert.equal(r.headers.get("location").split("#")[0], "/me?from=studio&to=nutrition");
   const other = await fetch(`${base}/me/studio?ticket=${encodeURIComponent(ticket(MEMBER))}&to=elsewhere`, { redirect: "manual" });
-  assert.equal(other.headers.get("location"), "/me?from=studio");
+  assert.equal(other.headers.get("location").split("#")[0], "/me?from=studio");
 });
 
 test("a member Studio no longer lets in is sent back with words", async () => {
@@ -164,4 +170,45 @@ test("a member Studio no longer lets in is sent back with words", async () => {
   assert.deepEqual([r.to, r.cookie], ["/me/studio?unknown=1", ""]);
   profiles.nomail00000 = { clientId: "nomail00000", firstName: "No", lastName: "Mail", email: "", phone: "", appearance: {} };
   assert.equal((await open(ticket("nomail00000"))).to, "/me/studio?noemail=1");
+});
+
+test("every open takes Studio's look onto an account Coach already has; name, email and phone stay", async () => {
+  profiles[MEMBER] = { ...profiles[MEMBER], firstName: "Renamed", lastName: "InStudio", email: "new.address@example.test", phone: "415-555-0199",
+    appearance: { theme: "light", tone: "green", contrast: "more", motion: "full", color: "reduced", textSize: "small", language: "es" } };
+  const r = await open(ticket(MEMBER));
+  assert.equal(r.to, "/me?from=studio");
+  const me = (await call("GET", "/me", null, r.cookie)).body;
+  assert.deepEqual(me.look, { theme: "light", tone: "green", contrast: "more", motion: "full", color: "reduced", textSize: "small" },
+    "theme, tone, contrast, motion, colour and text size (Coach has no language setting)");
+  assert.deepEqual(JSON.parse(decodeURIComponent(r.fragment.replace(/^look=/, ""))), me.look, "the same look in the fragment, put on before drawing");
+  assert.deepEqual([me.client.firstName, me.client.lastName, me.client.email], ["Mara", "Quinn", "mara.quinn@example.test"], "copied only at creation");
+});
+
+test("Studio failing or slow still signs them in with the look they had", async () => {
+  const had = (await call("GET", "/me", null, (await open(ticket(MEMBER))).cookie)).body.look;
+  profiles[MEMBER].appearance = { theme: "dark", tone: "orange", contrast: "standard", motion: "reduced", color: "full", textSize: "xlarge" };
+  for (const mood of ["down", "slow"]) {
+    studioMood = mood;
+    const started = Date.now();
+    const r = await open(ticket(MEMBER));
+    studioMood = "";
+    assert.equal(r.to, "/me?from=studio", mood);
+    assert.ok(Date.now() - started < 6000, `${mood}: not held past Coach's 5 seconds`);
+    const me = (await call("GET", "/me", null, r.cookie)).body;
+    assert.equal(me.client.id, MEMBER, mood);
+    assert.deepEqual(me.look, had, `${mood}: their own look, unchanged`);
+  }
+});
+
+test("opening Coach without a ticket changes nothing", async () => {
+  const before = (await call("GET", "/me", null, (await open(ticket(MEMBER))).cookie)).body.look;
+  profiles[MEMBER].appearance = { theme: "light", tone: "purple", contrast: "standard", motion: "full", color: "full", textSize: "large" };
+  const plain = await fetch(`${base}/me/studio`, { redirect: "manual" });
+  assert.notEqual(plain.status, 302, "the page that says what went wrong, no sign-in");
+  const me = await fetch(`${base}/me`, { redirect: "manual" });
+  assert.equal(me.status, 200);
+  /* Nothing asked of Studio, nothing written: the look stays until the next open from Studio. */
+  const db = new DatabaseSync(dbPath);
+  assert.deepEqual(JSON.parse(db.prepare(`SELECT look FROM coach_client_looks WHERE client_id = ?`).get(MEMBER).look), before);
+  db.close();
 });
