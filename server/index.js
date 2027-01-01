@@ -1349,20 +1349,31 @@ app.get("/api/clients/:client/timeline", asSignedIn("GET /clients/timeline", asy
     } catch (err) { console.warn("The schedule couldn't be read for a Timeline:", err.message); }
   }
   const [progs, logs, meas, photos, tests, lims, checks] = await Promise.all([
-    db.all(`SELECT id, name, created_at, archived FROM coach_programs WHERE client_id = ? AND trainer_id = ?`, [id, user.id]),
+    db.all(`SELECT p.id, p.name, p.created_at, p.archived, p.goal, (SELECT COUNT(*) FROM coach_program_days d WHERE d.program_id = p.id) AS days
+      FROM coach_programs p WHERE p.client_id = ? AND p.trainer_id = ?`, [id, user.id]),
     db.all(`SELECT id, program_name, day_name, done_on, trainer_name, logged_by FROM coach_workout_logs WHERE client_id = ?`, [id]),
-    db.all(`SELECT id, taken_on, weight, trainer_name FROM coach_measurements WHERE client_id = ?`, [id]),
+    db.all(`SELECT * FROM coach_measurements WHERE client_id = ?`, [id]),
     db.all(`SELECT id, taken_on, angles, trainer_name FROM coach_progress_photos WHERE client_id = ?`, [id]),
-    db.all(`SELECT id, taken_on, kind, trainer_name FROM coach_fitness_tests WHERE client_id = ?`, [id]),
+    db.all(`SELECT id, taken_on, kind, trainer_name, sex, data, result, rating, rating_ages FROM coach_fitness_tests WHERE client_id = ?`, [id]),
     db.all(`SELECT id, text, created_at, written_by_name FROM coach_limitations WHERE client_id = ?`, [id]),
     /* Billy's lift checks: this trainer's own (lift-checks.js). */
     db.all(`SELECT id, exercise_name, answer, created_at FROM coach_lift_checks WHERE client_id = ? AND trainer_id = ?`, [id, user.id]),
   ]);
-  for (const p of progs) items.push({ when: String(p.created_at).slice(0, 10), kind: "program", id: p.id, name: p.name, putAway: Number(p.archived) === 1 });
+  /* Every line says what it was about (Glenn, 1 Jan 2027: "Can we always have an explanation on what each row is about?
+     Like the 1 RM rows doesn't give me any info on what exercise or even what the 1 rm is"): a program's aim and days,
+     how many measurements, a test's whole result. */
+  for (const p of progs) items.push({ when: String(p.created_at).slice(0, 10), kind: "program", id: p.id, name: p.name, putAway: Number(p.archived) === 1,
+    goalLabel: programs.GOALS[p.goal]?.label || "", days: Number(p.days) || 0 });
   for (const l of logs) items.push({ when: l.done_on, kind: "log", programName: l.program_name, dayName: l.day_name, by: l.logged_by === "client" ? "client" : l.trainer_name });
-  for (const m of meas) items.push({ when: m.taken_on, kind: "measurements", weightKg: m.weight ?? null, by: m.trainer_name });
+  const SIZES = ["body_fat", "neck", "chest", "waist", "hips", "arm_l", "arm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"];
+  for (const m of meas) items.push({ when: m.taken_on, kind: "measurements", weightKg: m.weight ?? null, others: SIZES.filter(k => m[k] != null).length, by: m.trainer_name });
   for (const p of photos) items.push({ when: p.taken_on, kind: "photos", count: String(p.angles || "").split(",").filter(Boolean).length, by: p.trainer_name });
-  for (const t of tests) items.push({ when: t.taken_on, kind: "test", test: t.kind, by: t.trainer_name });
+  for (const t of tests) {
+    let data = {};
+    try { data = JSON.parse(t.data || "{}"); } catch { /* none */ }
+    items.push({ when: t.taken_on, kind: "test", test: t.kind, by: t.trainer_name,
+      result: { kind: t.kind, takenOn: t.taken_on, sex: t.sex || "", data, result: t.result == null ? null : Number(t.result), rating: t.rating || null, ratingAges: t.rating_ages || null } });
+  }
   for (const l of lims) items.push({ when: String(l.created_at).slice(0, 10), kind: "limitation", text: l.text, by: l.written_by_name });
   for (const c of checks) {
     let fixes = 0;

@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Timeline: every line says what it was about** (1 Jan 2027; Glenn: "Can we always have an explanation on what each row is about? Like the 1 RM rows doesn't give me any info on what exercise or even what the 1 rm is")
+
+Build 1.0.371. A client's Timeline tab (src/clients/Timeline.jsx) had lines with no second line: a fitness test showed only its kind's name ("1RM (one-repetition maximum)"), a program only its name, "Became your client" nothing. Now every line has one:
+
+- **Fitness tests.** The timeline route (GET /api/clients/:id/timeline in server/index.js) now reads each test's sex, data, result, rating and rating ages, and sends them as `result` in the shape the Tests tab uses. The Timeline writes them with the Tests tab's own helpers from src/lib/fitness-tests.js: `titleOf` for the title ("1RM · Barbell back squat", "Vertical jump · Arm swing") and `describe` for the line (the result, any rating and the detail: "1RM 185 lb · Lifted once", "1RM 174 lb · Worked out from 155 lb × 5", a step test's bpm with its rating). So a test reads the same on the Timeline as on its own tab, in the trainer's units. If one can't be described it falls back to the test's name and "A fitness test".
+- **Programs.** The route also reads the goal and counts the days (a subquery on coach_program_days); the line is "Strength · 2 days", with "Archived" after it when it is.
+- **Measurements.** The route counts the other sizes filled in (body fat, neck, chest, waist, hips, arms, thighs, calves); the line is "Weight 183 lb · 2 other measurements", or "3 measurements" with no weight, or "A note only".
+- **Sessions logged** with no program or day say "A workout logged"; **progress photos** with no count say "Progress photos".
+- **Became your client** now says "Added to your clients". On the trainer's own training record (client.self) it says "Your own training began", with "The record for your own training was made", and a session logged on their own page says "You logged a session" rather than "They logged a session", which read oddly on Glenn's own record in his screenshot.
+
+Checked with screenshots of a seeded own record (three 1RMs of the back squat, one worked out from 155 lb × 5; measurements with weight, waist and chest; a program), in dark and light at phone width. Your own record isn't in the Clients list, so the script opened it through the `coach-client` sessionStorage key the Clients tab reads. MANUAL.md 4.3's Timeline list now gives the second lines with examples. 219 tests pass, check-docs and check-ui clean, build clean.
+
+Files: server/index.js, src/clients/Timeline.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **/me: "COACH • Training" on a trainer's own page** (1 Jan 2027; Glenn, with Studio's member page header "Studio 3 • Member": "We we click on my training page, can we show Training after the coach wordmark like we have here on Studio when we click on My member page")
 
 Build 1.0.370.
@@ -4611,22 +4625,30 @@ To archive several clients at once, or put several back:
 ##### Timeline
 
 The **Timeline** tab lists everything that happened with the client, newest
-first, under the month it happened in. Each line says what it was, the day,
-and who did it when it wasn't you:
+first, under the month it happened in. Each line says what it was and the
+day, with a second line underneath saying what it was about, and who did it
+when it wasn't you:
 
 - **Session trained**, **Session today**, **Session booked** or **Session
   cancelled** (crossed through), with the time: their sessions with you, from
   Trainability's schedule. An assessment says **Assessment**.
-- **Program started:** and the program's name (and **Archived** if it is).
+- **Program started:** and the program's name, with what it is for and how
+  many days, such as **Strength · 2 days** (and **Archived** if it is).
 - **Session logged**, with the program and the day (5.7); **They logged a
   session** when they did it on their own page (5.8).
-- **Measurements taken**, with their weight (4.8).
+- **Measurements taken**, with their weight and how many other measurements
+  were taken, such as **Weight 183 lb · 2 other measurements** (4.8).
 - **Progress photos taken**, with how many (4.9).
-- A fitness test's name, such as **3-minute step test** (4.10).
+- A fitness test's name, with what it was of, such as **1RM · Barbell back
+  squat**, and underneath the result as the Tests tab shows it, such as
+  **1RM 185 lb · Lifted once** or **1RM 174 lb · Worked out from 155 lb × 5**
+  (4.10).
 - **Limitation written**, with what it says (4.7).
 - **Lift checked by Billy:** and the exercise, with how many things to fix.
   Tap the line to open Billy's check (6.4).
-- **Became your client**: the day they joined your list.
+- **Became your client**, with **Added to your clients**: the day they joined
+  your list. On your own training record it says **Your own training began**
+  instead, and a session you logged yourself says **You logged a session**.
 
 With nothing yet it says *Nothing yet. Sessions, programs, measurements and
 tests show here as they happen.* If the schedule can't be read, it says

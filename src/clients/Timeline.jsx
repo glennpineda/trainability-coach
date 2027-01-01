@@ -3,7 +3,7 @@ import { CalendarCheck, CalendarX, ClipboardList, NotebookPen, Ruler, Camera, Ti
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { shownText, measureOf } from "../lib/measures";
-import { TESTS } from "../lib/fitness-tests";
+import { TESTS, titleOf, describe } from "../lib/fitness-tests";
 import { longDate } from "./format";
 import { timeWords } from "../lib/client-next";
 import { LoadingLine, EmptyState } from "../chrome/LoadingLine";
@@ -30,7 +30,18 @@ const KINDS = {
   liftCheck: { icon: Film },
 };
 
-function words(i, units) {
+/* Every line has a second line saying what it was about (Glenn, 1 Jan 2027: "Can we always have an explanation on what
+   each row is about? Like the 1 RM rows doesn't give me any info on what exercise or even what the 1 rm is"): a test
+   is named with what it was of (the Tests tab's titleOf) and its result as the Tests tab writes it (describe). */
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+function testWords(i, units) {
+  if (!i.result) return { title: TESTS[i.test]?.label || "Fitness test", line: "A fitness test" };
+  try {
+    const d = describe(i.result, units);
+    return { title: titleOf(i.result), line: [d.text, d.rating, d.detail].filter(Boolean).join(" · ") };
+  } catch { return { title: titleOf(i.result) || TESTS[i.test]?.label || "Fitness test", line: "A fitness test" }; }
+}
+function words(i, units, self) {
   switch (i.kind) {
     case "session": {
       const t = timeWords(i.start);
@@ -38,13 +49,13 @@ function words(i, units) {
       if (i.status === "cancelled") return { title: `${what} cancelled`, line: t, quiet: true, icon: CalendarX };
       return { title: i.status === "trained" ? `${what} trained` : i.status === "today" ? `${what} today` : `${what} booked`, line: t };
     }
-    case "program": return { title: `Program started: ${i.name}`, line: i.putAway ? "Archived" : "" };
-    case "log": return { title: i.by === "client" ? "They logged a session" : "Session logged", line: [i.programName, i.dayName].filter(Boolean).join(" · ") };
-    case "measurements": return { title: "Measurements taken", line: i.weightKg != null ? `Weight ${shownText(measureOf("weight"), i.weightKg, units)}` : "" };
-    case "photos": return { title: "Progress photos taken", line: i.count ? `${i.count} ${i.count === 1 ? "photo" : "photos"}` : "" };
-    case "test": return { title: TESTS[i.test]?.label || "Fitness test", line: "" };
+    case "program": return { title: `Program started: ${i.name}`, line: [i.goalLabel, i.days ? plural(i.days, "day") : "", i.putAway ? "Archived" : ""].filter(Boolean).join(" · ") || "A new program" };
+    case "log": return { title: i.by === "client" ? (self ? "You logged a session" : "They logged a session") : "Session logged", line: [i.programName, i.dayName].filter(Boolean).join(" · ") || "A workout logged" };
+    case "measurements": return { title: "Measurements taken", line: [i.weightKg != null ? `Weight ${shownText(measureOf("weight"), i.weightKg, units)}` : "", i.others ? `${plural(i.others, i.weightKg != null ? "other measurement" : "measurement")}` : ""].filter(Boolean).join(" · ") || "A note only" };
+    case "photos": return { title: "Progress photos taken", line: i.count ? plural(i.count, "photo") : "Progress photos" };
+    case "test": return testWords(i, units);
     case "limitation": return { title: "Limitation written", line: i.text };
-    case "joined": return { title: "Became your client", line: "" };
+    case "joined": return self ? { title: "Your own training began", line: "The record for your own training was made" } : { title: "Became your client", line: "Added to your clients" };
     case "liftCheck": return { title: `Lift checked by Billy: ${i.name}`, line: i.fixes ? `${i.fixes} ${i.fixes === 1 ? "thing" : "things"} to fix` : "Nothing to fix" };
     default: return { title: i.kind, line: "" };
   }
@@ -93,7 +104,7 @@ export function Timeline({ client, onSignedOut, me }) {
           <h3 className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: "var(--iron)" }}>{m}</h3>
           <ol>
             {items.map((i, n) => {
-              const w = words(i, data.units);
+              const w = words(i, data.units, !!client.self);
               const Icon = w.icon || KINDS[i.kind]?.icon || CalendarCheck;
               const by = i.by && i.by !== "client" && me && i.by !== me ? i.by : null;
               const body = (

@@ -1511,22 +1511,30 @@ To archive several clients at once, or put several back:
 #### Timeline
 
 The **Timeline** tab lists everything that happened with the client, newest
-first, under the month it happened in. Each line says what it was, the day,
-and who did it when it wasn't you:
+first, under the month it happened in. Each line says what it was and the
+day, with a second line underneath saying what it was about, and who did it
+when it wasn't you:
 
 - **Session trained**, **Session today**, **Session booked** or **Session
   cancelled** (crossed through), with the time: their sessions with you, from
   Trainability's schedule. An assessment says **Assessment**.
-- **Program started:** and the program's name (and **Archived** if it is).
+- **Program started:** and the program's name, with what it is for and how
+  many days, such as **Strength · 2 days** (and **Archived** if it is).
 - **Session logged**, with the program and the day (5.7); **They logged a
   session** when they did it on their own page (5.8).
-- **Measurements taken**, with their weight (4.8).
+- **Measurements taken**, with their weight and how many other measurements
+  were taken, such as **Weight 183 lb · 2 other measurements** (4.8).
 - **Progress photos taken**, with how many (4.9).
-- A fitness test's name, such as **3-minute step test** (4.10).
+- A fitness test's name, with what it was of, such as **1RM · Barbell back
+  squat**, and underneath the result as the Tests tab shows it, such as
+  **1RM 185 lb · Lifted once** or **1RM 174 lb · Worked out from 155 lb × 5**
+  (4.10).
 - **Limitation written**, with what it says (4.7).
 - **Lift checked by Billy:** and the exercise, with how many things to fix.
   Tap the line to open Billy's check (6.4).
-- **Became your client**: the day they joined your list.
+- **Became your client**, with **Added to your clients**: the day they joined
+  your list. On your own training record it says **Your own training began**
+  instead, and a session you logged yourself says **You logged a session**.
 
 With nothing yet it says *Nothing yet. Sessions, programs, measurements and
 tests show here as they happen.* If the schedule can't be read, it says

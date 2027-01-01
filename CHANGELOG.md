@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Every line on a client's Timeline now says what it was about: a fitness test names the exercise and gives its result ("1RM · Barbell back squat", "1RM 185 lb · Lifted once"), a program its aim and days, measurements how many were taken.
 - On a client's page, programs start folded, earlier ones showing just their name; Log next on Today opens Start the workout straight away.
 
 - A client's page has a Programs tab (their programs, then their sessions). Today is now a short summary: their next session with you, the day to log next, the last session, food and progress.
