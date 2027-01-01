@@ -1,4 +1,7 @@
 import express from "express";
+import { timeCheck, setsToCut } from "../src/lib/time-fit.js";
+import { minutesBetween as minutesApart } from "../src/lib/workout-log.js";
+import * as programHistory from "./program-history.js";
 import crypto from "node:crypto";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
@@ -1587,7 +1590,8 @@ app.post("/api/clients/:client/sessions", asSignedIn("POST /clients/sessions", a
 async function putOnProgram(user, program, row) {
   for (const e of row.entries) {
     if (!e.change?.permanent || e.change.answer) continue;
-    const done = await programs.applyChange(user.id, program, e.peId, e.change, changeText(e));
+    const done = await programHistory.track(program.id, () => programs.applyChange(user.id, program, e.peId, e.change, changeText(e)),
+      { user, source: "you", why: `Changed while logging a session: ${changeText(e)}` });
     if (done === "done") e.change.answer = "applied"; else delete e.change.permanent;
   }
 }
@@ -3207,6 +3211,12 @@ app.put("/api/storage", asPrimary("PUT /storage", async (req, res, user) => {
    the trainer who wrote it"): anyone else is told there is no such thing.
    Every change answers with the whole program, checked again. */
 const notFound = (res) => res.status(404).json({ error: "Not found", code: "not_found" });
+/* A change's history (program-history.js): who, where it came from (the program's own dialogs, Coach IQ's review or
+   the summary's time check, as the page says) and the trainer's Why, if they wrote one. */
+const historyOpts = (req, user, extra = {}) => ({
+  user, why: typeof req.body?.why === "string" ? req.body.why : "",
+  source: ["you", "coach-iq", "summary"].includes(req.body?.source) ? req.body.source : "you", ...extra,
+});
 const sendProgram = async (res, user, program) => {
   res.set("Cache-Control", "private, no-store");
   const row = await programs.programOf(user.id, program.id);
@@ -3345,7 +3355,7 @@ app.patch("/api/programs/:id", asSignedIn("PATCH /programs", async (req, res, us
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
   const world = await programWorld(req, user, { clientId: req.body.clientId, placeId: req.body.placeId });
   if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
-  await programs.update(program, req.body, world);
+  await programHistory.track(program.id, () => programs.update(program, req.body, world), historyOpts(req, user));
   await sendProgram(res, user, program);
 }));
 
@@ -3626,8 +3636,16 @@ app.post("/api/programs/:id/template-changes", asSignedIn("POST /programs/templa
   if (!Array.isArray(take) || take.some(k => typeof k !== "string")) return res.status(400).json({ error: "Choose the changes to bring in.", code: "invalid" });
   if (!await changeable(req, res, user, program)) return;
   if (!Number(program.template_sync)) return res.status(409).json({ error: "This program isn't kept in step with its template. Turn it on first.", code: "not_in_step" });
-  if (!await programs.bringIn(user.id, program, take)) return res.status(409).json({ error: "The template is archived, so there are no changes to bring in.", code: "template_gone" });
+  if (!await programHistory.track(program.id, () => programs.bringIn(user.id, program, take), { user, source: "template", why: `Brought in from the template “${program.template_name || "its template"}”.` })) return res.status(409).json({ error: "The template is archived, so there are no changes to bring in.", code: "template_gone" });
   await sendProgram(res, user, program);
+}));
+
+/* The program's history (program-history.js), newest first. */
+app.get("/api/programs/:id/history", asSignedIn("GET /programs/history", async (req, res, user) => {
+  const program = await programs.programOf(user.id, req.params.id);
+  if (!program) return notFound(res);
+  res.set("Cache-Control", "private, no-store");
+  res.json({ history: await programHistory.historyOf(program.id) });
 }));
 
 app.delete("/api/programs/:id", asSignedIn("DELETE /programs", async (req, res, user) => {
@@ -3677,6 +3695,7 @@ app.delete("/api/programs/:id/for-good", asSignedIn("DELETE /programs/for-good",
   if (done.logged) {
     return res.status(409).json({ error: `${done.logged === 1 ? "A logged session uses" : `${done.logged} logged sessions use`} this program, so it stays archived.`, code: "has_logs" });
   }
+  await programHistory.forget(req.params.id);
   res.json({ programs: await programs.list(user.id), putAway: await programs.list(user.id, { putAway: true }) });
 }));
 
@@ -3685,7 +3704,7 @@ app.post("/api/programs/:id/days", asSignedIn("POST /programs/days", async (req,
   if (!program) return notFound(res);
   if (!await changeable(req, res, user, program)) return;
   const next = await programs.nextDay(program);
-  await programs.addDay(program.id, req.body?.name || next.name, next.kind);
+  await programHistory.track(program.id, () => programs.addDay(program.id, req.body?.name || next.name, next.kind), historyOpts(req, user));
   await sendProgram(res, user, program);
 }));
 
@@ -3695,7 +3714,11 @@ app.patch("/api/program-days/:id", asSignedIn("PATCH /program-days", async (req,
   if (!await changeable(req, res, user, program)) return;
   if (req.body?.move) await programs.moveDay(req.params.id, program.id, Number(req.body.move));
   if (req.body?.to !== undefined) await programs.placeDay(req.params.id, program.id, Number(req.body.to));
-  const wrong = await programs.updateDay(req.params.id, program.id, req.body || {});
+  if (req.body?.move || req.body?.to !== undefined) {
+    const d = await db.get(`SELECT name FROM coach_program_days WHERE id = ?`, [req.params.id]);
+    if (d) await programHistory.note(program.id, { kind: "day", dayId: req.params.id, what: `Moved ${d.name} ${Number(req.body.move) < 0 ? "up" : Number(req.body.move) > 0 ? "down" : "to another place"}` }, historyOpts(req, user));
+  }
+  const wrong = await programHistory.track(program.id, () => programs.updateDay(req.params.id, program.id, req.body || {}), historyOpts(req, user));
   if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
   await sendProgram(res, user, program);
 }));
@@ -3704,8 +3727,34 @@ app.delete("/api/program-days/:id", asSignedIn("DELETE /program-days", async (re
   const program = await programs.programOfDay(user.id, req.params.id);
   if (!program) return notFound(res);
   if (!await changeable(req, res, user, program)) return;
-  await programs.deleteDay(req.params.id, program.id);
+  await programHistory.track(program.id, () => programs.deleteDay(req.params.id, program.id), historyOpts(req, user));
   await sendProgram(res, user, program);
+}));
+
+/* The summary's time check (Glenn, 1 Jan 2027: "The summary should look into how long the workout was, and if we've
+   done this workout 3 times, compare the total time taken and suggest if we need to decrease sets to meet the planned
+   time (or increase planned time based on the average total time calculated)"): the last three timed sessions of the
+   day against its planned minutes; 10 minutes or more off on average, a planned time to use and,
+   when it runs long, the sets to take off (src/lib/time-fit.js). */
+app.get("/api/program-days/:id/time-check", asSignedIn("GET /program-days/time-check", async (req, res, user) => {
+  const program = await programs.programOfDay(user.id, req.params.id);
+  if (!program) return notFound(res);
+  res.set("Cache-Control", "private, no-store");
+  const full = await programs.full(user.id, program, { withCheck: false });
+  const day = full.days.find(d => d.id === req.params.id);
+  const planned = day?.minutes || Math.round((day?.plannedSeconds || 0) / 60) || null;
+  const logs = (await workoutLogs.logsOf(program.client_id, user.id)).filter(l => l.dayId === req.params.id && !l.details?.marked);
+  const minutes = logs.map(l => minutesApart(l.details?.start, l.details?.end)).filter(Boolean);
+  const check = timeCheck(minutes, planned);
+  if (!day || !check) return res.json({ planned, count: minutes.length, needed: 3 });
+  const off = Math.abs(check.off) >= 10;
+  /* A planned time is one of the lengths the program offers (programs.MINUTES): the nearest, a tie going up. */
+  const use = Object.keys(programs.MINUTES).map(Number).reduce((b, m) => (Math.abs(m - check.average) <= Math.abs(b - check.average) ? m : b));
+  res.json({
+    planned, count: minutes.length, needed: 3, average: check.average, last: check.last, off,
+    ...(off && use !== planned ? { useMinutes: use } : {}),
+    ...(off && check.off > 0 ? { cut: setsToCut(day.exercises, { planned, average: check.average }) } : {}),
+  });
 }));
 
 /* What could come next on a day, from Coach IQ. */
@@ -3754,7 +3803,7 @@ app.post("/api/program-days/:id/exercises", asSignedIn("POST /program-days/exerc
   if (!await programs.canUse(user.id, req.body?.exerciseId)) return res.status(400).json({ error: "Choose an exercise from the library or your own.", code: "invalid" });
   const dose = programs.doseFrom(req.body);
   if (dose.error) return res.status(400).json({ error: dose.error, code: "invalid" });
-  await programs.addExercise(program, req.params.id, req.body.exerciseId, dose, req.body.part);
+  await programHistory.track(program.id, () => programs.addExercise(program, req.params.id, req.body.exerciseId, dose, req.body.part), historyOpts(req, user));
   /* Coach IQ learns the trainer's way from what they put in (taste.js). */
   if (!programs.partOf(req.body.part)) await taste.record(user.id, req.body.exerciseId, "added");
   await sendProgram(res, user, program);
@@ -3769,11 +3818,16 @@ app.patch("/api/program-exercises/:id", asSignedIn("PATCH /program-exercises", a
   }
   if (req.body?.move) await programs.moveExercise(req.params.id, program.id, Number(req.body.move));
   if (req.body?.to !== undefined) await programs.placeExercise(req.params.id, program.id, Number(req.body.to));
-  if (req.body?.unlink === true) await programs.unlinkExercise(req.params.id, program.id);
+  if (req.body?.move || req.body?.to !== undefined) {
+    const snap = await programHistory.snapshot(program.id);
+    const e = snap?.exercises.find(x => x.id === req.params.id);
+    if (e) await programHistory.note(program.id, { kind: "exercise", dayId: e.day_id, peId: e.id, what: `${snap.days.find(d => d.id === e.day_id)?.name || "A day"}: moved ${e.name} ${Number(req.body.move) < 0 ? "up" : Number(req.body.move) > 0 ? "down" : "to another place"}` }, historyOpts(req, user));
+  }
+  if (req.body?.unlink === true) await programHistory.track(program.id, () => programs.unlinkExercise(req.params.id, program.id), historyOpts(req, user));
   const dose = programs.doseFrom(req.body || {});
   if (dose.error) return res.status(400).json({ error: dose.error, code: "invalid" });
   const was = await programs.exerciseRow(req.params.id);
-  await programs.updateExercise(req.params.id, program.id, dose, req.body?.exerciseId);
+  await programHistory.track(program.id, () => programs.updateExercise(req.params.id, program.id, dose, req.body?.exerciseId), historyOpts(req, user));
   /* A swap: one swapped away (and, if Coach IQ built it in, dropped), one swapped in. */
   if (req.body?.exerciseId && was && req.body.exerciseId !== was.exercise_id && !programs.partOf(was.part)) {
     await taste.record(user.id, was.exercise_id, "swapped-out");
@@ -3795,7 +3849,8 @@ app.post("/api/programs/:id/asks", asSignedIn("POST /programs/asks", async (req,
   const ask = ((await workoutLogs.asksOf([program.id])).get(program.id) || []).find(a => a.logId === logId && a.peId === peId);
   if (!ask) return res.status(404).json({ error: "That has already been answered.", code: "not_found" });
   if (answer === "approve") {
-    const done = await programs.applyChange(user.id, program, peId, ask.change, changeText(ask));
+    const done = await programHistory.track(program.id, () => programs.applyChange(user.id, program, peId, ask.change, changeText(ask)),
+      historyOpts(req, user, { source: "client", why: `Asked for in a logged session: ${changeText(ask)}` }));
     if (done === "gone") {
       await workoutLogs.answerAsk(program.id, logId, peId, "dismissed");
       return res.status(409).json({ error: `${ask.name} is no longer in the program, so there is nothing to change.`, code: "gone" });
@@ -3810,7 +3865,7 @@ app.delete("/api/program-exercises/:id", asSignedIn("DELETE /program-exercises",
   if (!program) return notFound(res);
   if (!await changeable(req, res, user, program)) return;
   const was = await programs.exerciseRow(req.params.id);
-  await programs.deleteExercise(req.params.id, program.id);
+  await programHistory.track(program.id, () => programs.deleteExercise(req.params.id, program.id), historyOpts(req, user));
   if (was && !programs.partOf(was.part)) {
     await taste.record(user.id, was.exercise_id, "removed");
     if (Number(was.by_iq) === 1) await taste.record(user.id, was.exercise_id, "iq-dropped");

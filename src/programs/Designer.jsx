@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ProgramHistory } from "./ProgramHistory";
+import { WhyBox } from "./WhyBox";
 import { createPortal } from "react-dom";
 import { BackRow } from "../chrome/BackRow";
 import { BodyMap, scaleOf } from "./BodyMap";
@@ -7,8 +9,7 @@ import { techniqueText, groupSizes, groupName } from "../lib/techniques";
 import {
   ArrowUpDown, Check, ChartLine, ChevronDown, ChevronLeft, ClipboardCheck, Clock, History, Link2, OctagonAlert, Pencil, Plus, Printer, Repeat, Send, Sparkles, Trash2, TriangleAlert, Info, Unlink2, X,
   Copy, Eye, EyeOff, Star, BookCopy,
-  Lock, LockOpen,
-} from "lucide-react";
+  Lock, LockOpen, History as HistoryIcon } from "lucide-react";
 import { ProgramMarks } from "./ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
@@ -333,6 +334,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
   const [ordering, setOrdering] = useState(false);
   /* Printing for the client, in a dialog that is the page (Studio's way). */
   const [printing, setPrinting] = useState(false);
+  const [history, setHistory] = useState(false);
   /* The day tabs stay at the top as a long day scrolls (Studio's
      StickyTabHead), frosted once they have something under them. */
   const tabsRef = useRef(null);
@@ -518,6 +520,8 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                         {p.hidden ? <><Eye size={15} aria-hidden="true" /> Show to {who}</> : <><EyeOff size={15} aria-hidden="true" /> Hide from {who}</>}
                       </button>
                     )}
+                    {/* Every change kept, with why (ProgramHistory.jsx; Glenn, 1 Jan 2027). */}
+                    <button type="button" className="cx-btn-row" data-program-history-open="" onClick={() => setHistory(true)}><HistoryIcon size={15} aria-hidden="true" /> History</button>
                     {head("Copies")}
                     {clients && <button type="button" className="cx-btn-row" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> {p.template ? "Use for a client" : "Use for another client"}</button>}
                     {/* Any program kept as a template; a template copied to a new one (Glenn, 30-31 Dec 2026). */}
@@ -741,7 +745,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                 <span className="inline-flex gap-3 ml-2 align-middle">
                   {d.realTime.use && (
                     <button type="button" className="cx-btn-row" disabled={busy}
-                      onClick={async () => { if (await call("PATCH", `/program-days/${d.id}`, { minutes: d.realTime.use })) setToast({ message: `${d.name}: ${d.realTime.use}-minute session.`, id: Date.now() }); }}>
+                      onClick={async () => { if (await call("PATCH", `/program-days/${d.id}`, { minutes: d.realTime.use, source: "coach-iq", why: d.realTime.why })) setToast({ message: `${d.name}: ${d.realTime.use}-minute session.`, id: Date.now() }); }}>
                       Use {d.realTime.use} min
                     </button>
                   )}
@@ -830,7 +834,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                             leave (workout logging, phase 2; NextTime.jsx). */}
                         {!p.frozen && (
                           <NextTime e={e} units={units} busy={busy} first={(p.clientName || "").split(" ")[0] || "The client"}
-                            onUse={async (body) => { if (await call("PATCH", `/program-exercises/${e.id}`, body)) setToast({ message: `${e.name}: changed for next time.`, id: Date.now() }); }}
+                            onUse={async (body) => { if (await call("PATCH", `/program-exercises/${e.id}`, { ...body, source: "coach-iq", why: body.why || `Coach IQ's next time for ${e.name}, from the sessions logged.` })) setToast({ message: `${e.name}: changed for next time.`, id: Date.now() }); }}
                             onLimit={addLimit} />
                         )}
                         {mine.length > 0 && <Points list={mine} />}
@@ -938,6 +942,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
           )}
         </EditDialog>
       )}
+      {history && <ProgramHistory programId={p.id} name={p.name} onClose={() => setHistory(false)} onSignedOut={onSignedOut} />}
       {printing && (
         <PrintDialog id={p.id} onClose={() => setPrinting(false)}
           onSend={onSend && !p.frozen && !/^cli/.test(p.clientId) ? () => { setPrinting(false); if (sendIssues(p).length) setSending(true); else onSend(p.clientId, p); } : null} />
@@ -1005,9 +1010,10 @@ function useDirty(f, onDirty) {
 
 function DayForm({ day, dayKinds, minutes, muscleGroups, busy, onSave, onCancel, formId, onDirty }) {
   const [f, setF] = useState({ name: day.name, notes: day.notes || "", kind: day.kind || "full", minutes: day.minutes ?? null, muscles: day.muscles || [] });
+  const [why, setWhy] = useState("");
   useDirty(f, onDirty);
   return (
-    <form id={formId} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
+    <form id={formId} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave({ ...f, ...(why.trim() ? { why: why.trim() } : {}) }); }}>
       <label className="grid gap-1 text-xs" style={muted}>Name
         <input className="cx-input" value={f.name} maxLength={80} required onChange={e => setF(d => ({ ...d, name: e.target.value }))} style={{ color: "var(--ink)" }} />
       </label>
@@ -1032,6 +1038,7 @@ function DayForm({ day, dayKinds, minutes, muscleGroups, busy, onSave, onCancel,
       <label className="grid gap-1 text-xs" style={muted}>A note for the day (optional)
         <input className="cx-input text-sm" value={f.notes} maxLength={1000} onChange={e => setF(d => ({ ...d, notes: e.target.value }))} style={{ color: "var(--ink)" }} />
       </label>
+      <WhyBox value={why} onChange={setWhy} />
       {!formId && (
         <div className="flex items-center gap-2">
           <button type="submit" className="cx-btn-row" disabled={busy}>Save</button>
@@ -1109,6 +1116,7 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
     focus: initial.focus || [], minutes: initial.minutes ?? null, weeks: initial.weeks ?? null,
   });
   const [{ programEvery }] = useMySettings();
+  const [why, setWhy] = useState("");
   const set = (k) => (e) => setF(d => ({ ...d, [k]: e.target.value }));
   useDirty(f, onDirty);
   /* Saved with no client chosen: the picker can't stop it as a select's
@@ -1151,7 +1159,7 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
   const lab = (name, el) => <label className="grid gap-1 text-xs" style={muted}>{name}{el}</label>;
   return (
     <form id={formId} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (clients && !f.clientId) { setNeedClient(true); return; } onSave(clients ? { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, clientId: f.clientId, weeks: f.weeks }
-      : { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, weeks: f.weeks, ...(vocab ? { focus: f.focus, minutes: f.minutes } : {}) }); }}>
+      : { name: f.name, goal: f.goal, level: f.level, placeId: f.placeId, notes: f.notes, weeks: f.weeks, ...(vocab ? { focus: f.focus, minutes: f.minutes } : {}), ...(initial.id && why.trim() ? { why: why.trim() } : {}) }); }}>
       {onBack && <button type="button" className="text-sm cx-link justify-self-start" onClick={onBack}><ChevronLeft size={15} aria-hidden="true" /> Back to the kind of program</button>}
       {/* Picking a client: Studio's searchable dropdown (PersonPicker; its rule,
           "a searchable drop down for people searching should be standard"). */}
@@ -1209,6 +1217,7 @@ export function DetailsForm({ initial = {}, goals, vocab, places, clients, busy,
         </Select>
       ))}
       {lab("Notes (optional)", <textarea className="cx-input text-sm" rows={2} maxLength={2000} value={f.notes} onChange={set("notes")} style={{ color: "var(--ink)" }} />)}
+      {!clients && initial.id && <WhyBox value={why} onChange={setWhy} />}
       {!formId && (
         <div className="flex items-center gap-2">
           <button type="submit" className="cx-btn-primary px-5 py-2 text-sm" disabled={busy}>{word}</button>

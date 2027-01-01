@@ -306,6 +306,65 @@ function CompareCard({ s, mins, vol }) {
   );
 }
 
+/*
+ * The workout's time against its plan (Glenn, 1 Jan 2027: "The summary should look into how long the workout was, and if
+ * we've done this workout 3 times, compare the total time taken and suggest if we need to decrease sets to meet the
+ * planned time (or increase planned time based on the average total time calculated)"). From the third timed session of
+ * the day, 10 minutes or more off on average: Plan N min, or, when it runs long, Take off N sets, the sets named. Either
+ * is put on the program with its reason, which History keeps (server/program-history.js, source "summary").
+ */
+function TimeCheck({ at, dayName }) {
+  const [c, setC] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    apiRequest("GET", `/program-days/${at.dayId}/time-check`).then(o => alive && setC(o)).catch(() => alive && setC(null));
+    return () => { alive = false; };
+  }, [at.dayId]);
+  if (!c?.off) return null;
+  const long = c.average > c.planned;
+  const why = `The last ${c.last.length} sessions took ${c.last.join(", ")} minutes, about ${c.average} on average, against ${c.planned} planned.`;
+  const cut = c.cut?.sets || [];
+  const sets = cut.reduce((n, x) => n + (Number(String(x.from).match(/\d+\s*$/)?.[0]) - Number(x.to) || 1), 0);
+  const apply = async (kind) => {
+    setBusy(true); setError("");
+    try {
+      if (kind === "minutes") {
+        await apiRequest("PATCH", `/program-days/${at.dayId}`, { minutes: c.useMinutes, source: "summary", why });
+        setDone(`${dayName} is now planned at ${c.useMinutes} minutes. History keeps why.`);
+      } else {
+        for (const x of cut) await apiRequest("PATCH", `/program-exercises/${x.id}`, { sets: x.to, source: "summary", why: `${why} Sets taken off to fit ${c.planned} minutes.` });
+        setDone(`${sets === 1 ? "1 set" : `${sets} sets`} taken off ${dayName}. History keeps why.`);
+      }
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  return (
+    <section className="rounded-[10px] border p-3 grid gap-2" style={{ borderColor: "var(--iron-line)" }} data-summary-time-check={long ? "long" : "short"}>
+      <p className="text-sm font-medium">Time against the plan</p>
+      <p className="text-sm">
+        The last {c.last.length} sessions of {dayName} took about <strong>{c.average} min</strong> on average ({c.last.join(", ")}), {Math.abs(c.average - c.planned)} minutes {long ? "over" : "under"} the {c.planned} planned.
+      </p>
+      {done ? <p className="text-sm" role="status" style={{ color: "var(--accent)" }} data-time-check-done="">{done}</p> : (
+        <>
+          {long && cut.length > 0 && (
+            <ul className="text-sm grid gap-0.5" style={muted} data-time-check-sets="">
+              {cut.map(x => <li key={x.id}>{x.name}: {x.from} → {x.to} sets</li>)}
+              {!c.cut.fits && <li>Still about {c.cut.minutes} min: every exercise is down to 2 sets.</li>}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {c.useMinutes && <button type="button" className="cx-btn-row" disabled={busy} onClick={() => apply("minutes")} data-time-check-plan="">Plan {c.useMinutes} min</button>}
+            {long && cut.length > 0 && <button type="button" className="cx-btn-row" disabled={busy} onClick={() => apply("sets")} data-time-check-cut="">Take off {sets === 1 ? "1 set" : `${sets} sets`}</button>}
+          </div>
+          {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
 function WorkoutSummary({ s, onDone }) {
   const [dev, setDev] = useState(s.trackerPath ? "loading" : null);
   useEffect(() => {
@@ -354,6 +413,8 @@ function WorkoutSummary({ s, onDone }) {
         </div>
 
         {s.before?.length > 0 && <CompareCard s={s} mins={mins} vol={vol} />}
+
+        {s.timeCheck && <TimeCheck at={s.timeCheck} dayName={s.dayName} />}
 
         {dev === "loading" && <p className="text-sm" style={muted} data-summary-device="loading"><BusyWords>Asking the tracker…</BusyWords></p>}
         {t && (
@@ -893,6 +954,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         setSummary({
           before,
           out, dayName: day.name, who: self ? "" : program.clientName || "", self, units, plannedMins,
+          /* The time check is the trainer's: they change the program (TimeCheck). */
+          timeCheck: self || existing ? null : { dayId: day.id, programId: program.id },
           startMs, endMs: Math.max(endMs, startMs + 60000),
           total: rows.length, done: entries.filter(x => x.done).length,
           sets: work.reduce((t, w) => t + w.length, 0),

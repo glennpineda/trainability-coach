@@ -720,7 +720,7 @@ export async function canUse(trainerId, exerciseId) {
 /* ------------------------------------------------------- the whole thing */
 
 /* The trainer's own name for each exercise they have tied one to: their word wins. */
-async function theirNames(trainerId) {
+export async function theirNames(trainerId) {
   const rows = await all(`SELECT name, exercise_id FROM coach_own_names WHERE trainer_id = ? AND exercise_id != '' ORDER BY created_at`, [trainerId]);
   const out = new Map();
   for (const r of rows) if (!out.has(r.exercise_id)) out.set(r.exercise_id, r.name);

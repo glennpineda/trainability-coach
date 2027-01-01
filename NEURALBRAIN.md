@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The workout's time against its plan, and the program's History** (1 Jan 2027; Glenn: "A couple of things i noticed and want changed after logging the last workout: 1. The summary should look into how long the workout was, and if we've done this workout 3 times, compare the total time taken and suggest if we need to decrease sets to meet the planned time (or increase planned time based on the average total time calculated) 2. Let's keep all the history of the program, changes in planned time (from the point above), changes in exercises and any of the planned reps/sets/time. Just anything we can use to keep the history of this workout and why it was changedz"). Build 1.0.348.
+
+Glenn chose, when asked: the id tag **prh** for a history row; **apply buttons on the summary** ("Plan N min" at the average, or "Take off N sets" from the last exercises first, listed) with the reason kept in the history; an **optional Why box** in the edit dialogs. Studio has no program history to copy (its programs aren't versioned); the card's look is the summary's own CompareCard, and the History dialog is Coach's DialogShell with Close quiet (check-ui).
+
+- **The history** (server/program-history.js, table `coach_program_history`, ids `prh…` in server/ids.js, index on program_id). Rather than write a history line in each of a dozen routes, every route that changes a program runs its change inside `track(programId, fn, opts)`: it reads the program before (`snapshot`: the program row, its days and exercises with the exercise's name, as programs.full names it) and after, and `diff` turns the difference into rows in words: *Name Kept → Kept Again*, *Day A: Planned time 45 min → 60 min*, *Day A: added Goblet squat (3 × 10)*, *Day A: took off Curl* (not once an exercise when a whole day goes: *Took off Day B*), *Day A: swapped Back squat for Front squat*, *Day A, Row: sets 3–4 → 3; rest 90 s → 2 min*, done together or not, moved to another day. Notes and a note say only *changed*. Each row keeps before and after as JSON (only the fields that changed), why, source, who (id and name) and when. A change that changes nothing keeps nothing. Order within a day isn't compared (a move shifts every exercise after it); a move up or down is kept by its route with `note`, one line. Wrapped: PATCH /programs/:id, POST /programs/:id/days, PATCH and DELETE /program-days/:id (and its move), POST /program-days/:id/exercises, PATCH (with move, unlink, swap) and DELETE /program-exercises/:id, a client's ask approved (source *client*, why "Asked for in a logged session: …"), a change ticked in the trainer's own log (why "Changed while logging a session: …"), and Bring them in from a template (source *template*). A program deleted for good takes its history with it. `GET /api/programs/:id/history`, newest first.
+- **Where it came from.** The page may say `source` *coach-iq* or *summary* with its `why`; anything else (the page can't claim *client* or *template*) is kept as *you*. Coach IQ's **Use N min** on a day and its **Next time** changes on an exercise now send source coach-iq with Coach IQ's own reason.
+- **The Why box** (src/programs/WhyBox.jsx): *Why? (optional, kept in the program's History)* at the foot of Edit the details (not when making a new program), the day's box, and an exercise's box when changing one (not when adding). Sent as `why` only when written.
+- **History** (src/programs/ProgramHistory.jsx): a row in the program's ⋯ menu, above Copies. A dialog, *History of <name>*, by date, each change with **Why:** and who · where from · time. Changes made within a minute for the same reason by the same person are one card (Take off 4 sets is four rows on the server, one card on screen); the first screenshot showed four identical cards, which is why.
+- **The time check** (src/lib/time-fit.js, `GET /api/program-days/:id/time-check`, the summary's `TimeCheck` in LogSession.jsx). The day's logs (marked-done ones left out), newest first; minutes from each one's start and end (`minutesBetween`); from the third timed one, the average of the last three against the day's planned minutes (its own, else its estimate). 10 minutes or more off (as Coach IQ's program review, `OFF_BY`) and the card **Time against the plan** shows. **Plan N min** offers the planned length nearest the average: a day's minutes must be one of MINUTES (30/45/60/75/90), which the first test run found (a PATCH of 65 was refused, "Choose how long the session is."), so it isn't the average to the nearest 5 as first written; a tie goes up; none when the nearest is the plan itself. **Take off N sets** (only when long): `setsToCut` takes the day's pace from how long it really took over its estimate (`sessionSeconds`), then takes one set off each group from the last back to the first, round and round, until the plan would fit at that pace; a group done together loses one each so its rounds stay even; a range drops its top ("3–4" → "3"); none under 2 sets. If it still can't fit, the list ends *Still about N min: every exercise is down to 2 sets.* The buttons PATCH through the ordinary routes with source summary and the why *The last 3 sessions took 70, 65, 75 minutes, about 70 on average, against 60 planned.* (and *Sets taken off to fit 60 minutes.*), then say *4 sets taken off Day A. History keeps why.* Only the trainer's summary shows it: not a client on /me (their `self` log), not a past session's summary reopened.
+- Seen in the screenshots: the summary's tile says *69 of 60 min* (from the clock to the minute) while the check lists *70* (from the start and end kept as HH:MM). A minute's rounding; left as is.
+- Checks: test/program-history.test.mjs (every kind of change kept in words, with why, source, who; a no-op keeps nothing; a source the page can't claim is kept as *you*; the time check from the third timed session, the nearest length, the last exercise first, kept with why, silent once within 10 minutes) and test/time-fit.test.mjs (three needed; last groups first, a pair together, a range to its bottom, never under 2, *fits* false when it can't). 206 tests pass (4 new); check-ui all on their level; check-docs consistent; build. Screenshots at 390 dark and light: the summary's card, after Take off 4 sets, History, and the Why box.
+
+Files: server/program-history.js (new), server/db.js, server/ids.js, server/programs.js (theirNames exported), server/index.js, src/lib/time-fit.js (new), src/programs/WhyBox.jsx (new), src/programs/ProgramHistory.jsx (new), src/programs/Designer.jsx, src/programs/ExerciseDialog.jsx, src/programs/LogSession.jsx, test/program-history.test.mjs (new), test/time-fit.test.mjs (new), MANUAL.md, CHANGELOG.md, package.json.
+
 **The number pad fitted to a small phone** (1 Jan 2027; Glenn: "Give me thus dialog with as many items on it as it can we so we can decide if we need to make anything smaller", then, of my five ways to save room: "Shrink keys, number and title on small phones only").
 Build 1.0.347.
 The fullest pad (a two-line name, four facts with Coach IQ's reason, a superset's weight with steps, Body weight and Plates) was shot on a 390 × 844 iPhone, where it fits, and a 375 × 667 SE, where Next and Done fell below the screen. On screens under 740px tall only (`[@media(max-height:740px)]:` in src/programs/SetPad.jsx), the keys are 40px tall instead of 48, the big number 44px instead of 56 (its caret 36px), and the title one line at 16px, cut with "…" (two lines at 18px elsewhere). On the SE both reps and weight now show Next and Done whole; the weight view still scrolls by a few pixels of padding. The regular iPhone is unchanged. The facts' one row of four and Coach IQ's reason as a tooltip were offered and not chosen. No manual change (no step changes). Checks: build, check-ui.
@@ -5120,6 +5134,29 @@ second line says how long it runs and to when, such as *runs 6 weeks (your
 setting), to Feb 7*, or once it is over *ran 8 weeks, ended Dec 20*. Tap **Save changes**, or **Cancel**. Closing it
 with something changed asks *Discard what you've changed?* first.
 
+**Why?** The box that edits the details, a day or an exercise has one more
+box at its foot, **Why? (optional, kept in the program's History)**. Write
+a reason there, such as *Too long for their lunch break*, and it is kept
+with the change. Left empty, the change is kept all the same.
+
+**The program's History.** Every change to a program is kept: its name,
+goal, level, planned time, days and notes, each day's name, planned time and
+notes, and each exercise added, taken off, swapped, moved or changed (sets,
+reps, load, effort, tempo, rest, note, how the sets are done, done together
+with the one above).
+
+1. Open the program, tap **⋯** at the top right, then **History**.
+2. A box opens, *History of Standard Build*, newest first under each date.
+   Each change says what it was, such as *Day A, Barbell front squat: sets
+   3–4 → 4*, then **Why:** with its reason when it has one, then who made it
+   and when, such as *Casey Lane · 12:57 PM*. Where it came from is said too:
+   *Coach IQ* (its suggestions on the program, with Coach IQ's reason),
+   *asked for by the client* (a change they asked for in a session you
+   approved), *from the workout's time* (**Time against the plan** on the
+   summary) or *from the template* (changes brought in from it). Changes
+   made together for one reason are one card.
+3. A new program starts with *No changes yet.* Tap **Close** when done.
+
 **Using a program for another client.** A program that works for one client
 can be the start of another's. Coach IQ copies it into their world, and the
 first client's program stays as it is.
@@ -5890,6 +5927,23 @@ or **Close**.
      it (such as *Dec 26: 3 × 10 at 25 lb*) and, on the right, what moved
      most: a heavier or lighter weight first (*+5 lb*), then sets
      (*−1 set*), then reps (*+2 reps*) or seconds, or *Same*.
+   - from the third timed session of this day on, when the last three
+     took 10 minutes or more over or under its planned time on average,
+     **Time against the plan**, such as *The last 3 sessions of Day A took
+     about 70 min on average (70, 65, 75), 10 minutes over the 60
+     planned.* Under it, two ways to make them meet:
+     - **Plan 75 min** makes the day's planned time the length nearest the
+       average (30, 45, 60, 75 or 90 minutes);
+     - **Take off 4 sets** (only when it runs long) takes a set off the
+       last exercises first, listed above the button (such as *Renegade
+       row: 3–4 → 3 sets*), working back towards the first until the plan
+       would fit. Exercises done together lose one each, and none goes
+       under 2 sets.
+
+     It says, for example, *4 sets taken off Day A. History keeps why.*
+     The change and its reason (the minutes of the last three sessions)
+     are in the program's **History**. Only you see this: a client logging
+     on their own page doesn't.
 4. Tap **Done**: it says *Day A logged.* and goes back to where you
    started it.
 

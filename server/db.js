@@ -770,6 +770,25 @@ const SCHEMA = [
     ticket_hash VARCHAR(64) PRIMARY KEY,
     expires_at VARCHAR(32) NOT NULL
   )`,
+  /* A program's history (program-history.js; Glenn, 1 Jan 2027: "keep all the history of the program, changes in
+     planned time ..., changes in exercises and any of the planned reps/sets/time ... and why it was changed"): one row
+     a change, newest last. kind: program, day or exercise; what: the change in words; before and after: JSON of the
+     fields that changed; source: you, client (an ask approved), coach-iq, summary (the time check) or template. */
+  `CREATE TABLE IF NOT EXISTS coach_program_history (
+    id VARCHAR(40) PRIMARY KEY,
+    program_id VARCHAR(40) NOT NULL,
+    day_id VARCHAR(40) NOT NULL DEFAULT '',
+    pe_id VARCHAR(40) NOT NULL DEFAULT '',
+    kind VARCHAR(12) NOT NULL,
+    what VARCHAR(400) NOT NULL,
+    before_json VARCHAR(2000) NOT NULL DEFAULT '{}',
+    after_json VARCHAR(2000) NOT NULL DEFAULT '{}',
+    why VARCHAR(400) NOT NULL DEFAULT '',
+    source VARCHAR(16) NOT NULL DEFAULT 'you',
+    by_id VARCHAR(64) NOT NULL DEFAULT '',
+    by_name VARCHAR(200) NOT NULL DEFAULT '',
+    created_at VARCHAR(32) NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_client_sessions (
     token_hash VARCHAR(64) PRIMARY KEY,
     email VARCHAR(190) NOT NULL,
@@ -978,6 +997,7 @@ const INDEXES = [
   ["coach_program_days", ["program_id"]],
   ["coach_program_exercises", ["program_id"]],
   ["coach_program_exercises", ["day_id"]],
+  ["coach_program_history", ["program_id"]],
   ["coach_clients", ["trainer_id"]],
   ["coach_sessions", ["account_id"]],
   ["coach_places", ["trainer_id"]],

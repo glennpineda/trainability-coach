@@ -2284,6 +2284,29 @@ second line says how long it runs and to when, such as *runs 6 weeks (your
 setting), to Feb 7*, or once it is over *ran 8 weeks, ended Dec 20*. Tap **Save changes**, or **Cancel**. Closing it
 with something changed asks *Discard what you've changed?* first.
 
+**Why?** The box that edits the details, a day or an exercise has one more
+box at its foot, **Why? (optional, kept in the program's History)**. Write
+a reason there, such as *Too long for their lunch break*, and it is kept
+with the change. Left empty, the change is kept all the same.
+
+**The program's History.** Every change to a program is kept: its name,
+goal, level, planned time, days and notes, each day's name, planned time and
+notes, and each exercise added, taken off, swapped, moved or changed (sets,
+reps, load, effort, tempo, rest, note, how the sets are done, done together
+with the one above).
+
+1. Open the program, tap **⋯** at the top right, then **History**.
+2. A box opens, *History of Standard Build*, newest first under each date.
+   Each change says what it was, such as *Day A, Barbell front squat: sets
+   3–4 → 4*, then **Why:** with its reason when it has one, then who made it
+   and when, such as *Casey Lane · 12:57 PM*. Where it came from is said too:
+   *Coach IQ* (its suggestions on the program, with Coach IQ's reason),
+   *asked for by the client* (a change they asked for in a session you
+   approved), *from the workout's time* (**Time against the plan** on the
+   summary) or *from the template* (changes brought in from it). Changes
+   made together for one reason are one card.
+3. A new program starts with *No changes yet.* Tap **Close** when done.
+
 **Using a program for another client.** A program that works for one client
 can be the start of another's. Coach IQ copies it into their world, and the
 first client's program stays as it is.
@@ -3054,6 +3077,23 @@ or **Close**.
      it (such as *Dec 26: 3 × 10 at 25 lb*) and, on the right, what moved
      most: a heavier or lighter weight first (*+5 lb*), then sets
      (*−1 set*), then reps (*+2 reps*) or seconds, or *Same*.
+   - from the third timed session of this day on, when the last three
+     took 10 minutes or more over or under its planned time on average,
+     **Time against the plan**, such as *The last 3 sessions of Day A took
+     about 70 min on average (70, 65, 75), 10 minutes over the 60
+     planned.* Under it, two ways to make them meet:
+     - **Plan 75 min** makes the day's planned time the length nearest the
+       average (30, 45, 60, 75 or 90 minutes);
+     - **Take off 4 sets** (only when it runs long) takes a set off the
+       last exercises first, listed above the button (such as *Renegade
+       row: 3–4 → 3 sets*), working back towards the first until the plan
+       would fit. Exercises done together lose one each, and none goes
+       under 2 sets.
+
+     It says, for example, *4 sets taken off Day A. History keeps why.*
+     The change and its reason (the minutes of the last three sessions)
+     are in the program's **History**. Only you see this: a client logging
+     on their own page doesn't.
 4. Tap **Done**: it says *Day A logged.* and goes back to where you
    started it.
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { WhyBox } from "./WhyBox";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronLeft, Info, Tag, OctagonAlert, Plus, Search, Sparkles, TriangleAlert, X } from "lucide-react";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
@@ -56,6 +57,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
      Escape, the × and Cancel alike (review phase 4). */
   const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [why, setWhy] = useState("");
   const tryClose = () => { if (dirty) setAsking(true); else onClose(); };
   useEffect(() => {
     const onKey = (e) => {
@@ -125,7 +127,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
   const save = (e) => {
     e.preventDefault();
     const load = editing && f.load === convertText(editing.load || "", units) ? editing.load || "" : f.load;
-    onSave({ exerciseId: pick.id, ...f, displayName: f.displayName.trim(), load, drops: f.technique === "drop" && f.drops ? Number(f.drops) : null });
+    onSave({ exerciseId: pick.id, ...f, displayName: f.displayName.trim(), load, drops: f.technique === "drop" && f.drops ? Number(f.drops) : null, ...(editing && why.trim() ? { why: why.trim() } : {}) });
   };
   const startingPoint = () => { if (info?.dose) setDirty(true); if (info?.dose) setF(d => ({ ...d, sets: info.dose.sets || "", reps: info.dose.reps || "", rest: info.dose.restText || "" })); };
 
@@ -327,6 +329,7 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
                   </label>
                 )}
               </div>
+              {editing && <WhyBox value={why} onChange={setWhy} />}
               {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
             </div>
             {/* The action first, then its way out, sharing one row (Studio's footer). */}
