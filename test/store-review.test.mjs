@@ -140,12 +140,27 @@ test("let in, send, changes asked, approved, changed after, off sale and back; t
   let pg = (await casey("GET", `/store/programs/${id}`)).body;
   assert.equal(pg.line, "Strong in eight weeks");
   assert.equal(pg.notFor, "A recent back injury.");
-  assert.ok(pg.facts.firstDay?.exercises.length > 0, "a look inside, as reviewed");
+  /* A look inside (1.0.352): the days and a taste, never the first day's exercises. */
+  assert.equal(pg.facts.firstDay, undefined, "the first day's exercises stay with the buyer");
+  assert.equal(pg.facts.days.length, 2);
+  assert.match(pg.facts.days[0].name, /\S/);
+  assert.equal(pg.facts.days[0].minutes, 45);
+  assert.ok(pg.facts.days[0].exercises > 0);
+  assert.match(pg.facts.taste, /^Starts with [a-z].*\.$/, "Coach's own taste");
+  assert.equal(pg.taste, "", "no words of the author's");
   assert.equal(pg.author.bio, "I coach beginners.");
   /* Not to anybody outside, nor on /me while closed. */
   assert.equal((await fetch(`${base}/api/store/programs`)).status, 401);
   assert.equal((await fetch(`${base}/api/me/store/programs`)).status, 401);
   const firstCover = pg.coverUrl;
+
+  /* The author's own taste is a word like the rest: a change, reviewed before the store shows it. */
+  await casey("PUT", `/programs/${id}/store/listing`, { taste: "Every week opens with heavy squats." });
+  assert.equal((await casey("GET", `/programs/${id}`)).body.storeListing.changed, true);
+  assert.equal((await casey("GET", `/store/programs/${id}`)).body.taste, "", "not until it's reviewed");
+  assert.equal((await casey("PUT", `/programs/${id}/store/listing`, { taste: "x".repeat(141) })).body.error, "A taste of it is up to 140 characters.");
+  await casey("PUT", `/programs/${id}/store/listing`, { taste: "" });
+  assert.equal((await casey("GET", `/programs/${id}`)).body.storeListing.changed, false, "emptied again: nothing to send");
 
   /* Changed after listing: still on sale as reviewed, the changes to send. */
   await casey("PUT", `/programs/${id}/store/listing`, { line: "Strong in eight weeks, two days a week" });

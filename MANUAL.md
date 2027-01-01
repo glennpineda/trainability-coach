@@ -3689,6 +3689,11 @@ check: nothing to stop at**, and **Your store profile**.
 6. Write **About the program**, **Who it's for**, **Not for** (an injury it
    doesn't suit, say) and **What to expect** (what it does, with no promised
    numbers). Write them for somebody who trains, not for a coach.
+   **A taste of it** is optional: one line, up to 140 characters, for **A
+   look inside**, such as *Every week opens with heavy back squats: 6 sets,
+   building to a top set of 3.* Left empty, the page says Coach's own, from
+   the first exercise of the first day (*Starts with back squat, 6 sets of
+   5.*); the box's hint shows which.
 7. **Questions and answers** if you like: **Add a question**, up to 6.
 8. **Price**, in dollars (from $0.50 to $1,000, or 0 for free), the **Category**, and up to
    5 **Tags** with commas between.
@@ -3699,10 +3704,16 @@ and **What you'll need** (the equipment its exercises use), fill themselves in
 and change when the template does. Tap **Preview** to see the program's page
 as a client or member will: the cover, the one line, the weeks, days and
 sessions, you as the author, what they'll need, what it's not for, your words,
-**A look inside** (the first day's exercises; *The other 23 sessions once you
-have it*), the questions and the price (**Free** for a free one). Nothing can
+**A look inside**, the questions and the price (**Free** for a free one). Nothing can
 be bought yet. In the
 list, a template with a listing started is marked **Store listing**.
+
+**A look inside** shows the shape of the program, not what is in it, so a
+short program isn't given away: a line for each day with its name, its kind
+when the name doesn't say it, its minutes and how many exercises (*Day A ·
+Full body · 45 min · 8 exercises*); your **A taste of it** signed with your
+name, or Coach's own line; and *Every exercise, set and rep once you have it*.
+The exercises themselves are only for whoever gets the program.
 
 **Your store profile.** Who you are on the store is written once and shown on
 every template you list. Tap **Your store profile** under a template's Store

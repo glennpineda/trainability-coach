@@ -28,8 +28,9 @@ export const MAY_LIST = "store_may_list";
 const ASKED = "store_asked_to_list";
 
 /* What is reviewed of the listing: everything a buyer sees but the facts, which come from the program. */
-const WORDS = ["title", "line", "about", "forWho", "notFor", "expect", "faq", "priceCents", "category", "tags", "cover", "pictures"];
+const WORDS = ["title", "line", "about", "forWho", "notFor", "expect", "taste", "faq", "priceCents", "category", "tags", "cover", "pictures"];
 const wordsOf = (l) => Object.fromEntries(WORDS.map(k => [k, l[k] ?? null]));
+const plain = (l) => Object.fromEntries(WORDS.map(k => [k, l?.[k] === "" ? null : l?.[k] ?? null]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The program as a buyer would get it, as one short fingerprint: changed when any day, exercise or dose is. */
@@ -43,7 +44,8 @@ export function fingerprint(full) {
 /** Where a listing stands: draft, sent, changes, listed or off; with whether what is there now differs from the copy on sale. */
 export function reviewOf(listing, full = null) {
   const live = listing.live || null;
-  const changed = !!live && (!same(live.words, wordsOf(listing)) || (full && live.program !== fingerprint(full)));
+  /* Both the same way: a word added since (taste, 1.0.352), missing from an older approval, and empty now, is no change. */
+  const changed = !!live && (!same(plain(live.words), plain(listing)) || (full && live.program !== fingerprint(full)));
   const status = listing.review?.state === "sent" ? "sent" : listing.review?.state === "changes" ? "changes"
     : live && !listing.off ? "listed" : live ? "off" : "draft";
   return {

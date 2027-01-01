@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The store page's A look inside: the days and a taste, not the first day's exercises** (1 Jan 2027; Glenn: "On the “a look inside”, some programs are short so we may not want to reveal too much. Maybe mention the name of the workout days, and how long it is for etc. And a shorter look at the actual programs (maybe like “starts with a hardcore squats with 6 sets”, what do you thing?", then "Can you mock it up" and "Build it")
+
+Build 1.0.352. Before, A look inside listed every exercise of the first day with its sets and reps, and *The other N sessions once you have it* (which also read *The other 1 sessions*). On a two-day program that is half of it. I suggested plain words for Coach's own line rather than "hardcore" (a beginner's program shouldn't read as hardcore) and the author's own line as an option, reviewed like the rest; Glenn saw the mockup (now / Coach's line / the author's words) and said build it.
+
+- store-listing.js `factsOf` now keeps `days` (each day's name, kind label, minutes, the day's own or the program's, and how many exercises) and `taste`, Coach's line from `tasteOf(firstDay)`: the first exercise, lower-cased, with its dose in words (*Starts with sit to stand, 1–3 sets of 8–12.*; "1 set", "3 sets", "8–12 reps"). firstDay stays in the facts (the trainer's own Preview), with sets and reps.
+- `shownFacts(facts)` is what the store page (store-shop.js `page`) sends: never `firstDay`. Facts approved before this build have no days: their first day becomes the one row, `moreDays` counts the rest (*and 1 more day*), and the taste comes from the old first day. So programs already on sale switch to the new look without another review, and nothing is shown that a master didn't see.
+- A new listing word `taste`, **A taste of it** (up to 140 characters, one line), in the editor under What to expect, its hint showing Coach's line it stands in for. It is in store-review's WORDS, so it is reviewed: a new taste makes the listing *changed* and the store keeps the old page until approved. The changed-check now compares both sides through `plain()` (missing and "" both null), so the new word, missing from older approvals and empty now, isn't a change.
+- StoreListing.jsx `LookInside`: a row a day (*Day A · Full body* / *45 min · 8 exercises*; the kind left out when the name already says it, so *Lower A*, not *Lower A · Lower body*), the taste in a quote box (the author's signed with their shown name, else Coach's), and *Every exercise, set and rep once you have it* with the lock. A word joiner either side of "–" keeps "8–12" on one line.
+- Checks: store-review.test.mjs now checks the page has no firstDay, two days of 45 minutes with exercises counted, Coach's taste, no author words; an author's taste is a change, not shown until reviewed, 140 characters at most, and emptied again is no change. 208 tests pass; check-ui passes; check-docs consistent; the build is good. Screenshots at phone width, light and dark: a two-day program with Coach's line, a four-day split with the author's. The /me store page draws the same component.
+
+Files: server/store-listing.js, server/store-shop.js, server/store-review.js, src/programs/StoreListing.jsx, test/store-review.test.mjs, MANUAL.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Program Store step 5: buying and getting a program** (1 Jan 2027; Glenn: "Start step 5"; the sale's tag: "ord"; whose list a program goes in: "Their own trainer, but what if we lose or change trainer? We need to be prepared for that"; scope: "Free now, paid ready")
 
 Build 1.0.351. Step 5 of docs/PROGRAM-STORE.md. Studio's online payment is the template: server/pay-links.js (startPay/finishPay/finishFromNotice: one PaymentIntent with an idempotency key and metadata, `payment_method_types: ["card"]`, finished from the page or Stripe's notice, refunds with an idempotency key) and src/public/PayPage.jsx (Stripe Elements in `mode: "payment"`, `elements.submit()`, the payment begun on the server, `confirmPayment` with `redirect: "if_required"`, then finished on the server; its OUTAGE words "Card payments aren't working right now. Please try again later."; PaymentElement with tabs, Apple Pay and Google Pay, no Link). Studio's stripeAppearance (components/PaymentMethodDialog.jsx) is copied with Coach's tokens read off the page. Studio's refund rule: the whole sale, with a reason.
@@ -6576,6 +6588,11 @@ check: nothing to stop at**, and **Your store profile**.
 6. Write **About the program**, **Who it's for**, **Not for** (an injury it
    doesn't suit, say) and **What to expect** (what it does, with no promised
    numbers). Write them for somebody who trains, not for a coach.
+   **A taste of it** is optional: one line, up to 140 characters, for **A
+   look inside**, such as *Every week opens with heavy back squats: 6 sets,
+   building to a top set of 3.* Left empty, the page says Coach's own, from
+   the first exercise of the first day (*Starts with back squat, 6 sets of
+   5.*); the box's hint shows which.
 7. **Questions and answers** if you like: **Add a question**, up to 6.
 8. **Price**, in dollars (from $0.50 to $1,000, or 0 for free), the **Category**, and up to
    5 **Tags** with commas between.
@@ -6586,10 +6603,16 @@ and **What you'll need** (the equipment its exercises use), fill themselves in
 and change when the template does. Tap **Preview** to see the program's page
 as a client or member will: the cover, the one line, the weeks, days and
 sessions, you as the author, what they'll need, what it's not for, your words,
-**A look inside** (the first day's exercises; *The other 23 sessions once you
-have it*), the questions and the price (**Free** for a free one). Nothing can
+**A look inside**, the questions and the price (**Free** for a free one). Nothing can
 be bought yet. In the
 list, a template with a listing started is marked **Store listing**.
+
+**A look inside** shows the shape of the program, not what is in it, so a
+short program isn't given away: a line for each day with its name, its kind
+when the name doesn't say it, its minutes and how many exercises (*Day A ·
+Full body · 45 min · 8 exercises*); your **A taste of it** signed with your
+name, or Coach's own line; and *Every exercise, set and rep once you have it*.
+The exercises themselves are only for whoever gets the program.
 
 **Your store profile.** Who you are on the store is written once and shown on
 every template you list. Tap **Your store profile** under a template's Store

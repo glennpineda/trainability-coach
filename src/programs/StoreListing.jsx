@@ -174,7 +174,7 @@ function Field({ label, hint, children }) {
 export function StoreListingDialog({ p, onClose, onChanged, onSignedOut }) {
   const l = p.storeListing;
   const [f, setF] = useState(() => ({
-    title: l.title || "", line: l.line, about: l.about, forWho: l.forWho, notFor: l.notFor, expect: l.expect,
+    title: l.title || "", line: l.line, about: l.about, forWho: l.forWho, notFor: l.notFor, expect: l.expect, taste: l.taste || "",
     price: priceWords(l.priceCents), category: l.category, tags: l.tags.join(", "), rights: l.rights,
     faq: l.faq.length ? l.faq : [],
   }));
@@ -215,7 +215,7 @@ export function StoreListingDialog({ p, onClose, onChanged, onSignedOut }) {
     const priceCents = centsOf(f.price);
     if (Number.isNaN(priceCents)) { setError("Write the price in dollars, such as 29 or 29.50."); return; }
     const out = await send("PUT", "listing", {
-      title: f.title, line: f.line, about: f.about, forWho: f.forWho, notFor: f.notFor, expect: f.expect, priceCents,
+      title: f.title, line: f.line, about: f.about, forWho: f.forWho, notFor: f.notFor, expect: f.expect, taste: f.taste, priceCents,
       category: f.category, tags: f.tags.split(",").map(t => t.trim()).filter(Boolean), rights: f.rights,
       faq: f.faq.filter(x => x.q.trim() || x.a.trim()),
     });
@@ -311,6 +311,8 @@ export function StoreListingDialog({ p, onClose, onChanged, onSignedOut }) {
         <Field label="Who it's for" hint={left("forWho")}>{ta("forWho")}</Field>
         <Field label="Not for" hint="such as an injury it doesn't suit, or somebody brand new">{ta("notFor", 2)}</Field>
         <Field label="What to expect" hint="what it does; no promised numbers">{ta("expect", 2)}</Field>
+        {/* A look inside's one line (1.0.352): left empty, the page says Coach's own from the first exercise. */}
+        <Field label="A taste of it" hint={`optional · empty, the page says “${p.storeListing.facts?.taste || "Starts with …"}”`}>{ta("taste", 2)}</Field>
 
         <div className="grid gap-2" data-store-faq="">
           <span className="text-xs" style={muted}>Questions and answers · optional, up to 6</span>
@@ -437,19 +439,7 @@ export function StoreProgramPage({ l, title, basedOn = null, action = null }) {
           {l.about && <Words title="About the program" text={l.about} />}
           {l.forWho && <Words title="Who it's for" text={l.forWho} />}
           {l.expect && <Words title="What to expect" text={l.expect} />}
-          {f.firstDay && (
-            <div className="cx-card p-3" data-store-inside="">
-              <h4 className="font-medium">A look inside · {f.firstDay.name}</h4>
-              <ul className="mt-1">
-                {f.firstDay.exercises.map((e, i) => (
-                  <li key={i} className="flex justify-between gap-3 py-1.5 text-sm border-t" style={i ? line : { borderColor: "transparent" }}>
-                    <span>{e.name}</span><span style={muted}>{e.dose}</span>
-                  </li>
-                ))}
-              </ul>
-              {f.otherSessions > 0 && <p className="text-sm mt-1 flex items-center gap-1.5" style={muted}><Lock size={14} aria-hidden="true" /> The other {f.otherSessions} sessions once you have it</p>}
-            </div>
-          )}
+          <LookInside f={f} taste={l.taste} by={a.shownName} />
           {l.pictures.length > 0 && (
             <div className="flex gap-2 overflow-x-auto">{l.pictures.map(x => <img key={x.tag} src={x.url} alt="" className="rounded-lg object-cover flex-none" style={{ width: 120, height: 120 }} />)}</div>
           )}
@@ -469,6 +459,41 @@ export function StoreProgramPage({ l, title, basedOn = null, action = null }) {
           </div>
         </div>
       </div>
+  );
+}
+/*
+ * A look inside (Glenn, 1 Jan 2027: "some programs are short so we may not want to reveal too much. Maybe mention the name
+ * of the workout days, and how long it is for etc. And a shorter look at the actual programs"): a row a day, its name,
+ * kind, minutes and how many exercises; one line for a taste, the author's own or Coach's; the rest locked. The trainer's
+ * Preview has the program's own facts, the store's page the approved ones (server/store-listing.js shownFacts).
+ */
+function LookInside({ f, taste, by }) {
+  const days = f.days || (f.firstDay ? [{ name: f.firstDay.name, kind: "", minutes: f.minutes, exercises: f.firstDay.exercises.length }] : []);
+  if (!days.length) return null;
+  const own = (taste || "").trim();
+  const said = own || f.taste || "";
+  return (
+    <div className="cx-card p-3" data-store-inside="">
+      <h4 className="font-medium">A look inside</h4>
+      <ul className="mt-1">
+        {days.map((d, i) => (
+          <li key={i} className="flex justify-between gap-3 py-1.5 text-sm border-t" style={i ? line : { borderColor: "transparent" }} data-store-inside-day={i}>
+            {/* "Lower A", not "Lower A · Lower body": the kind only when the name doesn't say it. */}
+            <span className="font-medium">{[d.name, d.kind && !String(d.name).toLowerCase().includes(d.kind.split(" ")[0].toLowerCase()) ? d.kind : ""].filter(Boolean).join(" · ")}</span>
+            <span className="text-right" style={muted}>{[d.minutes ? `${d.minutes} min` : "", `${d.exercises} exercise${d.exercises === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</span>
+          </li>
+        ))}
+        {f.moreDays > 0 && <li className="py-1.5 text-sm border-t" style={{ ...line, ...muted }}>and {f.moreDays} more day{f.moreDays === 1 ? "" : "s"}</li>}
+      </ul>
+      {said && (
+        <div className="mt-2 px-3 py-2.5 rounded-lg flex gap-2.5 text-sm" style={{ background: "var(--paper)" }} data-store-taste={own ? "author" : "coach"}>
+          <span aria-hidden="true" className="font-bold text-lg leading-none" style={{ color: "var(--accent)" }}>“</span>
+          {/* "8–12" kept on one line: a word joiner each side of the dash. */}
+          <span>{said.replace(/–/g, "\u2060–\u2060")}{own && by && <span className="block text-xs mt-0.5" style={muted}>{by}</span>}</span>
+        </div>
+      )}
+      <p className="text-sm mt-2 flex items-center gap-1.5" style={muted}><Lock size={14} aria-hidden="true" /> Every exercise, set and rep once you have it</p>
+    </div>
   );
 }
 const Words = ({ title, text }) => (

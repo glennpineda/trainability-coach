@@ -19,7 +19,7 @@ import * as library from "./library.js";
  * 600-pixel square in the row (products.photo); a cover is larger, and a program has up to six pictures.
  */
 
-export const LIMITS = { title: 60, line: 90, about: 2000, forWho: 600, notFor: 600, expect: 600, q: 120, a: 500, tag: 24 };
+export const LIMITS = { title: 60, line: 90, about: 2000, forWho: 600, notFor: 600, expect: 600, taste: 140, q: 120, a: 500, tag: 24 };
 export const FAQ_MAX = 6;
 export const TAGS_MAX = 5;
 export const PICTURES_MAX = 5;
@@ -38,7 +38,7 @@ export const CATEGORIES = [
 ];
 const BY_GOAL = { strength: "strength", power: "sport", muscle: "muscle", endurance: "fat-loss", "fat-loss": "fat-loss", general: "general", mobility: "mobility" };
 
-const EMPTY = { title: "", line: "", about: "", forWho: "", notFor: "", expect: "", faq: [], priceCents: null, category: "", tags: [], rights: false, cover: null, pictures: [] };
+const EMPTY = { title: "", line: "", about: "", forWho: "", notFor: "", expect: "", taste: "", faq: [], priceCents: null, category: "", tags: [], rights: false, cover: null, pictures: [] };
 const TAG = /^[a-f0-9]{12}$/;
 
 /** The listing as saved, every field there. */
@@ -79,12 +79,12 @@ const text = (v) => String(v ?? "").replace(/\r\n?/g, "\n").trim();
 export function readListing(body, program) {
   const had = listingOf(program);
   const out = { ...had };
-  const words = { title: "The store name", line: "The one line", about: "About the program", forWho: "Who it's for", notFor: "Not for", expect: "What to expect" };
+  const words = { title: "The store name", line: "The one line", about: "About the program", forWho: "Who it's for", notFor: "Not for", expect: "What to expect", taste: "A taste of it" };
   for (const [k, label] of Object.entries(words)) {
     if (body[k] === undefined) continue;
     const v = text(body[k]);
     if (v.length > LIMITS[k]) return { error: `${label} is up to ${LIMITS[k].toLocaleString("en-US")} characters.` };
-    out[k] = k === "title" || k === "line" ? v.replace(/\s+/g, " ") : v;
+    out[k] = k === "title" || k === "line" || k === "taste" ? v.replace(/\s+/g, " ") : v;
   }
   if (body.faq !== undefined) {
     if (!Array.isArray(body.faq)) return { error: "The questions and answers came in wrong. Try again." };
@@ -203,6 +203,24 @@ const lower = (w) => (/^[A-Z](?![A-Z])/.test(w) ? w[0].toLowerCase() + w.slice(1
 export const needSentence = (kit) => (!kit.length ? "Nothing but your own body weight"
   : kit.length === 1 ? kit[0] : `${[kit[0], ...kit.slice(1, -1).map(lower)].join(", ")} and ${lower(kit[kit.length - 1])}`);
 
+/* "1–3 sets of 8–12", "3 sets", "8–12 reps", or nothing: a dose in words, for the taste line. */
+const doseWords = (e) => {
+  const sets = String(e.sets || "").trim(), reps = String(e.reps || "").trim();
+  const many = !/^1$/.test(sets);
+  return sets && reps ? `${sets} set${many ? "s" : ""} of ${reps}` : sets ? `${sets} set${many ? "s" : ""}` : reps ? (/\d$/.test(reps) ? `${reps} reps` : reps) : "";
+};
+/**
+ * Coach's own taste of a program for its store page (Glenn, 1 Jan 2027: "some programs are short so we may not want to
+ * reveal too much … a shorter look at the actual programs (maybe like “starts with a hardcore squats with 6 sets”"):
+ * the first exercise of the first day, plainly, "Starts with back squat, 6 sets of 5." The author may write their own.
+ */
+export function tasteOf(first) {
+  const e = first?.exercises?.[0];
+  if (!e?.name) return "";
+  const d = doseWords(e);
+  return `Starts with ${lower(e.name)}${d ? `, ${d}` : ""}.`;
+}
+
 /* "3 × 5", "3 sets", or nothing. */
 const dose = (e) => (e.sets && e.reps ? `${e.sets} × ${e.reps}` : e.sets ? `${e.sets} sets` : e.reps ? `${e.reps}` : "");
 
@@ -231,7 +249,10 @@ export function factsOf(p) {
   return {
     goal: p.goalLabel, level: p.level, kind: p.kindLabel, weeks: p.weeks, daysAWeek, minutes: p.minutes,
     sessions: p.weeks && daysAWeek ? p.weeks * daysAWeek : null, place: p.placeName, equipment: kit, needs: needSentence(kit), focus: p.focusLabels,
-    firstDay: first ? { name: first.name, exercises: first.exercises.map(e => ({ name: e.name, dose: dose(e) })) } : null,
+    firstDay: first ? { name: first.name, exercises: first.exercises.map(e => ({ name: e.name, dose: dose(e), sets: e.sets || "", reps: e.reps || "" })) } : null,
+    /* A look inside (Glenn, 1 Jan 2027): each day's name, kind, minutes and how many exercises, nothing of what they are. */
+    days: p.days.map(d => ({ name: d.name, kind: d.kindLabel || "", minutes: d.minutes ?? p.minutes ?? null, exercises: d.exercises.length })),
+    taste: tasteOf(first),
     otherSessions: p.weeks && daysAWeek ? p.weeks * daysAWeek - 1 : Math.max(0, daysAWeek - 1),
   };
 }
@@ -252,4 +273,16 @@ export function readiness(listing, p, author = null) {
     { key: "check", label: stops ? `Coach IQ's check: ${stops} to stop at` : "Coach IQ's check: nothing to stop at", done: !stops },
     { key: "profile", label: "Your store profile", done: !!author?.bio },
   ];
+}
+
+/**
+ * What a store page may show of the facts: the days and the taste, never the first day's exercises. Facts kept at an
+ * approval before 1.0.352 have no days: their first day alone, as a row, and a taste from it.
+ */
+export function shownFacts(f) {
+  if (!f) return f;
+  const { firstDay, ...rest } = f;
+  const days = f.days || (firstDay ? [{ name: firstDay.name, kind: "", minutes: f.minutes ?? null, exercises: firstDay.exercises.length }] : []);
+  const moreDays = f.days ? 0 : Math.max(0, (f.daysAWeek || 1) - days.length);
+  return { ...rest, days, moreDays, taste: f.taste ?? tasteOf(firstDay) };
 }

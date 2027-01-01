@@ -1,5 +1,5 @@
 import { all, get } from "./db.js";
-import { listingOf, CATEGORIES, LIMITS } from "./store-listing.js";
+import { listingOf, CATEGORIES, LIMITS, shownFacts } from "./store-listing.js";
 import { profileOf } from "./store-profile.js";
 import { storeOpen } from "./store-open.js";
 import * as programs from "./programs.js";
@@ -68,9 +68,10 @@ export async function page(id) {
   if (!l) return null;
   const w = l.live.words;
   return {
-    id: p.id, title: w.title || p.name, line: w.line, about: w.about, forWho: w.forWho, notFor: w.notFor, expect: w.expect,
+    id: p.id, title: w.title || p.name, line: w.line, about: w.about, forWho: w.forWho, notFor: w.notFor, expect: w.expect, taste: w.taste || "",
     faq: w.faq || [], priceCents: w.priceCents, category: w.category, tags: w.tags || [],
     coverUrl: w.cover ? picture(p.id, w.cover) : null, pictures: (w.pictures || []).map(t => ({ tag: t, url: picture(p.id, t) })),
-    facts: l.live.facts, author: await authorOf(p), categories: CATEGORIES, limits: LIMITS, open: await storeOpen(),
+    /* The days and a taste, never the first day's exercises (Glenn, 1 Jan 2027: "we may not want to reveal too much"). */
+    facts: shownFacts(l.live.facts), author: await authorOf(p), categories: CATEGORIES, limits: LIMITS, open: await storeOpen(),
   };
 }
