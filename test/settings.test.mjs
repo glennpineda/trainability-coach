@@ -177,5 +177,9 @@ test("a trainer's own record: made once, hidden, programs like a client's, and /
   const client = (r.headers.getSetCookie?.() || []).find(c => c.startsWith("cx_client=")).split(";")[0];
   const me = await (await fetch(`${base}/api/me`, { headers: { Cookie: client } })).json();
   assert.equal(me.client.id, id); assert.equal(me.self, true); assert.equal(me.trainerName, null); assert.equal(me.welcomed, true);
+  /* Back to Coach (1.0.353), Studio's staffHere: only while this browser is signed in to Coach as them too. */
+  assert.equal(me.coachHere, undefined, "the /me cookie alone: no way back offered");
+  const both = await (await fetch(`${base}/api/me`, { headers: { Cookie: `${client}; ${trainer}` } })).json();
+  assert.equal(both.coachHere, true, "signed in to Coach as well: Back to Coach");
   assert.equal((await fetch(`${base}/api/me/as-self`, { method: "POST" })).status, 401, "only a signed-in trainer");
 });

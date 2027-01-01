@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- *Back to Coach* is now the first row of the account menu on a client page (/me) whenever you're signed in to Coach in the same browser, as Studio's *Back to Studio*. It replaces the link at the top of your own training page.
+
 - A program's store page no longer gives its first day away. *A look inside* shows each day's name, minutes and how many exercises, one line for a taste (the author's own *A taste of it*, or Coach's from the first exercise), and the rest once you have it.
 
 - The Program Store, step 5: clients get a program on their page, after *Is this for you?*. A free one is theirs at once, in their trainer's list as the current program, exactly as a master approved it; the trainer is told. *Your store programs* keeps what they got, with *Get it again* after a change of trainer. Paid programs are ready behind Coach's Stripe keys (*Buying opens soon* until then), and masters see every sale and refund one with a reason.

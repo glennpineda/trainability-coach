@@ -480,7 +480,6 @@ export function MePage() {
           <span className={me.backToStudio ? "hidden sm:inline" : undefined} style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
           <span className="flex-1" />
           {/* A trainer's own page (Glenn, 28 Dec 2026): back to Coach, and no trainer to write to. */}
-          {me.self && <a href="/" className="cx-link text-sm px-2">Back to Coach</a>}
           {/* Handed over from Studio's member page (Studio's Coach prompt 8): back there, in this window. */}
           {me.backToStudio && <a href={me.backToStudio} className="cx-link text-sm px-1 whitespace-nowrap" data-back-to-studio="">Back to Studio</a>}
           {!me.self && <MessagesButton unread={view === "messages" ? 0 : me.unread} on={view === "messages"} onClick={() => setView(v => (v === "messages" ? "page" : "messages"))} />}

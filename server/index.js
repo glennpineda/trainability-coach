@@ -1791,10 +1791,25 @@ app.post("/api/me/as-self", asSignedIn("POST /me/as-self", async (req, res, user
   res.json({ ok: true, url: "/me" });
 }));
 
-app.get("/api/me", asClient("GET /me", async (req, res, me) => res.json(await meAnswer(me)), { chosen: false }));
+/* Back to Coach (Glenn, 1 Jan 2027: "Can we have “back to coach” on the account menu just like “back to studio” here
+   from Studio"): Studio's `staffHere` (its server/index.js GET /me page), the menu's way back while this browser is
+   signed in to Coach as the same person too: the same email, or the trainer on their own page. */
+const coachHere = async (req, me) => {
+  try {
+    const user = await signedIn(req);
+    const same = String(user?.email || "").trim().toLowerCase() === String(me.email || "").trim().toLowerCase();
+    return !!user && (same || (Number(me.client?.self) === 1 && me.client.trainer_id === user.id));
+  } catch { return false; }
+};
+app.get("/api/me", asClient("GET /me", async (req, res, me) => {
+  const out = await meAnswer(me);
+  res.json(out.choose ? out : { ...out, ...(await coachHere(req, me) ? { coachHere: true } : {}) });
+}, { chosen: false }));
 app.post("/api/me/choose", asClient("POST /me/choose", async (req, res, me) => {
   if (!await portal.chooseClient(me, String(req.body?.clientId || ""))) return res.status(400).json({ error: "Choose one of the people shown.", code: "invalid" });
-  res.json(await meAnswer(await meSession(req)));
+  const now = await meSession(req);
+  const out = await meAnswer(now);
+  res.json({ ...out, ...(!out.choose && await coachHere(req, now) ? { coachHere: true } : {}) });
 }, { chosen: false }));
 app.post("/api/me/logout", async (req, res) => {
   try { await portal.endSession(cookieOf(req, portal.CLIENT_COOKIE)); } catch (err) { console.error(`POST /me/logout failed: ${err.message}`); }

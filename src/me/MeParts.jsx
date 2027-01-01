@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Accessibility, Bell, ChevronDown, ChevronLeft, ClipboardList, Download, LogOut, MessageCircle, NotebookPen, History, ScanFace, Send, Trash2, UserRound, WifiOff } from "lucide-react";
+import { Accessibility, ArrowLeft, Bell, ChevronDown, ChevronLeft, ClipboardList, Download, LogOut, MessageCircle, NotebookPen, History, ScanFace, Send, Trash2, UserRound, WifiOff } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { usePoll } from "../hooks/usePoll";
 import { BusyWords } from "../chrome/BusyWords";
@@ -142,6 +142,16 @@ export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onFaceId, c
             </div>
           </div>
           <div className="my-1 border-t" />
+          {/* Back to Coach (Glenn, 1 Jan 2027: "just like “back to studio” here from Studio"): Studio's row on its /me,
+              first, with its arrow in the accent, while this browser is signed in to Coach as them too (me.coachHere). */}
+          {me.coachHere && (
+            <>
+              <button role="menuitem" type="button" className="cx-acct-row" onClick={() => { setOpen(false); window.location.assign("/"); }} data-me-back-to-coach="">
+                <ArrowLeft size={18} aria-hidden="true" style={{ color: "var(--accent)" }} /><span className="truncate">Back to Coach</span>
+              </button>
+              <div className="my-1 border-t" />
+            </>
+          )}
           {onLook && row(Accessibility, "Accessibility", onLook)}
           {push && row(Bell, "Notifications", onNotifications)}
           {canFace && row(ScanFace, "Face ID or fingerprint", onFaceId)}

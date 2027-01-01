@@ -541,8 +541,11 @@ putting you on your Clients list. The card shows:
 - **My training page**: opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
-  client does. It says *Your own training: the page your clients see.* and
-  has **Back to Coach** at the top instead of Messages.
+  client does. It says *Your own training: the page your clients see.* To
+  come back, tap your initials at the top right, then **Back to Coach**, the
+  first row of the menu. The same row is there on any /me page opened in a
+  browser that is signed in to Coach as you, such as your page as another
+  trainer's client on the same email.
 - **Programs and measurements**: opens your own record, like a client's, with
   its Programs, Measurements, Photos and other tabs. Under your name it says
   *Your own training. Only you see it; your details come from Settings.* It

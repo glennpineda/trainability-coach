@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Back to Coach in /me's account menu, as Studio's Back to Studio** (1 Jan 2027; Glenn, with a screenshot of Studio's member page menu: "Can we have “back to coach” on the account menu just like “back to studio” here from Studii")
+
+Build 1.0.353. Copied from Studio (origin/main; not on the local checkout's main, which was older): src/chrome/AccountMenu.jsx `backToStudio` (Coach prompt 9, "Build 9 as 2b"): on /me, the menu's first row under the name, an ArrowLeft in the accent and *Back to Studio*, a divider after it, going to `/`; shown when its GET /me page answers `staffHere`, which is `!session.viewedBy && !!req.user && emailKey(req.user.email) === session.email`, so only while this browser is signed in to the staff app as the same person.
+
+- server/index.js: `coachHere(req, me)`: the Coach session (signedIn) of this browser, if any, is the same email as the /me sign-in, or it is the trainer on their own page (client.self and trainer_id = the account). GET /api/me and POST /api/me/choose add `coachHere: true` then; never on the choose list. A wrong or missing Coach session is simply no flag.
+- src/me/MeParts.jsx MeMenu: **Back to Coach** first, with ArrowLeft in `--accent`, a divider after, `window.location.assign("/")`; `data-me-back-to-coach`.
+- src/me/MePage.jsx: the old header link *Back to Coach* on a trainer's own page (1.0.2xx, "instead of Messages") is gone, so it isn't said twice; Studio has only the menu row.
+- test/settings.test.mjs: the /me cookie alone gets no flag; with the trainer's Coach cookie as well, `coachHere` is true. 208 tests pass; check-ui passes; check-docs consistent; the build is good. Screenshots of the menu on a trainer's own page, dark and light, and the row tapped goes to Coach.
+- MANUAL: My training page now says to tap the initials, then **Back to Coach**, and that the row is on any /me opened in a browser signed in to Coach as them.
+
+Files: server/index.js, src/me/MeParts.jsx, src/me/MePage.jsx, test/settings.test.mjs, MANUAL.md, CHANGELOG.md, package.json, package-lock.json.
+
 **The store page's A look inside: the days and a taste, not the first day's exercises** (1 Jan 2027; Glenn: "On the “a look inside”, some programs are short so we may not want to reveal too much. Maybe mention the name of the workout days, and how long it is for etc. And a shorter look at the actual programs (maybe like “starts with a hardcore squats with 6 sets”, what do you thing?", then "Can you mock it up" and "Build it")
 
 Build 1.0.352. Before, A look inside listed every exercise of the first day with its sets and reps, and *The other N sessions once you have it* (which also read *The other 1 sessions*). On a two-day program that is half of it. I suggested plain words for Coach's own line rather than "hardcore" (a beginner's program shouldn't read as hardcore) and the author's own line as an option, reviewed like the rest; Glenn saw the mockup (now / Coach's line / the author's words) and said build it.
@@ -3440,8 +3452,11 @@ putting you on your Clients list. The card shows:
 - **My training page**: opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
-  client does. It says *Your own training: the page your clients see.* and
-  has **Back to Coach** at the top instead of Messages.
+  client does. It says *Your own training: the page your clients see.* To
+  come back, tap your initials at the top right, then **Back to Coach**, the
+  first row of the menu. The same row is there on any /me page opened in a
+  browser that is signed in to Coach as you, such as your page as another
+  trainer's client on the same email.
 - **Programs and measurements**: opens your own record, like a client's, with
   its Programs, Measurements, Photos and other tabs. Under your name it says
   *Your own training. Only you see it; your details come from Settings.* It
