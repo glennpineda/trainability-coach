@@ -3393,7 +3393,12 @@ program, ready to **Log this session**. The first time, Coach makes their
 page from what Studio has (their name, email and phone). Each time they
 come from Studio, their page in Coach looks the way Studio does for them
 (light or dark, text size and the rest). **Open in Coach** on Studio's
-habits card brings them the same way, onto their habits. While they came from Studio, **Back to Studio** at the
+habits card brings them the same way, onto their habits. Someone who is both a member and on Studio's team
+(a trainer who trains at the gym too) sees their own training from Coach on
+their member page as well: the programs, habits and targets on their own
+page (3.4, **My training page**), after any a trainer gave them. Tapping
+**Open your program** opens their own page in Coach. If another trainer
+also gave them a program, **Switch to …** in the menu goes to that one. While they came from Studio, **Back to Studio** at the
 top takes them back. They can also sign in at
 **trainabilitycoach.com/me** with a code, like any client. If the link has
 run out, Coach says *That link has run out. Open your program again from

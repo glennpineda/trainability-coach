@@ -22,6 +22,21 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**selfOf: a Studio team member's own Coach page on their Studio member page** (1 Jan 2027; Glenn, pasting Studio's request: "Coach: when Studio names a team account with selfOf, add what is on that account's own "yourself" page to what you answer, and open on it. … For everybody else nothing changes. A missing selfOf must give exactly today's answer.")
+
+Build 1.0.356. A trainer's own record (coach-clients.js ensureSelf, coach_clients.self = 1) is filed under their team account's id, never a Studio client id, so Studio's member page never showed it. Studio now decides who is both (server/coach-handover.js `selfOf(clientId)`: the member's email is a team account's, not archived or locked, with a live Coach key; its test regression/p1379 with trainer, admin and master, and the refusals) and adds `selfOf=<Studio user id>`.
+
+- server/index.js `selfRecordOf(req)`: `selfOf` from the query or body, only inside the client-link routes after `linked()` checked the secret; the self record `WHERE trainer_id = ? AND self = 1 AND archived = 0`, or null. Never made here.
+- GET /api/client-link/programs: the client's programs, then the self record's, each list through clientView on its own (so the trainer's own current one leads theirs), archived left out, the same shape with trainerId (the self record's trainer_id = selfOf). `sessions`: both records', newest first (`bothLogs`).
+- Nutrition (`linkNutrition(clientId, day, selfId)`): the self record's habits after the client's, keys marked `self-` because both records number theirs h1, h2… (found reading nutrition.js: `key: h${next}`); targets the client's, or the self record's when the client has none (its setBy is the trainer's own name); `week` the two added. The tick route takes selfOf: a `self-` key ticks on the self record.
+- Beyond the request, so Studio's Log this session on a self program doesn't 404: POST /api/client-link/sessions with selfOf accepts a program of the self record and logs it there (no pain or ask messages: there is nobody to tell), and DELETE tries the self record when the client has no such log. Both answer with both records' sessions. Without selfOf, as before.
+- The ticket: `studioTicketFull` reads `selfOf` from the signed body (studioTicket unchanged for /oura/studio). /me/studio with selfOf starts the session on the self record when it is among `signInClients(email)` (same email), otherwise on the Studio record as before; via "studio", so Back to Studio still shows. `to=nutrition` unchanged (now the Food tab).
+- Switch: `others` leaves out a Studio member record with no trainer (no program or habits from anyone) when it isn't the one open, so a trainer landing on their own page isn't offered an empty page; with another trainer's program on it, it is offered. This touches /me for anybody with such an empty Studio record beside another record, which is the only change outside selfOf.
+- test/studio-selfof.test.mjs (new, adapted from studio-handover.test.mjs with its stand-in Studio): programs and habits with selfOf and not without; an unknown selfOf adds nothing; a `self-` habit ticked from Studio; no secret is 401; a ticket with selfOf opens the self page with the Studio record in Switch; to=nutrition; a plain ticket opens the Studio record; a ticket whose selfOf was changed fails the HMAC (/me/studio?gone=1). 212 tests pass.
+- docs/STUDIO-PROMPTS.md section 17 records the contract. MANUAL: the paragraph on Studio members opening Coach says what a member who is on the team sees.
+
+Files: server/index.js, test/studio-selfof.test.mjs, docs/STUDIO-PROMPTS.md, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Coach sometimes wouldn't scroll on the Duo shut, fixed** (1 Jan 2027; Glenn, with a screenshot of a program page on his Duo's outer screen in the Home Screen app: "Sometimes i find coach unacrollable, like i edited this program and when i saved it and went back to this screen, i couldn't scroll up and down anymore")
 
 Build 1.0.355. The cause: in the Home Screen app on the Duo (index.css, `@media (display-mode: standalone)`, build 1.0.249), the page is pinned (`html.cx-duo-sb:has(.cx-app-shell) body { overflow: hidden }`, `.cx-root` fixed to the screen's edges) so only the app's own column scrolls. But the column (`.cx-app-scroll`) is given `overflow-y: auto` only from 640px wide, where the shell is a card. The Duo shut is about 466 wide, so there the column had no scroll of its own and the pinned page couldn't move either: nothing scrolled. "Sometimes", most likely because iOS applies `:has()` rules again when the page changes (a dialog opening and closing, as after Save on the editor), which matches what Glenn saw. Reproduced in Chromium at 466 × 680 with the standalone block applied by hand: the page 843 tall in a 680 screen, neither the window nor the column moved.
@@ -6326,7 +6341,12 @@ program, ready to **Log this session**. The first time, Coach makes their
 page from what Studio has (their name, email and phone). Each time they
 come from Studio, their page in Coach looks the way Studio does for them
 (light or dark, text size and the rest). **Open in Coach** on Studio's
-habits card brings them the same way, onto their habits. While they came from Studio, **Back to Studio** at the
+habits card brings them the same way, onto their habits. Someone who is both a member and on Studio's team
+(a trainer who trains at the gym too) sees their own training from Coach on
+their member page as well: the programs, habits and targets on their own
+page (3.4, **My training page**), after any a trainer gave them. Tapping
+**Open your program** opens their own page in Coach. If another trainer
+also gave them a program, **Switch to …** in the menu goes to that one. While they came from Studio, **Back to Studio** at the
 top takes them back. They can also sign in at
 **trainabilitycoach.com/me** with a code, like any client. If the link has
 run out, Coach says *That link has run out. Open your program again from

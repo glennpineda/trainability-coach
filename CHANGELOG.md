@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A trainer who is also a Studio member now sees their own training from Coach (programs, habits, targets) on their Studio member page, and Open your program opens their own page in Coach.
+
 - Fixed: on an iPhone Duo folded shut, in the Home Screen app, pages sometimes stopped scrolling (often after saving an edit).
 
 - A client's page (/me) now looks like the rest of Coach, in the same rounded panel, with a bar at the bottom: Today, Progress, Food and Sessions. Its account menu has Settings, as Studio's does, with their profile, Face ID, Notifications and Accessibility.

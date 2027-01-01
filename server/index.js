@@ -1140,6 +1140,24 @@ function linked(req, res) {
   res.set("Cache-Control", "private, no-store");
   return clientId;
 }
+/*
+ * A member who is also on Studio's team (Studio's server/coach-handover.js selfOf; 1 Jan 2027): Studio names their team
+ * account with `selfOf`, and Coach adds what is on that account's own page (coach-clients.js ensureSelf, filed under
+ * the team account's id, never under a Studio client id). Read only here, on the client-link routes, after the
+ * secret is checked, and from a signed ticket (studioTicket): never from a browser. No self record, nothing added; none
+ * is made here.
+ */
+async function selfRecordOf(req) {
+  const selfOf = String(req.query.selfOf || req.body?.selfOf || "");
+  if (!selfOf || selfOf.length > 64) return null;
+  return (await db.get(`SELECT id FROM coach_clients WHERE trainer_id = ? AND self = 1 AND archived = 0`, [selfOf]))?.id || null;
+}
+/* Both lists of sessions, newest first, as logsOf keeps one. */
+const bothLogs = async (clientId, selfId) => {
+  const mine = await workoutLogs.logsOf(clientId, null);
+  if (!selfId) return mine;
+  return [...mine, ...await workoutLogs.logsOf(selfId, null)].sort((a, b) => String(b.doneOn || "").localeCompare(String(a.doneOn || "")));
+};
 const coachOrigin = (req) => process.env.APP_ORIGIN || `${req.protocol}://${req.get("host")}`;
 const forClient = (req, thread) => ({
   ...thread,
@@ -1737,7 +1755,7 @@ const meAnswer = async (me) => {
     ...(await storeOpen() ? { store: true } : {}),
     /* A member Studio handed over (studio-handover.js): back to Studio's own page, while this session came from there. */
     ...(Number(c.studio) ? { studio: true } : {}), ...(me.via === "studio" ? { backToStudio: `${STUDIO_PUBLIC}/me` } : {}),
-    ...(me.choices.length > 1 ? { others: await meChoices(me) } : {}) };
+    ...(me.choices.length > 1 ? { others: (await meChoices(me)).filter((o, i) => !(me.choices[i].studio && !me.choices[i].trainer_id && o.id !== c.id)) } : {}) };
 };
 
 app.post("/api/me/code", async (req, res) => {
@@ -1890,29 +1908,41 @@ app.post("/api/me/habits/:key/tick", asClient("POST /me/habits/tick", async (req
 /* The same for a client kept in Studio, on Studio's /me (docs/STUDIO-PROMPTS.md, prompt 14; Glenn, 30 Dec 2026: "I'm
    building all the prompts in studio now"): server to server with the client link's secret, in /me's shape, the
    trainer's units, no ideas. Studio keeps nothing of it. */
-const linkNutrition = async (clientId, day) => {
+/* The trainer's own habits (selfOf) are told apart by this mark on their key: both lists number theirs h1, h2… */
+const SELF_HABIT = "self-";
+const linkNutrition = async (clientId, day, selfId = null) => {
   const n = await nutrition.nutritionOf(clientId, day);
   const by = await db.get(`SELECT trainer_id FROM coach_nutrition WHERE client_id = ?`, [clientId]);
-  const t = n.targets;
+  const own = selfId ? await nutrition.nutritionOf(selfId, day) : null;
+  const ownBy = selfId ? await db.get(`SELECT trainer_id FROM coach_nutrition WHERE client_id = ?`, [selfId]) : null;
+  /* The client's targets; the trainer's own when the client has none (set by the trainer themselves). */
+  const t = n.targets || own?.targets || null;
+  const habit = (h, key) => ({ key, name: h.name, dueToday: h.dueToday, streak: h.streak, week: h.week });
+  const habits = [...n.habits.map(h => habit(h, h.key)), ...(own ? own.habits.map(h => habit(h, `${SELF_HABIT}${h.key}`)) : [])];
   return {
-    today: n.today, units: await trainerSettings.unitsOf(by?.trainer_id || ""), week: n.week,
+    today: n.today, units: await trainerSettings.unitsOf(by?.trainer_id || ownBy?.trainer_id || ""),
+    week: own ? { due: n.week.due + own.week.due, kept: n.week.kept + own.week.kept } : n.week,
     targets: t ? { mode: t.mode, kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat, waterMl: t.waterMl, note: t.note, setOn: t.setOn, setBy: t.setBy } : null,
-    habits: n.habits.map(h => ({ key: h.key, name: h.name, dueToday: h.dueToday, streak: h.streak, week: h.week })),
+    habits,
   };
 };
 app.get("/api/client-link/nutrition", linkRoute("client-link nutrition", async (req, res) => {
   const clientId = linked(req, res);
   if (!clientId) return;
-  res.json(await linkNutrition(clientId, dayOf(req)));
+  res.json(await linkNutrition(clientId, dayOf(req), await selfRecordOf(req)));
 }));
 app.post("/api/client-link/habits/:key/tick", linkRoute("client-link habit tick", async (req, res) => {
   const clientId = linked(req, res);
   if (!clientId) return;
   const day = String(req.body?.day || "");
-  const out = await nutrition.tick(clientId, String(req.params.key || ""), day, req.body?.on !== false);
+  const selfId = await selfRecordOf(req);
+  const key = String(req.params.key || "");
+  /* One of the trainer's own (selfOf), ticked on their own page. */
+  const mine = selfId && key.startsWith(SELF_HABIT);
+  const out = await nutrition.tick(mine ? selfId : clientId, mine ? key.slice(SELF_HABIT.length) : key, day, req.body?.on !== false);
   if (out.notFound) return res.status(404).json({ error: "That habit is no longer one of yours.", code: "not_found" });
   if (out.error) return res.status(400).json({ error: out.error, code: "invalid" });
-  res.json(await linkNutrition(clientId, day));
+  res.json(await linkNutrition(clientId, day, selfId));
 }));
 app.post("/api/me/welcomed", asClient("POST /me/welcomed", async (req, res, me) => {
   await db.run(`UPDATE coach_clients SET welcomed_at = ? WHERE id = ? AND welcomed_at IS NULL`, [new Date().toISOString(), me.client.id]);
@@ -1936,16 +1966,21 @@ app.get("/me/studio", async (req, res, next) => {
   if (!ticket) return next();
   res.set("Cache-Control", "private, no-store");
   try {
-    const clientId = studioTicket(ticket);
+    const { clientId, selfOf } = studioTicketFull(ticket) || {};
     if (!clientId || !await handover.spend(ticket)) return res.redirect(302, "/me/studio?gone=1");
     const p = await handover.profileOf(STUDIO_ORIGIN, LINK_SECRET(), clientId);
     if (p.gone) return res.redirect(302, "/me/studio?unknown=1");
     if (p.down) return res.redirect(302, "/me/studio?down=1");
     const m = await handover.memberFrom(p.profile);
     if (m.error) return res.redirect(302, "/me/studio?noemail=1");
-    const t = await portal.startSession(req, m.email, m.id, { via: "studio" });
+    /* A member who is also on Studio's team (selfOf, inside the signed ticket): their own page, not Which one are you,
+       when that record is behind the same email. Their Studio client record stays in Switch while another trainer
+       gives them something there. */
+    const self = selfOf && await db.get(`SELECT id FROM coach_clients WHERE trainer_id = ? AND self = 1 AND archived = 0`, [selfOf]);
+    const opens = self && (await portal.signInClients(m.email)).some(c => c.id === self.id) ? self.id : m.id;
+    const t = await portal.startSession(req, m.email, opens, { via: "studio" });
     res.append("Set-Cookie", portal.cookieFor(req, t));
-    console.log(`Studio handed over ${m.id}${m.made ? " (their Coach page made)" : ""}`);
+    console.log(`Studio handed over ${m.id}${m.made ? " (their Coach page made)" : ""}${opens !== m.id ? " onto their own page" : ""}`);
     /* Studio's habits card (its prompt 14, "as B") opens Coach on their habits: `to=nutrition`. */
     res.redirect(302, req.query.to === "nutrition" ? "/me?from=studio&to=nutrition" : "/me?from=studio");
   } catch (err) {
@@ -2041,6 +2076,15 @@ const studioTicket = (ticket) => {
   const clientId = String(t?.clientId || "");
   if (!clientId || clientId.length > 64 || !(exp > Date.now()) || exp > Date.now() + 15 * 60000) return null;
   return clientId;
+};
+/* The same ticket with what else is signed inside it: `{ clientId, selfOf }` (selfOf "" on everybody else's). */
+const studioTicketFull = (ticket) => {
+  const clientId = studioTicket(ticket);
+  if (!clientId) return null;
+  const body = ticket.slice(0, ticket.lastIndexOf("."));
+  let selfOf = "";
+  try { selfOf = String(JSON.parse(Buffer.from(body, "base64url").toString("utf8"))?.selfOf || ""); } catch { /* signed, so read already */ }
+  return { clientId, selfOf: selfOf.length <= 64 ? selfOf : "" };
 };
 app.get("/oura/studio", async (req, res) => {
   res.set("Cache-Control", "private, no-store");
@@ -2255,20 +2299,27 @@ app.post("/api/me/passkey", async (req, res) => {
 app.get("/api/client-link/programs", linkRoute("client-link programs", async (req, res) => {
   const clientId = linked(req, res);
   if (!clientId) return;
-  const rows = await db.all(`SELECT * FROM coach_programs WHERE client_id = ? AND archived = 0 ORDER BY updated_at DESC, id`, [clientId]);
+  const selfId = await selfRecordOf(req);
   const out = [];
-  for (const { row: r, earlier } of await clientView(rows)) {
-    out.push({ ...programForClient(await programs.full(r.trainer_id, r, { withCheck: false })), ...(r.current ? { current: true } : {}), ...(earlier ? { earlier: true } : {}),
-      /* Studio names its own trainers from the id. */
-      trainerId: r.trainer_id, units: await trainerSettings.unitsOf(r.trainer_id) });
+  /* The Studio client's programs, then the trainer's own (selfOf), each list in its own order through clientView. */
+  for (const id of selfId ? [clientId, selfId] : [clientId]) {
+    const rows = await db.all(`SELECT * FROM coach_programs WHERE client_id = ? AND archived = 0 ORDER BY updated_at DESC, id`, [id]);
+    for (const { row: r, earlier } of await clientView(rows)) {
+      out.push({ ...programForClient(await programs.full(r.trainer_id, r, { withCheck: false })), ...(r.current ? { current: true } : {}), ...(earlier ? { earlier: true } : {}),
+        /* Studio names its own trainers from the id (for the trainer's own, selfOf: the self record's trainer_id). */
+        trainerId: r.trainer_id, units: await trainerSettings.unitsOf(r.trainer_id) });
+    }
   }
-  res.json({ programs: out, sessions: await workoutLogs.logsOf(clientId, null) });
+  res.json({ programs: out, sessions: await bothLogs(clientId, selfId) });
 }));
 app.post("/api/client-link/sessions", linkRoute("client-link log", async (req, res) => {
   const clientId = linked(req, res);
   if (!clientId) return;
-  const program = await db.get(`SELECT * FROM coach_programs WHERE id = ? AND client_id = ? AND archived = 0`, [String(req.body?.programId || ""), clientId]);
+  const selfId = await selfRecordOf(req);
+  const program = await db.get(`SELECT * FROM coach_programs WHERE id = ? AND client_id IN (?, ?) AND archived = 0`, [String(req.body?.programId || ""), clientId, selfId || clientId]);
   if (!program) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
+  /* A program on the trainer's own page (selfOf) is logged there, as on their own /me. */
+  const logFor = program.client_id;
   const refused = await clientMayLog(program);
   if (refused) return res.status(refused.status).json({ error: refused.error, code: refused.code });
   const full = await programs.full(program.trainer_id, program, { withCheck: false });
@@ -2282,19 +2333,24 @@ app.post("/api/client-link/sessions", linkRoute("client-link log", async (req, r
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
   const name = String(req.body?.clientName || program.client_name || "").trim().slice(0, 120) || "The client";
   workoutLogs.markAsks(checked.row, "open");
-  await workoutLogs.add(clientId, { id: program.trainer_id, name }, checked.row, { byClient: true });
+  await workoutLogs.add(logFor, { id: program.trainer_id, name }, checked.row, { byClient: true });
   const [first, ...rest] = name.split(" ");
-  await tellPain({ id: clientId, first_name: first, last_name: rest.join(" "), trainer_id: program.trainer_id }, checked.row);
-  await tellAsks({ id: clientId, first_name: first, last_name: rest.join(" "), trainer_id: program.trainer_id }, checked.row);
-  res.json({ sessions: await workoutLogs.logsOf(clientId, null) });
+  /* Nobody to tell about their own session. */
+  if (logFor === clientId) {
+    await tellPain({ id: clientId, first_name: first, last_name: rest.join(" "), trainer_id: program.trainer_id }, checked.row);
+    await tellAsks({ id: clientId, first_name: first, last_name: rest.join(" "), trainer_id: program.trainer_id }, checked.row);
+  }
+  res.json({ sessions: await bothLogs(clientId, selfId) });
 }));
 app.delete("/api/client-link/sessions/:id", linkRoute("client-link log delete", async (req, res) => {
   const clientId = linked(req, res);
   if (!clientId) return;
-  const done = await workoutLogs.removeByClient(String(req.params.id || ""), clientId);
+  const selfId = await selfRecordOf(req);
+  let done = await workoutLogs.removeByClient(String(req.params.id || ""), clientId);
+  if (done === "not_found" && selfId) done = await workoutLogs.removeByClient(String(req.params.id || ""), selfId);
   if (done === "not_found") return res.status(404).json({ error: "Not found", code: "not_found" });
   if (done === "not_yours") return res.status(403).json({ error: "Your trainer logged this one, so only they can delete it.", code: "not_yours" });
-  res.json({ sessions: await workoutLogs.logsOf(clientId, null) });
+  res.json({ sessions: await bothLogs(clientId, selfId) });
 }));
 
 /* A client's fitness tests (server/fitness-tests.js), as measurements: only

@@ -514,3 +514,25 @@ as it was written.
 > **The fix.** Move that `ensureColumn("clients", "store_comp", …)` to after the `clients` table is made (with the other `clients` columns), and nothing else. Check: start on a new file and `/api/health` answers `"database":"sqlite"`; start again on it (the column is there, nothing breaks); an existing fixture still starts.
 >
 > **After.** Tell Glenn the Studio build. Nothing in Coach.
+
+## 17. From Studio: a team member's own Coach page on their member page (selfOf)
+
+Studio's request (1 Jan 2027), built in Coach at build 1.0.356. When a Studio member is also on Studio's team (their
+email is a team account's, not archived or locked, with a live Coach key; Studio's server/coach-handover.js
+`selfOf(clientId)`), Studio adds `selfOf=<Studio user id>`, server to server with COACH_LINK_SECRET:
+
+- `GET /api/client-link/programs?clientId&selfOf`: the Studio client's programs, then the trainer's own (their self
+  record, `coach_clients.self = 1` under `trainer_id = selfOf`), each list through clientView in its own order, with
+  `trainerId: selfOf`. Archived ones left out. `sessions` holds both records' sessions, newest first.
+- `GET /api/client-link/nutrition?clientId&today&selfOf`: the self record's habits after the client's, their keys
+  marked `self-` (both records number theirs h1, h2…); the self record's targets when the client has none, `setBy` the
+  trainer. `POST /api/client-link/habits/self-h1/tick` with `selfOf` ticks it on the trainer's own page.
+- `POST /api/client-link/sessions` and `DELETE /api/client-link/sessions/:id` take `selfOf` too: a self program is
+  logged on the trainer's own page (nobody told), and the answer holds both records' sessions.
+- Open your program's ticket: base64url(JSON `{ clientId, selfOf, exp }`) + `.` + the same HMAC. `/me/studio` opens
+  the trainer's own page when that record is behind the same email; their Studio client record stays in Switch while
+  another trainer gives them something there. `to=nutrition` works as before.
+
+Without `selfOf` every answer is as before. An unknown `selfOf`, or a team account with no own page yet, adds nothing;
+Coach never makes one here (ensureSelf stays Coach's own). `selfOf` is read only on these routes after the secret, or
+inside a good ticket; never from a browser. Coach's test: test/studio-selfof.test.mjs. Studio's: regression/p1379.
