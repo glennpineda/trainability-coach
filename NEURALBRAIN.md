@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me's tabs titled like the Programs page, all but Today** (1 Jan 2027; Glenn, with /me's Progress tab (Your lifting at the top) and the trainer's Programs page: "I want to call this tab “Progress”. Also, lets make sure the title is displayed like the second screenshot. Do this for all tabs except for the home tab")
+
+Build 1.0.361. The tab was already named Progress on the bar (ME_TABS), but the bar shows icons only and the page had no title, only its cards' own headings. New `TabHead` in src/me/MePage.jsx, the trainer's Programs heading copied (src/tabs/ProgramsTab.jsx: `cx-display text-2xl` h1 on the page, not in a card, a `text-sm mt-1` muted line under it): **Progress** (*From the sessions you log.*), **Food** (*Your habits and daily targets.*), **Sessions** (*N sessions logged* / *Nothing logged yet*, as Programs gives its count). Today, the home tab, keeps its greeting card. The empty cards lost their own h1s (Progress, Food, Your sessions), now the tab's title; the Sessions list card lost its "Your sessions" heading, and its empty card now says only *On Today, tap Log this session when you train.* (the title's line already says Nothing logged yet). The cards' own headings (Your lifting, Your progress, Today's habits, Your daily targets) stay.
+
+- src/me/MePage.jsx. MANUAL (client page: the three titles and their lines; the empty Sessions words).
+- Screenshots at 390, dark: Progress, Food, Sessions. 215 tests pass; check-ui passes; check-docs consistent; build good.
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **/me's program card an accordion** (1 Jan 2027; Glenn, with the Today screenshot, the card's top circled down to "45 min · 8–24 sets": "Can we make this card an accordion and just show the info i highlighted when closed?"; and asked "Is there a reason why you create Your sessions as its own tab and not on the training tab")
 
 Build 1.0.360. Copied from Studio's FoldCard (origin/main src/components/InsightsFold.jsx): one ChevronDown on the right in iron, turned up while open (160ms), the body kept in the page and `hidden` while closed. Closed, the card shows what Glenn circled: the name and goal, Log this session, the program's note, the day band and the day's line (minutes and sets, or the day's name on a one-day program). That line is now the button that opens it (aria-expanded, aria-controls, `data-me-fold`); the day's notes, warm-up, exercises, cool-down and the "done together" note are the folded part. Closed at first; open or shut is kept per program for the visit (sessionStorage `coach-me-open-<id>`), so coming back from logging finds it as it was. Picking another day on the band while shut changes the line only. Earlier programs fold the same way.
@@ -6442,14 +6451,20 @@ have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
 this session**. A program you hid isn't there.
 
-On **Sessions**, **Your sessions** lists every session logged, yours and theirs,
+**Progress**, **Food** and **Sessions** each have their title at the top, as
+your **Programs** page has, with a line under it: *From the sessions you
+log.*, *Your habits and daily targets.*, and on Sessions how many are logged
+(*12 sessions logged*, or *Nothing logged yet*). **Today** has none: it
+starts with the greeting.
+
+On **Sessions**, the list shows every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
 when the workout ended (5.7), compared with the sessions before it
 (its column says **This one**), with the ring's or watch's heart rate over
 the times it was logged at; **Close** goes back. A session with no start
 or end says *Not kept* for the time, and has no heart rate. With none yet it
-says *Nothing logged yet. On Today, tap Log this session when you train.*
+says *On Today, tap Log this session when you train.*
 
 **A change they want to keep.** Logging, they can **Change something** as
 you can (5.7), and tick **Make this a permanent change**: *Asks your

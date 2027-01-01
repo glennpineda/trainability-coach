@@ -3450,14 +3450,20 @@ have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
 this session**. A program you hid isn't there.
 
-On **Sessions**, **Your sessions** lists every session logged, yours and theirs,
+**Progress**, **Food** and **Sessions** each have their title at the top, as
+your **Programs** page has, with a line under it: *From the sessions you
+log.*, *Your habits and daily targets.*, and on Sessions how many are logged
+(*12 sessions logged*, or *Nothing logged yet*). **Today** has none: it
+starts with the greeting.
+
+On **Sessions**, the list shows every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
 when the workout ended (5.7), compared with the sessions before it
 (its column says **This one**), with the ring's or watch's heart rate over
 the times it was logged at; **Close** goes back. A session with no start
 or end says *Not kept* for the time, and has no heart rate. With none yet it
-says *Nothing logged yet. On Today, tap Log this session when you train.*
+says *On Today, tap Log this session when you train.*
 
 **A change they want to keep.** Logging, they can **Change something** as
 you can (5.7), and tick **Make this a permanent change**: *Asks your

@@ -329,6 +329,18 @@ function Program({ p, units, onLog, trainerFirst }) {
   );
 }
 
+/* A tab's title, as the trainer's Programs page writes its own (ProgramsTab.jsx: the heading in the display face at
+   text-2xl, a muted line under it), on every tab but Today (Glenn, 1 Jan 2027: "lets make sure the title is displayed
+   like the second screenshot. Do this for all tabs except for the home tab"). */
+function TabHead({ title, line, ...rest }) {
+  return (
+    <div {...rest}>
+      <h1 className="cx-display text-2xl">{title}</h1>
+      {line && <p className="text-sm mt-1" style={muted}>{line}</p>}
+    </div>
+  );
+}
+
 const SESSIONS_FIRST = 30;
 function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imperial", self = false, empty = null }) {
   const [asking, setAsking] = useState(null);
@@ -342,7 +354,6 @@ function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imp
   if (!sessions.length) return empty;
   return (
     <section className="cx-card p-4 sm:p-5" data-me-sessions="">
-      <h2 className="cx-display text-xl mb-1">Your sessions</h2>
       <Problem>{problem}</Problem>
       <ul>
         {(all ? sessions : sessions.slice(0, SESSIONS_FIRST)).map(log => {
@@ -542,13 +553,13 @@ export function MePage() {
             onGot={async ({ title }) => { await gotFromStore(title); }} />
         ) : tab === "progress" ? (
           <>
+            <TabHead title="Progress" line="From the sessions you log." data-me-tab-head="progress" />
             {/* What they lifted in the last six months (Lifting.jsx; Glenn, 30 Dec 2026: "as part of their glance"). */}
             {me.lifting && <Lifting self lifting={me.lifting} units={me.units} />}
             {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}
             {me.progress && <Progress self progress={me.progress} units={me.units} />}
             {!me.lifting && !me.progress && (
               <div className="cx-card p-4 sm:p-5" data-me-progress-empty="">
-                <h1 className="cx-display text-2xl">Progress</h1>
                 <p className="text-sm" style={muted}>What you lift and your measurements show here once you&apos;ve logged a few sessions.</p>
               </div>
             )}
@@ -557,26 +568,30 @@ export function MePage() {
           </>
         ) : tab === "food" ? (
           /* Their habits and daily targets (MeNutrition.jsx; 29 Dec 2026), when their trainer has set any. */
+          <>
+          <TabHead title="Food" line="Your habits and daily targets." data-me-tab-head="food" />
           <MeNutrition trainerName={me.self ? null : me.trainerName} onSignedOut={signedOut}
             empty={(
               <div className="cx-card p-4 sm:p-5" data-me-food-empty="">
-                <h1 className="cx-display text-2xl">Food</h1>
                 <p className="text-sm" style={muted}>{me.self ? "You haven't set yourself any habits or daily targets yet. In Coach, open Programs and measurements, then Nutrition."
                   : `${me.trainerName || "Your trainer"} hasn't set you any habits or daily targets yet.`}</p>
               </div>
             )} />
+          </>
         ) : tab === "sessions" ? (
+          <>
+          <TabHead title="Sessions" line={me.sessions.length ? `${me.sessions.length} ${me.sessions.length === 1 ? "session" : "sessions"} logged` : "Nothing logged yet"} data-me-tab-head="sessions" />
           <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
             empty={(
               <div className="cx-card p-4 sm:p-5" data-me-sessions-empty="">
-                <h1 className="cx-display text-2xl">Your sessions</h1>
-                <p className="text-sm" style={muted}>Nothing logged yet. On Today, tap Log this session when you train.</p>
+                <p className="text-sm" style={muted}>On Today, tap Log this session when you train.</p>
               </div>
             )}
             onDelete={async (log) => {
               try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
               catch (err) { if (err.status === 401) { signedOut(); return ""; } return err.message; }
             }} />
+          </>
         ) : (
           <>
             <div className="cx-card p-4 sm:p-5">
