@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Apple, CalendarClock, ChartLine, ChevronDown, ChevronRight, ClipboardList, History, Home, KeyRound, NotebookPen, ScanFace, Store, Trash2, TrendingUp } from "lucide-react";
+import { Apple, CalendarClock, ChartLine, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, History, Home, KeyRound, NotebookPen, ScanFace, Store, Trash2, TrendingUp } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { applyLook, lookOf, rememberLook, DEFAULT_LOOK } from "../lib/look";
 import { AccessibilityDialog } from "../chrome/AccessibilityDialog";
@@ -273,7 +273,7 @@ function setsOf(list) {
   return lo === hi ? `${lo} ${lo === 1 ? "set" : "sets"}` : `${lo}–${hi} sets`;
 }
 
-function Program({ p, units, onLog, trainerFirst, mini = false, bare = false }) {
+function Program({ p, units, onLog, trainerFirst, mini = false, full = false }) {
   const days = p.days.filter(d => d.exercises.length > 0);
   const [at, setAt] = useState(0);
   /* An accordion (Glenn, 1 Jan 2027: "Can we make this card an accordion and just show the info i highlighted when
@@ -283,16 +283,15 @@ function Program({ p, units, onLog, trainerFirst, mini = false, bare = false }) 
      visit per program, so coming back from logging finds it as it was. `mini`, the programs under the current one
      ("they should be closed to but showing only the name of the program"): closed, just the name and its kind, with the
      chevron beside them; open, the whole card. */
-  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(`coach-me-open-${p.id}`) === "1"; } catch { return false; } });
+  /* `full`: opened on its own from Other programs, so shown whole. */
+  const [open, setOpen] = useState(() => { if (full) return true; try { return sessionStorage.getItem(`coach-me-open-${p.id}`) === "1"; } catch { return false; } });
   const toggle = () => setOpen(o => { try { sessionStorage.setItem(`coach-me-open-${p.id}`, o ? "0" : "1"); } catch { /* private mode */ } return !o; });
   const d = days[Math.min(at, days.length - 1)];
   if (!d) return null;
   const labels = labelsFor(d.exercises);
   const facts = [d.minutes ? `${d.minutes} min` : null, setsOf(d.exercises)].filter(Boolean);
   return (
-    /* `bare`: a row inside the Other programs card, a line above it, no card of its own. */
-    <section className={bare ? "grid gap-3 py-3" : "cx-card p-4 sm:p-5 grid gap-3"} data-me-program={p.id}
-      style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))", ...(bare ? { borderTop: "1px solid var(--iron-line)" } : {}) }}>
+    <section className="cx-card p-4 sm:p-5 grid gap-3" data-me-program={p.id} style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>
       {/* Log this session at the card's top right, for the day picked below (Glenn, 1 Jan 2027: "let's move the log
           button to the top right of this card"). An earlier program is to look at, not to log on (Glenn, 30 Dec 2026). */}
       <div className="flex items-start justify-between gap-3">
@@ -575,6 +574,7 @@ export function MePage() {
   });
   /* The tab on screen, kept for this browser tab; a link back from Studio or a tracker opens its own. */
   const [earlierOpen, setEarlierOpen] = useState(false);
+  const [seeingProgram, setSeeingProgram] = useState(null);
   const [tab, setTab] = useState(() => {
     if (fromStudio === "habits") return "food";
     if (fromStudio === "program") return "programs";
@@ -697,6 +697,14 @@ export function MePage() {
         {view === "settings" ? (
           <MeSettings me={me} push={push} pushState={pushState} canFace={canFace} onOut={signOut}
             onNotifications={() => setNotifying(true)} onFaceId={() => setFaceId(true)} onLook={() => setLooking(true)} />
+        ) : view === "program" && me.programs.some(p => p.id === seeingProgram) ? (
+          /* One of the other programs, in full, with the way back to Programs. */
+          <>
+            <button type="button" className="cx-link text-sm flex items-center gap-1 justify-self-start" onClick={() => { setView("page"); toTop(); }} data-me-program-back="">
+              <ChevronLeft size={16} aria-hidden="true" /> Programs
+            </button>
+            <Program key={seeingProgram} p={me.programs.find(p => p.id === seeingProgram)} units={me.units} full trainerFirst={null} onLog={() => {}} />
+          </>
         ) : view === "messages" ? (
           <MeMessages me={me} onBack={() => setView("page")} onSignedOut={signedOut} onRead={() => setMe(m => (m ? { ...m, unread: 0 } : m))} />
         ) : view === "store" && me.store ? (
@@ -753,7 +761,24 @@ export function MePage() {
                   <span className="text-sm" style={muted}>{me.programs.filter(p => p.earlier).length}</span>
                   <ChevronDown size={18} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)", transform: earlierOpen ? "rotate(180deg)" : "none", transition: "transform 160ms ease" }} />
                 </button>
-                {earlierOpen && <div className="pb-1">{me.programs.filter(p => p.earlier).map(p => <Program key={p.id} p={p} units={me.units} mini bare trainerFirst={null} onLog={() => {}} />)}</div>}
+                {/* Each a row, its name and kind and a › (Glenn, 1 Jan 2027: "Just show this with a chevron to open the
+                    program and see it in full instead of showing the info inside this card"): it opens on its own. */}
+                {earlierOpen && (
+                  <ul className="pb-1">
+                    {me.programs.filter(p => p.earlier).map(p => (
+                      <li key={p.id} style={{ borderTop: "1px solid var(--iron-line)" }}>
+                        <button type="button" className="w-full py-3 text-left flex items-center gap-3" data-me-other={p.id}
+                          onClick={() => { setSeeingProgram(p.id); setView("program"); toTop(); }}>
+                          <span className="min-w-0 flex-1">
+                            <span className="cx-display text-lg block">{p.name}</span>
+                            <span className="text-sm block" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</span>
+                          </span>
+                          <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
             {/* What they got from the store, theirs whoever trains them (step 5; Get it again). */}
@@ -805,7 +830,7 @@ export function MePage() {
       </main>
       </div>
       {/* Tapped from Messages or the store, a tab brings the page back. */}
-      <BottomNav tabs={ME_TABS} activeTab={view === "page" ? tab : null} onChange={(t) => { setView("page"); setTab(t); toTop(); }} />
+      <BottomNav tabs={ME_TABS} activeTab={view === "page" || view === "program" ? tab : null} onChange={(t) => { setView("page"); setTab(t); toTop(); }} />
       {logging && (
         <LogSession self program={logging.program} day={logging.day} units={me.units} onClose={() => setLogging(null)} onSignedOut={signedOut}
           onSaved={(out) => { setMe(out); setLogging(null); setToast({ message: `${logging.day.name} logged.`, id: Date.now() }); }} />

@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me Programs: each other program a row with ›, opening in full on its own** (1 Jan 2027; Glenn, seeing a program opened inside the Other programs card: "Just show this with a chevron to open the program and see it in full instead of showing the info inside this card")
+
+Build 1.0.368. Follows 1.0.367.
+
+- src/me/MePage.jsx: in the Other programs card, each program is a row button (`data-me-other`): its name (cx-display text-lg), goal · kind, and a ChevronRight. Tapping sets `seeingProgram` and the page's `view` to `"program"`: a **‹ Programs** link (`data-me-program-back`, back to the page as it was) over that program's card, shown whole (`Program`'s new `full`: open from the start, its day band and exercises, no Log this session as it isn't current). The bar keeps Programs lit in that view. `Program`'s `bare` (1.0.367's rows) is gone.
+- Screenshots at 390: Other programs open with the two rows; Spring mobility opened on its own. 219 tests pass; check-ui, check-docs, build good.
+- MANUAL: the rows, the ›, the program in full on its own, ‹ Programs.
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **/me Programs: the other programs inside the Other programs card** (1 Jan 2027; Glenn, seeing 1.0.366 put them as cards on the page under it: "Why are these outside the other programs card then?")
 
 Build 1.0.367. Follows 1.0.366, where "We probably don't need two cards to hold these?" was read as taking both the card and the fold's box away; he meant one card holding them.
@@ -6537,9 +6547,10 @@ it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
-are in one card, **Other programs**, with how many (*2*); tap it to list them in the card, with no **Log
-this session**, each showing only its name and kind (*Summer size · Muscle
-size · Full body*) and a **⌄**; tap it to open the whole program. A program you hid isn't there. Under them are the programs
+are in one card, **Other programs**, with how many (*2*); tap it to list them in the card, each as its name
+and kind (*Summer size · Muscle size · Full body*) and a **›**. Tapping one
+opens that program in full on its own, with no **Log this session**;
+**‹ Programs** goes back. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then
 **Sessions**, the sessions they have logged (below).
 

@@ -3468,9 +3468,10 @@ it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
-are in one card, **Other programs**, with how many (*2*); tap it to list them in the card, with no **Log
-this session**, each showing only its name and kind (*Summer size · Muscle
-size · Full body*) and a **⌄**; tap it to open the whole program. A program you hid isn't there. Under them are the programs
+are in one card, **Other programs**, with how many (*2*); tap it to list them in the card, each as its name
+and kind (*Summer size · Muscle size · Full body*) and a **›**. Tapping one
+opens that program in full on its own, with no **Log this session**;
+**‹ Programs** goes back. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then
 **Sessions**, the sessions they have logged (below).
 
