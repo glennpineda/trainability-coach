@@ -2891,8 +2891,9 @@ it.
    - **The number pad.** Tapping a set's reps, time, distance or weight
      box opens a panel at the bottom of the screen, and the box being
      filled is outlined above it. Nothing on the page moves.
-     1. At the top is what you're filling in, such as *2a Barbell
-        deadlift · Set 2*. When the set has both, **Reps** and **Weight**
+     1. At the top, in the exercise's own colour, is what you're filling
+        in: its number and name, such as **2a Barbell deadlift**, and the
+        set under it, such as *Set 2*. When the set has both, **Reps** and **Weight**
         sit under it side by side; tap either to fill it in.
      2. The number is shown large, such as **10** *reps* or **185** *lb*.
         Tap the keys to put it in: the first key takes the place of what

@@ -22,6 +22,11 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The number pad's title, bigger and in the exercise's colour** (1 Jan 2027; Glenn, with a screenshot of *6b Machine standing calf raise · Set 3* circled: "lets make this a bit bigger and even different color se we clearly see what we are inputting for").
+Build 1.0.346.
+src/programs/SetPad.jsx: the line at the top (13px grey, `data-pad-what`) is now a band tinted in the exercise's group colour (`color-mix` 18% over the paper) with a 4px bar of it down the left (an inset shadow), rounded-xl. In it the number (bold, in the colour) and name at 18px in ink, up to two lines, then the set (*Set 3*, with the box's word when the set has one box) at 13px under it (`data-pad-set`); the ✕ stays at its right. Screenshots at 390 wide, dark and light (2a deadlift weight, 2b push-up reps, 3 Renegade row time). Build, check-ui, manual and check-docs. MANUAL.md: the pad's first step.
+Files: src/programs/SetPad.jsx, MANUAL.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **The rest chime through an audio player, as Studio's Billy speaks** (1 Jan 2027; Glenn: "Chime on timer still does not work", then "If we can get Billy to talk, why can't we make this chime work?").
 Build 1.0.345.
 1.0.343's fixes (Safari's `navigator.audioSession.type = "transient"`, a silent Web Audio buffer in the tap, resume before the notes) still gave no chime on Glenn's iPhone. The cause: the chime was Web Audio (oscillators), which iOS Safari treats as interface sound and mutes with the ring/silent switch; a media player isn't muted. Studio's Billy speaks through a media player (its src/components/PhoneMessages.jsx: `new Audio(URL.createObjectURL(blob))`, then `play()`), which is why he is heard. So src/programs/RestBar.jsx now makes the chime as a WAV in the page (`wavUrl`: 22050 Hz, 16-bit mono, 0.7 s, the same two notes, 880 Hz then 1318.5 Hz 0.16 s later, each up in 20 ms and fading) and plays it through one `Audio` element. iOS lets an element started in a tap play again later with no tap, so the tap that starts a rest (`wake()`) plays 0.05 s of silence through it, once per visit (`unlocked`, since each play may pause music from another app); at 0:00 `chime()` sets the chime and plays the same element. If the player is refused, the old Web Audio notes play instead. The "transient" audioSession line is gone (it may itself follow the silent switch).
@@ -5717,8 +5722,9 @@ it.
    - **The number pad.** Tapping a set's reps, time, distance or weight
      box opens a panel at the bottom of the screen, and the box being
      filled is outlined above it. Nothing on the page moves.
-     1. At the top is what you're filling in, such as *2a Barbell
-        deadlift · Set 2*. When the set has both, **Reps** and **Weight**
+     1. At the top, in the exercise's own colour, is what you're filling
+        in: its number and name, such as **2a Barbell deadlift**, and the
+        set under it, such as *Set 2*. When the set has both, **Reps** and **Weight**
         sit under it side by side; tap either to fill it in.
      2. The number is shown large, such as **10** *reps* or **185** *lb*.
         Tap the keys to put it in: the first key takes the place of what

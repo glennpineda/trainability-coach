@@ -95,10 +95,17 @@ export function SetPad({ who, fields, field, picks, facts = [], why = "", onUse,
         className="relative w-full sm:max-w-lg px-4 pt-2 pb-4 sm:mb-4 sm:rounded-2xl max-h-[94vh] overflow-y-auto"
         style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: "18px 18px 0 0", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
         <div className="w-10 h-1 rounded-full mx-auto mb-2" style={{ background: "var(--iron-line)" }} aria-hidden="true" />
-        <div className="flex items-center justify-between gap-2 text-[13px]" style={{ color: "var(--iron)" }}>
-          <span className="min-w-0 truncate" data-pad-what="">
-            {who.label && <b className="font-semibold mr-1" style={{ color: who.color }}>{who.label}</b>}{who.name} · {who.set}{fields.length === 1 ? ` · ${fields[0].label}` : ""}
-          </span>
+        {/* What is being filled, larger and in the exercise's own colour (Glenn, 1 Jan 2027: "lets make this a bit bigger
+            and even different color se we clearly see what we are inputting for"): a band tinted in it, with a bar down
+            its side. */}
+        <div className="flex items-center gap-2 rounded-xl pl-3 pr-1.5 py-1.5" data-pad-what=""
+          style={{ background: `color-mix(in srgb, ${who.color || "var(--accent)"} 18%, var(--paper))`, boxShadow: `inset 4px 0 0 ${who.color || "var(--accent)"}` }}>
+          <div className="min-w-0 flex-1">
+            <p className="text-[18px] leading-6 font-medium line-clamp-2" style={{ color: "var(--ink)" }}>
+              {who.label && <span className="font-bold mr-1.5" style={{ color: who.color }}>{who.label}</span>}{who.name}
+            </p>
+            <p className="text-[13px] leading-5" style={{ color: "var(--iron)" }} data-pad-set="">{who.set}{fields.length === 1 ? ` · ${fields[0].label}` : ""}</p>
+          </div>
           <button type="button" className="cx-icon-btn flex-none" onClick={onDone} aria-label="Done" title="Done"><X size={16} aria-hidden="true" /></button>
         </div>
         {fields.length > 1 && (
