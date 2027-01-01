@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me: "COACH • Training" on a trainer's own page** (1 Jan 2027; Glenn, with Studio's member page header "Studio 3 • Member": "We we click on my training page, can we show Training after the coach wordmark like we have here on Studio when we click on My member page")
+
+Build 1.0.370.
+
+- Copied from Studio's src/chrome/Header.jsx (origin/main): the app's name after the lockup, in the wordmark's face (`iw-wordmark`, text-lg sm:text-xl, items-baseline, whitespace-nowrap), a soft dot (`mx-1.5 sm:mx-2`, iron-soft) and the word in ink, truncating if tight.
+- src/me/MePage.jsx header: the COACH lockup and, when `me.self`, `•` and *Training* (`data-me-training-tag`), in Coach's `cx-wordmark` (Quicksand 600). Coach has no --iron-soft, so the dot falls back to --iron. A client's page shows COACH alone.
+- Screenshots at 390, dark and light. 219 tests pass; check-ui, check-docs, build good.
+- MANUAL (My training page): *The top says COACH • Training*.
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **/me Programs: "N sessions logged" a link down to Logged sessions; Sessions renamed** (1 Jan 2027; Glenn, circling the count under the Programs title: "We should make this a link so that it can scroll down to the sessions at the bottom. And speaking of Sessions, let's call it "Logged sessions" instead")
 
 Build 1.0.369. Follows 1.0.368.
@@ -3630,7 +3641,8 @@ putting you on your Clients list. The card shows:
 - **My training page**: opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
-  client does. To come back, tap your initials at the top right, then **Back to Coach**, the
+  client does. The top says *COACH • Training*, so you know it's your own
+  page. To come back, tap your initials at the top right, then **Back to Coach**, the
   first row of the menu. The same row is there on any /me page opened in a
   browser that is signed in to Coach as you, such as your page as another
   trainer's client on the same email.

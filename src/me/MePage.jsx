@@ -683,7 +683,16 @@ export function MePage() {
         <div className="flex items-center gap-2 max-w-3xl mx-auto" style={{ minHeight: 36 }}>
           {/* Under Black, the header's silver badge (Glenn, 29 Dec 2026: "the logo and wordmark is not following the black theme here"). */}
           <img src={scheme === "black" ? badgeMarkBlack : scheme === "dark" ? badgeMarkDark : badgeMark} alt="" style={{ width: 36, height: 36, display: "block" }} />
-          <span style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
+          {/* On a trainer's own page, "COACH • Training", as Studio's member page writes "Studio 3 • Member" (its
+              Header.jsx: the app's name after the lockup in the wordmark's face, in ink, a soft dot between; Glenn, 1 Jan
+              2027: "can we show Training after the coach wordmark like we have here on Studio"). */}
+          <span className="cx-wordmark text-lg sm:text-xl min-w-0 flex items-baseline whitespace-nowrap" data-me-wordmark="">
+            <span className="flex-shrink-0" style={{ color: "var(--wordmark)" }}><CoachWordmark className="h-[15px] sm:h-[17px] w-auto" /></span>
+            {me.self && <>
+              <span aria-hidden="true" className="mx-1.5 sm:mx-2 flex-shrink-0" style={{ color: "var(--iron-soft, var(--iron))" }}>•</span>
+              <span className="truncate min-w-0" style={{ color: "var(--ink)" }} data-me-training-tag="">Training</span>
+            </>}
+          </span>
           <span className="flex-1" />
           {/* A trainer's own page (Glenn, 28 Dec 2026): back to Coach, and no trainer to write to. */}
           {/* Handed over from Studio's member page (Studio's Coach prompt 8): back there, in this window. */}
