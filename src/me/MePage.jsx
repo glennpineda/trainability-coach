@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronRight, History, KeyRound, NotebookPen, ScanFace, Store, Trash2 } from "lucide-react";
+import { Apple, ChevronRight, Dumbbell, History, KeyRound, NotebookPen, ScanFace, Store, Trash2, TrendingUp } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { applyLook, lookOf, rememberLook, DEFAULT_LOOK } from "../lib/look";
 import { AccessibilityDialog } from "../chrome/AccessibilityDialog";
@@ -32,6 +32,8 @@ import { YourStorePrograms } from "../store/StoreBuy";
 import { Lifting } from "../clients/Lifting";
 import { HowToLink, HowToSheet } from "./HowTo";
 import { SegRow } from "../chrome/SegRow";
+import { BottomNav } from "../chrome/BottomNav";
+import { MeSettings } from "./MeSettings";
 import { MeFaceIdDialog, MeMenu, MeMessages, MeNotifications, MePasskeyAsk, MessagesButton, MeWelcome, OfflineBar, useMePush } from "./MeParts";
 
 /**
@@ -47,6 +49,19 @@ import { MeFaceIdDialog, MeMenu, MeMessages, MeNotifications, MePasskeyAsk, Mess
 const clientLoad = (e, units) => (e.loadKg ? weightText(e.loadKg, units) : convertText(e.load, units));
 const muted = { color: "var(--iron)" };
 const dayText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+/* The bar along the bottom (Glenn, 1 Jan 2027: "the size of /me here is not the same as /me on Studio. There's also no
+   nav bar for the /me here?"; "4 tabs"): Studio's /me wears its staff app's frame and bar, so this page wears Coach's.
+   Messages stays a button at the top, as Studio's Chat does. */
+const ME_TABS = [
+  { id: "today", label: "Today", icon: Dumbbell },
+  { id: "progress", label: "Progress", icon: TrendingUp },
+  { id: "food", label: "Food", icon: Apple },
+  { id: "sessions", label: "Sessions", icon: History },
+];
+const ME_TAB_KEY = "coach-me-tab";
+/* To the top of the page: the window on a phone, the app's own column in the frame from a small tablet up. */
+export const toTop = () => { document.querySelector(".cx-app-scroll")?.scrollTo?.({ top: 0 }); window.scrollTo?.({ top: 0 }); };
 
 /* The address a link carries as #email=…, as Studio's welcome link does: in the fragment, so it never reaches a server. */
 function linkedEmail() {
@@ -300,7 +315,7 @@ function Program({ p, units, onLog, trainerFirst }) {
 }
 
 const SESSIONS_FIRST = 30;
-function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imperial", self = false }) {
+function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imperial", self = false, empty = null }) {
   const [asking, setAsking] = useState(null);
   /* The session whose summary is open (Glenn, 31 Dec 2026: "Let's have this summary accessible on the completed session
      when we click it. Let's put a chevron on that card"). */
@@ -309,7 +324,7 @@ function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imp
   const [all, setAll] = useState(false);
   /* The delete's error here, beside the list, not at the top of the page (review phase 6). */
   const [problem, setProblem] = useState("");
-  if (!sessions.length) return null;
+  if (!sessions.length) return empty;
   return (
     <section className="cx-card p-4 sm:p-5" data-me-sessions="">
       <h2 className="cx-display text-xl mb-1">Your sessions</h2>
@@ -381,6 +396,14 @@ export function MePage() {
     if (v) { try { window.history.replaceState(null, "", "/me"); } catch { /* kept */ } }
     return [v, q.get("said") || "", q.get("kind") || "oura"];
   });
+  /* The tab on screen, kept for this browser tab; a link back from Studio or a tracker opens its own. */
+  const [tab, setTab] = useState(() => {
+    if (fromStudio === "habits") return "food";
+    if (fromStudio === "program") return "today";
+    if (ouraBack) return "progress";
+    try { const t = sessionStorage.getItem(ME_TAB_KEY); return ME_TABS.some(x => x.id === t) ? t : "today"; } catch { return "today"; }
+  });
+  useEffect(() => { try { sessionStorage.setItem(ME_TAB_KEY, tab); } catch { /* not kept */ } }, [tab]);
   const scheme = useScheme({ black: true });
   const ask = () => apiRequest("GET", "/me").then(d => { setDown(false); setMe(d); })
     .catch(err => { if (err.status === 401 || err.status === 409) setMe(null); else { setDown(true); setMe(m => (m === undefined ? undefined : m)); } });
@@ -449,7 +472,7 @@ export function MePage() {
   const [storeGot, setStoreGot] = useState(0);
   const gotFromStore = async (title) => {
     try { setMe(await apiRequest("GET", "/me")); } catch (err) { if (err.status === 401) return signedOut(); }
-    setView("page"); setStoreGot(n => n + 1); window.scrollTo?.({ top: 0 });
+    setView("page"); setTab("today"); setStoreGot(n => n + 1); toTop();
     if (title) setToast({ message: `${title} added`, id: Date.now() });
   };
   /* Back from the bank's own check (3-D Secure) on a card payment: finished here. */
@@ -470,7 +493,13 @@ export function MePage() {
   const welcoming = !me.welcomed && !welcomeGone;
   const trainerFirst = me.trainerName ? me.trainerName.split(" ")[0] : "your trainer";
   return (
-    <div className="cx-me min-h-dvh" style={{ background: "var(--ground)", color: "var(--ink)" }}>
+    <div className="cx-root cx-me-app" style={{ color: "var(--ink)" }}>
+      {/* Coach's app frame, the trainer's (Shell.jsx, .cx-app-shell), as Studio's /me wears its staff app's: from a small
+          tablet up one rounded card on the sign-in field, the page scrolling inside it and the bar at its foot. */}
+      <div className="cx-app-backdrop" aria-hidden="true" style={{ background: "var(--ground)" }}><HexBackdrop /></div>
+      <div className="cx-app-shell">
+      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}><DriftingHexes bodyShare={0.75} /></div>
+      <div className="cx-app-scroll">
       {/* The app's header bar (chrome/Header.jsx): the mark, then Messages and their account menu (Studio's /me). */}
       <header className="cx-headbar">
         <div className="flex items-center gap-2 max-w-3xl mx-auto" style={{ minHeight: 36 }}>
@@ -483,17 +512,58 @@ export function MePage() {
           {/* Handed over from Studio's member page (Studio's Coach prompt 8): back there, in this window. */}
           {me.backToStudio && <a href={me.backToStudio} className="cx-link text-sm px-1 whitespace-nowrap" data-back-to-studio="">Back to Studio</a>}
           {!me.self && <MessagesButton unread={view === "messages" ? 0 : me.unread} on={view === "messages"} onClick={() => setView(v => (v === "messages" ? "page" : "messages"))} />}
-          <MeMenu me={me} onSwitch={switchTo} onOut={signOut} push={push} onNotifications={() => setNotifying(true)} onFaceId={() => setFaceId(true)} canFace={canFace} onLook={() => setLooking(true)} />
+          <MeMenu me={me} onSwitch={switchTo} onOut={signOut} push={push} onNotifications={() => setNotifying(true)} onSettings={() => { setView("settings"); toTop(); }} />
         </div>
       </header>
       <OfflineBar />
-      <main className="max-w-3xl mx-auto px-4 pt-4 pb-10 grid gap-4">
-        {view === "messages" ? (
+      {/* Room at the end for the bar floating over it. */}
+      <main className="max-w-3xl mx-auto px-4 pt-4 pb-32 grid gap-4 relative z-[1]">
+        {view === "settings" ? (
+          <MeSettings me={me} push={push} pushState={pushState} canFace={canFace} onOut={signOut}
+            onNotifications={() => setNotifying(true)} onFaceId={() => setFaceId(true)} onLook={() => setLooking(true)} />
+        ) : view === "messages" ? (
           <MeMessages me={me} onBack={() => setView("page")} onSignedOut={signedOut} onRead={() => setMe(m => (m ? { ...m, unread: 0 } : m))} />
         ) : view === "store" && me.store ? (
           /* The Program Store (step 4), only while it is open. */
           <StoreBrowse base="/me/store" onBack={() => setView("page")} backLabel="Your page" onSignedOut={signedOut} buy
             onGot={async ({ title }) => { await gotFromStore(title); }} />
+        ) : tab === "progress" ? (
+          <>
+            {/* What they lifted in the last six months (Lifting.jsx; Glenn, 30 Dec 2026: "as part of their glance"). */}
+            {me.lifting && <Lifting self lifting={me.lifting} units={me.units} />}
+            {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}
+            {me.progress && <Progress self progress={me.progress} units={me.units} />}
+            {!me.lifting && !me.progress && (
+              <div className="cx-card p-4 sm:p-5" data-me-progress-empty="">
+                <h1 className="cx-display text-2xl">Progress</h1>
+                <p className="text-sm" style={muted}>What you lift and your measurements show here once you&apos;ve logged a few sessions.</p>
+              </div>
+            )}
+            {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}
+            <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} backKind={ouraKind} />
+          </>
+        ) : tab === "food" ? (
+          /* Their habits and daily targets (MeNutrition.jsx; 29 Dec 2026), when their trainer has set any. */
+          <MeNutrition trainerName={me.self ? null : me.trainerName} onSignedOut={signedOut}
+            empty={(
+              <div className="cx-card p-4 sm:p-5" data-me-food-empty="">
+                <h1 className="cx-display text-2xl">Food</h1>
+                <p className="text-sm" style={muted}>{me.self ? "You haven't set yourself any habits or daily targets yet. In Coach, open Programs and measurements, then Nutrition."
+                  : `${me.trainerName || "Your trainer"} hasn't set you any habits or daily targets yet.`}</p>
+              </div>
+            )} />
+        ) : tab === "sessions" ? (
+          <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
+            empty={(
+              <div className="cx-card p-4 sm:p-5" data-me-sessions-empty="">
+                <h1 className="cx-display text-2xl">Your sessions</h1>
+                <p className="text-sm" style={muted}>Nothing logged yet. On Today, tap Log this session when you train.</p>
+              </div>
+            )}
+            onDelete={async (log) => {
+              try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
+              catch (err) { if (err.status === 401) { signedOut(); return ""; } return err.message; }
+            }} />
         ) : (
           <>
             <div className="cx-card p-4 sm:p-5">
@@ -506,14 +576,6 @@ export function MePage() {
                   : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
               </p>
             </div>
-            {/* What they lifted in the last six months (Lifting.jsx; Glenn, 30 Dec 2026: "as part of their glance"). */}
-            {me.lifting && <Lifting self lifting={me.lifting} units={me.units} />}
-            {/* Their habits and daily targets (MeNutrition.jsx; 29 Dec 2026), when their trainer has set any. */}
-            <MeNutrition trainerName={me.self ? null : me.trainerName} onSignedOut={signedOut} />
-            {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}
-            {me.progress && <Progress self progress={me.progress} units={me.units} />}
-            {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}
-            <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} backKind={ouraKind} />
             {/* The current program, or every one when none is current; the others under Earlier programs (Glenn, 30 Dec
                 2026: "The client should be able to see past programs, unless the trainer decides to hide it"). */}
             {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
@@ -528,7 +590,7 @@ export function MePage() {
             )}
             {/* The Program Store (step 4; Glenn, 31 Dec 2026): only while the Primary Master has it open. */}
             {me.store && (
-              <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" onClick={() => { setView("store"); window.scrollTo?.({ top: 0 }); }} data-me-store="">
+              <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" onClick={() => { setView("store"); toTop(); }} data-me-store="">
                 <Store size={24} aria-hidden="true" style={{ color: "var(--accent)", flexShrink: 0 }} />
                 <span className="min-w-0 flex-1">
                   <span className="font-medium block">Program Store</span>
@@ -539,26 +601,25 @@ export function MePage() {
             )}
             {/* What they got from the store, theirs whoever trains them (step 5; Get it again). */}
             <YourStorePrograms onSignedOut={signedOut} refresh={storeGot} />
-            <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
-              onDelete={async (log) => {
-                try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
-                catch (err) { if (err.status === 401) { signedOut(); return ""; } return err.message; }
-              }} />
           </>
         )}
       </main>
+      </div>
+      {/* Tapped from Messages or the store, a tab brings the page back. */}
+      <BottomNav tabs={ME_TABS} activeTab={view === "page" ? tab : null} onChange={(t) => { setView("page"); setTab(t); toTop(); }} />
       {logging && (
         <LogSession self program={logging.program} day={logging.day} units={me.units} onClose={() => setLogging(null)} onSignedOut={signedOut}
           onSaved={(out) => { setMe(out); setLogging(null); setToast({ message: `${logging.day.name} logged.`, id: Date.now() }); }} />
       )}
       {/* Their workout on-going, back from anywhere on the page (Glenn, 30 Dec 2026). */}
-      <LiveWorkout self units={me.units} onSignedOut={signedOut} bottom="max(16px, env(safe-area-inset-bottom, 0px))"
+      <LiveWorkout self units={me.units} onSignedOut={signedOut} bottom="calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)) + 72px)"
         load={async (l) => {
           const pp = me.programs.find(x => x.id === l.programId);
           if (!pp) throw Object.assign(new Error("That program isn't on your page any more."), { status: 404 });
           return program(pp);
         }}
         onSaved={(out) => setMe(out)} />
+      </div>
       {welcoming && <MeWelcome me={me} onClose={() => { setWelcomeGone(true); apiRequest("POST", "/me/welcomed").catch(() => {}); }} />}
       <MePasskeyAsk clientId={me.client.id} ready={!welcoming && !logging && !notifying && !faceId} />
       {notifying && push && <MeNotifications push={push} state={pushState} setState={setPushState} onClose={() => setNotifying(false)} />}

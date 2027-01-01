@@ -11,7 +11,7 @@ import { TargetTiles } from "../clients/Nutrition";
 
 const muted = { color: "var(--iron)" };
 
-export function MeNutrition({ trainerName, onSignedOut }) {
+export function MeNutrition({ trainerName, onSignedOut, empty = null }) {
   const [n, setN] = useState(null);
   const [busy, setBusy] = useState(null);
   const [problem, setProblem] = useState("");
@@ -20,7 +20,8 @@ export function MeNutrition({ trainerName, onSignedOut }) {
     apiRequest("GET", `/me/nutrition?today=${todayIso()}`).then(o => alive && setN(o)).catch(err => { if (err.status === 401) onSignedOut?.(); });
     return () => { alive = false; };
   }, [onSignedOut]);
-  if (!n || (!n.targets && !n.habits.length)) return null;
+  if (!n) return null;
+  if (!n.targets && !n.habits.length) return empty;
   const today = n.habits.filter(h => h.dueToday);
   const ticked = (h) => h.week.find(d => d.day === n.today)?.kept;
   const tick = async (h) => {

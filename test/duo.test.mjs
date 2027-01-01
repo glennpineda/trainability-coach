@@ -39,9 +39,9 @@ test("index.css carries the same queries as lib/duo.js", () => {
 
 test("on the Duo, /me is pinned to the screen like the app, so the clock's patch stays on the clock", () => {
   const css = fs.readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
-  assert.match(css, /html\.cx-duo-sb:has\(\.cx-me\) body \{ height: 100%; overflow: hidden;/);
-  assert.match(css, /html\.cx-duo-sb \.cx-me \{ position: fixed; inset: 0; min-height: 0 !important; overflow-y: auto;/);
-  assert.doesNotMatch(css, /html\.cx-duo-sb \.cx-me \{ min-height: 100vh; \}/, "no 100vh page left to scroll");
+  /* Since 1.0.354 /me wears the app's frame (.cx-app-shell), so the shell's pinning covers it; no rules of its own. */
+  assert.match(css, /html\.cx-duo-sb:has\(\.cx-app-shell\) body \{ height: 100%; overflow: hidden;/);
+  assert.doesNotMatch(css, /\.cx-me[ {>]/, "no /me-only page rules left");
 });
 
 test("the clock's patch shows only while the page reaches under the status bar", () => {

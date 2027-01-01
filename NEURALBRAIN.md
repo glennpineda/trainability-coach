@@ -22,6 +22,19 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me in Coach's app frame with a bottom bar, and Settings on /me, as Studio's** (1 Jan 2027; Glenn: "Also, the size of /me here is not the same as /me on Studio. There's also no nav bar for the /me here?"; asked which tabs: "4 tabs (Recommended)"; then "Can we also have profile settings here like on Studio? Call the item on the account menu “Settings”. Move or accessibility and the face Id settings there?")
+
+Build 1.0.354. Copied from Studio (origin/main src/public/ClientPage.jsx): its /me wears the staff app's frame "width for width" (`iw-app-shell`, sm:max-w-2xl lg:max-w-4xl xl:max-w-5xl) with the staff BottomNav, Chat a button at the top not on the bar, and Settings (the "details" tab) opened from the account menu: who they are, then Your settings as lines (Communication, Kiosk PIN, Face ID, Accessibility…).
+
+- src/me/MePage.jsx: the signed-in page is now `cx-root` › `cx-app-backdrop` (HexBackdrop) › `cx-app-shell` › fixed DriftingHexes (bodyShare 0.75, the trainer's) › `cx-app-scroll` (header, OfflineBar, main with pb-32) › BottomNav, exactly the trainer's Shell.jsx, so from 640px it is the same rounded card (42/56/64rem) and on a phone the whole screen. `ME_TABS`: **Today** (Dumbbell: the greeting, programs, Earlier programs, the Program Store card, Your store programs), **Progress** (TrendingUp: Your lifting, Your progress, the Oura/tracker card; an empty card *What you lift and your measurements show here once you've logged a few sessions.*), **Food** (Apple: MeNutrition, with a new `empty` prop: *{trainer} hasn't set you any habits or daily targets yet.*, on one's own page *You haven't set yourself any habits or daily targets yet. In Coach, open Programs and measurements, then Nutrition.*), **Sessions** (History: Your sessions, with a new `empty`: *Nothing logged yet. On Today, tap Log this session when you train.*). The tab is kept in sessionStorage `coach-me-tab`; back from Studio's habits link opens Food, its program link Today, back from a tracker Progress; a store purchase finishing goes to Today. Messages, the store and Settings are views over the page; the bar shows no lit tab while one is open, and a tab tapped brings the page back. `toTop()` scrolls the app's column as well as the window (window.scrollTo alone did nothing inside the card). LiveWorkout sits over the bar (the trainer's offset, 72px up).
+- src/index.css: the /me-only Duo rules (`.cx-me` pinned fixed, the 84px keep-out of the camera column) are gone; the shell's own Duo rules cover /me now. test/duo.test.mjs checks the shell rule and that no `.cx-me` rules are left.
+- src/me/MeSettings.jsx (new): **Settings** heading; the trainer Settings' profile card (cx-soft cx-frost, the hexagon, an 80px initials circle in a ring), name, *Trained by {trainer}* / *Your own training*, email, *Your details, as {trainer} has them. To change them, send {first} a message.* (own page: *Your name and email come from Settings in Coach.*), **Log out**; SubjectRule; groups **Sign in** › Face ID or fingerprint (canFace; *On on this device* / *Sign in without a code on this device*), **Messages** › Notifications (push), **App** › Accessibility (lookSummary). No Edit: a client's details are their trainer's (and Studio's, when linked) and /me has no route to change them; Studio's member can edit theirs, which could come later.
+- src/me/MeParts.jsx MeMenu: **Settings** (lucide Settings) replaces Accessibility and Face ID; Notifications stays, as on Studio's member menu.
+- Checks: 208 tests pass; check-ui passes; check-docs consistent; build good. Screenshots at 390 (Today dark and light, Sessions, Food, the menu, Settings dark and light) and at 1100 wide (the frame). Face ID and Notifications don't show in headless Chromium (no passkeys or push there), so those two lines weren't seen.
+- MANUAL (client page chapter): how the page is laid out, what each tab holds and says when empty, the menu's rows, and Their Settings.
+
+Files: src/me/MePage.jsx, src/me/MeSettings.jsx, src/me/MeParts.jsx, src/me/MeNutrition.jsx, src/index.css, test/duo.test.mjs, MANUAL.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Back to Coach in /me's account menu, as Studio's Back to Studio** (1 Jan 2027; Glenn, with a screenshot of Studio's member page menu: "Can we have “back to coach” on the account menu just like “back to studio” here from Studii")
 
 Build 1.0.353. Copied from Studio (origin/main; not on the local checkout's main, which was older): src/chrome/AccountMenu.jsx `backToStudio` (Coach prompt 9, "Build 9 as 2b"): on /me, the menu's first row under the name, an ArrowLeft in the accent and *Back to Studio*, a divider after it, going to `/`; shown when its GET /me page answers `staffHere`, which is `!session.viewedBy && !!req.user && emailKey(req.user.email) === session.email`, so only while this browser is signed in to the staff app as the same person.
@@ -6312,17 +6325,34 @@ your member page.*
 
 ![Habits and daily targets on a client's own page](docs/images/07-nutrition-me.png)
 
-**What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
-session when you train on your own, and Casey sees how it went.* Then,
-once you have set any (4.12), **Today's habits**: each habit due today with
+**How the page is laid out.** It looks like Coach: on a tablet or computer,
+one rounded panel over Coach's blue background; on a phone, the whole
+screen. A bar floats at the bottom with four buttons, a picture on each:
+**Today** (a dumbbell), **Progress** (a rising line), **Food** (an apple)
+and **Sessions** (a clock with an arrow). Tap one to open it. The one you
+are on sits in a filled circle. Messages and the account menu stay at the
+top.
+
+**What they see.** On **Today**: *Hi Avery*, then *Your program from Casey
+Lane. Log a session when you train on your own, and Casey sees how it went.*
+Then their programs, as below, and the Program Store (5.9).
+
+On **Food**, once you have set any (4.12), **Today's habits**: each habit due today with
 a box to tick (tap it again to untick), their streak, *1 of 3 today · tick
 them any time before midnight*, and how many they kept in the last 7 days;
 and **Your daily targets**, with your note and *A guide from Casey, not a
-diet.* Above those, once they have logged a weight in the last 6 months,
+diet.* With none set, it says *Casey Lane hasn't set you any habits or daily
+targets yet.*
+
+On **Progress**, once they have logged a weight in the last 6 months,
 **Your lifting**, the same card as **Lifting** on their **Programs** tab
 (5.7). Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
-once there is something to show. Then each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*), with its exercises as
+once there is something to show. With neither yet, it says *What you lift
+and your measurements show here once you've logged a few sessions.* Their
+Oura ring is here too (below).
+
+On **Today**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay
@@ -6330,14 +6360,16 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
-this session**. A program you hid isn't there. Under the
-programs, **Your sessions** lists every session logged, yours and theirs,
+this session**. A program you hid isn't there.
+
+On **Sessions**, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
 when the workout ended (5.7), compared with the sessions before it
 (its column says **This one**), with the ring's or watch's heart rate over
 the times it was logged at; **Close** goes back. A session with no start
-or end says *Not kept* for the time, and has no heart rate.
+or end says *Not kept* for the time, and has no heart rate. With none yet it
+says *Nothing logged yet. On Today, tap Log this session when you train.*
 
 **A change they want to keep.** Logging, they can **Change something** as
 you can (5.7), and tick **Make this a permanent change**: *Asks your
@@ -6355,7 +6387,7 @@ before you try it.* **Got it** closes it. The link is there only once the
 Primary Master has approved the words for that kind of exercise (3.9), so some
 exercises have none yet.
 
-**Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
+**Their Oura ring.** On **Progress**, **Your Oura ring**: what Coach will read
 and who sees it, then **Connect Oura**, which takes them to Oura to sign in
 and agree, and back. Once it is connected they see their own readiness and
 workouts, and **Disconnect Oura**. See 4.11.
@@ -6368,11 +6400,24 @@ again.
 **At the top of their page** are **Messages** (7.4), with a number when you
 have written something they haven't read, and their initials. Tapping
 their initials opens their menu: their name and email, then
-**Accessibility** (light or dark, theme, contrast, color, motion and text
-size, as yours in 3.6), **Notifications** (where this server sends them), **Face ID or
-fingerprint** (where their device can), **Add to Home Screen** (where their
-phone offers it), **Switch to …** for anybody else using the same email, and
-**Log out**.
+**Back to Coach** (only in a browser signed in to Coach as them, 3.4),
+**Notifications** (where this server sends them), **Settings**, **Add to Home
+Screen** (where their phone offers it), **Switch to …** for anybody else
+using the same email, and **Log out**.
+
+**Their Settings.** **Settings** in that menu opens a page headed
+**Settings**, laid out like yours (3.5). At the top, a card with their
+initials, their name, *Trained by Casey Lane* (on your own page, *Your own
+training*) and their email, with *Your details, as Casey Lane has them. To
+change them, send Casey a message.* and **Log out**. Under it:
+- **Sign in**: **Face ID or fingerprint** (where their device can), *On on
+  this device* or *Sign in without a code on this device*.
+- **Messages**: **Notifications** (where this server sends them), *On on this
+  device* or *Off on this device*.
+- **App**: **Accessibility**: light or dark, theme, contrast, color, motion
+  and text size, as yours in 3.6.
+
+Tapping one of the four buttons at the bottom goes back to their page.
 
 If their phone loses its connection, a yellow bar says *No connection. A
 session logged or a message sent won't go through until it's back.* It goes

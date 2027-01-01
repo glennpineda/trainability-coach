@@ -3401,17 +3401,34 @@ your member page.*
 
 ![Habits and daily targets on a client's own page](docs/images/07-nutrition-me.png)
 
-**What they see.** *Hi Avery*, then *Your program from Casey Lane. Log a
-session when you train on your own, and Casey sees how it went.* Then,
-once you have set any (4.12), **Today's habits**: each habit due today with
+**How the page is laid out.** It looks like Coach: on a tablet or computer,
+one rounded panel over Coach's blue background; on a phone, the whole
+screen. A bar floats at the bottom with four buttons, a picture on each:
+**Today** (a dumbbell), **Progress** (a rising line), **Food** (an apple)
+and **Sessions** (a clock with an arrow). Tap one to open it. The one you
+are on sits in a filled circle. Messages and the account menu stay at the
+top.
+
+**What they see.** On **Today**: *Hi Avery*, then *Your program from Casey
+Lane. Log a session when you train on your own, and Casey sees how it went.*
+Then their programs, as below, and the Program Store (5.9).
+
+On **Food**, once you have set any (4.12), **Today's habits**: each habit due today with
 a box to tick (tap it again to untick), their streak, *1 of 3 today · tick
 them any time before midnight*, and how many they kept in the last 7 days;
 and **Your daily targets**, with your note and *A guide from Casey, not a
-diet.* Above those, once they have logged a weight in the last 6 months,
+diet.* With none set, it says *Casey Lane hasn't set you any habits or daily
+targets yet.*
+
+On **Progress**, once they have logged a weight in the last 6 months,
 **Your lifting**, the same card as **Lifting** on their **Programs** tab
 (5.7). Then
 **Your progress**, the same card you see on their **Programs** tab (5.7),
-once there is something to show. Then each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*), with its exercises as
+once there is something to show. With neither yet, it says *What you lift
+and your measurements show here once you've logged a few sessions.* Their
+Oura ring is here too (below).
+
+On **Today**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*), with its exercises as
 you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay
@@ -3419,14 +3436,16 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
-this session**. A program you hid isn't there. Under the
-programs, **Your sessions** lists every session logged, yours and theirs,
+this session**. A program you hid isn't there.
+
+On **Sessions**, **Your sessions** lists every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
 when the workout ended (5.7), compared with the sessions before it
 (its column says **This one**), with the ring's or watch's heart rate over
 the times it was logged at; **Close** goes back. A session with no start
-or end says *Not kept* for the time, and has no heart rate.
+or end says *Not kept* for the time, and has no heart rate. With none yet it
+says *Nothing logged yet. On Today, tap Log this session when you train.*
 
 **A change they want to keep.** Logging, they can **Change something** as
 you can (5.7), and tick **Make this a permanent change**: *Asks your
@@ -3444,7 +3463,7 @@ before you try it.* **Got it** closes it. The link is there only once the
 Primary Master has approved the words for that kind of exercise (3.9), so some
 exercises have none yet.
 
-**Their Oura ring.** Under that, **Your Oura ring**: what Coach will read
+**Their Oura ring.** On **Progress**, **Your Oura ring**: what Coach will read
 and who sees it, then **Connect Oura**, which takes them to Oura to sign in
 and agree, and back. Once it is connected they see their own readiness and
 workouts, and **Disconnect Oura**. See 4.11.
@@ -3457,11 +3476,24 @@ again.
 **At the top of their page** are **Messages** (7.4), with a number when you
 have written something they haven't read, and their initials. Tapping
 their initials opens their menu: their name and email, then
-**Accessibility** (light or dark, theme, contrast, color, motion and text
-size, as yours in 3.6), **Notifications** (where this server sends them), **Face ID or
-fingerprint** (where their device can), **Add to Home Screen** (where their
-phone offers it), **Switch to …** for anybody else using the same email, and
-**Log out**.
+**Back to Coach** (only in a browser signed in to Coach as them, 3.4),
+**Notifications** (where this server sends them), **Settings**, **Add to Home
+Screen** (where their phone offers it), **Switch to …** for anybody else
+using the same email, and **Log out**.
+
+**Their Settings.** **Settings** in that menu opens a page headed
+**Settings**, laid out like yours (3.5). At the top, a card with their
+initials, their name, *Trained by Casey Lane* (on your own page, *Your own
+training*) and their email, with *Your details, as Casey Lane has them. To
+change them, send Casey a message.* and **Log out**. Under it:
+- **Sign in**: **Face ID or fingerprint** (where their device can), *On on
+  this device* or *Sign in without a code on this device*.
+- **Messages**: **Notifications** (where this server sends them), *On on this
+  device* or *Off on this device*.
+- **App**: **Accessibility**: light or dark, theme, contrast, color, motion
+  and text size, as yours in 3.6.
+
+Tapping one of the four buttons at the bottom goes back to their page.
 
 If their phone loses its connection, a yellow bar says *No connection. A
 session logged or a message sent won't go through until it's back.* It goes

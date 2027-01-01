@@ -792,13 +792,11 @@ select.cx-input { border-radius: 12px; }
 }
 /* The Duo shut, and open on its side: the camera and the clock sit at the top of the rail's column, so the rail is
    centred under them, and a dialog keeps to the page's width, left of the column, where its X can be touched (Studio,
-   21 Dec 2026, the outer screen); the dim still covers the screen. A client's /me has no rail, so its page keeps out of
-   the column itself: its account menu sat under the camera. */
+   21 Dec 2026, the outer screen); the dim still covers the screen. Since build 1.0.354 a client's /me wears the app's frame and rail too, so the shell's
+   rules keep it out of the column. */
 @media ((pointer: coarse) and (orientation: portrait) and (max-width: 470px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)), ((pointer: coarse) and (orientation: landscape) and (min-height: 520px) and (min-device-width: 464px) and (max-device-width: 468px) and (min-device-height: 676px) and (max-device-height: 680px)) {
   :root { --rail-right: 18px; }
   .fixed.inset-0:has(> .cx-card, > [role="dialog"], > [role="alertdialog"]) { padding-right: calc(72px + var(--rail-right)) !important; }
-  .cx-me > .cx-headbar { padding-right: 84px; }
-  .cx-me > :not(.cx-headbar):not(.fixed) { margin-right: 84px; }
 }
 /* The Duo draws under its status bar (lib/duo-status.js): the header already starts below the top inset, so the band
    above it is the page's own colour, and the white clock and wifi sit on a black patch (Studio's, Glenn, 20 Dec 2026:
@@ -827,11 +825,9 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
      upright, 29 Dec 2026: "The camera bump background we created is wrong on an inside display of duo on portrait
      mode": /me still scrolled as a page at 100vh, so the patch slid down over its account button). /me is pinned the
      same way and scrolls inside itself. The sign-in screen still scrolls as a page. */
-  html.cx-duo-sb:has(.cx-app-shell), html.cx-duo-sb:has(.cx-app-shell) body,
-  html.cx-duo-sb:has(.cx-me), html.cx-duo-sb:has(.cx-me) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html.cx-duo-sb:has(.cx-app-shell), html.cx-duo-sb:has(.cx-app-shell) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   html.cx-duo-sb .cx-root:has(> .cx-app-shell) { position: fixed; inset: 0; height: auto !important; min-height: 0 !important; }
   html.cx-duo-sb .cx-app-shell { height: 100% !important; max-height: none !important; }
-  html.cx-duo-sb .cx-me { position: fixed; inset: 0; min-height: 0 !important; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 }
 
 /* Wide screen, Studio's (its theme.jsx, .iw-wide; Glenn, 19 Oct 2026): the

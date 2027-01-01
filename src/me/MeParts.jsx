@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Accessibility, ArrowLeft, Bell, ChevronDown, ChevronLeft, ClipboardList, Download, LogOut, MessageCircle, NotebookPen, History, ScanFace, Send, Trash2, UserRound, WifiOff } from "lucide-react";
+import { ArrowLeft, Settings, Bell, ChevronDown, ChevronLeft, ClipboardList, Download, LogOut, MessageCircle, NotebookPen, History, ScanFace, Send, Trash2, UserRound, WifiOff } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { usePoll } from "../hooks/usePoll";
 import { BusyWords } from "../chrome/BusyWords";
@@ -103,7 +103,7 @@ export function MeWelcome({ me, onClose }) {
 /* Their initials in the corner, opening who is signed in and what they can set (Studio's client AccountMenu; Glenn,
    26 Dec 2026: "Account menu"): Notifications, Face ID or fingerprint and Add to Home Screen where this device can,
    switching to another person on the same address, and Log out. */
-export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onFaceId, canFace, onLook }) {
+export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onSettings }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const { how, install } = useInstall();
@@ -152,9 +152,10 @@ export function MeMenu({ me, onSwitch, onOut, push, onNotifications, onFaceId, c
               <div className="my-1 border-t" />
             </>
           )}
-          {onLook && row(Accessibility, "Accessibility", onLook)}
           {push && row(Bell, "Notifications", onNotifications)}
-          {canFace && row(ScanFace, "Face ID or fingerprint", onFaceId)}
+          {/* Settings (Glenn, 1 Jan 2027: "Call the item on the account menu “Settings”"), as Studio's member menu has it;
+              Accessibility and Face ID moved into it. */}
+          {onSettings && row(Settings, "Settings", onSettings, { "data-me-settings": "" })}
           {how && row(Download, "Add to Home Screen", async () => { if (how === "ios") setSteps(true); else await install(); })}
           {/* The others behind the same address, each with their trainer (review phase 6: two trainers may keep one name). */}
           {(me.others || []).filter(o => o.id !== c.id).map(o => (

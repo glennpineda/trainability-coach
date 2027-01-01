@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A client's page (/me) now looks like the rest of Coach, in the same rounded panel, with a bar at the bottom: Today, Progress, Food and Sessions. Its account menu has Settings, as Studio's does, with their profile, Face ID, Notifications and Accessibility.
+
 - *Back to Coach* is now the first row of the account menu on a client page (/me) whenever you're signed in to Coach in the same browser, as Studio's *Back to Studio*. It replaces the link at the top of your own training page.
 
 - A program's store page no longer gives its first day away. *A look inside* shows each day's name, minutes and how many exercises, one line for a taste (the author's own *A taste of it*, or Coach's from the first exercise), and the rest once you have it.
