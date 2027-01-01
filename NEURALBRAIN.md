@@ -22,6 +22,19 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Lift check: stuck on "Opening the video…" on an iPhone** (1 Jan 2027; Glenn: "It's been stuck on opening video for a very long time now. I took a video directly by selecting take video. The video was only 4-5 seconds long and this is still stuck")
+
+Build 1.0.372. Glenn filmed a 4–5 second set on his iPhone with Check a lift → Take Video, and the button said "Opening the video…" for good. That label is the "opening" stage in src/billy/LiftCheck.jsx, which is `openClip` in src/lib/lift-video.js: it made a `<video>` element that was never put on the page, set its src to the file and waited for `loadeddata`, with no time limit. iOS Safari doesn't load a video that is off the page and not playing (it ignores `preload="auto"`), so the event never came; Chromium does load it, which is why the check worked on the desktop. The fix:
+
+- The video is put on the page, 2 px, invisible, behind everything and untouchable, and taken off again by `closeClip`.
+- `video.load()` and a muted `play()` are called straight away, since playing is what makes Safari load; it waits for `loadeddata` or `canplay`, whichever comes first, gives play three seconds more, then pauses and goes back to the start.
+- A clip just filmed that can't say its length yet is sought to the end and back, so it can.
+- Every wait now has a limit: 20 seconds to open (then *That video couldn't be opened on this phone. Try again, or choose it from Photo Library.*), 8 seconds for each seek while tracking. A stuck phone gives a message instead of spinning for ever.
+
+This is the likely cause, but it could only be checked in Chromium, not on an iPhone. There a 5-second clip made with ffmpeg opened in about 0.1 s, on the page and back at the start, tracked 75 frames, and was taken off the page when closed; a broken .mov failed with its message at once instead of hanging. MANUAL.md (the lift check chapter) now names *Opening the video…* as the first step and the new message under **If it doesn't work.** 219 tests pass, check-docs and check-ui clean, build clean.
+
+Files: src/lib/lift-video.js, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Timeline: every line says what it was about** (1 Jan 2027; Glenn: "Can we always have an explanation on what each row is about? Like the 1 RM rows doesn't give me any info on what exercise or even what the 1 rm is")
 
 Build 1.0.371. A client's Timeline tab (src/clients/Timeline.jsx) had lines with no second line: a fitness test showed only its kind's name ("1RM (one-repetition maximum)"), a program only its name, "Became your client" nothing. Now every line has one:
@@ -7155,7 +7168,7 @@ box, opens it again.
    being kept with their record.* Ask them first.
 8. Tap **Film or choose the set**. On a phone you can film there and then,
    or choose a video you already have.
-9. The button says *Watching the set… 40%*, then *Making the stills…*,
+9. The button says *Opening the video…*, then *Watching the set… 40%*, then *Making the stills…*,
    then *Billy is looking…*. A long set takes a minute or so.
 10. Billy's check opens:
     - A line on the whole set.
@@ -7190,6 +7203,9 @@ made a check sees it.
 
 **If it doesn't work.**
 
+- *That video couldn't be opened on this phone. Try again, or choose it
+  from Photo Library.*: the phone didn't open the video within 20 seconds.
+  Tap **Film or choose the set** again.
 - *That video is too short. Film the whole set.* or *That video is longer
   than a minute and a half. Film one set, or trim it on the phone first.*
 - *Billy couldn't find a body in most of that clip. Film the whole body,

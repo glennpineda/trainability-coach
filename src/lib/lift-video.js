@@ -27,14 +27,23 @@ async function tracker() {
   try { return await made; } catch (err) { made = null; throw err; }
 }
 
-const once = (el, ok, bad = "error") => new Promise((resolve, reject) => {
-  const done = () => { el.removeEventListener(ok, done); el.removeEventListener(bad, fail); resolve(); };
-  const fail = () => { el.removeEventListener(ok, done); el.removeEventListener(bad, fail); reject(new Error("That video couldn't be played here. Try another, or film it again.")); };
-  el.addEventListener(ok, done); el.addEventListener(bad, fail);
+/* Every wait on the video has a time limit (Glenn, 1 Jan 2027: "It's been stuck on opening video for a very long
+   time now. I took a video directly by selecting take video. The video was only 4-5 seconds long"): an iPhone that
+   never sends the event said so on the screen instead of spinning for ever. `ok` may be several events, the first wins. */
+const STUCK = "That video couldn't be opened on this phone. Try again, or choose it from Photo Library.";
+const once = (el, ok, { ms = 20000, bad = "error" } = {}) => new Promise((resolve, reject) => {
+  const oks = [].concat(ok);
+  let timer = null;
+  const off = () => { clearTimeout(timer); oks.forEach(k => el.removeEventListener(k, done)); el.removeEventListener(bad, fail); };
+  const done = () => { off(); resolve(); };
+  const fail = () => { off(); reject(new Error("That video couldn't be played here. Try another, or film it again.")); };
+  oks.forEach(k => el.addEventListener(k, done)); el.addEventListener(bad, fail);
+  timer = setTimeout(() => { off(); reject(new Error(STUCK)); }, ms);
 });
+const inTime = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 async function seek(video, t) {
   if (Math.abs(video.currentTime - t) < 0.001) return;
-  const p = once(video, "seeked");
+  const p = once(video, "seeked", { ms: 8000 });
   video.currentTime = t;
   await p;
 }
@@ -46,14 +55,27 @@ export async function openClip(file) {
   const video = document.createElement("video");
   video.muted = true; video.playsInline = true; video.preload = "auto";
   video.setAttribute("playsinline", ""); video.setAttribute("muted", "");
-  const ready = once(video, "loadeddata");
+  /* On the page, out of sight: an iPhone doesn't load a video that isn't on the page and isn't playing, so
+     "loadeddata" never came and the dialog said "Opening the video…" for ever. */
+  Object.assign(video.style, { position: "fixed", left: "0", top: "0", width: "2px", height: "2px", opacity: "0", pointerEvents: "none", zIndex: "-1" });
+  document.body.appendChild(video);
+  const drop = () => { video.remove(); URL.revokeObjectURL(url); };
+  const ready = once(video, ["loadeddata", "canplay"]);
   video.src = url;
-  try { await ready; } catch (err) { URL.revokeObjectURL(url); throw err; }
-  /* Safari draws a frame only once a video has played: a moment of it, muted, then back to the start. */
-  try { await video.play(); video.pause(); } catch { /* seeking still works where play is refused */ }
+  video.load();
+  /* Playing it, muted, is what makes Safari load it; it is paused as soon as it has a frame. */
+  const playing = video.play().catch(() => { /* seeking still works where play is refused */ });
+  try { await ready; } catch (err) { drop(); throw err; }
+  await inTime(playing, 3000);
+  video.pause();
+  /* A clip just filmed can say its length only once it is read to the end. */
+  if (!Number.isFinite(video.duration)) {
+    try { await seek(video, 1e6); await seek(video, 0); } catch { /* measured below */ }
+  }
   const seconds = video.duration;
-  if (!Number.isFinite(seconds) || seconds < 1) { URL.revokeObjectURL(url); throw new Error("That video is too short. Film the whole set."); }
-  if (seconds > MAX_SECONDS + 1) { URL.revokeObjectURL(url); throw new Error("That video is longer than a minute and a half. Film one set, or trim it on the phone first."); }
+  if (!Number.isFinite(seconds) || seconds < 1) { drop(); throw new Error("That video is too short. Film the whole set."); }
+  if (seconds > MAX_SECONDS + 1) { drop(); throw new Error("That video is longer than a minute and a half. Film one set, or trim it on the phone first."); }
+  if (video.currentTime > 0.001) await seek(video, 0).catch(() => {});
   return { video, url, width: video.videoWidth, height: video.videoHeight, seconds };
 }
 
@@ -147,6 +169,6 @@ function drawLabel(g, text, w) {
 /** The clip let go of once it is measured: nothing of it is kept. */
 export function closeClip(clip) {
   if (!clip) return;
-  try { clip.video.removeAttribute("src"); clip.video.load(); } catch { /* gone */ }
+  try { clip.video.pause(); clip.video.removeAttribute("src"); clip.video.load(); clip.video.remove(); } catch { /* gone */ }
   URL.revokeObjectURL(clip.url);
 }

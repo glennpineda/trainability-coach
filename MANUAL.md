@@ -4041,7 +4041,7 @@ box, opens it again.
    being kept with their record.* Ask them first.
 8. Tap **Film or choose the set**. On a phone you can film there and then,
    or choose a video you already have.
-9. The button says *Watching the set… 40%*, then *Making the stills…*,
+9. The button says *Opening the video…*, then *Watching the set… 40%*, then *Making the stills…*,
    then *Billy is looking…*. A long set takes a minute or so.
 10. Billy's check opens:
     - A line on the whole set.
@@ -4076,6 +4076,9 @@ made a check sees it.
 
 **If it doesn't work.**
 
+- *That video couldn't be opened on this phone. Try again, or choose it
+  from Photo Library.*: the phone didn't open the video within 20 seconds.
+  Tap **Film or choose the set** again.
 - *That video is too short. Film the whole set.* or *That video is longer
   than a minute and a half. Film one set, or trim it on the phone first.*
 - *Billy couldn't find a body in most of that clip. Film the whole body,

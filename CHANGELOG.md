@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Checking a lift no longer sticks on "Opening the video…" on an iPhone; if a phone can't open the video it now says so after 20 seconds.
 - Every line on a client's Timeline now says what it was about: a fitness test names the exercise and gives its result ("1RM · Barbell back squat", "1RM 185 lb · Lifted once"), a program its aim and days, measurements how many were taken.
 - On a client's page, programs start folded, earlier ones showing just their name; Log next on Today opens Start the workout straight away.
 
