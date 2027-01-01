@@ -22,6 +22,11 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The number pad fitted to a small phone** (1 Jan 2027; Glenn: "Give me thus dialog with as many items on it as it can we so we can decide if we need to make anything smaller", then, of my five ways to save room: "Shrink keys, number and title on small phones only").
+Build 1.0.347.
+The fullest pad (a two-line name, four facts with Coach IQ's reason, a superset's weight with steps, Body weight and Plates) was shot on a 390 × 844 iPhone, where it fits, and a 375 × 667 SE, where Next and Done fell below the screen. On screens under 740px tall only (`[@media(max-height:740px)]:` in src/programs/SetPad.jsx), the keys are 40px tall instead of 48, the big number 44px instead of 56 (its caret 36px), and the title one line at 16px, cut with "…" (two lines at 18px elsewhere). On the SE both reps and weight now show Next and Done whole; the weight view still scrolls by a few pixels of padding. The regular iPhone is unchanged. The facts' one row of four and Coach IQ's reason as a tooltip were offered and not chosen. No manual change (no step changes). Checks: build, check-ui.
+Files: src/programs/SetPad.jsx, NEURALBRAIN.md, package.json, package-lock.json.
+
 **The number pad's title, bigger and in the exercise's colour** (1 Jan 2027; Glenn, with a screenshot of *6b Machine standing calf raise · Set 3* circled: "lets make this a bit bigger and even different color se we clearly see what we are inputting for").
 Build 1.0.346.
 src/programs/SetPad.jsx: the line at the top (13px grey, `data-pad-what`) is now a band tinted in the exercise's group colour (`color-mix` 18% over the paper) with a 4px bar of it down the left (an inset shadow), rounded-xl. In it the number (bold, in the colour) and name at 18px in ink, up to two lines, then the set (*Set 3*, with the box's word when the set has one box) at 13px under it (`data-pad-set`); the ✕ stays at its right. Screenshots at 390 wide, dark and light (2a deadlift weight, 2b push-up reps, 3 Renegade row time). Build, check-ui, manual and check-docs. MANUAL.md: the pad's first step.

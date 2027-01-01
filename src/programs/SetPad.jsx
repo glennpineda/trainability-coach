@@ -101,7 +101,7 @@ export function SetPad({ who, fields, field, picks, facts = [], why = "", onUse,
         <div className="flex items-center gap-2 rounded-xl pl-3 pr-1.5 py-1.5" data-pad-what=""
           style={{ background: `color-mix(in srgb, ${who.color || "var(--accent)"} 18%, var(--paper))`, boxShadow: `inset 4px 0 0 ${who.color || "var(--accent)"}` }}>
           <div className="min-w-0 flex-1">
-            <p className="text-[18px] leading-6 font-medium line-clamp-2" style={{ color: "var(--ink)" }}>
+            <p className="text-[18px] leading-6 font-medium line-clamp-2 [@media(max-height:740px)]:line-clamp-1 [@media(max-height:740px)]:text-[16px]" style={{ color: "var(--ink)" }}>
               {who.label && <span className="font-bold mr-1.5" style={{ color: who.color }}>{who.label}</span>}{who.name}
             </p>
             <p className="text-[13px] leading-5" style={{ color: "var(--iron)" }} data-pad-set="">{who.set}{fields.length === 1 ? ` · ${fields[0].label}` : ""}</p>
@@ -124,8 +124,8 @@ export function SetPad({ who, fields, field, picks, facts = [], why = "", onUse,
         )}
         <p className="text-center mt-2 leading-none tabular-nums" aria-live="polite" data-pad-value="">
           {kind === "weight" && field.bw && <span className="text-[22px] font-medium mr-1.5" style={{ color: "var(--accent)" }}>BW +</span>}
-          <span className="text-[56px] font-medium" style={empty ? { color: "var(--iron)", opacity: 0.55 } : undefined}>{bigText}</span>
-          <span className="inline-block w-[3px] h-11 rounded-sm align-[-4px] ml-1 cx-pad-caret" style={{ background: "var(--accent)" }} aria-hidden="true" />
+          <span className="text-[56px] [@media(max-height:740px)]:text-[44px] font-medium" style={empty ? { color: "var(--iron)", opacity: 0.55 } : undefined}>{bigText}</span>
+          <span className="inline-block w-[3px] h-11 [@media(max-height:740px)]:h-9 rounded-sm align-[-4px] ml-1 cx-pad-caret" style={{ background: "var(--accent)" }} aria-hidden="true" />
           {unitWords && <span className="text-lg ml-1.5" style={{ color: "var(--iron)" }}>{unitWords}</span>}
         </p>
         {/* What is known about this set, under the value (Glenn, 31 Dec 2026: "When we have information back last
@@ -170,13 +170,13 @@ export function SetPad({ who, fields, field, picks, facts = [], why = "", onUse,
         )}
         <div className="grid grid-cols-3 gap-1.5" data-pad-keys="">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(d => (
-            <button key={d} type="button" className="h-12 rounded-xl text-2xl" style={keyStyle} onClick={() => press(d)} data-pad-key={d}>{d}</button>
+            <button key={d} type="button" className="h-12 [@media(max-height:740px)]:h-10 rounded-xl text-2xl" style={keyStyle} onClick={() => press(d)} data-pad-key={d}>{d}</button>
           ))}
           {decimal
-            ? <button type="button" className="h-12 rounded-xl text-2xl" style={keyStyle} onClick={() => press(".")} aria-label="Point" data-pad-key=".">.</button>
+            ? <button type="button" className="h-12 [@media(max-height:740px)]:h-10 rounded-xl text-2xl" style={keyStyle} onClick={() => press(".")} aria-label="Point" data-pad-key=".">.</button>
             : <span aria-hidden="true" />}
-          <button type="button" className="h-12 rounded-xl text-2xl" style={keyStyle} onClick={() => press("0")} data-pad-key="0">0</button>
-          <button type="button" className="h-12 rounded-xl flex items-center justify-center" style={keyStyle} onClick={back} aria-label="Delete the last digit" data-pad-key="back">
+          <button type="button" className="h-12 [@media(max-height:740px)]:h-10 rounded-xl text-2xl" style={keyStyle} onClick={() => press("0")} data-pad-key="0">0</button>
+          <button type="button" className="h-12 [@media(max-height:740px)]:h-10 rounded-xl flex items-center justify-center" style={keyStyle} onClick={back} aria-label="Delete the last digit" data-pad-key="back">
             <Delete size={22} strokeWidth={1.6} aria-hidden="true" />
           </button>
         </div>
