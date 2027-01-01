@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The rest chime, the third time: played the way Studio's Billy is** (1 Jan 2027; Glenn: "Chime is still not playing", after 1.0.345's media player). Build 1.0.349.
+
+Billy's voice plays on Glenn's iPhone, so the chime was set beside Studio's src/hooks/useSpeech.js and the differences taken out (src/programs/RestBar.jsx):
+- The tap that started a rest also started a Web Audio context (and played a buffer in it), which stayed running. On an iPhone a page with Web Audio running is put in the ambient sound category, which the silent switch mutes, and the chime's player played while it ran. Web Audio is now only made if the player refuses to play (`context()`, reached from `chime()`'s fallback).
+- Billy's element is blessed by any touch on him, tried again until it takes; the chime's only by the tap on a rest, once a visit. Now any pointerdown or key while the bell is on plays the silence until a play resolves (`wake()`, skipped while the player is playing), and leaving the app or locking the phone (visibilitychange hidden) sets it back, as iOS can take the sound back then.
+- `chime()` set `currentTime = 0` straight after a new src, before it had loaded, which Safari can answer with an error, which sent it to the muted Web Audio. Gone: a new src starts at the start.
+- Turning the bell on now plays the chime once (in that tap), so the sound can be checked before a rest; the manual says so, and that it is the media volume, turned up with the side buttons while Coach is open.
+
+Checked in Chromium with the play calls recorded (chime.cjs): the silence at the first tap, the chime's 0.7 s file at 0:00, both played. Not tried on an iPhone here (the cloud has none); Glenn to try. If it is still silent, the next step is a rest that plays one file of silence with the chime at its end, started in the tap itself (nothing to play later), at the cost of pausing music from another app for the whole rest.
+
+Files: src/programs/RestBar.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json.
+
 **The workout's time against its plan, and the program's History** (1 Jan 2027; Glenn: "A couple of things i noticed and want changed after logging the last workout: 1. The summary should look into how long the workout was, and if we've done this workout 3 times, compare the total time taken and suggest if we need to decrease sets to meet the planned time (or increase planned time based on the average total time calculated) 2. Let's keep all the history of the program, changes in planned time (from the point above), changes in exercises and any of the planned reps/sets/time. Just anything we can use to keep the history of this workout and why it was changedz"). Build 1.0.348.
 
 Glenn chose, when asked: the id tag **prh** for a history row; **apply buttons on the summary** ("Plan N min" at the average, or "Take off N sets" from the last exercises first, listed) with the reason kept in the history; an **optional Why box** in the edit dialogs. Studio has no program history to copy (its programs aren't versioned); the card's look is the summary's own CompareCard, and the History dialog is Coach's DialogShell with Close quiet (check-ui).
@@ -6030,7 +6042,10 @@ on):
    of the bar turns the chime on (blue) or off (crossed out); the phone
    remembers it. It plays as a short sound, the way a video does, so an
    iPhone's ring switch on silent doesn't mute it, and music from another
-   app may pause for a moment. The phone's volume has to be up.
+   app may pause for a moment. The phone's volume has to be up: it is the
+   media volume (the one for videos), so turn it up with the side buttons
+   while Coach is open. Turning the bell on plays the chime once, so you can
+   check you hear it before a rest.
 
 **If the phone closes before you save.** What you type is kept on the
 phone as you type it. While a workout goes on it says *Kept on this phone as

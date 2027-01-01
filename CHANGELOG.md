@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The rest chime plays the way Billy's voice does on an iPhone, with nothing else of the page's sound running at the time. Turning the bell on plays it once, to check you hear it.
+
 - Every change to a program is kept in its **History** (⋯ → History), with who made it, where it came from and an optional **Why?** written in the edit box. From the third timed session of a day, the workout's summary compares its time with the plan and offers **Plan N min** or **Take off N sets**, kept in History with the reason.
 
 - The rest timer's chime plays as a short sound through the phone's media player, as Billy's voice does, so an iPhone on silent plays it too.

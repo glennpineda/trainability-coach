@@ -44,18 +44,35 @@ const urls = () => {
   if (!chimeUrl) chimeUrl = wavUrl(0.7, (t) => note(t, 880, 0) + note(t, 1318.5, 0.16));
   if (!hushUrl) hushUrl = wavUrl(0.05, () => 0);
 };
+/* Still silent on his iPhone after the player (Glenn, 1 Jan 2027: "Chime is still not playing"). Three differences from
+   Studio's Billy, whose voice his iPhone plays (Studio's src/hooks/useSpeech.js), now gone:
+   - The tap also started a Web Audio context and kept it running. On an iPhone a page playing Web Audio is put in the
+     "ambient" sound category, which the silent switch mutes, and the chime played while it ran. Web Audio is now made
+     only if the player is refused.
+   - Billy's element is blessed by any touch on him until it takes (pointerdown, tried again while refused); the chime's
+     only by the tap on a rest, once a visit. Now any touch while the log is open does it, until it takes, and again
+     after the phone was locked or the app left (iOS can take the sound back then).
+   - The chime set currentTime before the file had loaded, which Safari can refuse with an error; the error went to
+     the muted Web Audio. It starts from the beginning anyway. */
+function player_() {
+  urls();
+  if (!player) { player = new Audio(); player.preload = "auto"; player.setAttribute("playsinline", ""); }
+  return player;
+}
 export function wake() {
-  /* The player, started in the tap with silence. */
+  /* The player, started in the tap with silence. Once taken is enough: each play may pause music from another app. */
   try {
-    urls();
-    if (!player) { player = new Audio(); player.preload = "auto"; player.setAttribute("playsinline", ""); }
-    /* Once is enough: an unlocked player stays so, and each play may pause music from another app. */
-    if (!unlocked) {
-      player.src = hushUrl;
-      const p = player.play();
-      p?.then?.(() => { unlocked = true; }, () => {});
+    const el = player_();
+    if (!unlocked && el.paused) {
+      el.src = hushUrl;
+      const p = el.play();
+      if (p?.then) p.then(() => { unlocked = true; }, () => {}); else unlocked = true;
     }
   } catch { /* no player here */ }
+  return null;
+}
+/* Web Audio, only where the player can't play. */
+function context() {
   try {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
@@ -70,21 +87,21 @@ export function wake() {
 export function chime() {
   const webAudio = () => {
     try {
-      const a = audio || wake();
+      const a = audio && audio.state !== "closed" ? audio : context();
       if (!a) return;
       if (a.state !== "running" && a.resume) { a.resume().then(() => notes(a), () => notes(a)); return; }
       notes(a);
     } catch { /* no sound here */ }
   };
   try {
-    urls();
-    if (!player) return webAudio();
-    player.src = chimeUrl;
-    player.currentTime = 0;
-    const p = player.play();
-    if (p?.catch) p.catch(webAudio);
+    const el = player_();
+    el.src = chimeUrl;
+    const p = el.play();
+    if (p?.then) p.then(() => { unlocked = true; }, webAudio);
   } catch { webAudio(); }
 }
+/* Leaving the app or locking the phone: the next touch blesses the player again. */
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") unlocked = false; });
 function notes(a) {
   const t = a.currentTime + 0.02;
   [[880, 0], [1318.5, 0.16]].forEach(([f, d]) => {
@@ -151,8 +168,17 @@ export function RestBar({ planned = null, next = "", kept = null, onKeep = null,
     const on = !ring;
     setRing(on);
     try { localStorage.setItem(CHIME_KEY, on ? "on" : "off"); } catch { /* not kept */ }
-    if (on) wake();
+    /* Turned on, it chimes once, so you hear what it will sound like (and the tap blesses the player). */
+    if (on) chime();
   };
+  /* Any touch while the chime is on blesses the player until it takes, as Billy's does. */
+  useEffect(() => {
+    if (!ring) return undefined;
+    const touch = () => { if (!unlocked) wake(); };
+    window.addEventListener("pointerdown", touch);
+    window.addEventListener("keydown", touch);
+    return () => { window.removeEventListener("pointerdown", touch); window.removeEventListener("keydown", touch); };
+  }, [ring]);
 
   /* Folded, beside the workout's clock: the same, smaller (Glenn, 31 Dec 2026: "can we make smaller buttons for the
      quickview here for the timer shortcuts as well?"). The bell stays on the open panel. */

@@ -3180,7 +3180,10 @@ on):
    of the bar turns the chime on (blue) or off (crossed out); the phone
    remembers it. It plays as a short sound, the way a video does, so an
    iPhone's ring switch on silent doesn't mute it, and music from another
-   app may pause for a moment. The phone's volume has to be up.
+   app may pause for a moment. The phone's volume has to be up: it is the
+   media volume (the one for videos), so turn it up with the side buttons
+   while Coach is open. Turning the bell on plays the chime once, so you can
+   check you hear it before a rest.
 
 **If the phone closes before you save.** What you type is kept on the
 phone as you type it. While a workout goes on it says *Kept on this phone as
