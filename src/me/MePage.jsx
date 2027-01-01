@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Apple, ChevronRight, Dumbbell, History, KeyRound, NotebookPen, ScanFace, Store, Trash2, TrendingUp } from "lucide-react";
+import { Apple, ChevronDown, ChevronRight, Dumbbell, History, KeyRound, NotebookPen, ScanFace, Store, Trash2, TrendingUp } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { applyLook, lookOf, rememberLook, DEFAULT_LOOK } from "../lib/look";
 import { AccessibilityDialog } from "../chrome/AccessibilityDialog";
@@ -270,6 +270,12 @@ function setsOf(list) {
 function Program({ p, units, onLog, trainerFirst }) {
   const days = p.days.filter(d => d.exercises.length > 0);
   const [at, setAt] = useState(0);
+  /* An accordion (Glenn, 1 Jan 2027: "Can we make this card an accordion and just show the info i highlighted when
+     closed?"): closed, the heading, Log this session, the notes, the day band and the day's minutes and sets; the
+     day's line opens it (Studio's FoldCard, its InsightsFold.jsx: one chevron on the right, down while closed, up while
+     open). Closed at first; kept for the visit per program, so coming back from logging finds it as it was. */
+  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(`coach-me-open-${p.id}`) === "1"; } catch { return false; } });
+  const toggle = () => setOpen(o => { try { sessionStorage.setItem(`coach-me-open-${p.id}`, o ? "0" : "1"); } catch { /* private mode */ } return !o; });
   const d = days[Math.min(at, days.length - 1)];
   if (!d) return null;
   const labels = labelsFor(d.exercises);
@@ -304,14 +310,20 @@ function Program({ p, units, onLog, trainerFirst }) {
         {/* The day's name only when there is no band to say it; then its length and its sets (Glenn, 30 Dec 2026:
             "Probably don't need the day name here since it's repeats from the band. Can we maybe have the set count
             here as well?"). */}
-        <h3 className="text-base font-medium" data-me-day-line="">
-          {days.length > 1 ? facts.join(" · ") : <>{d.name}{facts.length > 0 && <span className="text-sm font-normal" style={muted}> · {facts.join(" · ")}</span>}</>}
+        <h3 className="text-base font-medium">
+          <button type="button" className="w-full flex items-center justify-between gap-2 text-left" onClick={toggle}
+            aria-expanded={open} aria-controls={`me-day-body-${p.id}`} data-me-day-line="" data-me-fold="">
+            <span className="min-w-0">{days.length > 1 ? (facts.join(" · ") || `${d.exercises.length} exercises`) : <>{d.name}{facts.length > 0 && <span className="text-sm font-normal" style={muted}> · {facts.join(" · ")}</span>}</>}</span>
+            <ChevronDown size={18} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)", transform: open ? "rotate(180deg)" : "none", transition: "transform 160ms ease" }} />
+          </button>
         </h3>
+        <div id={`me-day-body-${p.id}`} hidden={!open}>
         {d.notes && <p className="text-sm cx-wrap mt-1" style={muted}>{d.notes}</p>}
         {d.warmup?.length > 0 && <p className="text-sm mt-2"><span className="font-medium">Warm-up: </span>{partLine(d.warmup)}</p>}
         <ul className="mt-2">{d.exercises.map((e, i) => <Exercise key={e.id} e={e} label={labels[i].label} units={units} trainerFirst={trainerFirst} />)}</ul>
         {d.cooldown?.length > 0 && <p className="text-sm mt-2"><span className="font-medium">Cool-down: </span>{partLine(d.cooldown)}</p>}
         {labels.some(l => l.inPair) && <p className="text-xs mt-2" style={muted}>Exercises sharing a number (3a, 3b) are done together, one after the other, before resting.</p>}
+        </div>
       </div>
     </section>
   );

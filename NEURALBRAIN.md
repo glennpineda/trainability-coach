@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me's program card an accordion** (1 Jan 2027; Glenn, with the Today screenshot, the card's top circled down to "45 min · 8–24 sets": "Can we make this card an accordion and just show the info i highlighted when closed?"; and asked "Is there a reason why you create Your sessions as its own tab and not on the training tab")
+
+Build 1.0.360. Copied from Studio's FoldCard (origin/main src/components/InsightsFold.jsx): one ChevronDown on the right in iron, turned up while open (160ms), the body kept in the page and `hidden` while closed. Closed, the card shows what Glenn circled: the name and goal, Log this session, the program's note, the day band and the day's line (minutes and sets, or the day's name on a one-day program). That line is now the button that opens it (aria-expanded, aria-controls, `data-me-fold`); the day's notes, warm-up, exercises, cool-down and the "done together" note are the folded part. Closed at first; open or shut is kept per program for the visit (sessionStorage `coach-me-open-<id>`), so coming back from logging finds it as it was. Picking another day on the band while shut changes the line only. Earlier programs fold the same way.
+
+On the question: Sessions got its own tab in 1.0.354, my recommendation ("4 tabs (Recommended)"), because Studio's /me bar has Sessions beside its Coaching tab and Today was a long page of programs. Answered that the reason was mostly Studio's bar and Today's length, and that with the cards folded Today is short enough to take Your sessions under the programs; left for Glenn to decide.
+
+- src/me/MePage.jsx Program. MANUAL (the client page's Today paragraph): each program folded shut at first, the line (its ⌄) opens it.
+- Screenshots at 390, light shut and open, dark shut. 215 tests pass; check-ui passes; check-docs consistent; build good.
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **/me's day tabs in the grey second look, Log this session at the program card's top right** (1 Jan 2027; Glenn, with a screenshot of his own page, the cerulean day band circled: "Do we have a secondary color for this tab band? I think on Studio we use a grey color? See if this fits that second color category though. Then let's move the log button to the top right of this card")
 
 Build 1.0.359. Studio has two looks for its SegRow (its TabbedCard.jsx): `lilac`, the outer row, the picked one filled, and `pills`, "a row of tabs inside another tab's list", a grey track with the picked one raised on a white chip. Coach copied both (src/chrome/SegRow.jsx): `pick` (cerulean, Studio's lilac) and the default (grey, Studio's pills). The day band sits inside the Today tab of /me's bottom bar, a row inside another, so it fits Studio's second look: `SegRow pick` became the default grey. In dark the chip is the raised card colour on the grey track.
@@ -6419,8 +6430,10 @@ once there is something to show. With neither yet, it says *What you lift
 and your measurements show here once you've logged a few sessions.* Their
 Oura ring is here too (below).
 
-On **Today**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*), with its exercises as
-you wrote them, the warm-up and cool-down, and *Last time* under each
+On **Today**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*).
+Each program is folded shut at first, showing just its name,
+**Log this session**, its note, the days and that line; tapping the line (the
+**⌄** at its end) opens it to show its exercises as you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
 it, nor the notes you write on a session you log for them: those stay
 yours. A program with no exercises in it yet isn't shown. With no program

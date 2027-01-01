@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- On a client's page, each program folds shut to its name, the log button, the days and the day's minutes and sets; tap that line to see the exercises.
+
 - On a client's page, a program's day tabs are grey (Studio's second tab look), and *Log this session* is at the top right of the program.
 
 - *Back to Studio* on a client page is now the first row of the account menu, like *Back to Coach*, instead of a link in the header.
