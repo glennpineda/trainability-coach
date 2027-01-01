@@ -13,6 +13,9 @@ import React, { useLayoutEffect, useRef, useState } from "react";
  *     Archived, Active · Put away). A grey track, the picked one on a white
  *     chip.
  *
+ * Every band in the app is the grey one now (Glenn, 1 Jan 2027: the tab bands in "the secondary color", the
+ * bottom bar the one lit row); `pick` is kept for a row that needs the lit look again.
+ *
  * The chip is placed from the picked button's box and placed again whenever
  * the row changes size; it can be dragged from the picked tab and let go on
  * another. As tabs, the row is one stop for the keyboard, on the picked tab:

@@ -1476,7 +1476,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             the current dialog into 3. (1) All the stuff above the exercises, (2) the exercises, and (3) how it went. When we
             start a workout. Let's default to going to the exercises right away"): Studio's SegRow, as the program's days. */}
         <div className="px-4 pt-3 flex-none" data-log-tabs="">
-          <SegRow pick fit label="Parts of the log" value={tab} onPick={pickTab} panelId="log-part" idOf={(k) => `log-tab-${k}`}
+          <SegRow fit label="Parts of the log" value={tab} onPick={pickTab} panelId="log-part" idOf={(k) => `log-tab-${k}`}
             items={[{ key: "session", label: "Session" }, { key: "exercises", label: "Exercises", figure: doneCount ? `${doneCount}/${rows.length}` : null }, { key: "went", label: "How it went" }]} />
         </div>
         <div ref={bodyRef} id="log-part" role="tabpanel" aria-labelledby={`log-tab-${tab}`} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 grid gap-3 min-w-0 content-start">

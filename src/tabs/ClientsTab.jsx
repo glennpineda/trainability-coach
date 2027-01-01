@@ -195,7 +195,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
           TabbedCard with the bar inside). */}
       <div className="cx-card cx-panel cx-frost-behind">
       <div className="cx-record-bar sm:px-4 sm:pt-4">
-      <SegRow pick fit className="cx-seg-small" label={`${c.firstName || "Client"}'s record`} value={tab} onPick={pick} panelId="client-panel" idOf={(key) => `client-tab-${key}`}
+      <SegRow fit className="cx-seg-small" label={`${c.firstName || "Client"}'s record`} value={tab} onPick={pick} panelId="client-panel" idOf={(key) => `client-tab-${key}`}
         items={CLIENT_TABS} />
       </div>
       <div id="client-panel" role="tabpanel" aria-labelledby={`client-tab-${tab}`} className="p-4 sm:p-5">

@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Every tab band grey: a client's record, Review's sections, the log box's parts** (1 Jan 2027; Glenn, asked whether the last three cerulean bands go grey too: "Yes")
+
+Build 1.0.363. `pick` taken off the last three SegRows: the client's record tabs (src/tabs/ClientsTab.jsx), Review's section rows, the two-row phone layout and the one-row wide one (src/tabs/ReviewTab.jsx), and the log box's Session · Exercises · How it went (src/programs/LogSession.jsx). No band in the app is lit now: the bottom bar is the one lit row. SegRow's note says so; the `pick` look stays in SegRow and index.css for a row that needs it again.
+
+- Screenshots at 390, dark: a client's record (icon tabs, Details on the chip), the log box after Start workout. Review's rows were not photographed (no Review data on the test account); the same component, same change.
+- 215 tests pass; check-ui passes; check-docs consistent; build good.
+
+Files: src/tabs/ClientsTab.jsx, src/tabs/ReviewTab.jsx, src/programs/LogSession.jsx, src/chrome/SegRow.jsx, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Programs · Templates and the designer's days in the grey tab look** (1 Jan 2027; Glenn, with the Programs page: "Also the tab on this page should be the secondary color, is there any other tab bands throughout the app that needs to change to secondary color?")
 
 Build 1.0.362. After /me's day band went grey (1.0.359), the Programs page's Programs · Templates band (src/tabs/ProgramsTab.jsx) and the trainer's own day band in the designer (src/programs/Designer.jsx, the same days as the client's) lose `pick`: Studio's second look, a grey track with the picked one on a raised chip, so the bottom bar is the one lit row. Every band in the app, listed for Glenn: already grey were Active · Archived (Programs), Active · Inactive… (Clients) and the four in Nutrition; still cerulean (`pick`) are a client's record tabs (ClientsTab.jsx), Review's sections (ReviewTab.jsx) and the log box's parts (LogSession.jsx), each the top row of its page or box, Studio's lilac place. Asked Glenn whether those three go grey too.

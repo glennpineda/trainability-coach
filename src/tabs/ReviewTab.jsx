@@ -335,11 +335,11 @@ export function ReviewTab({ onSignedOut }) {
             return (
               <>
                 <div className="mb-4 grid gap-1.5 sm:hidden" data-review-tabs="">
-                  <SegRow pick label="What to review" value={section} onPick={pickIt} items={items.slice(0, 3)} />
-                  <SegRow pick label="What to review, more" value={section} onPick={pickIt} items={items.slice(3)} />
+                  <SegRow label="What to review" value={section} onPick={pickIt} items={items.slice(0, 3)} />
+                  <SegRow label="What to review, more" value={section} onPick={pickIt} items={items.slice(3)} />
                 </div>
                 <div className="mb-4 hidden sm:block">
-                  <SegRow pick fit label="What to review" value={section} onPick={pickIt} items={items} />
+                  <SegRow fit label="What to review" value={section} onPick={pickIt} items={items} />
                 </div>
               </>
             );

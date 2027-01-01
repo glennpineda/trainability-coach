@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Every tab band is grey now, a client's record, Review and the log box too; the bottom bar is the one coloured row.
+
 - The Programs · Templates tabs and a program's day tabs are grey, Studio's second tab look.
 
 - On a client's page, Progress, Food and Sessions each have a title at the top, as the Programs page does.
