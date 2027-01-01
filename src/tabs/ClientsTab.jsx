@@ -498,6 +498,10 @@ const LIST_NOTES = {
 /* The Inactive nudge's Not now: put off for 30 days on this device. */
 const NUDGE_KEY = "coach-inactive-nudge-until";
 const ORDER_KEY = "coach-clients-order";
+/* A list from the trainer's summary (server/trainer-summary.js), opened from its link, such as Studio's Coach card
+   (/clients?noprogram=1; Shell.jsx keeps which in coach-clients-show): only the clients on it, until Show everyone. */
+const SHOW_LABELS = { asks: "Program changes asked for", ended: "Programs that have ended", ending: "Programs ending this week",
+  noprogram: "Clients with no program", habits: "Habits slipping" };
 
 export function ClientsTab({ clients, error, retry, refresh, add, edit, archive, toMove, move, onSignedOut, onOpenProgram, onNewProgram, onMessage, lookup, me }) {
   const [{ measureEvery, retestEvery }] = useMySettings();
@@ -507,6 +511,15 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   /* The client open: already, when Today sent the trainer here. */
   const [openId, setOpenId] = useState(() => { try { const id = sessionStorage.getItem("coach-client"); sessionStorage.removeItem("coach-client"); return id || null; } catch { return null; } });
   const [adding, setAdding] = useState(false);   // true, or the client whose details are being changed
+  const [showing, setShowing] = useState(() => { try { const k = sessionStorage.getItem("coach-clients-show"); sessionStorage.removeItem("coach-clients-show"); return SHOW_LABELS[k] ? { key: k } : null; } catch { return null; } });
+  useEffect(() => {
+    if (!showing || showing.ids) return undefined;
+    let live = true;
+    apiRequest("GET", `/summary?today=${todayIso()}`)
+      .then(r => { if (live) setShowing(s => s && ({ ...s, ids: (r.lists || []).find(l => l.key === s.key)?.ids || [] })); })
+      .catch(err => { if (err.status === 401) onSignedOut?.(); else if (live) setShowing(null); });
+    return () => { live = false; };
+  }, [showing, onSignedOut]);
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState(false);
@@ -620,13 +633,14 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
   }, [list, needsFirst, on, measureEvery, retestEvery]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
+    if (showing) return showing.ids ? all.filter(c => !c.archived && showing.ids.includes(c.id)) : [];
     if (!q) return ordered;
     const digits = q.replace(/\D/g, "");
     return ordered.filter(c =>
       fullName(c).toLowerCase().includes(q)
       || String(c.email || "").toLowerCase().includes(q)
       || (digits.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(digits)));
-  }, [ordered, query]);
+  }, [ordered, query, showing, all]);
   const pickTab = (k) => { setWhich(k); setPicking(null); setPicked([]); setInfo(false); };
 
   /* The one strip above a list's rows, picking or not (Studio's PickBar). */
@@ -659,13 +673,18 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
      an open client, its left column (Run 1, I-11). */
   const finder = (beside) => (
     <>
-      <SearchBox id={beside ? "client-search-side" : "client-search"} label="Search clients" value={query} onChange={setQuery} placeholder="Search by name, email or phone" />
-      {!beside && nudge}
+      {showing ? (
+        <div className="cx-card p-3 mb-3 flex items-center gap-3" data-clients-showing={showing.key}>
+          <p className="text-sm flex-1 min-w-0"><strong>{SHOW_LABELS[showing.key]}</strong>{showing.ids && <span style={{ color: "var(--iron)" }}> · {showing.ids.length}</span>}</p>
+          <button type="button" className="cx-link text-sm flex-none" onClick={() => setShowing(null)} data-clients-show-all="">Show everyone</button>
+        </div>
+      ) : <SearchBox id={beside ? "client-search-side" : "client-search"} label="Search clients" value={query} onChange={setQuery} placeholder="Search by name, email or phone" />}
+      {!beside && !showing && nudge}
       {/* One card with the tabs at its top, Studio's TabbedCard with its
           pills, and the (i) at the row's end (infoAtEnd). A tab with nobody
           in it isn't shown (Active always is). */}
       <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
-        {clients !== undefined && !error && (
+        {clients !== undefined && !error && !showing && (
           <div className="p-3 border-b grid gap-2" style={{ borderColor: "var(--iron-line)" }}>
             <SegRow className="cx-seg-small" label="Which clients" value={on} items={tabs} onPick={(k) => { pickTab(k); if (!beside) setOpenId(null); }} />
             {/* Studio's InfoNote, "What this list is": under the tabs rather
@@ -699,9 +718,12 @@ export function ClientsTab({ clients, error, retry, refresh, add, edit, archive,
           </div>
         ) : clients === undefined ? (
           <LoadingLine className="p-6 justify-center">Loading your clients…</LoadingLine>
+        ) : showing && !showing.ids ? (
+          <LoadingLine className="p-6 justify-center">Loading…</LoadingLine>
         ) : shown.length === 0 ? (
           <EmptyState>
-            {query.trim() ? `No one matches “${query.trim()}”.`
+            {showing ? "No one, right now."
+              : query.trim() ? `No one matches “${query.trim()}”.`
               : on === "archived" ? "You have no archived clients."
               : on === "due" ? "No one's measurements are due."
               : on === "inactive" ? "No one is inactive."

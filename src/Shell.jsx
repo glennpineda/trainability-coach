@@ -140,6 +140,22 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
       goTo(window.location.href);
       window.history.replaceState(null, "", "/");
     }
+    /* A path from the trainer's summary (server/trainer-summary.js; Studio's Coach card opens COACH_ORIGIN + its url):
+       /messages, /clients/<id>, or /clients with a list (?noprogram=1, ?habits=slipping and the rest). Read once, through
+       sign-in if need be (the address waits on the sign-in page), and tidied away. */
+    const path = window.location.pathname.replace(/\/+$/, "");
+    const one = /^\/clients\/([^/]+)$/.exec(path);
+    if (path === "/messages" || path === "/clients" || one) {
+      const q = new URLSearchParams(window.location.search);
+      window.history.replaceState(null, "", "/");
+      if (path === "/messages") { try { sessionStorage.removeItem("coach-thread"); } catch { /* not kept */ } setOpened(n => n + 1); open("messages"); }
+      else if (one) { try { sessionStorage.setItem("coach-client", decodeURIComponent(one[1])); } catch { /* not kept */ } open("clients"); }
+      else {
+        const key = ["asks", "ended", "ending", "noprogram"].find(k => q.get(k) === "1") || (q.get("habits") === "slipping" ? "habits" : null);
+        try { key ? sessionStorage.setItem("coach-clients-show", key) : sessionStorage.removeItem("coach-clients-show"); } catch { /* not kept */ }
+        open("clients");
+      }
+    }
     const heard = (e) => { if (e.data?.type === "push-open") goTo(e.data.url); };
     navigator.serviceWorker?.addEventListener("message", heard);
     return () => navigator.serviceWorker?.removeEventListener("message", heard);

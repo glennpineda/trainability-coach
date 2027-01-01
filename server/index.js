@@ -33,6 +33,7 @@ import * as studioLink from "./studio-link.js";
 import * as handover from "./studio-handover.js";
 import * as passkeys from "./passkeys.js";
 import * as coachClients from "./coach-clients.js";
+import * as trainerSummary from "./trainer-summary.js";
 import * as today from "./today.js";
 import * as messages from "./messages.js";
 import * as billyQuestions from "./billy-questions.js";
@@ -2362,6 +2363,62 @@ app.get("/api/client-link/programs", linkRoute("client-link programs", async (re
   }
   res.json({ programs: out, sessions: await bothLogs(clientId, selfId) });
 }));
+/*
+ * A trainer's summary for Studio's Coach card (Glenn, 1 Jan 2027; Studio's server/coach-summary.js), server to server
+ * with the client link's secret: what is waiting for them in Coach, and a line on each of their Studio clients.
+ * trainerId is the Studio user id of a Coach account linked to Studio; none, 404. Their client list is read from Studio
+ * with their own link key (3 seconds, kept a minute), so only their own clients are named; when Studio doesn't answer,
+ * what Coach keeps under them, without Clients with no program. trainer-summary.js says what each list is.
+ *
+ * GET /api/client-link/trainer-summary?trainerId=<Studio user id>   Authorization: Bearer <COACH_LINK_SECRET>
+ */
+const summaryClients = new Map();
+async function studioClientsByKey(trainerId, key) {
+  const had = summaryClients.get(trainerId);
+  if (had && Date.now() - had.at < 60000) return had.clients;
+  const r = await fetch(`${STUDIO_ORIGIN}/api/clients`, { headers: { Authorization: `Bearer ${key}`, "User-Agent": "Trainability Coach" },
+    redirect: "manual", signal: AbortSignal.timeout(3000) });
+  if (!r.ok) { r.body?.cancel(); return null; }
+  const clients = (await r.json()).clients || [];
+  summaryClients.set(trainerId, { at: Date.now(), clients });
+  return clients;
+}
+/* Their list as Coach shows it, without their own record or anybody archived; null when Studio can't be asked. */
+async function summaryPeople(trainerId, studioList) {
+  const kept = (await coachClients.clientsOf(trainerId)).filter(c => !c.self && !c.archived);
+  if (!studioList) return null;
+  return [...studioShape(studioList, { id: trainerId }).filter(c => !c.archived), ...kept];
+}
+app.get("/api/client-link/trainer-summary", linkRoute("client-link trainer summary", async (req, res) => {
+  if (!linkAllowed(req, res)) return;
+  res.set("Cache-Control", "private, no-store");
+  const trainerId = String(req.query.trainerId || "");
+  const account = trainerId && trainerId.length <= 64
+    ? await db.get(`SELECT id, studio_key FROM coach_accounts WHERE studio_user_id = ? AND studio_key <> ''`, [trainerId]) : null;
+  const key = account ? studioLink.open(account.studio_key) : "";
+  if (!key) return res.status(404).json({ error: "No Coach account is linked to that trainer.", code: "not_found" });
+  const studioList = await studioClientsByKey(trainerId, key).catch((err) => { console.warn(`Studio's clients couldn't be read for a summary: ${err.message}`); return null; });
+  const clients = await summaryPeople(trainerId, studioList);
+  const today = dayOf(req);
+  const out = await trainerSummary.summaryFor({ trainerId, clients, today, programEvery: await trainerSettings.programEveryOf(trainerId) });
+  /* Only the clients Studio knows, by their Studio id: not the ones kept in Coach. */
+  const keptIds = new Set((await coachClients.clientsOf(trainerId)).map(c => c.id));
+  const studioIds = studioList ? new Set(studioList.map(c => c.id)) : null;
+  const perClient = {};
+  for (const [id, o] of out.clients) {
+    if (keptIds.has(id) || (studioIds && !studioIds.has(id))) continue;
+    perClient[id] = { ...o, url: `/clients/${encodeURIComponent(id)}` };
+  }
+  res.json({ lists: out.lists.map(({ ids: _, ...l }) => l), clients: perClient });
+}));
+/* The same lists for the signed-in trainer, for the Clients page a list's link opens (?noprogram=1 and the rest). */
+app.get("/api/summary", asSignedIn("GET /summary", async (req, res, user) => {
+  const clients = (await myClients(req, user)).filter(c => !c.self && !c.archived);
+  const out = await trainerSummary.summaryFor({ trainerId: user.id, clients, today: dayOf(req), programEvery: await trainerSettings.programEveryOf(user.id) });
+  res.set("Cache-Control", "private, no-store");
+  res.json({ lists: out.lists });
+}));
+
 app.post("/api/client-link/sessions", linkRoute("client-link log", async (req, res) => {
   const clientId = linked(req, res);
   if (!clientId) return;

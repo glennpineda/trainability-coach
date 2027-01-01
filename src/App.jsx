@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { playCoachIntro } from "./chrome/CoachIntro";
 import { applyLook, lookOf, rememberLook } from "./lib/look";
 import { useAuth } from "./hooks/useAuth";
@@ -7,6 +7,7 @@ import { Shell } from "./Shell";
 import { PrintProgram } from "./programs/PrintProgram";
 import { ForcedPasswordScreen } from "./auth/ForcedPasswordScreen";
 import { SignInAgain } from "./auth/SignInAgain";
+import { LinkStudio } from "./auth/LinkStudio";
 
 export default function App() {
   const { user, offline, expired, login, signedIn, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide, profileSaved } = useAuth();
@@ -14,6 +15,9 @@ export default function App() {
      opens it (index.html puts it on first). Nobody signed in: the device's
      own. Untouched while the first answer is on its way, since index.html
      has already put on the last one. */
+  /* Linking started from Studio (auth/LinkStudio.jsx): after sign-in, before Coach itself. */
+  const [linking, setLinking] = useState(() => /^\/link\/studio\/?$/.test(window.location.pathname));
+  const linkedHome = useCallback(() => setLinking(false), []);
   const look = lookOf(user);
   const lookKey = JSON.stringify(look);
   useEffect(() => {
@@ -34,6 +38,7 @@ export default function App() {
     onSignedIn={(answer) => { playCoachIntro(); return signedIn(answer); }} onSignup={signup} offline={offline} />;
   /* Signed in with a temporary password: their own first, as Studio does. */
   if (user.mustChangePassword) return <ForcedPasswordScreen user={user} onDone={passwordChosen} onLogout={logout} />;
+  if (linking) return <LinkStudio user={user} onHome={linkedHome} />;
   /* A program printed for the client, in its own tab (programs/PrintProgram.jsx). */
   const print = /^\/print\/program\/([a-z0-9]+)$/.exec(window.location.pathname);
   if (print) return <PrintProgram id={print[1]} />;

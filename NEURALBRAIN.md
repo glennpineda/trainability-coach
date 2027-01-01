@@ -22,6 +22,36 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**For Studio: a trainer's summary, and linking started from Studio** (1 Jan 2027; Glenn: "Coach: two things, both for Studio. 1. A trainer's summary, server to server. … 2. Start linking from Studio: /link/studio")
+
+Build 1.0.373. Studio's side, which Coach doesn't touch: its server/coach-summary.js asks for the summary with the client link's secret, keeps each trainer's answer a minute, and shows it on a Coach card (each list opening COACH_ORIGIN + its url) with a line on each client it names; a master turns the card on, and picks who sees it, under Business settings › Coach. Its Connect Coach button sends the trainer to COACH_ORIGIN/link/studio.
+
+**1. GET /api/client-link/trainer-summary?trainerId=<Studio user id>** (server/index.js), `Authorization: Bearer <COACH_LINK_SECRET>`, checked by the same `linkAllowed` as /api/client-link/programs (401 without it or with a wrong one). The trainer is the coach_accounts row whose `studio_user_id` is trainerId and whose `studio_key` is set; none, 404. Since accounts.link moves everything to the Studio user id when an account links, every Coach table is read under trainerId directly.
+- Their client list is read from Studio with their own link key (`studioClientsByKey`: GET /api/clients, a 3-second limit so the whole answer stays inside Studio's 5, kept a minute per trainer), cut by `studioShape` to their own (trainerIds) and not archived by them, plus the clients kept in Coach (coach_clients, not their own record, not archived). So another trainer's clients are never named. When Studio doesn't answer, the summary is read from what Coach keeps under the trainer (their programs and conversations), without Clients with no program, which needs the whole list.
+- The rules are in a new module, server/trainer-summary.js (`summaryFor`), so Coach's own Clients page reads the same lists (GET /api/summary for the signed-in trainer). Each follows a rule Coach already has:
+  - **messages**, "Messages to answer": clients with messages to this trainer written after the conversation's trainer_read_at (messages.js's unread rule), most unread first. url /messages.
+  - **asks**, "Program changes asked for" (added: At a glance's Needs you now has it): a current program with a change the client asked for in their own log still open (workout-logs.js asksOf). url /clients?asks=1.
+  - **ended**, "Programs that have ended" (added, as At a glance's Follow up says "Ended 1 week ago"), and **ending**, "Programs ending this week", with a note such as "ends Sun" ("first ends Sun" for several). A client's current program from this trainer is the one marked current, else the newest not archived; it ends `weeks` after it was made, or the trainer's New program every when it has no length (src/lib/program-end.js, imported by the server; the default applies, so an open-ended program still ends, as on At a glance). Ended: its end day is today or before; ending: within the next 7 days. urls /clients?ended=1 and /clients?ending=1.
+  - **noprogram**, "Clients with no program": none from this trainer, not archived (another trainer's program doesn't count). url /clients?noprogram=1.
+  - **habits**, "Habits slipping": any habit slipping as the Nutrition tab says it (nutrition.js habitWeek: the last two due days before today missed, and fewer than half kept this week). Glenn's brief said "missed 3 days running"; Coach's own rule was kept so Studio and Coach say the same thing. url /clients?habits=slipping.
+  - **Check-ins to look at** is left out, as the brief allows: a client can't send progress photos or numbers to Coach except in a message, which Messages to answer already counts.
+  - Lists at 0 left out; names are the first 3 (Studio says "and N more"); names and labels cut to 120 characters. The module also returns each list's `ids`, which only Coach's own /api/summary sends.
+- `clients`: one entry per Studio client of theirs, keyed by the Studio id, never a client kept in Coach: `program`, `week` (of `weeks`, counted from when it was made), `weeks`, `endsOn`, `habitsKept`/`habitsDue` (this past week, nutritionOf), `unread` (only > 0), `noProgram: true` when none, and `url` /clients/<id>. Each field only when it is so.
+- `today` (or the server's date) says which day "this week" is counted from.
+
+**The links open Coach** (src/Shell.jsx): as a notification's ?open=messages address already did, an address of /messages, /clients/<id> or /clients with a list is read once when Coach opens (after sign-in if need be: the sign-in page leaves the address alone), then tidied to /. /clients/<id> opens that client through the `coach-client` key; a list sets `coach-clients-show`, which the Clients page (src/tabs/ClientsTab.jsx) reads: a box at the top with the list's name and count and **Show everyone**, the search and tabs hidden, only those clients (from /api/summary's ids), and *No one, right now.* when nobody is on it any more.
+
+**2. /link/studio** (src/auth/LinkStudio.jsx, shown by src/App.jsx when the path is /link/studio): signed out, App shows Coach's sign-in page as usual (or Make an account), with the address kept; signed in (and their own password chosen), it does what LinkDialog's goLink does, POST /api/link/start and on to the url it gives, so the trainer lands on Studio's own Link Coach page in one step, with *Opening Trainability…* meanwhile. Linked already (`studioLinked`, or a 409 "linked"), the address becomes / and Coach's home opens. A refusal shows *Not linked* with **Back to Coach**, as /link/done does.
+
+Tested in test/trainer-summary.test.mjs with a stand-in Studio (its /api/clients and a /link/coach page):
+- The summary is refused without the secret, with a wrong one, and 404s for a trainer with no linked account.
+- For trainer A: only A's clients are named, not B's or one archived. Lists at 0 are left out. Messages to answer counts A's unread message only. Programs ending this week has its note. Clients with no program has 4 clients and 3 names, and counts a client with only B's program. Habits slipping is there. The per-client lines are checked.
+- For trainer B: only B's. Coach's own /api/summary gives the ids.
+- In Chromium, /link/studio signed out goes through sign-in to Studio's /link/coach with a state and a challenge; signed in, straight there; linked, to Coach's home.
+Screenshots of the filtered Clients page (Clients with no program · 3, and an empty Programs ending this week) at phone width. MANUAL.md: linking started from Studio (the chapter on your account) and "Opened from Trainability Studio" in 4.1. 222 tests pass, check-docs and check-ui clean, build clean.
+
+Files: server/trainer-summary.js (new), server/index.js, src/auth/LinkStudio.jsx (new), src/App.jsx, src/Shell.jsx, src/tabs/ClientsTab.jsx, test/trainer-summary.test.mjs (new), MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Lift check: stuck on "Opening the video…" on an iPhone** (1 Jan 2027; Glenn: "It's been stuck on opening video for a very long time now. I took a video directly by selecting take video. The video was only 4-5 seconds long and this is still stuck")
 
 Build 1.0.372. Glenn filmed a 4–5 second set on his iPhone with Check a lift → Take Video, and the button said "Opening the video…" for good. That label is the "opening" stage in src/billy/LiftCheck.jsx, which is `openClip` in src/lib/lift-video.js: it made a `<video>` element that was never put on the page, set its src to the file and waited for `loadeddata`, with no time limit. iOS Safari doesn't load a video that is off the page and not playing (it ignores `preload="auto"`), so the event never came; Chromium does load it, which is why the check worked on the desktop. The fix:
@@ -3376,6 +3406,16 @@ clients. It never sees payments, or other trainers' clients.
    programs, equipment, exercises and settings are all still there. Clients
    you kept in Coach stay private until you move them (4.6).
 
+**Starting from Trainability Studio.** Studio has a **Connect Coach** button
+too. Tapping it opens Coach:
+
+1. If you aren't signed in to Coach, its sign-in page opens. Sign in, or make
+   a Coach account, as usual.
+2. Coach says *Opening Trainability…* and takes you straight to Studio's
+   *Link Coach to your account?* Carry on from step 4 above.
+
+If your Coach account is linked already, it opens At a glance instead.
+
 To unlink, open **Settings**, tap **Trainability account**, then
 **Unlink**. (**Keep it** closes the box.) You can
 also unlink from your Profile in Trainability Studio. Either way your clients
@@ -4485,6 +4525,20 @@ either shows in the other the next time you open it.
    the list.
 
 To leave it, tap another button on the bottom bar.
+
+**Opened from Trainability Studio.** Studio's Coach card lists what is
+waiting for you in Coach, such as *Clients with no program*. Tapping one
+opens Coach's **Clients** page showing only those clients:
+
+- A box at the top names the list and how many are on it, such as
+  **Clients with no program · 3**. The search and the tabs are hidden.
+- The lists are **Program changes asked for**, **Programs that have ended**,
+  **Programs ending this week**, **Clients with no program** and **Habits
+  slipping**. *No one, right now.* means nobody is on it any more.
+- Tap **Show everyone** to see your whole list again.
+
+Studio's **Messages to answer** opens **Messages**, and a client's name on
+Studio opens that client's page in Coach.
 
 #### 4.2 Reading the list
 

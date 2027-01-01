@@ -249,6 +249,16 @@ clients. It never sees payments, or other trainers' clients.
    programs, equipment, exercises and settings are all still there. Clients
    you kept in Coach stay private until you move them (4.6).
 
+**Starting from Trainability Studio.** Studio has a **Connect Coach** button
+too. Tapping it opens Coach:
+
+1. If you aren't signed in to Coach, its sign-in page opens. Sign in, or make
+   a Coach account, as usual.
+2. Coach says *Opening Trainability…* and takes you straight to Studio's
+   *Link Coach to your account?* Carry on from step 4 above.
+
+If your Coach account is linked already, it opens At a glance instead.
+
 To unlink, open **Settings**, tap **Trainability account**, then
 **Unlink**. (**Keep it** closes the box.) You can
 also unlink from your Profile in Trainability Studio. Either way your clients
@@ -1358,6 +1368,20 @@ either shows in the other the next time you open it.
    the list.
 
 To leave it, tap another button on the bottom bar.
+
+**Opened from Trainability Studio.** Studio's Coach card lists what is
+waiting for you in Coach, such as *Clients with no program*. Tapping one
+opens Coach's **Clients** page showing only those clients:
+
+- A box at the top names the list and how many are on it, such as
+  **Clients with no program · 3**. The search and the tabs are hidden.
+- The lists are **Program changes asked for**, **Programs that have ended**,
+  **Programs ending this week**, **Clients with no program** and **Habits
+  slipping**. *No one, right now.* means nobody is on it any more.
+- Tap **Show everyone** to see your whole list again.
+
+Studio's **Messages to answer** opens **Messages**, and a client's name on
+Studio opens that client's page in Coach.
 
 ### 4.2 Reading the list
 
