@@ -269,7 +269,9 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           </p>
           {!making && data && (
             <div className="mt-3" data-programs-view="">
-              <SegRow pick label="Programs or templates" value={view} onPick={pickView}
+              {/* Grey, Studio's second tab look (Glenn, 1 Jan 2027: "the tab on this page should be the secondary
+                  color"): the bottom bar is the one lit row. */}
+              <SegRow label="Programs or templates" value={view} onPick={pickView}
                 items={[{ key: "programs", label: "Programs", figure: data.programs.length }, { key: "templates", label: "Templates", figure: (data.templates || []).length }]} />
             </div>
           )}

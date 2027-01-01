@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Programs · Templates and the designer's days in the grey tab look** (1 Jan 2027; Glenn, with the Programs page: "Also the tab on this page should be the secondary color, is there any other tab bands throughout the app that needs to change to secondary color?")
+
+Build 1.0.362. After /me's day band went grey (1.0.359), the Programs page's Programs · Templates band (src/tabs/ProgramsTab.jsx) and the trainer's own day band in the designer (src/programs/Designer.jsx, the same days as the client's) lose `pick`: Studio's second look, a grey track with the picked one on a raised chip, so the bottom bar is the one lit row. Every band in the app, listed for Glenn: already grey were Active · Archived (Programs), Active · Inactive… (Clients) and the four in Nutrition; still cerulean (`pick`) are a client's record tabs (ClientsTab.jsx), Review's sections (ReviewTab.jsx) and the log box's parts (LogSession.jsx), each the top row of its page or box, Studio's lilac place. Asked Glenn whether those three go grey too.
+
+- Screenshots at 390: Programs dark and light, the designer's days dark. 215 tests pass; check-ui passes; check-docs consistent; build good.
+
+Files: src/tabs/ProgramsTab.jsx, src/programs/Designer.jsx, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **/me's tabs titled like the Programs page, all but Today** (1 Jan 2027; Glenn, with /me's Progress tab (Your lifting at the top) and the trainer's Programs page: "I want to call this tab “Progress”. Also, lets make sure the title is displayed like the second screenshot. Do this for all tabs except for the home tab")
 
 Build 1.0.361. The tab was already named Progress on the bar (ME_TABS), but the bar shows icons only and the page had no title, only its cards' own headings. New `TabHead` in src/me/MePage.jsx, the trainer's Programs heading copied (src/tabs/ProgramsTab.jsx: `cx-display text-2xl` h1 on the page, not in a card, a `text-sm mt-1` muted line under it): **Progress** (*From the sessions you log.*), **Food** (*Your habits and daily targets.*), **Sessions** (*N sessions logged* / *Nothing logged yet*, as Programs gives its count). Today, the home tab, keeps its greeting card. The empty cards lost their own h1s (Progress, Food, Your sessions), now the tab's title; the Sessions list card lost its "Your sessions" heading, and its empty card now says only *On Today, tap Log this session when you train.* (the title's line already says Nothing logged yet). The cards' own headings (Your lifting, Your progress, Today's habits, Your daily targets) stay.

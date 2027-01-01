@@ -686,7 +686,8 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
         <div ref={tabsRef} className={`cx-day-tabs${tabsStuck ? " cx-glance-stuck" : ""}`} data-day-tabs="">
           {tabsStuck && <div className="text-xs font-semibold truncate mb-1 px-1" style={{ color: "var(--ink)" }}>{p.name}</div>}
           <div className="overflow-x-auto">
-            <SegRow pick fit className="min-w-max" label="Days" value={shown?.id} onPick={(k) => { setDayId(k); if (tabsStuck) tabsRef.current?.scrollIntoView?.({ block: "start" }); }} panelId="day-panel" idOf={(key) => `day-tab-${key}`}
+            {/* Grey, as the client's own day band on /me (Glenn, 1 Jan 2027: the secondary color for tab bands). */}
+            <SegRow fit className="min-w-max" label="Days" value={shown?.id} onPick={(k) => { setDayId(k); if (tabsStuck) tabsRef.current?.scrollIntoView?.({ block: "start" }); }} panelId="day-panel" idOf={(key) => `day-tab-${key}`}
               /* Only the day's name: its warnings stay inside it (Glenn, 30 Dec 2026: "Let's remove it from the tab band and
                  just keep it inside its tab instead"). */
               items={p.days.map(d => ({ key: d.id, label: d.name }))} />
