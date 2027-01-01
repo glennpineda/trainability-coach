@@ -22,6 +22,15 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach sometimes wouldn't scroll on the Duo shut, fixed** (1 Jan 2027; Glenn, with a screenshot of a program page on his Duo's outer screen in the Home Screen app: "Sometimes i find coach unacrollable, like i edited this program and when i saved it and went back to this screen, i couldn't scroll up and down anymore")
+
+Build 1.0.355. The cause: in the Home Screen app on the Duo (index.css, `@media (display-mode: standalone)`, build 1.0.249), the page is pinned (`html.cx-duo-sb:has(.cx-app-shell) body { overflow: hidden }`, `.cx-root` fixed to the screen's edges) so only the app's own column scrolls. But the column (`.cx-app-scroll`) is given `overflow-y: auto` only from 640px wide, where the shell is a card. The Duo shut is about 466 wide, so there the column had no scroll of its own and the pinned page couldn't move either: nothing scrolled. "Sometimes", most likely because iOS applies `:has()` rules again when the page changes (a dialog opening and closing, as after Save on the editor), which matches what Glenn saw. Reproduced in Chromium at 466 × 680 with the standalone block applied by hand: the page 843 tall in a 680 screen, neither the window nor the column moved.
+
+- src/index.css, the standalone block: `html.cx-duo-sb .cx-app-shell { display: flex; flex-direction: column; overflow: hidden; }` and `html.cx-duo-sb .cx-app-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }`, so the column scrolls at every width. After it, the same check scrolled the column 163px, with the header and the rail in place (screenshot). The open Duo (669 and 951 wide) already had these values from the card's rules. /me uses the same shell since 1.0.354, so the fix covers it too.
+- test/duo.test.mjs checks the rule. 208 tests pass; the build is good. Not tried on the Duo itself: Chromium can't act as a Home Screen app.
+
+Files: src/index.css, test/duo.test.mjs, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **/me in Coach's app frame with a bottom bar, and Settings on /me, as Studio's** (1 Jan 2027; Glenn: "Also, the size of /me here is not the same as /me on Studio. There's also no nav bar for the /me here?"; asked which tabs: "4 tabs (Recommended)"; then "Can we also have profile settings here like on Studio? Call the item on the account menu “Settings”. Move or accessibility and the face Id settings there?")
 
 Build 1.0.354. Copied from Studio (origin/main src/public/ClientPage.jsx): its /me wears the staff app's frame "width for width" (`iw-app-shell`, sm:max-w-2xl lg:max-w-4xl xl:max-w-5xl) with the staff BottomNav, Chat a button at the top not on the bar, and Settings (the "details" tab) opened from the account menu: who they are, then Your settings as lines (Communication, Kiosk PIN, Face ID, Accessibility…).

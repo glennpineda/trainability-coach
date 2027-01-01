@@ -42,6 +42,8 @@ test("on the Duo, /me is pinned to the screen like the app, so the clock's patch
   /* Since 1.0.354 /me wears the app's frame (.cx-app-shell), so the shell's pinning covers it; no rules of its own. */
   assert.match(css, /html\.cx-duo-sb:has\(\.cx-app-shell\) body \{ height: 100%; overflow: hidden;/);
   assert.doesNotMatch(css, /\.cx-me[ {>]/, "no /me-only page rules left");
+  /* 1.0.355: with the page pinned, the column itself scrolls at every width, or the Duo shut (under 640px) can't move. */
+  assert.match(css, /html\.cx-duo-sb \.cx-app-scroll \{ flex: 1; min-height: 0; overflow-y: auto;/);
 });
 
 test("the clock's patch shows only while the page reaches under the status bar", () => {

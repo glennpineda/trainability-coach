@@ -828,6 +828,12 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
   html.cx-duo-sb:has(.cx-app-shell), html.cx-duo-sb:has(.cx-app-shell) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   html.cx-duo-sb .cx-root:has(> .cx-app-shell) { position: fixed; inset: 0; height: auto !important; min-height: 0 !important; }
   html.cx-duo-sb .cx-app-shell { height: 100% !important; max-height: none !important; }
+  /* The column scrolls at every width (Glenn's Duo shut, 1 Jan 2027: "Sometimes i find coach unscrollable, like i edited
+     this program and when i saved it and went back to this screen, i couldn't scroll up and down anymore"). Below 640px
+     the shell isn't a card, so its column had no overflow of its own, while the page above was pinned: whenever iOS
+     applied the pinning (it re-reads :has() when a dialog comes and goes), nothing on the screen could move. */
+  html.cx-duo-sb .cx-app-shell { display: flex; flex-direction: column; overflow: hidden; }
+  html.cx-duo-sb .cx-app-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 }
 
 /* Wide screen, Studio's (its theme.jsx, .iw-wide; Glenn, 19 Oct 2026): the
