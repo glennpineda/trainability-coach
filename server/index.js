@@ -1823,6 +1823,34 @@ app.get("/api/me", asClient("GET /me", async (req, res, me) => {
   const out = await meAnswer(me);
   res.json(out.choose ? out : { ...out, ...(await coachHere(req, me) ? { coachHere: true } : {}) });
 }, { chosen: false }));
+/*
+ * Their next session with their trainer, for Today's card (Glenn, 1 Jan 2027: "Another card that should be shown is
+ * their next session (if they have a trainer)"). Read from Studio's schedule with their trainer's link, as the trainer's
+ * Clients list reads it (today.nextOf), kept two minutes per trainer so the page doesn't ask Studio on every visit.
+ * Only a trainer linked to Studio has a schedule, and only a client Studio knows is on it; otherwise, or when Studio is
+ * slow (5 seconds) or down, no card: `{ next: null }`. A trainer's own page has no trainer to see.
+ */
+const trainerSchedules = new Map();
+async function trainerSchedule(trainerId) {
+  const had = trainerSchedules.get(trainerId);
+  if (had && Date.now() - had.at < 120000) return had.appointments;
+  const a = await db.get(`SELECT studio_key FROM coach_accounts WHERE (studio_user_id = ? OR id = ?) AND studio_key <> ''`, [trainerId, trainerId]);
+  const key = a ? studioLink.open(a.studio_key) : "";
+  if (!key) return null;
+  const r = await fetch(`${STUDIO_ORIGIN}/api/appointments`, { headers: { Authorization: `Bearer ${key}`, "User-Agent": "Trainability Coach" },
+    redirect: "manual", signal: AbortSignal.timeout(5000) });
+  if (!r.ok) return null;
+  const appointments = (await r.json()).appointments || [];
+  trainerSchedules.set(trainerId, { at: Date.now(), appointments });
+  return appointments;
+}
+app.get("/api/me/next-session", asClient("GET /me/next-session", async (req, res, me) => {
+  const c = me.client;
+  if (Number(c.self) === 1 || !c.trainer_id) return res.json({ next: null });
+  const appointments = await trainerSchedule(c.trainer_id).catch((err) => { console.warn("A client's next session couldn't be read:", err.message); return null; });
+  const next = appointments ? today.nextOf({ today: dayOf(req), trainerId: c.trainer_id, appointments })[c.id] : null;
+  res.json({ next: next || null });
+}));
 app.post("/api/me/choose", asClient("POST /me/choose", async (req, res, me) => {
   if (!await portal.chooseClient(me, String(req.body?.clientId || ""))) return res.status(400).json({ error: "Choose one of the people shown.", code: "invalid" });
   const now = await meSession(req);

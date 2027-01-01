@@ -37,7 +37,7 @@ import { MonthBars, liftingWords } from "../clients/Lifting";
  * The four cards that opened Clients, Programs and Messages are gone: the bottom bar opens each.
  */
 
-function greeting(now = new Date()) {
+export function greeting(now = new Date()) {
   const h = now.getHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }

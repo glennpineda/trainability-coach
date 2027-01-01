@@ -22,6 +22,26 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me: a Programs tab (programs, then sessions), and Today a short summary** (1 Jan 2027; Glenn: "Actually lets create a Programs tab, move the full list of the current program and list other programs on your account underneath it, then out the Sessions under that again. Leave today with just a short summary of what was last session, and what should be logged next. Another card that should be shown is their next session (if they have a trainer)."; then, mid-build: "Today tab should have a card each with a summary of nutrition and progress too.")
+
+Build 1.0.364. Answered the earlier question (Your sessions onto Today) by a new layout instead.
+
+- The bar (src/me/MePage.jsx ME_TABS): **Today** (Home, the trainer's bar's icon), **Progress**, **Programs** (ClipboardList, the trainer's), **Food** (Progress first at Glenn's word: "Also switch order of progress and programs on nav bar"). Sessions is no longer a tab; a kept `sessions` tab opens Programs. Studio's program link (`fromStudio === "program"`) and a store purchase finishing now open Programs.
+- **Programs**: TabHead *Programs* with *N programs · N sessions logged*; the current program open at first (Program's new `defaultOpen`, also when there is only one), the others folded; Earlier programs; Your store programs and the Program Store card; then an h2 **Sessions** and the list (its first row without the line above it now that the heading sits outside the card). Empty: *Nothing logged yet. Tap Log this session on a program when you train.*
+- **Today's heading**, Studio's At a glance (Glenn, seeing the greeting card: "Can we copy the design on this top part like studio?"): no card, *At a glance · Friday, Jan 1* (the day in the accent) and the big *Good morning, Casey* under it, as Coach's HomeTab copies from Studio's TodayTab (HomeTab's `greeting` now exported). The old line about the page went; only *… hasn't given you a program here yet.* (or the trainer's own *You haven't given yourself a program yet…*) stays, with no program.
+- **Today** (new `TodayCards`): under the heading,
+  - **Your next session** (CalendarClock): new GET /api/me/next-session?today= (server/index.js). The trainer's Coach account found by `studio_user_id` or id with a `studio_key`; Studio's /api/appointments read with that key (5 s), kept 2 minutes per trainer (`trainerSchedules`); `today.nextOf` (the Clients list's) gives the client's next one not cancelled, not completed, from today. `{ next: null }` for a trainer's own page, no trainer, a trainer not linked, a client not on Studio's schedule (a Coach-kept cli…), or Studio failing. The card shows *Thursday, Jan 7, 7 AM* / *With Casey*, only when there is one.
+  - **Log next**: the current program's next day (`nextDayOf`: the day after the last one logged on it, round to the first; the first when none), minutes and sets, and a chevron: the whole card opens Programs on that day, the program open and scrolled to (sessionStorage `coach-me-day-<id>` read by Program's day state, then cleared). Built first with a Log this session button and a See the program link; Glenn, seeing it: "Let's just change the button into a chevron and just go there when the card is clicked".
+  - **Last session**: the newest session (*Wed, Dec 30 · Day A* / *Winter strength · 8 of 8 done · effort 7/10*); tap for its Workout done summary. None: *Nothing logged yet. Your last session shows here once you log one.*
+  - **Food** (Apple): GET /me/nutrition as the Food tab reads it; *1 of 2 habits done today* and *2,200 kcal · 150 g protein*, or *Daily targets: …*, or the best streak. Only with habits or targets. Tap for Food.
+  - **Progress** (ChartLine), first of the cards (Glenn, seeing them: "Let's put this on top"): *10,582 lb lifted in 6 months* / *Best month: December* (me.lifting, Lifting's `amount`), else *Towards muscle size*. Only once there is something. Tap for Progress.
+- The welcome box's Your sessions line: *… under your programs.*
+- test/me-next-session.test.mjs (new, 4 tests, stand-in Studio and a linked trainer): a Studio member of the trainer signs in by code; nothing booked is none; past, cancelled and another client's are skipped, the earliest coming one chosen (after a fresh server, the 2-minute keep shown by the unchanged answer before it); Studio failing is none and /me still answers; a trainer's own page is none.
+- MANUAL (the client page: the bar, Today's five cards, Programs with Sessions under it, the titles, the empty words). Screenshots at 390 with a logged session, two habits (one ticked) and targets: Today dark and light, Programs top and bottom. The next-session card wasn't seen on screen (no Studio in the cloud); its route is tested.
+- 219 tests pass; check-ui passes; check-docs consistent; build good.
+
+Files: server/index.js, src/me/MePage.jsx, src/me/MeParts.jsx, src/tabs/HomeTab.jsx, test/me-next-session.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Every tab band grey: a client's record, Review's sections, the log box's parts** (1 Jan 2027; Glenn, asked whether the last three cerulean bands go grey too: "Yes")
 
 Build 1.0.363. `pick` taken off the last three SegRows: the client's record tabs (src/tabs/ClientsTab.jsx), Review's section rows, the two-row phone layout and the one-row wide one (src/tabs/ReviewTab.jsx), and the log box's Session · Exercises · How it went (src/programs/LogSession.jsx). No band in the app is lit now: the bottom bar is the one lit row. SegRow's note says so; the `pick` look stays in SegRow and index.css for a row that needs it again.
@@ -3559,8 +3579,7 @@ putting you on your Clients list. The card shows:
 - **My training page**: opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
-  client does. It says *Your own training: the page your clients see.* To
-  come back, tap your initials at the top right, then **Back to Coach**, the
+  client does. To come back, tap your initials at the top right, then **Back to Coach**, the
   first row of the menu. The same row is there on any /me page opened in a
   browser that is signed in to Coach as you, such as your page as another
   trainer's client on the same email.
@@ -6432,14 +6451,35 @@ your member page.*
 **How the page is laid out.** It looks like Coach: on a tablet or computer,
 one rounded panel over Coach's blue background; on a phone, the whole
 screen. A bar floats at the bottom with four buttons, a picture on each:
-**Today** (a dumbbell), **Progress** (a rising line), **Food** (an apple)
-and **Sessions** (a clock with an arrow). Tap one to open it. The one you
+**Today** (a house), **Progress** (a rising line), **Programs** (a
+clipboard) and **Food** (an apple). Tap one to open it. The one you
 are on sits in a filled circle. Messages and the account menu stay at the
 top.
 
-**What they see.** On **Today**: *Hi Avery*, then *Your program from Casey
-Lane. Log a session when you train on your own, and Casey sees how it went.*
-Then their programs, as below, and the Program Store (5.9).
+**What they see.** On **Today**, at the top as on your **Home**: *At a glance ·
+Friday, Jan 1*, the day in blue, and under it *Good morning, Avery*
+(*Good afternoon* or *Good evening* later on). With no program yet, a line
+under it says so. Then a short summary, one card each:
+
+- **Progress**: what they lifted in the last 6 months and their best month
+  (*10,582 lb lifted in 6 months · Best month: December*), or what they are
+  working towards. Only once there is something to show. Tap it for
+  **Progress**.
+- **Your next session**: the day and time of their next session with you
+  (*Thursday, Jan 7, 7 AM · With Casey*), from your schedule in Studio. Only
+  when you are linked to Studio (2.4), they are on your schedule there and
+  something is booked; otherwise the card isn't there.
+- **Log next**: the day to do next on their current program, the one after
+  the day they last logged (round to the first), with its minutes and sets
+  and a **›**. Tap it to open **Programs** on that day, ready to **Log this
+  session**.
+- **Last session**: the last session logged (*Wed, Dec 30 · Day A*, the
+  program, how much was done and the effort). Tap it for its **Workout
+  done** summary. With none yet: *Nothing logged yet. Your last session
+  shows here once you log one.*
+- **Food**: how many of today's habits are ticked (*1 of 2 habits done
+  today*) and the daily calories and protein, or the best streak. Only once
+  you have set habits or targets (4.12). Tap it for **Food**.
 
 On **Food**, once you have set any (4.12), **Today's habits**: each habit due today with
 a box to tick (tap it again to untick), their streak, *1 of 3 today · tick
@@ -6456,8 +6496,9 @@ once there is something to show. With neither yet, it says *What you lift
 and your measurements show here once you've logged a few sessions.* Their
 Oura ring is here too (below).
 
-On **Today**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*).
-Each program is folded shut at first, showing just its name,
+On **Programs**, each program, a day at a time (the days on a band of tabs across the top, as on your program page), each with how long it takes and its sets in all (*45 min · 16–22 sets*).
+The current program is open, showing its exercises; the others are folded
+shut at first, showing just the name,
 **Log this session**, its note, the days and that line; tapping the line (the
 **⌄** at its end) opens it to show its exercises as you wrote them, the warm-up and cool-down, and *Last time* under each
 exercise. Coach IQ's notes, *Next time* and your own workings are never on
@@ -6466,22 +6507,24 @@ yours. A program with no exercises in it yet isn't shown. With no program
 yet it says *Casey Lane hasn't given you a program here yet.* Once you
 have made one current (5.5), it comes first, marked **Current**; the others
 are folded under **Earlier programs** (*1 to look back at*), with no **Log
-this session**. A program you hid isn't there.
+this session**. A program you hid isn't there. Under them are the programs
+they got from the Program Store and the store itself (5.9), then
+**Sessions**, the sessions they have logged (below).
 
-**Progress**, **Food** and **Sessions** each have their title at the top, as
-your **Programs** page has, with a line under it: *From the sessions you
-log.*, *Your habits and daily targets.*, and on Sessions how many are logged
-(*12 sessions logged*, or *Nothing logged yet*). **Today** has none: it
-starts with the greeting.
+**Programs**, **Progress** and **Food** each have their title at the top,
+as your **Programs** page has, with a line under it: how many programs and
+sessions (*1 program · 12 sessions logged*), *From the sessions you log.*,
+and *Your habits and daily targets.* **Today** has none: it starts with the
+greeting.
 
-On **Sessions**, the list shows every session logged, yours and theirs,
+Under **Sessions**, on **Programs**, the list shows every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
 when the workout ended (5.7), compared with the sessions before it
 (its column says **This one**), with the ring's or watch's heart rate over
 the times it was logged at; **Close** goes back. A session with no start
 or end says *Not kept* for the time, and has no heart rate. With none yet it
-says *On Today, tap Log this session when you train.*
+says *Nothing logged yet. Tap Log this session on a program when you train.*
 
 **A change they want to keep.** Logging, they can **Change something** as
 you can (5.7), and tick **Make this a permanent change**: *Asks your
@@ -6598,7 +6641,7 @@ back to signing in.
    for another day). It says *Day A logged.* Put away with the **⌄**, the
    workout keeps going, with the same *Workout on-going* card at the foot
    of their page to go back to it (5.7).
-3. On their page it shows under **Your sessions**, *logged by you*, with a
+3. On their page it shows under **Sessions** on their **Programs** tab, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
    it**). They can't change or delete one you logged.
 

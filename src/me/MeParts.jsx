@@ -70,7 +70,7 @@ export function MeWelcome({ me, onClose }) {
     [ClipboardList, "Your program", `What ${trainer} has planned for you, day by day, and how it went last time.`],
     [NotebookPen, "Log this session", `Training on your own? Log it, and ${trainer} sees how it went.`],
     [MessageCircle, "Messages", `Write to ${trainer}, and read what they send you.`],
-    [History, "Your sessions", `Every session logged, by you or by ${trainer}.`],
+    [History, "Your sessions", `Every session logged, by you or by ${trainer}, under your programs.`],
   ];
   return (
     <DialogShell title="Welcome to your page" onClose={onClose}

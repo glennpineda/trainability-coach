@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Apple, ChevronDown, ChevronRight, Dumbbell, History, KeyRound, NotebookPen, ScanFace, Store, Trash2, TrendingUp } from "lucide-react";
+import { Apple, CalendarClock, ChartLine, ChevronDown, ChevronRight, ClipboardList, History, Home, KeyRound, NotebookPen, ScanFace, Store, Trash2, TrendingUp } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { applyLook, lookOf, rememberLook, DEFAULT_LOOK } from "../lib/look";
 import { AccessibilityDialog } from "../chrome/AccessibilityDialog";
@@ -24,12 +24,14 @@ import { Progress } from "../clients/Progress";
 import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText, doneLine } from "../lib/workout-log";
+import { timeWords } from "../lib/client-next";
+import { greeting } from "../tabs/HomeTab";
 import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
 import { MeOura } from "../oura/MeOura";
 import { MeNutrition } from "./MeNutrition";
 import { StoreBrowse } from "../store/StoreBrowse";
 import { YourStorePrograms } from "../store/StoreBuy";
-import { Lifting } from "../clients/Lifting";
+import { Lifting, amount } from "../clients/Lifting";
 import { HowToLink, HowToSheet } from "./HowTo";
 import { SegRow } from "../chrome/SegRow";
 import { BottomNav } from "../chrome/BottomNav";
@@ -54,10 +56,14 @@ const dayText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US",
    nav bar for the /me here?"; "4 tabs"): Studio's /me wears its staff app's frame and bar, so this page wears Coach's.
    Messages stays a button at the top, as Studio's Chat does. */
 const ME_TABS = [
-  { id: "today", label: "Today", icon: Dumbbell },
+  /* Today, a short summary; Programs, their programs and then their sessions (Glenn, 1 Jan 2027: "lets create a
+     Programs tab, move the full list of the current program and list other programs on your account underneath it,
+     then put the Sessions under that again. Leave today with just a short summary"). The trainer's bar's icons. */
+  { id: "today", label: "Today", icon: Home },
+  /* Progress before Programs (Glenn: "Also switch order of progress and programs on nav bar"). */
   { id: "progress", label: "Progress", icon: TrendingUp },
+  { id: "programs", label: "Programs", icon: ClipboardList },
   { id: "food", label: "Food", icon: Apple },
-  { id: "sessions", label: "Sessions", icon: History },
 ];
 const ME_TAB_KEY = "coach-me-tab";
 /* To the top of the page: the window on a phone, the app's own column in the frame from a small tablet up. */
@@ -267,14 +273,16 @@ function setsOf(list) {
   return lo === hi ? `${lo} ${lo === 1 ? "set" : "sets"}` : `${lo}–${hi} sets`;
 }
 
-function Program({ p, units, onLog, trainerFirst }) {
+function Program({ p, units, onLog, trainerFirst, defaultOpen = false }) {
   const days = p.days.filter(d => d.exercises.length > 0);
-  const [at, setAt] = useState(0);
+  /* The day Today's Log next card chose (coach-me-day-<id>), else the first. */
+  const [at, setAt] = useState(() => { try { const i = days.findIndex(x => x.id === sessionStorage.getItem(`coach-me-day-${p.id}`)); return i >= 0 ? i : 0; } catch { return 0; } });
+  useEffect(() => { try { sessionStorage.removeItem(`coach-me-day-${p.id}`); } catch { /* not kept */ } }, [p.id]);
   /* An accordion (Glenn, 1 Jan 2027: "Can we make this card an accordion and just show the info i highlighted when
      closed?"): closed, the heading, Log this session, the notes, the day band and the day's minutes and sets; the
      day's line opens it (Studio's FoldCard, its InsightsFold.jsx: one chevron on the right, down while closed, up while
      open). Closed at first; kept for the visit per program, so coming back from logging finds it as it was. */
-  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(`coach-me-open-${p.id}`) === "1"; } catch { return false; } });
+  const [open, setOpen] = useState(() => { try { const k = sessionStorage.getItem(`coach-me-open-${p.id}`); return k ? k === "1" : defaultOpen; } catch { return defaultOpen; } });
   const toggle = () => setOpen(o => { try { sessionStorage.setItem(`coach-me-open-${p.id}`, o ? "0" : "1"); } catch { /* private mode */ } return !o; });
   const d = days[Math.min(at, days.length - 1)];
   if (!d) return null;
@@ -356,9 +364,9 @@ function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imp
     <section className="cx-card p-4 sm:p-5" data-me-sessions="">
       <Problem>{problem}</Problem>
       <ul>
-        {(all ? sessions : sessions.slice(0, SESSIONS_FIRST)).map(log => {
+        {(all ? sessions : sessions.slice(0, SESSIONS_FIRST)).map((log, i) => {
           return (
-            <li key={log.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: "1px solid var(--iron-line)" }}>
+            <li key={log.id} className={`flex items-center gap-3 ${i ? "py-2.5" : "pb-2.5"}`} style={i ? { borderTop: "1px solid var(--iron-line)" } : undefined}>
               <button type="button" className="min-w-0 flex-1 flex items-center gap-2 text-left" onClick={() => setSeeing(log)} data-me-session={log.id}
                 aria-label={`The summary of ${dayText(log.doneOn)}, ${log.dayName}`}>
                 <span className="min-w-0 flex-1">
@@ -397,6 +405,132 @@ function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imp
   );
 }
 
+/* The day to log next on a program: the one after the day last logged on it, round to the first; the first when none. */
+function nextDayOf(p, sessions) {
+  const days = p.days.filter(d => d.exercises.length > 0);
+  if (!days.length) return null;
+  const last = sessions.find(s => s.programId === p.id);
+  const at = last ? days.findIndex(d => d.id === last.dayId) : -1;
+  return days[at >= 0 ? (at + 1) % days.length : 0];
+}
+
+/*
+ * Today, a short summary (Glenn, 1 Jan 2027: "Leave today with just a short summary of what was last session, and what
+ * should be logged next. Another card that should be shown is their next session (if they have a trainer)"): their next
+ * session with their trainer (Studio's schedule, GET /me/next-session, only when one is booked), the last session logged
+ * (tap it for its summary, as on Programs), and the day to log next on the current program, with Log this session.
+ */
+function TodayCards({ me, onPrograms, onFood, onProgress, onSignedOut }) {
+  const [next, setNext] = useState(null);
+  const [food, setFood] = useState(null);
+  const [seeing, setSeeing] = useState(null);
+  useEffect(() => {
+    if (me.self || !me.trainerName) return undefined;
+    let live = true;
+    const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    apiRequest("GET", `/me/next-session?today=${today}`).then(r => { if (live) setNext(r.next || null); })
+      .catch(err => { if (err.status === 401) onSignedOut(); });
+    return () => { live = false; };
+  }, [me.client.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  /* Their food today, for its card (Glenn, 1 Jan 2027: "Today tab should have a card each with a summary of nutrition
+     and progress too"): the same answer the Food tab reads. */
+  useEffect(() => {
+    let live = true;
+    const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    apiRequest("GET", `/me/nutrition?today=${today}`).then(r => { if (live) setFood(r); }).catch(err => { if (err.status === 401) onSignedOut(); });
+    return () => { live = false; };
+  }, [me.client.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const current = me.programs.find(p => p.current && !p.earlier) || me.programs.find(p => !p.earlier);
+  const day = current ? nextDayOf(current, me.sessions) : null;
+  const last = me.sessions[0] || null;
+  const trainerFirst = me.trainerName ? me.trainerName.split(" ")[0] : "";
+  const label = "text-xs font-semibold uppercase tracking-wide";
+  const facts = day ? [day.minutes ? `${day.minutes} min` : null, setsOf(day.exercises)].filter(Boolean).join(" · ") : "";
+  return (
+    <>
+      {/* Progress, in a line or two: what they lifted in the last six months and their best month, or what they are
+          working towards. Only once there is something; tap for the Progress tab. First on Today (Glenn, 1 Jan 2027: "Let's put
+          this on top"). */}
+      {(me.lifting || me.progress) && (
+        <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" onClick={onProgress} data-me-progress-summary="">
+          <ChartLine size={24} aria-hidden="true" style={{ color: "var(--accent)", flexShrink: 0 }} />
+          <span className="min-w-0 flex-1">
+            <span className={`${label} block`} style={muted}>Progress</span>
+            <span className="font-medium block">{me.lifting
+              ? `${amount(me.lifting.totalKg, me.units).toLocaleString("en-US")} ${me.units === "metric" ? "kg" : "lb"} lifted in 6 months`
+              : `Towards ${me.progress.goalLabel.toLowerCase()}`}</span>
+            <span className="text-sm block" style={muted}>{me.lifting
+              ? [me.lifting.best ? `Best month: ${me.lifting.best.name}` : null, me.progress ? `towards ${me.progress.goalLabel.toLowerCase()}` : null].filter(Boolean).join(" · ")
+              : "From your logged sessions"}</span>
+          </span>
+          <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+        </button>
+      )}
+      {next && (
+        <section className="cx-card p-4 sm:p-5 flex items-center gap-3" data-me-next-session="">
+          <CalendarClock size={24} aria-hidden="true" style={{ color: "var(--accent)", flexShrink: 0 }} />
+          <div className="min-w-0">
+            <div className={label} style={muted}>Your next session</div>
+            <div className="font-medium">{new Date(`${next.date}T00:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}{next.start != null ? `, ${timeWords(next.start)}` : ""}</div>
+            <div className="text-sm" style={muted}>With {trainerFirst}</div>
+          </div>
+        </section>
+      )}
+      {/* The whole card opens the program on that day, a chevron at its end (Glenn, 1 Jan 2027: "Let's just change the
+          button into a chevron and just go there when the card is clicked"). */}
+      {day && (
+        <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" data-me-next-up=""
+          onClick={() => { try { sessionStorage.setItem(`coach-me-day-${current.id}`, day.id); sessionStorage.setItem(`coach-me-open-${current.id}`, "1"); } catch { /* not kept */ } onPrograms(current.id); }}>
+          <span className="min-w-0 flex-1">
+            <span className={`${label} block`} style={muted}>Log next</span>
+            <span className="font-medium block">{current.name}: {day.name}</span>
+            {facts && <span className="text-sm block" style={muted}>{facts}</span>}
+          </span>
+          <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+        </button>
+      )}
+      <section className="cx-card p-4 sm:p-5" data-me-last-session="">
+        <div className={label} style={muted}>Last session</div>
+        {last ? (
+          <button type="button" className="w-full flex items-center gap-2 text-left" onClick={() => setSeeing(last)} aria-label={`The summary of ${dayText(last.doneOn)}, ${last.dayName}`}>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{dayText(last.doneOn)} · {last.dayName}</span>
+              <span className="block text-sm" style={muted}>{last.programName} · {doneLine(last)}{last.details?.effort ? ` · effort ${last.details.effort}/10` : ""}</span>
+            </span>
+            <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+          </button>
+        ) : <p className="text-sm" style={muted}>Nothing logged yet. Your last session shows here once you log one.</p>}
+      </section>
+      {/* Food, in a line or two: today's habits ticked, the best streak, and the main daily targets. Only when there are
+          habits or targets; tap for the Food tab. */}
+      {food && (food.targets || food.habits?.length > 0) && (() => {
+        const due = food.habits.filter(h => h.dueToday);
+        const kept = due.filter(h => h.week?.find(w => w.day === food.today)?.kept).length;
+        const best = Math.max(0, ...food.habits.map(h => h.streak || 0));
+        const t = food.targets;
+        const aims = t ? [t.mode === "full" && t.kcal != null ? `${Number(t.kcal).toLocaleString("en-US")} kcal` : null, t.protein != null ? `${t.protein} g protein` : null].filter(Boolean) : [];
+        return (
+          <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" onClick={onFood} data-me-food-summary="">
+            <Apple size={24} aria-hidden="true" style={{ color: "var(--accent)", flexShrink: 0 }} />
+            <span className="min-w-0 flex-1">
+              <span className={`${label} block`} style={muted}>Food</span>
+              <span className="font-medium block">{due.length ? `${kept} of ${due.length} ${due.length === 1 ? "habit" : "habits"} done today` : aims.length ? `Daily targets: ${aims.join(" · ")}` : "Your habits and daily targets"}</span>
+              {(best > 1 || (due.length > 0 && aims.length > 0)) && (
+                <span className="text-sm block" style={muted}>{[best > 1 ? `Best streak ${best} days` : null, due.length && aims.length ? aims.join(" · ") : null].filter(Boolean).join(" · ")}</span>
+              )}
+            </span>
+            <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
+          </button>
+        );
+      })()}
+      {seeing && (
+        <SessionSummary log={seeing} self units={me.units} logs={me.sessions} onClose={() => setSeeing(null)}
+          day={me.programs.find(p => p.id === seeing.programId)?.days?.find(d => d.id === seeing.dayId) || null} />
+      )}
+    </>
+  );
+}
+
 export function MePage() {
   const [me, setMe] = useState(undefined); // undefined loading, null signed out
   const [down, setDown] = useState(false);  // the server couldn't be reached: not the same as signed out (review phase 6)
@@ -425,9 +559,9 @@ export function MePage() {
   /* The tab on screen, kept for this browser tab; a link back from Studio or a tracker opens its own. */
   const [tab, setTab] = useState(() => {
     if (fromStudio === "habits") return "food";
-    if (fromStudio === "program") return "today";
+    if (fromStudio === "program") return "programs";
     if (ouraBack) return "progress";
-    try { const t = sessionStorage.getItem(ME_TAB_KEY); return ME_TABS.some(x => x.id === t) ? t : "today"; } catch { return "today"; }
+    try { const t = sessionStorage.getItem(ME_TAB_KEY); return t === "sessions" ? "programs" : ME_TABS.some(x => x.id === t) ? t : "today"; } catch { return "today"; }
   });
   useEffect(() => { try { sessionStorage.setItem(ME_TAB_KEY, tab); } catch { /* not kept */ } }, [tab]);
   const scheme = useScheme({ black: true });
@@ -498,7 +632,7 @@ export function MePage() {
   const [storeGot, setStoreGot] = useState(0);
   const gotFromStore = async (title) => {
     try { setMe(await apiRequest("GET", "/me")); } catch (err) { if (err.status === 401) return signedOut(); }
-    setView("page"); setTab("today"); setStoreGot(n => n + 1); toTop();
+    setView("page"); setTab("programs"); setStoreGot(n => n + 1); toTop();
     if (title) setToast({ message: `${title} added`, id: Date.now() });
   };
   /* Back from the bank's own check (3-D Secure) on a card payment: finished here. */
@@ -578,35 +712,19 @@ export function MePage() {
               </div>
             )} />
           </>
-        ) : tab === "sessions" ? (
+        ) : tab === "programs" ? (
           <>
-          <TabHead title="Sessions" line={me.sessions.length ? `${me.sessions.length} ${me.sessions.length === 1 ? "session" : "sessions"} logged` : "Nothing logged yet"} data-me-tab-head="sessions" />
-          <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
-            empty={(
-              <div className="cx-card p-4 sm:p-5" data-me-sessions-empty="">
-                <p className="text-sm" style={muted}>On Today, tap Log this session when you train.</p>
+            <TabHead title="Programs" data-me-tab-head="programs"
+              line={me.programs.length ? `${me.programs.length} ${me.programs.length === 1 ? "program" : "programs"} · ${me.sessions.length ? `${me.sessions.length} ${me.sessions.length === 1 ? "session" : "sessions"} logged` : "nothing logged yet"}` : "No program yet"} />
+            {!me.programs.length && (
+              <div className="cx-card p-4 sm:p-5" data-me-programs-empty="">
+                <p className="text-sm" style={muted}>{me.self ? "You haven't given yourself a program yet. In Coach, tap New program and choose You." : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}</p>
               </div>
             )}
-            onDelete={async (log) => {
-              try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
-              catch (err) { if (err.status === 401) { signedOut(); return ""; } return err.message; }
-            }} />
-          </>
-        ) : (
-          <>
-            <div className="cx-card p-4 sm:p-5">
-              <h1 className="cx-display text-2xl">Hi {me.client.firstName}</h1>
-              <p className="text-sm" style={muted}>
-                {me.self ? (me.programs.length
-                  ? `Your own training: the page your clients see. Log a session when you train, and it's kept with your record in Coach.`
-                  : `You haven't given yourself a program yet. In Coach, tap New program and choose You.`)
-                  : me.programs.length ? `Your program${me.programs.length > 1 ? "s" : ""}${me.trainerName ? ` from ${me.trainerName}` : ""}. Log a session when you train on your own, and ${trainerFirst} sees how it went.`
-                  : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
-              </p>
-            </div>
-            {/* The current program, or every one when none is current; the others under Earlier programs (Glenn, 30 Dec
-                2026: "The client should be able to see past programs, unless the trainer decides to hide it"). */}
-            {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
+            {/* The current program in full, open at first; every one when none is current; the others under Earlier
+                programs (Glenn, 30 Dec 2026: "The client should be able to see past programs, unless the trainer decides
+                to hide it"). */}
+            {me.programs.filter(p => !p.earlier).map(p => <Program key={p.id} p={p} units={me.units} defaultOpen={!!p.current || me.programs.filter(x => !x.earlier).length === 1} trainerFirst={me.self ? null : me.trainerName ? me.trainerName.split(" ")[0] : "your trainer"} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} />)}
             {me.programs.some(p => p.earlier) && (
               <div className="cx-card p-4 sm:p-5" data-me-earlier="">
                 <Fold title="Earlier programs" said={`${me.programs.filter(p => p.earlier).length} to look back at`}>
@@ -616,6 +734,8 @@ export function MePage() {
                 </Fold>
               </div>
             )}
+            {/* What they got from the store, theirs whoever trains them (step 5; Get it again). */}
+            <YourStorePrograms onSignedOut={signedOut} refresh={storeGot} />
             {/* The Program Store (step 4; Glenn, 31 Dec 2026): only while the Primary Master has it open. */}
             {me.store && (
               <button type="button" className="cx-card p-4 sm:p-5 text-left flex items-center gap-3" onClick={() => { setView("store"); toTop(); }} data-me-store="">
@@ -627,8 +747,38 @@ export function MePage() {
                 <ChevronRight size={18} aria-hidden="true" style={muted} />
               </button>
             )}
-            {/* What they got from the store, theirs whoever trains them (step 5; Get it again). */}
-            <YourStorePrograms onSignedOut={signedOut} refresh={storeGot} />
+            {/* Their sessions, under their programs (Glenn, 1 Jan 2027: "then put the Sessions under that again"). */}
+            <h2 className="cx-display text-xl mt-2" data-me-sessions-head="">Sessions</h2>
+            <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
+              empty={(
+                <div className="cx-card p-4 sm:p-5" data-me-sessions-empty="">
+                  <p className="text-sm" style={muted}>Nothing logged yet. Tap Log this session on a program when you train.</p>
+                </div>
+              )}
+              onDelete={async (log) => {
+                try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
+                catch (err) { if (err.status === 401) { signedOut(); return ""; } return err.message; }
+              }} />
+          </>
+        ) : (
+          <>
+            {/* Studio's At a glance heading (its TodayTab; Coach's HomeTab), no card round it (Glenn, 1 Jan 2027: "Can we
+                copy the design on this top part like studio?"): the day in the accent, the greeting by name under it. The
+                line about the page stays only while there's no program, as the cards say the rest. */}
+            <div data-me-hello="">
+              <div className="text-sm font-medium" style={muted}>
+                At a glance<span> · </span><span style={{ color: "var(--accent)" }}>{new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
+              </div>
+              <h1 className="cx-display text-2xl mt-1">{greeting()}, {me.client.firstName}</h1>
+              {!me.programs.length && (
+                <p className="text-sm mt-1" style={muted}>
+                  {me.self ? `You haven't given yourself a program yet. In Coach, tap New program and choose You.`
+                    : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}
+                </p>
+              )}
+            </div>
+            <TodayCards me={me} onSignedOut={signedOut}
+              onPrograms={(pid) => { setTab("programs"); toTop(); if (pid) setTimeout(() => document.querySelector(`[data-me-program="${pid}"]`)?.scrollIntoView({ block: "start" }), 60); }} onFood={() => { setTab("food"); toTop(); }} onProgress={() => { setTab("progress"); toTop(); }} />
           </>
         )}
       </main>
