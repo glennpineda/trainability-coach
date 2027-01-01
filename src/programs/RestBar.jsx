@@ -16,36 +16,74 @@ export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60))
 const CHIME_KEY = "coach-rest-chime";
 const chimeKept = () => { try { return localStorage.getItem(CHIME_KEY) !== "off"; } catch { return true; } };
 
-/* One audio context, made on the tap that starts a rest: a phone plays sound only after a tap.
-   The chime wasn't heard on an iPhone (Glenn, 31 Dec 2026: "The chime is not playing after the countdown"). Two causes
-   on iOS: its silent switch mutes the page's sound unless the page says it plays short alerts (Safari's audioSession,
-   "transient", which also lowers music for a moment rather than stopping it); and a context made in a tap isn't
-   unlocked until a sound actually starts in that tap, so one silent instant is played then. A context found
-   suspended or interrupted at the end of a rest is resumed before the notes, not after. */
+/* One audio context, made on the tap that starts a rest: a phone plays sound only after a tap. First tried for the
+   iPhone (Glenn, 31 Dec 2026: "The chime is not playing after the countdown"): Safari's audioSession "transient", and
+   an instant of silence played in the tap to unlock the context. That wasn't enough (below). */
 let audio = null;
-const alerts = () => { try { if (navigator.audioSession) navigator.audioSession.type = "transient"; } catch { /* not offered */ } };
+/* Still not heard on his iPhone after that (Glenn, 1 Jan 2027: "Chime on timer still does not work"). Safari mutes
+   the page's Web Audio with the silent switch, whatever audioSession asks, but not a media player: so the chime is
+   now a short sound file (made here, the same two notes) played by one <audio> player. An iPhone lets a player that
+   was started in a tap play again later with no tap, so the tap that starts a rest plays an instant of silence
+   through it, and 0:00 plays the chime through the same player. Web Audio is kept only for where the player is
+   refused. */
+let player = null;
+let chimeUrl = null, hushUrl = null, unlocked = false;
+function wavUrl(seconds, fill) {
+  const rate = 22050, n = Math.max(1, Math.round(rate * seconds));
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, fill(i / rate))) * 32767, true);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+/* The two notes: 880 Hz, then 1318.5 Hz 0.16 s later, each up in 20 ms and fading over about 0.45 s. */
+const note = (t, f, d) => { const x = t - d; if (x < 0 || x > 0.5) return 0; const up = Math.min(1, x / 0.02); return Math.sin(2 * Math.PI * f * x) * up * 0.45 * Math.exp(-x * 9); };
+const urls = () => {
+  if (!chimeUrl) chimeUrl = wavUrl(0.7, (t) => note(t, 880, 0) + note(t, 1318.5, 0.16));
+  if (!hushUrl) hushUrl = wavUrl(0.05, () => 0);
+};
 export function wake() {
+  /* The player, started in the tap with silence. */
+  try {
+    urls();
+    if (!player) { player = new Audio(); player.preload = "auto"; player.setAttribute("playsinline", ""); }
+    /* Once is enough: an unlocked player stays so, and each play may pause music from another app. */
+    if (!unlocked) {
+      player.src = hushUrl;
+      const p = player.play();
+      p?.then?.(() => { unlocked = true; }, () => {});
+    }
+  } catch { /* no player here */ }
   try {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    alerts();
     if (!audio || audio.state === "closed") audio = new A();
     if (audio.state !== "running") audio.resume?.();
-    /* The unlock: an instant of silence, started in the tap. */
     const b = audio.createBuffer(1, 1, 22050), src = audio.createBufferSource();
     src.buffer = b; src.connect(audio.destination); src.start(0);
     return audio;
   } catch { return null; }
 }
-/* Two soft rising notes, about half a second. */
+/* The chime: through the player, or where that is refused, Web Audio. */
 export function chime() {
+  const webAudio = () => {
+    try {
+      const a = audio || wake();
+      if (!a) return;
+      if (a.state !== "running" && a.resume) { a.resume().then(() => notes(a), () => notes(a)); return; }
+      notes(a);
+    } catch { /* no sound here */ }
+  };
   try {
-    alerts();
-    const a = audio || wake();
-    if (!a) return;
-    if (a.state !== "running" && a.resume) { a.resume().then(() => notes(a), () => notes(a)); return; }
-    notes(a);
-  } catch { /* no sound here */ }
+    urls();
+    if (!player) return webAudio();
+    player.src = chimeUrl;
+    player.currentTime = 0;
+    const p = player.play();
+    if (p?.catch) p.catch(webAudio);
+  } catch { webAudio(); }
 }
 function notes(a) {
   const t = a.currentTime + 0.02;

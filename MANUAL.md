@@ -3137,8 +3137,9 @@ on):
    While it counts, the screen stays on.
 3. At 0:00 it chimes, and goes back to the five. The **bell** at the start
    of the bar turns the chime on (blue) or off (crossed out); the phone
-   remembers it. It sounds with an iPhone's ring switch on silent too, and
-   music playing only dips for it. The phone's volume has to be up.
+   remembers it. It plays as a short sound, the way a video does, so an
+   iPhone's ring switch on silent doesn't mute it, and music from another
+   app may pause for a moment. The phone's volume has to be up.
 
 **If the phone closes before you save.** What you type is kept on the
 phone as you type it. While a workout goes on it says *Kept on this phone as

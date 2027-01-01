@@ -8,6 +8,7 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The rest timer's chime plays as a short sound through the phone's media player, as Billy's voice does, so an iPhone on silent plays it too.
 - The session log has its own number pad: tapping a set's reps, time or weight opens a panel with the number in large type, what is known about the set (last time, best, Coach IQ, earlier today, the plan) to tap and use, and Next through the set and its superset. The phone's keyboard no longer comes up and nothing jumps.
 - A program's page is calmer (1.0.334, 1.0.335): **Edit** and a ⋯ sit at the top right of the program, as on a day; sending, printing, making it current, hiding it and the copies are under the ⋯.
 
