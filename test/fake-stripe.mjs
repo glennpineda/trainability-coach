@@ -13,13 +13,24 @@ import http from "node:http";
  *   POST /v1/accounts/:id/login_links  an Express dashboard link
  *   POST /_test/accounts/:id           tests move an account on: { complete: true } or { due: [...] }
  *
- * `created` counts accounts made, so a test can prove no duplicate.
+ *   POST /v1/payment_intents           a card payment (the Program Store, step 5); honours Idempotency-Key
+ *   GET  /v1/payment_intents/:id       as stored
+ *   POST /v1/payment_intents/:id/cancel
+ *   POST /v1/refunds                   the whole payment back
+ *   POST /_test/payment_intents/:id    tests move a payment on: { status: "succeeded" }
+ *
+ * `created` counts accounts made, so a test can prove no duplicate; `intents` holds the payments, `refunds` the refunds.
  */
 export function fakeStripe() {
   const accounts = new Map();
   const byKey = new Map();
   let n = 0;
-  const state = { accounts, created: 0, requests: [] };
+  const intents = new Map(), refunds = [];
+  const state = { accounts, created: 0, requests: [], intents, refunds };
+  /* A v1 form body's "metadata[saleId]" keys, as an object. */
+  const meta = (b) => (b.metadata && typeof b.metadata === "object" ? b.metadata
+    : Object.fromEntries(Object.entries(b).filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v])));
+  const pi = (x) => ({ object: "payment_intent", ...x, client_secret: `${x.id}_secret_test` });
   const v2error = (res, status, code, message) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: { type: "invalid_request_error", code, message } })); };
   const send = (res, body, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
   const shape = (a) => {
@@ -64,6 +75,27 @@ export function fakeStripe() {
       }
       m = /^\/v1\/accounts\/([^/]+)\/login_links$/.exec(url.pathname);
       if (req.method === "POST" && m) return send(res, { object: "login_link", url: `https://connect.stripe.test/express/${m[1]}` });
+      if (req.method === "POST" && url.pathname === "/v1/payment_intents") {
+        const key = req.headers["idempotency-key"];
+        if (key && byKey.has(key)) return send(res, pi(intents.get(byKey.get(key))));
+        const id = `pi_test${String(intents.size + 1).padStart(6, "0")}`;
+        const x = { id, amount: Number(body.amount), currency: body.currency, status: "requires_payment_method", receipt_email: body.receipt_email || null, metadata: meta(body) };
+        intents.set(id, x); if (key) byKey.set(key, id);
+        return send(res, pi(x));
+      }
+      m = /^\/v1\/payment_intents\/([^/]+)$/.exec(url.pathname);
+      if (req.method === "GET" && m) { const x = intents.get(m[1]); return x ? send(res, pi(x)) : v2error(res, 404, "resource_missing", "No such payment_intent"); }
+      m = /^\/v1\/payment_intents\/([^/]+)\/cancel$/.exec(url.pathname);
+      if (req.method === "POST" && m) { const x = intents.get(m[1]); if (!x) return v2error(res, 404, "resource_missing", "No such payment_intent"); x.status = "canceled"; return send(res, pi(x)); }
+      if (req.method === "POST" && url.pathname === "/v1/refunds") {
+        const x = intents.get(body.payment_intent);
+        if (!x || x.status !== "succeeded") return v2error(res, 400, "charge_not_refundable", "It wasn't paid");
+        const r = { id: `re_test${String(refunds.length + 1).padStart(6, "0")}`, object: "refund", payment_intent: x.id, amount: x.amount, status: "succeeded", metadata: meta(body) };
+        refunds.push(r);
+        return send(res, r);
+      }
+      m = /^\/_test\/payment_intents\/([^/]+)$/.exec(url.pathname);
+      if (req.method === "POST" && m) { const x = intents.get(m[1]); Object.assign(x, { status: body.status }); return send(res, pi(x)); }
       m = /^\/_test\/accounts\/([^/]+)$/.exec(url.pathname);
       if (req.method === "POST" && m) { const a = accounts.get(m[1]); Object.assign(a, body.complete ? { complete: true, due: [] } : {}, body.due ? { due: body.due, complete: false } : {}); return send(res, shape(a)); }
       v2error(res, 404, "not_found", `Not faked: ${req.method} ${url.pathname}`);

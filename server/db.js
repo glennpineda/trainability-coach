@@ -789,6 +789,42 @@ const SCHEMA = [
     by_name VARCHAR(200) NOT NULL DEFAULT '',
     created_at VARCHAR(32) NOT NULL
   )`,
+  /* The Program Store's sales, step 5 (server/store-sales.js; Glenn's tag "ord", 1 Jan 2027). One a program got, free
+     or paid: the template and the approved version, the buyer (their sign-in email, which stays theirs whoever trains
+     them, and who they were then), the name and price as sold, Stripe's ids and statuses only, a refund with who and
+     why, and the copy last made for them. status: started (a payment begun), paid, failed or refunded. */
+  `CREATE TABLE IF NOT EXISTS coach_store_sales (
+    id VARCHAR(40) PRIMARY KEY,
+    program_id VARCHAR(40) NOT NULL,
+    version_at VARCHAR(32) NOT NULL,
+    author_id VARCHAR(64) NOT NULL DEFAULT '',
+    buyer_email VARCHAR(190) NOT NULL,
+    buyer_client_id VARCHAR(40) NOT NULL DEFAULT '',
+    buyer_name VARCHAR(200) NOT NULL DEFAULT '',
+    buyer_trainer_id VARCHAR(64) NOT NULL DEFAULT '',
+    title VARCHAR(120) NOT NULL,
+    price_cents INT NOT NULL DEFAULT 0,
+    status VARCHAR(12) NOT NULL DEFAULT 'started',
+    not_for VARCHAR(2000) NOT NULL DEFAULT '',
+    payment_intent_id VARCHAR(64) NOT NULL DEFAULT '',
+    payment_status VARCHAR(32) NOT NULL DEFAULT '',
+    refund_id VARCHAR(64) NOT NULL DEFAULT '',
+    refunded_at VARCHAR(32) NOT NULL DEFAULT '',
+    refunded_by VARCHAR(200) NOT NULL DEFAULT '',
+    refund_why VARCHAR(400) NOT NULL DEFAULT '',
+    copy_program_id VARCHAR(40) NOT NULL DEFAULT '',
+    created_at VARCHAR(32) NOT NULL,
+    paid_at VARCHAR(32) NOT NULL DEFAULT ''
+  )`,
+  /* The program as a master approved it for the store (store-sales.js): every day and exercise, kept with the
+     version, so a buyer gets what was reviewed whatever the author changes after. */
+  `CREATE TABLE IF NOT EXISTS coach_store_copies (
+    program_id VARCHAR(40) NOT NULL,
+    version_at VARCHAR(32) NOT NULL,
+    body MEDIUMTEXT NOT NULL,
+    created_at VARCHAR(32) NOT NULL,
+    PRIMARY KEY (program_id, version_at)
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_client_sessions (
     token_hash VARCHAR(64) PRIMARY KEY,
     email VARCHAR(190) NOT NULL,
@@ -889,6 +925,8 @@ const COLUMNS = [
   /* A template's Store listing (server/store-listing.js; Glenn, 31 Dec 2026, step 1 of docs/PROGRAM-STORE.md): what
      the author writes, the price and the pictures' tags, as JSON. */
   ["coach_programs", "store_listing", "MEDIUMTEXT NULL"],
+  /* A client's program got from the Program Store: the sale it came from (store-sales.js). */
+  ["coach_programs", "store_sale_id", "VARCHAR(40) NOT NULL DEFAULT ''"],
   ["coach_program_days", "kind", "VARCHAR(16) NOT NULL DEFAULT 'full'"],
   /* A place that is one of Studio's (build 1.0.34; Glenn, 18 Oct 2026: "if
      the trainer is connected to a place in Studio, let's get that
@@ -998,6 +1036,8 @@ const INDEXES = [
   ["coach_program_exercises", ["program_id"]],
   ["coach_program_exercises", ["day_id"]],
   ["coach_program_history", ["program_id"]],
+  ["coach_store_sales", ["buyer_email"]],
+  ["coach_store_sales", ["program_id"]],
   ["coach_clients", ["trainer_id"]],
   ["coach_sessions", ["account_id"]],
   ["coach_places", ["trainer_id"]],

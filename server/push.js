@@ -62,11 +62,13 @@ export const PUSH_KIND_WORDS = {
   alerts: { label: "Business alerts", detail: "When something needs the business or a master: a trainer's credential has run out, a program is sent for the Program Store, a trainer asks to list." },
   /* A master's decision on a trainer's listing (store-review.js). */
   store_review: { label: "Your store listings", detail: "When a master lists your program on the Program Store, asks for changes, or lets you list." },
+  /* A client got a program from the Program Store (store-sales.js, step 5). */
+  store_bought: { label: "Programs your clients get from the store", detail: "When a client gets a program from the Program Store: it's in their programs as the current one, for you to look over." },
 };
 
 /** What a device may carry: a trainer's, whose clients all can write since phase 6, or a client's on /me (`isClient`). */
 export const kindsFor = (user) => (user?.isClient ? ["trainer_message", "new_program"]
-  : ["client_message", "client_pain", "client_change", "library_answer", "store_review", ...(user?.role === "master" ? ["alerts"] : [])]);
+  : ["client_message", "client_pain", "client_change", "library_answer", "store_review", "store_bought", ...(user?.role === "master" ? ["alerts"] : [])]);
 export const kindChoices = (user) => kindsFor(user).map(kind => ({ kind, ...PUSH_KIND_WORDS[kind] }));
 
 export const pushConfigured = () =>

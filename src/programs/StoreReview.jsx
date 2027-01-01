@@ -93,6 +93,8 @@ export function StoreReviewDialog({ onClose, onSignedOut }) {
                 </ul>}
           </section>
 
+          <StoreSales onSignedOut={onSignedOut} />
+
           <section aria-label="Trainers who may list" data-store-trainers="">
             <h3 className="text-sm font-semibold">Trainers who may list</h3>
             <p className="text-sm" style={muted}>A trainer sends programs for review only once a master lets them in. Turning it off keeps their programs on sale.</p>
@@ -111,6 +113,60 @@ export function StoreReviewDialog({ onClose, onSignedOut }) {
         </div>
       )}
     </DialogShell>
+  );
+}
+
+/*
+ * Sales (step 5; Glenn, 1 Jan 2027: "Start step 5"): every program got from the store, newest first, and a refund of
+ * the whole sale with a reason, Studio's rule for its refunds. Refunded, the copy is hidden from the buyer.
+ */
+function StoreSales({ onSignedOut }) {
+  const [data, setData] = useState(null);
+  const [asking, setAsking] = useState(null);
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => { apiRequest("GET", "/store/sales").then(setData).catch(err => { if (err.status === 401) onSignedOut?.(); else setError(err.message); }); }, []);
+  const refund = async () => {
+    setBusy(true); setError("");
+    try { setData(await apiRequest("POST", `/store/sales/${asking.id}/refund`, { why })); setAsking(null); setWhy(""); }
+    catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section aria-label="Sales" data-store-sales="">
+      <h3 className="text-sm font-semibold">Sales</h3>
+      {data && !data.cards && <p className="text-sm" style={muted}>Free programs only for now: card payments open once Coach's Stripe keys are set on the host.</p>}
+      {error && !asking && <p className="text-sm mt-1" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+      {!data ? (!error && <LoadingLine />) : data.sales.length === 0
+        ? <p className="text-sm mt-1" style={muted}>Nobody has got a program yet.</p>
+        : <ul className="mt-1 grid">{data.sales.map(x => (
+            <li key={x.id} className="py-2 border-t first:border-t-0 flex items-center gap-3" style={line} data-store-sale={x.status}>
+              <span className="min-w-0 flex-1">
+                <span className="font-medium block">{x.title}</span>
+                <span className="text-sm" style={muted}>{[x.buyer || "A client", x.priceCents ? money(x.priceCents) : "Free", dateWords(x.at)].join(" · ")}</span>
+                {x.status === "refunded" && <span className="text-xs block" style={muted}>Refunded {dateWords(x.refundedAt)}{x.refundedBy ? ` by ${x.refundedBy}` : ""}{x.refundWhy ? `: ${x.refundWhy}` : ""}</span>}
+              </span>
+              {x.status === "paid" && x.priceCents > 0 && (
+                <button type="button" className="cx-btn-row" onClick={() => { setAsking(x); setError(""); }} data-store-refund={x.id}>Refund</button>
+              )}
+            </li>))}
+          </ul>}
+      {asking && (
+        <DialogShell title={`Refund ${money(asking.priceCents)}?`} onClose={() => { if (!busy) { setAsking(null); setWhy(""); } }}
+          footer={<div className="cx-btn-share">
+            <button type="button" className="cx-btn-ember py-2.5 text-sm" disabled={busy || !why.trim()} aria-busy={busy} onClick={refund} data-store-refund-yes="">Refund</button>
+            <button type="button" className="cx-quiet py-2.5 text-sm" onClick={() => { setAsking(null); setWhy(""); }} disabled={busy}>Cancel</button>
+          </div>}>
+          <p className="text-sm" style={muted}>{asking.buyer || "The buyer"} gets back all of {money(asking.priceCents)} for “{asking.title}”, and it's hidden from their page. Their trainer still sees it and what they logged.</p>
+          <label className="grid gap-1 mt-3 text-sm">
+            <span>Why is it refunded?</span>
+            <input className="cx-input" value={why} maxLength={400} onChange={e => setWhy(e.target.value)} autoFocus data-store-refund-why="" />
+          </label>
+          {error && <p className="text-sm mt-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+        </DialogShell>
+      )}
+    </section>
   );
 }
 

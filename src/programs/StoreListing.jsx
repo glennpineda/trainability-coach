@@ -391,7 +391,7 @@ export function StorePreview({ p, onClose }) {
  * The program's page itself: the trainer's preview and the store's (step 4; src/store/StoreBrowse.jsx) draw the same.
  * `l` is the listing's shape: the words, `coverUrl`, `pictures`, `facts`, `author`, `categories`.
  */
-export function StoreProgramPage({ l, title, basedOn = null }) {
+export function StoreProgramPage({ l, title, basedOn = null, action = null }) {
   const a = l.author;
   const creds = credentialLine(a);
   const f = l.facts;
@@ -432,7 +432,7 @@ export function StoreProgramPage({ l, title, basedOn = null }) {
           </div>
           <div className="cx-card p-3 grid gap-2.5 text-sm" data-store-needs="">
             <div><div className="text-xs" style={muted}>What you'll need</div><div>{needWords(f)}</div></div>
-            {l.notFor && <div className="pt-2.5 border-t" style={line}><div className="text-xs" style={muted}>Not for</div><div>{l.notFor}</div></div>}
+            {l.notFor && <div className="pt-2.5 border-t" style={line}><div className="text-xs" style={muted}>Not for</div><div className="whitespace-pre-line">{l.notFor}</div></div>}
           </div>
           {l.about && <Words title="About the program" text={l.about} />}
           {l.forWho && <Words title="Who it's for" text={l.forWho} />}
@@ -464,7 +464,8 @@ export function StoreProgramPage({ l, title, basedOn = null }) {
               <div className="cx-display text-2xl">{l.priceCents != null ? money(l.priceCents) : "No price yet"}</div>
               <div className="text-xs" style={muted}>Updates from the author included</div>
             </div>
-            <button type="button" className="cx-btn-primary py-2.5 px-5 text-sm" disabled aria-disabled="true">{l.priceCents === 0 ? "Get it free" : "Get the program"}</button>
+            {/* The buyer's own button on /me (store/StoreBuy.jsx, step 5); elsewhere a picture of it. */}
+            {action || <button type="button" className="cx-btn-primary py-2.5 px-5 text-sm" disabled aria-disabled="true">{l.priceCents === 0 ? "Get it free" : "Get the program"}</button>}
           </div>
         </div>
       </div>

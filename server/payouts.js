@@ -299,6 +299,8 @@ const THIN_SECRET = () => String(process.env.STRIPE_THIN_WEBHOOK_SECRET || proce
 export function readSnapshot(raw, signature) {
   if (!SNAPSHOT_SECRET()) throw payoutsOff("Stripe's webhook secret isn't set on this copy of Coach.");
   const event = stripe().webhooks.constructEvent(raw, signature, SNAPSHOT_SECRET());
+  /* A Program Store payment (store-sales.js fromStripe): through, failed, or refunded in Stripe. */
+  if (["payment_intent.succeeded", "payment_intent.payment_failed", "charge.refunded"].includes(event.type)) return { type: event.type, object: event.data?.object || null };
   return event.type === "account.updated" || event.type.startsWith("capability.") ? (event.data?.object?.account || event.data?.object?.id || null) : null;
 }
 

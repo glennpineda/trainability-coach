@@ -1,4 +1,5 @@
 import express from "express";
+import * as storeSales from "./store-sales.js";
 import { timeCheck, setsToCut } from "../src/lib/time-fit.js";
 import { minutesBetween as minutesApart } from "../src/lib/workout-log.js";
 import * as programHistory from "./program-history.js";
@@ -113,7 +114,10 @@ const stripeHook = (read) => async (req, res) => {
     if (err.code === "payouts_off") return res.status(503).json({ error: err.message, code: err.code });
     return res.status(400).json({ error: "That isn't a webhook from Stripe.", code: "bad_signature" });
   }
-  try { if (accountId) await payouts.accountChanged(accountId); } catch (err) {
+  try {
+    if (accountId?.type) await storeSales.fromStripe(accountId.type, accountId.object);
+    else if (accountId) await payouts.accountChanged(accountId);
+  } catch (err) {
     console.error(`A Stripe webhook for ${accountId} couldn't be followed: ${err.message}`);
     return res.status(500).json({ error: "Try again", code: "failed" });
   }
@@ -3504,11 +3508,39 @@ app.get("/api/me/store/programs", asClient("GET /me/store/programs", async (_req
   if (!(await storeOpen())) return storeClosed(res);
   res.json(await storeShop.shelf());
 }));
-app.get("/api/me/store/programs/:id", asClient("GET /me/store/programs/one", async (req, res) => {
+app.get("/api/me/store/programs/:id", asClient("GET /me/store/programs/one", async (req, res, me) => {
   if (!(await storeOpen())) return storeClosed(res);
   const out = await storeShop.page(req.params.id);
   if (!out) return notFound(res);
-  res.json(out);
+  const had = (await storeSales.mine(me)).find(s => s.programId === out.id && s.status === "paid");
+  res.json({ ...out, buying: { on: true, cards: storeSales.paymentsOn(), soon: storeSales.SOON, key: storeSales.publishableKey() || null, ...(had ? { owned: had } : {}) } });
+}));
+
+/* Buying and getting a program, step 5 (store-sales.js; Glenn, 1 Jan 2027: "Start step 5"). The sale is the buyer's,
+   kept with their sign-in email; their copy goes in their trainer's list. Free now; a card once Coach's Stripe is set. */
+const storeAnswer = (res, out) => (out.error ? res.status(out.status || 400).json({ error: out.error, code: out.code, ...(out.saleId ? { saleId: out.saleId } : {}), ...(out.programId ? { programId: out.programId } : {}) }) : res.json(out));
+app.post("/api/me/store/programs/:id/get", asClient("POST /me/store/programs/get", async (req, res, me) => {
+  if (!(await storeOpen())) return storeClosed(res);
+  storeAnswer(res, await storeSales.getIt(me, req.params.id, { ticked: req.body?.ticked }));
+}));
+app.post("/api/me/store/sales/:id/finish", asClient("POST /me/store/sales/finish", async (req, res, me) => {
+  storeAnswer(res, await storeSales.finish(me, req.params.id));
+}));
+app.get("/api/me/store/mine", asClient("GET /me/store/mine", async (_req, res, me) => {
+  res.json({ sales: await storeSales.mine(me), open: await storeOpen() });
+}));
+app.post("/api/me/store/sales/:id/again", asClient("POST /me/store/sales/again", async (req, res, me) => {
+  storeAnswer(res, await storeSales.again(me, req.params.id));
+}));
+/* A master's list of sales and refunds (Settings › Business › Program Store). */
+app.get("/api/store/sales", asMaster("GET /store/sales", async (_req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json({ sales: await storeSales.sales(), cards: storeSales.paymentsOn() });
+}));
+app.post("/api/store/sales/:id/refund", asMaster("POST /store/sales/refund", async (req, res, user) => {
+  const out = await storeSales.refund(req.params.id, user, req.body?.why);
+  if (out.error) return storeAnswer(res, out);
+  res.json({ sales: await storeSales.sales(), cards: storeSales.paymentsOn() });
 }));
 
 /* The store's switch: the Primary Master's alone, closed until they open it (Glenn, 31 Dec 2026). */

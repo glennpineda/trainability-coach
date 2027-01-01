@@ -765,6 +765,9 @@ each one you want told.
      to the library, linked to one it has, or not added.*
    - **Your store listings**: *When a master lists your program on the
      Program Store, asks for changes, or lets you list.*
+   - **Programs your clients get from the store**: *When a client gets a
+     program from the Program Store: it's in their programs as the current
+     one, for you to look over.*
    - **Business alerts**, for masters only: *When something needs the
      business or a master: a trainer's credential has run out, a program is
      sent for the Program Store, a trainer asks to list.*
@@ -3547,6 +3550,36 @@ store (5.9), their page has a **Program Store** card under their programs:
 it shows the store, as in 5.9; **Your page** takes them back. While the
 store is closed, the card isn't there.
 
+**Getting a program from the store.** On a program's page in the store:
+
+1. They tap **Get it free**, or **Get the program** for one with a price.
+2. **Is this for you?** lists the program's *Not for* lines. They tick each
+   one to say it isn't them (*Not me: A recent back injury.*); *If any of
+   these is you, ask your trainer first.* It also says *Your trainer will
+   see you've started it, and can change anything that doesn't suit you.*
+3. Free: they tap **Get it free**. With a price: they tap **Next**, fill in
+   their card (or Apple Pay or Google Pay) and tap **Pay $19**. The card goes
+   straight to Stripe; Coach never sees it, and Stripe emails the receipt.
+4. Their page comes back with the program on it as the current one, and
+   *Strength Foundations added*.
+
+The program goes in **your** list for them, as the current program, exactly
+as a master approved it: changes its author made since don't come with it.
+You're told in your notifications (*Priya Shah has “Strength Foundations”
+from the Program Store*) and can change anything in it, as in any program.
+On its page it says where it came from.
+
+Until the business sets up card payments, a program with a price says
+**Buying opens soon** instead; free ones can be got.
+
+**Your store programs.** Under the Program Store card, their page lists what
+they've got from the store, with the price, the date, and *In your
+programs*, *Hidden by your trainer*, *Not in your programs now* or
+*Refunded*. It is theirs whoever trains them: if they change trainer, or
+the program leaves their programs (archived, say), **Get it again** puts a
+fresh copy in their current trainer's list, free. A program you only hid
+stays hidden.
+
 ### 5.9 Program templates
 
 A template is a program you keep to use for any client. It belongs to no
@@ -3746,8 +3779,9 @@ open or closed.
    **All** shows them all. Or type in **Find a program**: it finds the name,
    the one line, the author, the category and the tags.
 4. Tap a tile for the program's page, the same as **Preview** shows, as a
-   master approved it. **All programs** goes back. Nothing can be bought
-   yet: *Nothing can be bought yet. Buying comes next.*
+   master approved it. **All programs** goes back. In Coach the buy button
+   is only shown: *Clients get a program from the store on their own page*
+   (5.8).
 5. **Templates** at the top goes back to your templates.
 
 The store shows each program as a master approved it, with the author's
@@ -3769,7 +3803,15 @@ notifications when a trainer sends one or asks to list.
    write **What should they change?** and tap **Send to the trainer**.
 5. **On sale**: tap **Take it off sale** by one to take it down. Its trainer
    is told.
-6. **Trainers who may list**: the switch by each trainer lets them in or not.
+6. **Sales**: every program got from the store, newest first: the program,
+   who got it, the price (or *Free*) and the date. To give someone their
+   money back, tap **Refund** by the sale, write **Why is it refunded?** and
+   tap **Refund**. The whole price goes back to their card, the program is
+   hidden from their page, and the line says *Refunded*, when, by whom and
+   why. Their trainer still sees the program and what they logged. Until
+   the business's card payments are set up, it says *Free programs only for
+   now: card payments open once Coach's Stripe keys are set on the host.*
+7. **Trainers who may list**: the switch by each trainer lets them in or not.
    One who asked says *Asked to list* and the date. Turning it off stops them
    sending more; what is on sale stays.
 

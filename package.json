@@ -1,7 +1,7 @@
 {
   "name": "trainability-coach",
   "private": true,
-  "version": "1.0.350",
+  "version": "1.0.351",
   "codename": "Caesious",
   "type": "module",
   "scripts": {
@@ -21,6 +21,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
     "@mediapipe/tasks-vision": "^1.5.0",
+    "@stripe/react-stripe-js": "^2.9.0",
+    "@stripe/stripe-js": "^4.10.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.2",
     "express": "^5.2.1",

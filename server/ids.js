@@ -47,6 +47,8 @@ export const PREFIX = {
   formCheck: "frm",      // Billy's check of one filmed set: the stills, the numbers and his notes
   /* Glenn's tag, 1 Jan 2027 ("prh"). */
   programHistory: "prh", // one change to a program: what changed, before and after, who and why
+  /* Glenn's tag, 1 Jan 2027 ("ord"). */
+  storeSale: "ord",      // a program got from the Program Store, free or paid
 };
 
 const DIGITS = "0123456789";

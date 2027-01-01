@@ -82,7 +82,7 @@ test("a trainer with a phone to tell, a client and a program", async () => {
   const sub = { endpoint: `${pushSvc.url}/device-1`, keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url") } };
   const on = await call("trainer", "PUT", "/push", { subscription: sub });
   assert.equal(on.status, 200, JSON.stringify(on.body));
-  assert.deepEqual(on.body.kinds, ["client_message", "client_pain", "client_change", "library_answer", "store_review"], "a Coach account's device carries messages from clients, pain alerts, asked changes, library answers and store listings");
+  assert.deepEqual(on.body.kinds, ["client_message", "client_pain", "client_change", "library_answer", "store_review", "store_bought"], "a Coach account's device carries messages from clients, pain alerts, asked changes, library answers store listings and programs got from the store");
   const c = await call("trainer", "POST", "/clients", { firstName: "Avery", lastName: "Stone", email: "Avery@Example.test", phone: "415-555-0144" });
   clientId = c.body.clientId;
   program = (await call("trainer", "POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "full", minutes: 45 }], level: "beginner", name: "Home block" })).body;
@@ -103,7 +103,7 @@ test("a device's unticked kinds stay off; a kind added since it was turned on is
   const db = new DatabaseSync(dbPath);
   db.prepare("UPDATE coach_push_subscriptions SET kinds = 'client_message,client_pain', kinds_off = NULL WHERE endpoint LIKE '%/device-2'").run();
   db.close();
-  assert.deepEqual(await seen(), ["client_message", "client_pain", "client_change", "store_review"], "library answers stay off; the new kinds are on");
+  assert.deepEqual(await seen(), ["client_message", "client_pain", "client_change", "store_review", "store_bought"], "library answers stay off; the new kinds are on");
   await call("trainer", "POST", "/push/off", { endpoint: sub.endpoint });
 });
 

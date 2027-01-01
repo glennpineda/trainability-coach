@@ -421,7 +421,8 @@ ids and statuses are kept, never a bank detail. Off until the key is set:
 | Setting | |
 |---|---|
 | `STRIPE_SECRET_KEY` | A **test** key (`sk_test_…`). A live key is refused unless `NODE_ENV=production`. Connect must be on for the Stripe account; Global Payouts also needs Treasury. |
-| `STRIPE_WEBHOOK_SECRET` | The signing secret of the webhook endpoint `/api/stripe/webhook` (snapshot events: `account.updated`). |
+| `STRIPE_PUBLISHABLE_KEY` | The `pk_test_…` key of the same account and mode, for the Program Store's card form (step 5). A paid program says *Buying opens soon* until this and the secret key are set; a key of the other mode is ignored. |
+| `STRIPE_WEBHOOK_SECRET` | The signing secret of the webhook endpoint `/api/stripe/webhook` (snapshot events: `account.updated`; for the Program Store, `payment_intent.succeeded`, `payment_intent.payment_failed` and `charge.refunded`). |
 | `STRIPE_THIN_WEBHOOK_SECRET` | The signing secret of the event destination `/api/stripe/events` (thin events: `v2.core.account…`). Falls back to `STRIPE_WEBHOOK_SECRET`. |
 | `PAYOUTS_TAX_KEY` | 32 characters or more (`openssl rand -base64 32`), to seal W-8BEN forms. Lose it and signed forms can't be read. |
 

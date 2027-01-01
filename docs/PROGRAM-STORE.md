@@ -214,8 +214,25 @@ at any time.
    not (Templates › **Browse the Program Store**); on the client's /me a
    **Program Store** card only while the store is open. Not yet: Studio's
    members (step 6), buying (step 5).
-5. **Buying and getting it**: *Is this for you?*, the one-off payment, the
-   program on their /me, the receipt, refunds; their trainer told.
+5. **Buying and getting it**. Built (build 1.0.351; Glenn, 1 Jan 2027:
+   "Start step 5"; the sale's tag "ord"; whose list: "Their own trainer, but
+   what if we lose or change trainer? We need to be prepared for that";
+   "Free now, paid ready"). On a client's /me: *Is this for you?* with each
+   *Not for* line ticked, then a free program is theirs at once; a paid one
+   is Studio's pay page (Stripe's card form, one PaymentIntent a sale, the
+   receipt emailed by Stripe), finished from the page or Stripe's notice,
+   and says **Buying opens soon** until Coach's keys are set. The sale
+   (`coach_store_sales`, server/store-sales.js) is the buyer's, under their
+   sign-in email; the copy goes in their trainer's list as the current
+   program, as a master approved it (approval keeps every day and exercise,
+   `coach_store_copies`), and the trainer is told. **Your store programs**
+   on /me has **Get it again**: a fresh copy under whoever trains them now,
+   free, once the copy is gone. A master refunds the whole sale with a
+   reason (Settings › Program Store › **Sales**); the copy is hidden from the
+   buyer. Not yet: Studio's members (step 6: someone with no trainer in
+   Coach can't get one yet), disputes (`charge.dispute.*`), Apple Pay's
+   domain registration, *What's new* for buyers when an author's update is
+   approved, and the author's share (step 7).
 6. **Studio's members**: the Studio prompt, so Studio's /me shows the store.
 7. **Paying authors and ratings.**
 

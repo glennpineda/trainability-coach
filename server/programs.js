@@ -974,6 +974,8 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     asks: (await workoutLogs.asksOf([program.id])).get(program.id) || [],
     ...(Number(program.template) ? { ...madeOf(program), usedFor: await usedFor(trainerId, program.id) } : {}),
     ...(program.template_id ? { fromTemplate: await linkOf(trainerId, program, ctx) } : {}),
+    /* Got from the Program Store by the client (store-sales.js): the program it came from, its author and when. */
+    ...(program.store_sale_id ? { fromStore: await storeMark(program) } : {}),
   };
   /* About how long each day takes, all of it (src/lib/session-time.js). */
   const restDefault = ctx.taste?.usualRest(program.goal) ?? REST_DEFAULT;
@@ -1092,8 +1094,14 @@ function realTime(d, logs, first) {
   };
 }
 
+/* Where a program got from the Program Store came from, for its page. */
+async function storeMark(program) {
+  const sale = await get(`SELECT title, paid_at, created_at, status FROM coach_store_sales WHERE id = ?`, [program.store_sale_id]);
+  return { title: sale?.title || program.based_on_name, by: program.based_on_by || "", at: sale?.paid_at || sale?.created_at || program.created_at, refunded: sale?.status === "refunded" };
+}
+
 /* A row copied with some of it changed, as an INSERT. */
-const insertRow = (table, row) => {
+export const insertRow = (table, row) => {
   const keys = Object.keys(row);
   return run(`INSERT INTO ${table} (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`, keys.map(k => row[k]));
 };
@@ -1224,10 +1232,11 @@ export async function copyFor(trainerId, program, client, placeId, { name, level
  */
 
 /* A new program row's own marks: never current, hidden, a template or linked, whatever it was copied from. */
-const FRESH = {
+export const FRESH = {
   current: 0, hidden: 0, template: 0, made_by_id: "", made_by_name: "", from_program_id: "", from_program_name: "", from_client_name: "",
   based_on_id: "", based_on_name: "", based_on_by: "", origin_id: "", origin_name: "", origin_by: "",
   store_on: 0, store_at: "", store_by: "", store_off_at: "", store_listing: null, template_id: "", template_name: "", template_sync: 0, template_base: null,
+  store_sale_id: "",
 };
 
 /* What an exercise row is, for telling a change: the exercise and every part of its dose. */

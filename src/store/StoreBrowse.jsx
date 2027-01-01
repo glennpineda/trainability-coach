@@ -4,6 +4,7 @@ import { apiRequest } from "../lib/api";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { SearchBox } from "../chrome/ListParts";
 import { StoreProgramPage, money, LEVEL } from "../programs/StoreListing";
+import { GetProgram } from "./StoreBuy";
 
 /*
  * The Program Store to browse, step 4 (Glenn, 31 Dec 2026: "Start step 4"; docs/PROGRAM-STORE.md): the programs on
@@ -11,7 +12,8 @@ import { StoreProgramPage, money, LEVEL } from "../programs/StoreListing";
  * of categories over a grid of tiles, a square picture, the name and the price each; here in Coach's colours.
  *
  * The same in Coach (`base` "/store", for anybody signed in, open or not) and on a client's /me (`base` "/me/store",
- * only while the store is open). Nothing can be bought yet: that is step 5.
+ * only while the store is open). On /me (`buy`), each page has its Get button (StoreBuy.jsx, step 5); in Coach it is
+ * only shown, since a program is got by the client it's for.
  */
 const muted = { color: "var(--iron)" };
 
@@ -21,7 +23,7 @@ const matches = (t, q, categories) => {
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 };
 
-export function StoreBrowse({ base, onBack, onSignedOut, backLabel = "Back" }) {
+export function StoreBrowse({ base, onBack, onSignedOut, backLabel = "Back", buy = false, onGot }) {
   const [shelf, setShelf] = useState(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -45,9 +47,12 @@ export function StoreBrowse({ base, onBack, onSignedOut, backLabel = "Back" }) {
         <div className="cx-card px-4 py-2.5"><button type="button" className="cx-link text-sm" onClick={() => setOpen(null)} data-store-browse-back=""><ArrowLeft size={16} aria-hidden="true" /> All programs</button></div>
         {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
         {!page ? (!error && <LoadingLine />) : (
-          <div className="cx-card overflow-hidden"><StoreProgramPage l={page} title={page.title} /></div>
+          <div className="cx-card overflow-hidden">
+            <StoreProgramPage l={page} title={page.title}
+              action={buy ? <GetProgram page={page} onSignedOut={onSignedOut} onGot={(programId) => onGot?.({ programId, title: page.title })} /> : null} />
+          </div>
         )}
-        <p className="text-xs text-center px-3 py-1.5 rounded-lg justify-self-center" style={{ ...muted, background: "var(--chalk)" }}>Nothing can be bought yet. Buying comes next.</p>
+        {!buy && <p className="text-xs text-center px-3 py-1.5 rounded-lg justify-self-center" style={{ ...muted, background: "var(--chalk)" }}>Clients get a program from the store on their own page.</p>}
       </div>
     );
   }

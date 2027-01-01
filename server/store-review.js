@@ -157,6 +157,8 @@ export async function approve(program, full, master) {
   const next = { ...l, review: null, off: false, live: { at, by: { id: master.id, name: master.name || "" }, words: wordsOf(l), program: fingerprint(full), facts: factsOf(full) },
     history: step(l, "Approved and listed", master) };
   await saveListing(program, next);
+  /* The program as approved, every day and exercise, for what buyers get (store-sales.js, step 5). */
+  await (await import("./store-sales.js")).keepApproved(program.id, at);
   await removeUnused(program, l.live, next);
   await tellTrainer(program.trainer_id, `"${l.title || program.name}" is on the Program Store`,
     `${master.name || "A master"} approved "${l.title || program.name}". It's listed on the Program Store as you sent it.`);

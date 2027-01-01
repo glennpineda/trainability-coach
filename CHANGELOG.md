@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The Program Store, step 5: clients get a program on their page, after *Is this for you?*. A free one is theirs at once, in their trainer's list as the current program, exactly as a master approved it; the trainer is told. *Your store programs* keeps what they got, with *Get it again* after a change of trainer. Paid programs are ready behind Coach's Stripe keys (*Buying opens soon* until then), and masters see every sale and refund one with a reason.
+
 - The rest chime plays the way Billy's voice does on an iPhone, with nothing else of the page's sound running at the time. Turning the bell on plays it once, to check you hear it.
 
 - Every change to a program is kept in its **History** (⋯ → History), with who made it, where it came from and an optional **Why?** written in the edit box. From the third timed session of a day, the workout's summary compares its time with the plan and offers **Plan N min** or **Take off N sets**, kept in History with the reason.

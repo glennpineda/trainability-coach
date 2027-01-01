@@ -22,6 +22,31 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Program Store step 5: buying and getting a program** (1 Jan 2027; Glenn: "Start step 5"; the sale's tag: "ord"; whose list a program goes in: "Their own trainer, but what if we lose or change trainer? We need to be prepared for that"; scope: "Free now, paid ready")
+
+Build 1.0.351. Step 5 of docs/PROGRAM-STORE.md. Studio's online payment is the template: server/pay-links.js (startPay/finishPay/finishFromNotice: one PaymentIntent with an idempotency key and metadata, `payment_method_types: ["card"]`, finished from the page or Stripe's notice, refunds with an idempotency key) and src/public/PayPage.jsx (Stripe Elements in `mode: "payment"`, `elements.submit()`, the payment begun on the server, `confirmPayment` with `redirect: "if_required"`, then finished on the server; its OUTAGE words "Card payments aren't working right now. Please try again later."; PaymentElement with tabs, Apple Pay and Google Pay, no Link). Studio's stripeAppearance (components/PaymentMethodDialog.jsx) is copied with Coach's tokens read off the page. Studio's refund rule: the whole sale, with a reason.
+
+How it works:
+- **The sale is the buyer's.** `coach_store_sales` (ids `ord`, Glenn's tag, in server/ids.js): the template and the approved version (`live.at`), the author, the buyer's sign-in email (lower-case), client id, name and trainer at the time, the title and price as sold, the Not for lines ticked, Stripe's PaymentIntent id and status only, the refund (id, when, who, why), the copy last made, created and paid times. status: started, paid, failed, refunded. Indexed on buyer_email and program_id. coach-clients.js `moved` carries buyer_client_id over when a client moves into Studio.
+- **What a buyer gets is what a master approved.** Approving (store-review.js approve) now calls `keepApproved`, which keeps every day and exercise row, with each exercise's name, as JSON in `coach_store_copies` (program_id, version_at). A program approved before this build has no copy: the first buyer's request keeps one if the template's fingerprint still matches what was approved; otherwise *This program is being updated by its author. Try again in a day or two.* until it's sent again. The test proves it: the author deletes an exercise after approval and the buyer still gets every row.
+- **The copy** (`makeCopy`) goes in the buyer's trainer's list (me.client.trainer_id, client_id = the client), named as sold, with based_on/origin set to the template and its author's shown name, FRESH marks, no place, and a new column `coach_programs.store_sale_id`. Exercises the library doesn't have (the author's own) keep their name as display_name. It's made current (programs.setCurrent). The program's page gets `fromStore {title, by, at, refunded}`. The trainer is told by push, a new kind **store_bought** ("Programs your clients get from the store"), not for their own /me.
+- **Getting one** (`getIt`, `POST /api/me/store/programs/:id/get {ticked}`): every Not for line ticked or 400 not_for; already paid for gives 409 owned; someone with no trainer in Coach gets 409 no_trainer (Studio's members are step 6). Free: a paid sale and the copy at once. Paid: 503 payments_off *Buying programs with a card opens soon…* without keys (`paymentsOn()`: payouts' secret key set and a `pk_` STRIPE_PUBLISHABLE_KEY of the same mode, `publishableKey()` as Studio's publishableFor); otherwise a started sale and a PaymentIntent (receipt_email the buyer's, metadata flow store_sale and saleId, idempotency `store-sale:<id>`). Pressing again reuses the open one at the same price and version; one already succeeded is settled; a stale one is cancelled.
+- **Finishing**: `POST /api/me/store/sales/:id/finish` retrieves the PaymentIntent and settles when it succeeded; Stripe's webhook (payouts.readSnapshot now returns `{type, object}` for payment_intent.succeeded, payment_intent.payment_failed and charge.refunded, and index.js hands those to `storeSales.fromStripe`) does the same. `settle` flips started/failed to paid in one UPDATE, so the copy and the notification happen once whichever comes first (the test sends the webhook after the page finished: one copy). Back from a bank's 3-D Secure, /me reads `?store=<sale>` and finishes it.
+- **Your store programs** (`GET /api/me/store/mine`): paid and refunded sales by email, each with its copy for the client now (not archived, under their current trainer) and `canGetAgain` when there is none. **Get it again** (`POST /api/me/store/sales/:id/again`) makes a fresh copy under whoever trains them now, free, and tells that trainer ("… got … again"). A copy the trainer hid stays hidden (their call). Works while the store is closed.
+- **A master's sales and refunds**: `GET /api/store/sales`, `POST /api/store/sales/:id/refund {why}`: a reason first, free ones can't be refunded, once only, Stripe refunds the whole payment (idempotency `store-refund:<id>`), the sale is marked refunded with who and why, and every copy from it is hidden from the buyer (the trainer still sees it and its logs). A refund made in Stripe's dashboard arrives as charge.refunded and does the same.
+- /me's store page now carries `buying {on, cards, soon, key, owned}`.
+
+Screens:
+- src/store/StoreBuy.jsx (new): `GetProgram` (Get it free / Get the program; *You have this program*; *Buying opens soon*), the **Is this for you?** dialog (*This program isn't for everyone. Tick each line to say it isn't you:*, a box per line *Not me: …*, *If any of these is you, ask your trainer first.*, *Your trainer will see you've started it, and can change anything that doesn't suit you.*), the card step (Stripe.js and react-stripe-js imported only then; *Your card goes straight to Stripe. Coach never sees it. A receipt is emailed to you.*; **Pay $19**), and `YourStorePrograms` (each with price, date and *In your programs* / *Hidden by your trainer* / *Not in your programs now* / *Refunded*; **Get it again**; *Yours to keep. If your trainer changes, or it leaves your programs, tap Get it again for a fresh copy, free.*).
+- StoreBrowse takes `buy` and `onGot`; StoreProgramPage takes an `action` in place of its pictured button. In Coach the page says *Clients get a program from the store on their own page.* (was *Nothing can be bought yet. Buying comes next.*). The page's Not for keeps its lines.
+- MePage: after getting one, their page again, reloaded, with the toast *Strength Foundations added*; Your store programs under the Program Store card. Its new hooks sit above the early returns.
+- StoreReview.jsx: a **Sales** section between On sale and Trainers who may list, with **Refund** opening *Refund $19?* (*… gets back all of $19 for “…”, and it's hidden from their page. Their trainer still sees it and what they logged.*, **Why is it refunded?**, Refund in ember and Cancel).
+- `npm install @stripe/stripe-js @stripe/react-stripe-js` (Studio's packages).
+
+Checks: test/store-sales.test.mjs (new, 2 tests): a free program with the Not for ticks, the copy as approved after the author's later change, current, credited, not the author's, owned, archived and got again; a paid one through test/fake-stripe.mjs (now with payment_intents create/retrieve/cancel and refunds), reused on a second press, not finished before it succeeds, finished from the page then the webhook with one copy, a second buyer finished by the webhook alone, the master's list, a refund needing a reason, free not refundable, the copy hidden, once only; and a second server without keys answering payments_off while a free one is still got. me-flow's kinds lists gained store_bought. 208 tests pass; check-ui passes; check-docs consistent; the build is good. Screenshots at phone width: the paid page's *Buying opens soon*, Is this for you? half ticked, the program on /me after getting it with the toast, Your store programs with Get it again, the master's Sales and the refund dialog. Not tested here: the real Stripe card form, which needs Coach's sandbox keys on the host (Glenn's to set: STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET with the three payment events added to the endpoint). Not yet: disputes, Apple Pay's domain registration, *What's new* for buyers, the author's share (step 7), Studio's members (step 6).
+
+Files: server/store-sales.js (new), server/db.js, server/ids.js, server/programs.js, server/store-review.js, server/payouts.js, server/push.js, server/coach-clients.js, server/index.js, src/store/StoreBuy.jsx (new), src/store/StoreBrowse.jsx, src/programs/StoreListing.jsx, src/programs/StoreReview.jsx, src/me/MePage.jsx, test/store-sales.test.mjs (new), test/fake-stripe.mjs, test/me-flow.test.mjs, package.json, package-lock.json, MANUAL.md, README.md, docs/PROGRAM-STORE.md, CHANGELOG.md.
+
 **The rest chime, the third time: played the way Studio's Billy is** (1 Jan 2027; Glenn: "Chime is still not playing", after 1.0.345's media player). Build 1.0.349.
 
 Billy's voice plays on Glenn's iPhone, so the chime was set beside Studio's src/hooks/useSpeech.js and the differences taken out (src/programs/RestBar.jsx):
@@ -3627,6 +3652,9 @@ each one you want told.
      to the library, linked to one it has, or not added.*
    - **Your store listings**: *When a master lists your program on the
      Program Store, asks for changes, or lets you list.*
+   - **Programs your clients get from the store**: *When a client gets a
+     program from the Program Store: it's in their programs as the current
+     one, for you to look over.*
    - **Business alerts**, for masters only: *When something needs the
      business or a master: a trainer's credential has run out, a program is
      sent for the Program Store, a trainer asks to list.*
@@ -6409,6 +6437,36 @@ store (5.9), their page has a **Program Store** card under their programs:
 it shows the store, as in 5.9; **Your page** takes them back. While the
 store is closed, the card isn't there.
 
+**Getting a program from the store.** On a program's page in the store:
+
+1. They tap **Get it free**, or **Get the program** for one with a price.
+2. **Is this for you?** lists the program's *Not for* lines. They tick each
+   one to say it isn't them (*Not me: A recent back injury.*); *If any of
+   these is you, ask your trainer first.* It also says *Your trainer will
+   see you've started it, and can change anything that doesn't suit you.*
+3. Free: they tap **Get it free**. With a price: they tap **Next**, fill in
+   their card (or Apple Pay or Google Pay) and tap **Pay $19**. The card goes
+   straight to Stripe; Coach never sees it, and Stripe emails the receipt.
+4. Their page comes back with the program on it as the current one, and
+   *Strength Foundations added*.
+
+The program goes in **your** list for them, as the current program, exactly
+as a master approved it: changes its author made since don't come with it.
+You're told in your notifications (*Priya Shah has “Strength Foundations”
+from the Program Store*) and can change anything in it, as in any program.
+On its page it says where it came from.
+
+Until the business sets up card payments, a program with a price says
+**Buying opens soon** instead; free ones can be got.
+
+**Your store programs.** Under the Program Store card, their page lists what
+they've got from the store, with the price, the date, and *In your
+programs*, *Hidden by your trainer*, *Not in your programs now* or
+*Refunded*. It is theirs whoever trains them: if they change trainer, or
+the program leaves their programs (archived, say), **Get it again** puts a
+fresh copy in their current trainer's list, free. A program you only hid
+stays hidden.
+
 #### 5.9 Program templates
 
 A template is a program you keep to use for any client. It belongs to no
@@ -6608,8 +6666,9 @@ open or closed.
    **All** shows them all. Or type in **Find a program**: it finds the name,
    the one line, the author, the category and the tags.
 4. Tap a tile for the program's page, the same as **Preview** shows, as a
-   master approved it. **All programs** goes back. Nothing can be bought
-   yet: *Nothing can be bought yet. Buying comes next.*
+   master approved it. **All programs** goes back. In Coach the buy button
+   is only shown: *Clients get a program from the store on their own page*
+   (5.8).
 5. **Templates** at the top goes back to your templates.
 
 The store shows each program as a master approved it, with the author's
@@ -6631,7 +6690,15 @@ notifications when a trainer sends one or asks to list.
    write **What should they change?** and tap **Send to the trainer**.
 5. **On sale**: tap **Take it off sale** by one to take it down. Its trainer
    is told.
-6. **Trainers who may list**: the switch by each trainer lets them in or not.
+6. **Sales**: every program got from the store, newest first: the program,
+   who got it, the price (or *Free*) and the date. To give someone their
+   money back, tap **Refund** by the sale, write **Why is it refunded?** and
+   tap **Refund**. The whole price goes back to their card, the program is
+   hidden from their page, and the line says *Refunded*, when, by whom and
+   why. Their trainer still sees the program and what they logged. Until
+   the business's card payments are set up, it says *Free programs only for
+   now: card payments open once Coach's Stripe keys are set on the host.*
+7. **Trainers who may list**: the switch by each trainer lets them in or not.
    One who asked says *Asked to list* and the date. Turning it off stops them
    sending more; what is on sale stays.
 

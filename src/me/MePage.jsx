@@ -28,6 +28,7 @@ import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "
 import { MeOura } from "../oura/MeOura";
 import { MeNutrition } from "./MeNutrition";
 import { StoreBrowse } from "../store/StoreBrowse";
+import { YourStorePrograms } from "../store/StoreBuy";
 import { Lifting } from "../clients/Lifting";
 import { HowToLink, HowToSheet } from "./HowTo";
 import { SegRow } from "../chrome/SegRow";
@@ -444,6 +445,22 @@ export function MePage() {
       </Frame>
     );
   }
+  /* A program got from the store: their page again, with it on, and a short word (step 5). */
+  const [storeGot, setStoreGot] = useState(0);
+  const gotFromStore = async (title) => {
+    try { setMe(await apiRequest("GET", "/me")); } catch (err) { if (err.status === 401) return signedOut(); }
+    setView("page"); setStoreGot(n => n + 1); window.scrollTo?.({ top: 0 });
+    if (title) setToast({ message: `${title} added`, id: Date.now() });
+  };
+  /* Back from the bank's own check (3-D Secure) on a card payment: finished here. */
+  useEffect(() => {
+    const sale = new URLSearchParams(window.location.search).get("store");
+    if (!sale || !me) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    apiRequest("POST", `/me/store/sales/${encodeURIComponent(sale)}/finish`)
+      .then(d => (d.got ? gotFromStore("Your program") : setToast({ message: "Your payment is still going through", id: Date.now() })))
+      .catch(() => {});
+  }, [!!me]);
   if (me === undefined) return <div className="min-h-dvh" style={{ background: "var(--ground)" }} />;
   if (!me) return <Frame><CodeSignIn onIn={setMe} /></Frame>;
   if (me.choose) return <Frame><Choose choices={me.choose} onIn={setMe} onOut={signOut} /></Frame>;
@@ -476,7 +493,8 @@ export function MePage() {
           <MeMessages me={me} onBack={() => setView("page")} onSignedOut={signedOut} onRead={() => setMe(m => (m ? { ...m, unread: 0 } : m))} />
         ) : view === "store" && me.store ? (
           /* The Program Store (step 4), only while it is open. */
-          <StoreBrowse base="/me/store" onBack={() => setView("page")} backLabel="Your page" onSignedOut={signedOut} />
+          <StoreBrowse base="/me/store" onBack={() => setView("page")} backLabel="Your page" onSignedOut={signedOut} buy
+            onGot={async ({ title }) => { await gotFromStore(title); }} />
         ) : (
           <>
             <div className="cx-card p-4 sm:p-5">
@@ -520,6 +538,8 @@ export function MePage() {
                 <ChevronRight size={18} aria-hidden="true" style={muted} />
               </button>
             )}
+            {/* What they got from the store, theirs whoever trains them (step 5; Get it again). */}
+            <YourStorePrograms onSignedOut={signedOut} refresh={storeGot} />
             <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
               onDelete={async (log) => {
                 try { setMe(await apiRequest("DELETE", `/me/sessions/${log.id}`)); return ""; }
