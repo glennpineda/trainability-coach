@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me's day tabs in the grey second look, Log this session at the program card's top right** (1 Jan 2027; Glenn, with a screenshot of his own page, the cerulean day band circled: "Do we have a secondary color for this tab band? I think on Studio we use a grey color? See if this fits that second color category though. Then let's move the log button to the top right of this card")
+
+Build 1.0.359. Studio has two looks for its SegRow (its TabbedCard.jsx): `lilac`, the outer row, the picked one filled, and `pills`, "a row of tabs inside another tab's list", a grey track with the picked one raised on a white chip. Coach copied both (src/chrome/SegRow.jsx): `pick` (cerulean, Studio's lilac) and the default (grey, Studio's pills). The day band sits inside the Today tab of /me's bottom bar, a row inside another, so it fits Studio's second look: `SegRow pick` became the default grey. In dark the chip is the raised card colour on the grey track.
+
+Log this session moved from the day's line to the program card's top right, beside the program's name and goal (the name wraps, the button keeps its size); it logs the day picked on the band, as before. The day's line below the band keeps its length and sets. The program's notes sit under the heading row. An earlier program still has no button.
+
+- src/me/MePage.jsx Program. MANUAL (clients logging on their page): "They pick the day on the band of tabs and tap Log this session at the top right of the program."
+- Screenshots at 390, dark and light. 215 tests pass; check-ui passes; check-docs consistent; build good.
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Back to Studio into /me's account menu too** (1 Jan 2027; Glenn, with a screenshot of his own page opened from Studio, Back to Studio circled in the header: "Didn't we move back to studio inside the account menu?")
 
 Build 1.0.358. 1.0.353 put Back to Coach in the menu (Studio's row) and took Coach's header link away, but the header's *Back to Studio* link (a hand-over from Studio's member page, me.backToStudio, 29 Dec 2026) stayed. Now it is the menu's first row too, with the same ArrowLeft in the accent, going to Studio's /me; Back to Coach under it when both apply, then one divider. The header has only the mark, Messages and the account button, so the wordmark no longer hides on a phone to make room.
@@ -6535,7 +6546,7 @@ back to signing in.
 
 **When they log a session.**
 
-1. They tap **Log this session** under a day. It asks **Start the
+1. They pick the day on the band of tabs and tap **Log this session** at the top right of the program. It asks **Start the
    workout?** as it does for you, and the box is the one you use (5.7),
    with their words: *How you came in* and *For you, the session was*.
 2. They tap **End workout** (or **Mark it done**, or **Save the session**

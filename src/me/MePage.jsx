@@ -276,34 +276,37 @@ function Program({ p, units, onLog, trainerFirst }) {
   const facts = [d.minutes ? `${d.minutes} min` : null, setsOf(d.exercises)].filter(Boolean);
   return (
     <section className="cx-card p-4 sm:p-5 grid gap-3" data-me-program={p.id} style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>
-      <div>
-        <h2 className="cx-display text-xl">{p.name}{p.current && <span className="cx-mark cx-mark-on ml-2 align-middle" data-me-current="">Current</span>}</h2>
-        <p className="text-sm" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</p>
-        {p.notes && <p className="text-sm mt-1 cx-wrap">{p.notes}</p>}
+      {/* Log this session at the card's top right, for the day picked below (Glenn, 1 Jan 2027: "let's move the log
+          button to the top right of this card"). An earlier program is to look at, not to log on (Glenn, 30 Dec 2026). */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="cx-display text-xl">{p.name}{p.current && <span className="cx-mark cx-mark-on ml-2 align-middle" data-me-current="">Current</span>}</h2>
+          <p className="text-sm" style={muted}>{[p.goalLabel, p.kindLabel].filter(Boolean).join(" · ")}</p>
+        </div>
+        {!p.earlier && (
+          <button type="button" className="cx-btn-primary px-3 py-2 text-sm flex items-center gap-1.5 shrink-0" onClick={() => onLog(p, d)} data-me-log="">
+            <NotebookPen size={15} aria-hidden="true" /> Log this session
+          </button>
+        )}
       </div>
+      {p.notes && <p className="text-sm -mt-2 cx-wrap">{p.notes}</p>}
       {/* The days on a band of tabs, as the trainer's program page (Studio's SegRow; Glenn, 30 Dec 2026: "Let's keep
-          the days here in a tab band instead"). */}
+          the days here in a tab band instead"), in the grey second look (Studio's `pills`, a row inside another: Glenn,
+          1 Jan 2027: "Do we have a secondary color for this tab band? I think on Studio we use a grey color?"), so it
+          is told apart from the page's own bar. */}
       {days.length > 1 && (
         <div className="overflow-x-auto" data-me-day-tabs="">
-          <SegRow pick fit className="min-w-max" label={`${p.name}: days`} value={d.id} onPick={(k) => setAt(days.findIndex(x => x.id === k))}
+          <SegRow fit className="min-w-max" label={`${p.name}: days`} value={d.id} onPick={(k) => setAt(days.findIndex(x => x.id === k))}
             panelId={`me-day-${p.id}`} idOf={(key) => `me-day-tab-${key}`} items={days.map(x => ({ key: x.id, label: x.name }))} />
         </div>
       )}
       <div id={`me-day-${p.id}`} role="tabpanel" aria-labelledby={`me-day-tab-${d.id}`}>
-        <div className="flex items-center justify-between gap-2">
-          {/* The day's name only when there is no band to say it; then its length and its sets (Glenn, 30 Dec 2026:
-              "Probably don't need the day name here since it's repeats from the band. Can we maybe have the set count
-              here as well?"). */}
-          <h3 className="text-base font-medium" data-me-day-line="">
-            {days.length > 1 ? facts.join(" · ") : <>{d.name}{facts.length > 0 && <span className="text-sm font-normal" style={muted}> · {facts.join(" · ")}</span>}</>}
-          </h3>
-          {/* An earlier program is to look at, not to log on (Glenn, 30 Dec 2026). */}
-          {!p.earlier && (
-            <button type="button" className="cx-btn-primary px-3 py-2 text-sm flex items-center gap-1.5 shrink-0" onClick={() => onLog(p, d)}>
-              <NotebookPen size={15} aria-hidden="true" /> Log this session
-            </button>
-          )}
-        </div>
+        {/* The day's name only when there is no band to say it; then its length and its sets (Glenn, 30 Dec 2026:
+            "Probably don't need the day name here since it's repeats from the band. Can we maybe have the set count
+            here as well?"). */}
+        <h3 className="text-base font-medium" data-me-day-line="">
+          {days.length > 1 ? facts.join(" · ") : <>{d.name}{facts.length > 0 && <span className="text-sm font-normal" style={muted}> · {facts.join(" · ")}</span>}</>}
+        </h3>
         {d.notes && <p className="text-sm cx-wrap mt-1" style={muted}>{d.notes}</p>}
         {d.warmup?.length > 0 && <p className="text-sm mt-2"><span className="font-medium">Warm-up: </span>{partLine(d.warmup)}</p>}
         <ul className="mt-2">{d.exercises.map((e, i) => <Exercise key={e.id} e={e} label={labels[i].label} units={units} trainerFirst={trainerFirst} />)}</ul>

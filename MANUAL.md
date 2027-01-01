@@ -3565,7 +3565,7 @@ back to signing in.
 
 **When they log a session.**
 
-1. They tap **Log this session** under a day. It asks **Start the
+1. They pick the day on the band of tabs and tap **Log this session** at the top right of the program. It asks **Start the
    workout?** as it does for you, and the box is the one you use (5.7),
    with their words: *How you came in* and *For you, the session was*.
 2. They tap **End workout** (or **Mark it done**, or **Save the session**

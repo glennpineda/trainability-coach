@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- On a client's page, a program's day tabs are grey (Studio's second tab look), and *Log this session* is at the top right of the program.
+
 - *Back to Studio* on a client page is now the first row of the account menu, like *Back to Coach*, instead of a link in the header.
 
 - Opening Coach from Studio now takes Studio's look every time, from the first moment, and still gets in if Studio is slow. Name, email and phone come from Studio only the first time.
