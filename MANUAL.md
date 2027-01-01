@@ -3473,15 +3473,16 @@ and kind (*Summer size · Muscle size · Full body*) and a **›**. Tapping one
 opens that program in full on its own, with no **Log this session**;
 **‹ Programs** goes back. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then
-**Sessions**, the sessions they have logged (below).
+**Logged sessions**, the sessions they have logged (below).
 
 **Programs**, **Progress** and **Food** each have their title at the top,
 as your **Programs** page has, with a line under it: how many programs and
-sessions (*1 program · 12 sessions logged*), *From the sessions you log.*,
+sessions (*1 program · 12 sessions logged*; tap the sessions to go down to
+them), *From the sessions you log.*,
 and *Your habits and daily targets.* **Today** has none: it starts with the
 greeting.
 
-Under **Sessions**, on **Programs**, the list shows every session logged, yours and theirs,
+Under **Logged sessions**, on **Programs**, the list shows every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
 when the workout ended (5.7), compared with the sessions before it
@@ -3605,7 +3606,7 @@ back to signing in.
    for another day). It says *Day A logged.* Put away with the **⌄**, the
    workout keeps going, with the same *Workout on-going* card at the foot
    of their page to go back to it (5.7).
-3. On their page it shows under **Sessions** on their **Programs** tab, *logged by you*, with a
+3. On their page it shows under **Logged sessions** on their **Programs** tab, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
    it**). They can't change or delete one you logged.
 

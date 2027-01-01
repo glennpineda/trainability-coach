@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**/me Programs: "N sessions logged" a link down to Logged sessions; Sessions renamed** (1 Jan 2027; Glenn, circling the count under the Programs title: "We should make this a link so that it can scroll down to the sessions at the bottom. And speaking of Sessions, let's call it "Logged sessions" instead")
+
+Build 1.0.369. Follows 1.0.368.
+
+- src/me/MePage.jsx: the Programs TabHead's line is JSX now; with any sessions, "N sessions logged" is a `cx-link` button (`data-me-to-sessions`) that smooth-scrolls to the heading (`scrollIntoView`, block start); the heading (`data-me-sessions-head`) has a scroll margin for the top bar and reads *Logged sessions*. With none it stays plain, *nothing logged yet*.
+- Screenshots at 390: the link in the line; after opening the current program (a long page) and tapping it, the page at Logged sessions. 219 tests pass; check-ui, check-docs, build good.
+- MANUAL: Logged sessions (3 places) and the tap on the count.
+
+Files: src/me/MePage.jsx, MANUAL.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **/me Programs: each other program a row with ›, opening in full on its own** (1 Jan 2027; Glenn, seeing a program opened inside the Other programs card: "Just show this with a chevron to open the program and see it in full instead of showing the info inside this card")
 
 Build 1.0.368. Follows 1.0.367.
@@ -6552,15 +6562,16 @@ and kind (*Summer size · Muscle size · Full body*) and a **›**. Tapping one
 opens that program in full on its own, with no **Log this session**;
 **‹ Programs** goes back. A program you hid isn't there. Under them are the programs
 they got from the Program Store and the store itself (5.9), then
-**Sessions**, the sessions they have logged (below).
+**Logged sessions**, the sessions they have logged (below).
 
 **Programs**, **Progress** and **Food** each have their title at the top,
 as your **Programs** page has, with a line under it: how many programs and
-sessions (*1 program · 12 sessions logged*), *From the sessions you log.*,
+sessions (*1 program · 12 sessions logged*; tap the sessions to go down to
+them), *From the sessions you log.*,
 and *Your habits and daily targets.* **Today** has none: it starts with the
 greeting.
 
-Under **Sessions**, on **Programs**, the list shows every session logged, yours and theirs,
+Under **Logged sessions**, on **Programs**, the list shows every session logged, yours and theirs,
 with who logged it: the newest 30, then **Show all** for the rest. Each
 has a **›**: tapping the session opens its **Workout done** summary, as
 when the workout ended (5.7), compared with the sessions before it
@@ -6684,7 +6695,7 @@ back to signing in.
    for another day). It says *Day A logged.* Put away with the **⌄**, the
    workout keeps going, with the same *Workout on-going* card at the foot
    of their page to go back to it (5.7).
-3. On their page it shows under **Sessions** on their **Programs** tab, *logged by you*, with a
+3. On their page it shows under **Logged sessions** on their **Programs** tab, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
    it**). They can't change or delete one you logged.
 

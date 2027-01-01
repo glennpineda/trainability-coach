@@ -741,7 +741,13 @@ export function MePage() {
         ) : tab === "programs" ? (
           <>
             <TabHead title="Programs" data-me-tab-head="programs"
-              line={me.programs.length ? `${me.programs.length} ${me.programs.length === 1 ? "program" : "programs"} · ${me.sessions.length ? `${me.sessions.length} ${me.sessions.length === 1 ? "session" : "sessions"} logged` : "nothing logged yet"}` : "No program yet"} />
+              /* How many logged is a link down to Logged sessions (Glenn, 1 Jan 2027: "We should make this a link so that it
+                 can scroll down to the sessions at the bottom"). */
+              line={me.programs.length ? <>{me.programs.length} {me.programs.length === 1 ? "program" : "programs"} · {me.sessions.length
+                ? <button type="button" className="cx-link" data-me-to-sessions=""
+                    onClick={() => document.querySelector("[data-me-sessions-head]")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                    {me.sessions.length} {me.sessions.length === 1 ? "session" : "sessions"} logged</button>
+                : "nothing logged yet"}</> : "No program yet"} />
             {!me.programs.length && (
               <div className="cx-card p-4 sm:p-5" data-me-programs-empty="">
                 <p className="text-sm" style={muted}>{me.self ? "You haven't given yourself a program yet. In Coach, tap New program and choose You." : `${me.trainerName || "Your trainer"} hasn't given you a program here yet.`}</p>
@@ -795,7 +801,8 @@ export function MePage() {
               </button>
             )}
             {/* Their sessions, under their programs (Glenn, 1 Jan 2027: "then put the Sessions under that again"). */}
-            <h2 className="cx-display text-xl mt-2" data-me-sessions-head="">Sessions</h2>
+            {/* "Logged sessions" (Glenn, 1 Jan 2027: "let's call it "Logged sessions" instead"). */}
+            <h2 className="cx-display text-xl mt-2" data-me-sessions-head="" style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>Logged sessions</h2>
             <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
               empty={(
                 <div className="cx-card p-4 sm:p-5" data-me-sessions-empty="">
