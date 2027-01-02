@@ -8,3 +8,6 @@ dist
 
 # Coach's local database (server/db.js), for a Mac or a cloud session; never committed
 server/*.sqlite*
+
+# Glenn's client programs from Studio 2: real people's data, made and kept on his own computer.
+studio2-client-programs*.json

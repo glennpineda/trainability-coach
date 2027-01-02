@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Archive, FolderOpen, Loader2, UserPlus } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Archive, FolderOpen, Loader2, Upload, UserPlus, Users } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
 import { SystemHealth } from "../chrome/SystemHealth";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
+import { Picker } from "../chrome/Picker";
 
 const muted = { color: "var(--iron)" };
 
@@ -61,6 +62,7 @@ export function InstallationTab({ onSignedOut }) {
       <SystemHealth onSignedOut={onSignedOut} />
 
       <OldPrograms onSignedOut={onSignedOut} />
+      <OldClientPrograms onSignedOut={onSignedOut} />
 
       <section className="cx-card p-4">
         <h2 className="font-semibold flex items-center gap-2">
@@ -256,6 +258,159 @@ function OldPrograms({ onSignedOut }) {
       {asking && (
         <ConfirmDialog title="Bring in your old programs?" yes="Bring them in" no="Dismiss" danger={false} busy={busy} onYes={bring} onNo={() => setAsking(false)}>
           {`Your ${state.programs} programs from Studio 2 go on your own record, and the library gains the exercises and names you approved. This is done once. The library's part can be undone on Review Coach IQ, and any program can be archived.`}
+        </ConfirmDialog>
+      )}
+    </section>
+  );
+}
+
+/*
+ * Their client programs from Studio 2 (server/restore/studio2-clients.js; Glenn, 2 Jan 2027: "What about the workout
+ * programs I've created for my clients from Studio 2 … connect them with the clients I'm imported here?"). The file is
+ * made on their own computer (scripts/studio2-client-export.py) and chosen here; the server matches each old client
+ * to one of theirs, they confirm or pick, and each person is brought in by their own request, in turn. The file
+ * button is Studio's (primitives.jsx, FileButton): "Choose a file", the file's name beside it.
+ */
+function OldClientPrograms({ onSignedOut }) {
+  const [had, setHad] = useState(null);
+  const [name, setName] = useState("");
+  const [file, setFile] = useState(null);
+  const [check, setCheck] = useState(null);
+  const [pick, setPick] = useState({});
+  const [asking, setAsking] = useState(false);
+  const [going, setGoing] = useState(null);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const input = useRef(null);
+  const failed = useCallback((err) => { if (err.status === 401) onSignedOut?.(); else setError(err.message); }, [onSignedOut]);
+  useEffect(() => {
+    let alive = true;
+    apiRequest("GET", "/restore/studio2-clients").then(r => { if (alive) setHad(r); }).catch(err => { if (alive && err.status !== 404) failed(err); });
+    return () => { alive = false; };
+  }, [failed]);
+  const choose = async (f) => {
+    setError(""); setCheck(null); setResult(null); setFile(null); setName(f?.name || "");
+    if (!f) return;
+    let parsed;
+    try { parsed = JSON.parse(await f.text()); } catch { setError("That isn't the file from your old programs. Choose studio2-client-programs.json."); return; }
+    try {
+      const r = await apiRequest("POST", "/restore/studio2-clients", { file: parsed });
+      setFile(parsed); setCheck(r);
+      setPick(Object.fromEntries(r.people.filter(p => !p.done).map(p => [p.oldId, p.clientId])));
+    } catch (err) { failed(err); }
+  };
+  if (!had) return null;
+  const people = check?.people || [];
+  const open = people.filter(p => !p.done);
+  const chosen = open.filter(p => pick[p.oldId]);
+  const notFound = open.filter(p => !p.clientId);
+  /* Two clients with one name told apart by their email. */
+  const twice = new Set((check?.clients || []).map(c => c.name).filter((n, i, all) => all.indexOf(n) !== i));
+  const options = [{ value: "", label: "Skip them" }, ...(check?.clients || []).map(c => ({ value: c.id,
+    label: `${c.name}${twice.has(c.name) && c.email ? ` · ${c.email}` : ""}${c.archived ? " (archived)" : ""}` }))];
+  const bring = async () => {
+    setAsking(false); setError("");
+    let made = 0, done = 0;
+    const missed = [];
+    for (let i = 0; i < chosen.length; i++) {
+      const p = chosen[i];
+      setGoing({ at: i + 1, of: chosen.length });
+      try {
+        const r = await apiRequest("POST", "/restore/studio2-clients/person", { oldId: p.oldId, clientId: pick[p.oldId], programs: file.programs.filter(x => x[0] === p.oldId) });
+        made += r.made; done++;
+      } catch (err) {
+        if (err.status === 401) { onSignedOut?.(); return; }
+        missed.push(`${p.name}: ${err.message}`);
+      }
+    }
+    setGoing(null);
+    setResult({ made, done, missed });
+    setHad(await apiRequest("GET", "/restore/studio2-clients").catch(() => had));
+    setCheck(null); setFile(null); setName("");
+  };
+  const row = (p) => (
+    <li key={p.oldId} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-old-client={p.oldId}>
+      <div className="min-w-0 flex-1 basis-40">
+        <div className="text-sm font-medium truncate">{p.name}</div>
+        <div className="text-xs truncate" style={muted}>{[p.email, `${p.programs} program${p.programs === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</div>
+      </div>
+      {p.done ? <span className="text-xs" style={muted}>Brought in</span> : (
+        <div className="w-full sm:w-56">
+          <Picker options={options} value={pick[p.oldId] || ""} onChange={v => setPick(was => ({ ...was, [p.oldId]: v }))}
+            ariaLabel={`The client ${p.name} is`} buttonClass="w-full" />
+          {p.clientId && pick[p.oldId] === p.clientId && <div className="text-xs mt-0.5" style={muted}>{p.how === "email" ? "Same email" : "Same name"}</div>}
+        </div>
+      )}
+    </li>
+  );
+  return (
+    <section className="cx-card p-4 mb-4" data-old-client-programs="">
+      <h2 className="font-semibold flex items-center gap-2">
+        <Users size={18} style={{ color: "var(--accent)" }} aria-hidden="true" /> Your client programs from Studio 2
+      </h2>
+      <p className="text-sm mt-1 mb-3" style={muted}>
+        The programs you made for your clients in the old app, each exercise linked to the library. Choose the file made
+        on your computer (studio2-client-programs.json). Each program goes on the client it was for, archived clients too,
+        and none of them is made current.
+        {had.people > 0 && ` So far, ${had.programs} programs for ${had.people} ${had.people === 1 ? "person" : "people"} have been brought in.`}
+      </p>
+      {!going && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0" data-file-button="">
+          <input ref={input} type="file" accept=".json,application/json" className="hidden" tabIndex={-1} aria-hidden="true"
+            onChange={e => { const f = e.target.files?.[0] || null; e.target.value = ""; choose(f); }} />
+          <button type="button" className="cx-btn-quiet text-sm px-3 py-1.5 inline-flex items-center gap-1.5" onClick={() => input.current?.click()} data-old-clients-choose="">
+            <Upload size={14} aria-hidden="true" /> Choose a file
+          </button>
+          {name && <span className="text-sm min-w-0 break-all" style={muted}>{name}</span>}
+        </div>
+      )}
+      {check && !going && (
+        <div className="mt-3" data-old-clients-check="">
+          <p className="text-sm">
+            {[`${people.length} ${people.length === 1 ? "person" : "people"} in the file.`,
+              open.length > notFound.length && `${open.length - notFound.length} matched to your clients.`,
+              notFound.length > 0 && `${notFound.length} not found: choose who they are, or leave them skipped.`,
+              people.length > open.length && `${people.length - open.length} already brought in.`].filter(Boolean).join(" ")}
+          </p>
+          {check.unknown.length > 0 && (
+            <p className="text-sm mt-2" style={{ color: "var(--ember)" }}>Some exercises aren't in the library yet ({check.unknown.slice(0, 5).join(", ")}), so those people can't be brought in.</p>
+          )}
+          {notFound.length > 0 && (<>
+            <h3 className="text-sm font-semibold mt-3">Not found</h3>
+            <ul className="divide-y" style={{ borderColor: "var(--line)" }}>{notFound.map(row)}</ul>
+          </>)}
+          {open.length > notFound.length && (<>
+            <h3 className="text-sm font-semibold mt-3">Matched</h3>
+            <ul className="divide-y" style={{ borderColor: "var(--line)" }}>{open.filter(p => p.clientId).map(row)}</ul>
+          </>)}
+          {people.length > open.length && (<>
+            <h3 className="text-sm font-semibold mt-3">Already brought in</h3>
+            <ul className="divide-y" style={{ borderColor: "var(--line)" }}>{people.filter(p => p.done).map(row)}</ul>
+          </>)}
+          {open.length > 0 && <button type="button" className="cx-btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-2 mt-3" disabled={!chosen.length}
+            onClick={() => setAsking(true)} data-old-clients-bring="">
+            <Archive size={16} aria-hidden="true" /> {`Bring in ${chosen.reduce((n, p) => n + p.programs, 0)} programs`}
+          </button>}
+        </div>
+      )}
+      {going && (
+        <p className="text-sm flex items-center gap-2" data-old-clients-going="">
+          <Loader2 size={16} className="animate-spin" aria-hidden="true" /> Bringing in {going.at} of {going.of}… Keep this page open.
+        </p>
+      )}
+      {result && (
+        <div className="text-sm mt-3" data-old-clients-done="">
+          {result.made} programs brought in for {result.done} {result.done === 1 ? "person" : "people"}. They are on each client's Programs.
+          {result.missed.length > 0 && (<>
+            <div className="mt-2" style={{ color: "var(--ember)" }}>Not brought in:</div>
+            <ul className="list-disc pl-5 mt-1" style={{ color: "var(--ember)" }}>{result.missed.map(m => <li key={m}>{m}</li>)}</ul>
+          </>)}
+        </div>
+      )}
+      {error && <div className="text-sm mt-2" style={{ color: "var(--ember)" }}>{error}</div>}
+      {asking && (
+        <ConfirmDialog title="Bring in their programs?" yes="Bring them in" no="Dismiss" danger={false} onYes={bring} onNo={() => setAsking(false)}>
+          {`${chosen.reduce((n, p) => n + p.programs, 0)} programs go on ${chosen.length} ${chosen.length === 1 ? "client" : "clients"}, none made current. The library gains the exercises and names you approved. Anybody skipped can be brought in later with the same file.`}
         </ConfirmDialog>
       )}
     </section>

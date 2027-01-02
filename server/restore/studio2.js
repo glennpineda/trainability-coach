@@ -39,8 +39,8 @@ const LEVEL = {
 };
 /* What each day trains, from its name (Day 1: Legs, Push Day, Chest and Triceps); a day its name doesn't say is
    left Not specified, as a trainer would leave it. */
-export const DAY_KIND = (program, day) => {
-  if (GOAL[program] === "mobility") return "mobility";
+export const DAY_KIND = (program, day, goal = GOAL[program]) => {
+  if (goal === "mobility") return "mobility";
   const d = day.toLowerCase();
   if (/circuit|amrap|\bhit\b/.test(d)) return "circuit";
   if (/\bpush\b/.test(d)) return "push";
@@ -51,7 +51,7 @@ export const DAY_KIND = (program, day) => {
   if ((lower && upper) || /full body|full-body/.test(d)) return "full";
   return "any";
 };
-const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /** Whether it has been done, and when. */
 export async function status() {
@@ -66,8 +66,8 @@ export async function status() {
  * used, not added again; a name already taken is left off; an easier step is added only between two that are there.
  * Returns the changes and how each id in the file maps to the library's.
  */
-export function libraryChanges(now = store.current()) {
-  const add = read("studio2-library.json");
+export function libraryChanges(now = store.current(), file = "studio2-library.json") {
+  const add = read(file);
   const familyIds = new Map(Object.entries(now.movements).map(([id, f]) => [f.label.toLowerCase(), id]));
   const byId = new Map(now.exercises.map(x => [x.id, x]));
   const taken = new Map();
@@ -122,7 +122,7 @@ export function libraryChanges(now = store.current()) {
 }
 
 /* One exercise's dose as Coach writes it: tempo 2/0/2 as 2-0-2, the old intensity (10RM, Moderate) as effort. */
-function doseOf([, writtenAs, sets, reps, tempo, intensity, rest, joined, note], shownName) {
+export function doseOf([, writtenAs, sets, reps, tempo, intensity, rest, joined, note], shownName) {
   const slashed = /^\d+(\/\d+){2,3}$/.test(tempo) ? tempo.replace(/\//g, "-") : "";
   const effort = [intensity, !slashed && tempo ? `${tempo} tempo` : ""].filter(Boolean).join(", ");
   return programs.doseFrom({

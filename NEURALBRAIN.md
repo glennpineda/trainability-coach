@@ -22,6 +22,26 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Client programs from Studio 2, with an upload page on Installation** (2 Jan 2027; Glenn: "What about the workout programs I've created for my clients from Studio 2. Are we able to restore those too and connect them with the clients I'm imported here?", "We probably just have to match them by name since we don't have the same user IDs", "For all of them, some of my clients are archived, but they are still here", then "Approve the list, build the upload page", and "There's also giant sets there, which is just all in the same group")
+
+Build 1.0.394.
+
+The old app has 598 programs made by Glenn (gln001pin002): 29 for himself (brought in by build 1.0.392), and 308 with exercises for 122 clients, 11,258 exercises in all, using 473 old exercise names. 239 were already linked by the first round; the other 234 (1,084 uses, mostly one-off combinations such as "Dumbbell Lunge to Biceps Curl") were mapped one by one and sent to Glenn as /home/user/client-exercises-review.md, which he approved: 5 new exercises (Toe tap, Fire hydrant, Crab toe touch, Windshield wiper, Kettlebell figure 8; three in families of their own, Toe Tap, Crab Toe Touch and Figure 8, because the checker refuses two exercises with the same full name, which High Knees, Bear Crawl and Swing would have given), 26 existing exercises gaining the old name as another name, 47 the same exercise, 179 a close version or the main movement of a combination. Tire flip (3 uses) links to Barbell power clean: the library has no word for a tire as equipment. All in server/restore/studio2-library-2.json (same shape as the first), checked clean with checkLibrary on top of the first round.
+
+The clients' programs hold real names, emails and training, so they stay out of the repository (as agreed in chat): scripts/studio2-client-export.py runs on Glenn's computer on the two old dumps (trainability-main-5.sql for programs, trainability-user-4.sql for people: the old app kept people in a separate database, as Studio's migration-read.js reads them from `old.users`; the first try read only the main dump and found no names) and writes studio2-client-programs.json in Downloads (308 programs, 122 clients, 121 with a name and email; about 0.7 MB). .gitignore now refuses that file name. Only counts were read into the session. The script was checked by its `--mine` mode, which rebuilds Glenn's own 29 programs: byte for byte the same as studio2-programs.json once "joined" was read right. The old `superset` column is a group id (sup558kpt731), not a flag: an exercise is joined to the one before when both have the same group, so a group of three or more comes in as a giant set (Coach stores a group as "with the one above" on each after the first, and names 3+ a giant set). The old data has 2,781 groups of two, 514 of three to six, and 3 of one (brought in as plain exercises).
+
+server/restore/studio2-clients.js: `check(file, clients)` matches each old client to one of Glenn's (archived ones included, his own record left out): the same email when only one client has it, else the same full name (letters only, accents folded) when only one has it. `bringIn(user, oldId, client, items)` brings in one person: first the library (both files worked out against the library as it is, the second on top of the first in memory, one change per exercise since both rounds edit some of the same ones, in one store.change, so a second person or his own import after adds nothing), then each program through programs.create (kind Day by day, or Mobility; the goal and level read from the name and description by goalOf/levelOf, General and intermediate otherwise; notes the description and "From Studio 2, made Mar 4, 2016."), days without exercises left out, day kinds by DAY_KIND, day notes, each exercise linked with the name as written. If anything fails, the programs made for that person are deleted again, so trying again makes no doubles. Who is done is kept by old id in the `studio2_client_programs` setting, so nobody is brought in twice and somebody skipped can be done later with the same file. studio2.js shares DAY_KIND (now taking a goal), day and doseOf, and libraryChanges takes a file name.
+
+Routes (Primary Master only, 404 for anyone else): GET /api/restore/studio2-clients (how many so far), POST /api/restore/studio2-clients {file} (the check), POST /api/restore/studio2-clients/person {oldId, clientId, programs} (one person). Those two take up to 4 MB. One request a person, so no request runs long on the host: a made-up client with 24 programs of 34 exercises took under a second on sqlite.
+
+Installation, "Your client programs from Studio 2" (Users icon), under the card for his own: Studio's file button ("Choose a file", the file's name beside it; Studio's primitives.jsx FileButton), then a summary line, **Not found** first (set to Skip them), **Matched** (the client chosen, "Same email" or "Same name" under it) and **Already brought in**, each with Coach's Picker of his clients ("Skip them", archived ones marked, two with one name told apart by email), then "Bring in N programs", the question "Bring in their programs?" (not red), "Bringing in 3 of 118… Keep this page open." and the result, with anybody not brought in listed with the reason.
+
+Glenn asked mid-build whether descriptions come in, since Studio 2 had the first Program Store (ProgramStore_T). They do, as each program's notes. ProgramStore_T holds a type (ProgramType_T: Fat loss, Muscle building, Increase strength, Sports specific, Stretching and flexibility, Other), a level (LevelType_T), a price, a photo path and a status; there is no requirements table, so requirements were written in the description. 18 of his own programs were listed (prices 0 to 9) and 1 client program; the rest are other trainers'. Not brought in yet: asked Glenn how to.
+
+Checks: test/studio2-clients.test.mjs (both rounds linked and fresh; a trainer gets 404; email, then name, an archived client by name, two of one name asked; both rounds' 35 exercises added once; none current; goal, level, notes, empty day, day kinds, day notes; Toe tap linked; the name as written; a giant set joined; once only; a wrong client and another person's programs refused; somebody later; his own import after adds no exercise). Screenshots phone width, dark and light, with made-up people. check-docs, check-ui, build, npm test.
+
+Files: scripts/studio2-client-export.py, server/restore/studio2-clients.js, server/restore/studio2-library-2.json, server/restore/studio2.js, server/index.js, src/tabs/InstallationTab.jsx, test/studio2-clients.test.mjs, .gitignore, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Share my workout closes once something is chosen on the share sheet** (2 Jan 2027; Glenn: "After i click share, and say, I just saved the picture, it just goes back to this dialog like nothing happened. Should maybe close it once an action was selected after the share button.")
 
 Build 1.0.393.
@@ -4799,6 +4819,34 @@ brought onto your own record once, each exercise linked to the library.
    days and their notes, and each exercise its name as you wrote it, its sets,
    reps, tempo, rest, intensity and note. Exercises done back to back are
    joined as a superset. The description ends with the date it was made.
+
+**Your client programs from Studio 2.** Next: the programs you made for your
+clients in the old app, each onto the client it was for, archived clients too.
+They come from a file made on your own computer, because they hold your
+clients' names and training: it is never kept in Coach or sent anywhere else.
+
+1. On your computer, in the Coach folder, run
+   `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.
+   It writes **studio2-client-programs.json** in Downloads.
+2. In Coach, tap your photo or initials in the top right corner, then
+   **Installation**.
+3. Under **Your client programs from Studio 2**, tap **Choose a file** and
+   choose **studio2-client-programs.json**.
+4. It lists the people in the file. Each is matched to one of your clients by
+   the same email, or else by the same name when only one of your clients has
+   it; the line under the client says *Same email* or *Same name*. People it
+   couldn't match are under **Not found**, set to **Skip them**.
+5. To change who somebody is, tap the client under their name and choose
+   another, or **Skip them**. Two clients with the same name show their email.
+6. Tap **Bring in** and the number of programs. It asks *Bring in their
+   programs?* Tap **Bring them in**, or **Dismiss**.
+7. It says *Bringing in 3 of 118… Keep this page open.*, one person at a time,
+   then how many programs were brought in for how many people. They are on each
+   client's **Programs**, none of them current, with their days, notes and
+   exercises as for your own. Exercises in one group are joined: two as a
+   superset, three or more as a giant set.
+8. Anybody skipped can be brought in later: choose the same file again. People
+   already done are under **Already brought in**, and are never brought in twice.
 
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,

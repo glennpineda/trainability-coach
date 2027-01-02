@@ -1351,6 +1351,34 @@ brought onto your own record once, each exercise linked to the library.
    reps, tempo, rest, intensity and note. Exercises done back to back are
    joined as a superset. The description ends with the date it was made.
 
+**Your client programs from Studio 2.** Next: the programs you made for your
+clients in the old app, each onto the client it was for, archived clients too.
+They come from a file made on your own computer, because they hold your
+clients' names and training: it is never kept in Coach or sent anywhere else.
+
+1. On your computer, in the Coach folder, run
+   `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.
+   It writes **studio2-client-programs.json** in Downloads.
+2. In Coach, tap your photo or initials in the top right corner, then
+   **Installation**.
+3. Under **Your client programs from Studio 2**, tap **Choose a file** and
+   choose **studio2-client-programs.json**.
+4. It lists the people in the file. Each is matched to one of your clients by
+   the same email, or else by the same name when only one of your clients has
+   it; the line under the client says *Same email* or *Same name*. People it
+   couldn't match are under **Not found**, set to **Skip them**.
+5. To change who somebody is, tap the client under their name and choose
+   another, or **Skip them**. Two clients with the same name show their email.
+6. Tap **Bring in** and the number of programs. It asks *Bring in their
+   programs?* Tap **Bring them in**, or **Dismiss**.
+7. It says *Bringing in 3 of 118… Keep this page open.*, one person at a time,
+   then how many programs were brought in for how many people. They are on each
+   client's **Programs**, none of them current, with their days, notes and
+   exercises as for your own. Exercises in one group are joined: two as a
+   superset, three or more as a giant set.
+8. Anybody skipped can be brought in later: choose the same file again. People
+   already done are under **Already brought in**, and are never brought in twice.
+
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,
 `/private`, which is kept when the app is deployed again. Coach keeps its

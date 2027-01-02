@@ -1,6 +1,7 @@
 import express from "express";
 import * as storeSales from "./store-sales.js";
 import * as studio2 from "./restore/studio2.js";
+import * as studio2Clients from "./restore/studio2-clients.js";
 import { timeCheck, setsToCut } from "../src/lib/time-fit.js";
 import { minutesBetween as minutesApart } from "../src/lib/workout-log.js";
 import * as programHistory from "./program-history.js";
@@ -146,6 +147,8 @@ app.use("/api/store-profile/photo", express.json({ limit: "1mb" }));
 app.use(/^\/api\/clients\/[^/]+\/lift-checks$/, express.json({ limit: "10mb" }));
 /* Photos of a place, to read its equipment from (equipment-photos.js): up to 6, made smaller by the page first. */
 app.use(/^\/api\/equipment\/from-photos$/, express.json({ limit: "20mb" }));
+/* Glenn's client programs from Studio 2, the whole file to check (about 0.7 MB) and one person's to bring in. */
+app.use(/^\/api\/restore\/studio2-clients(\/person)?$/, express.json({ limit: "4mb" }));
 app.use("/api", express.json({ limit: "20kb" }));
 /* Big answers gzipped, as Studio's are (json-gzip.js; Run 1, O-7): the
    library's export, Review's principles and a conversation with pictures
@@ -3345,6 +3348,36 @@ app.post("/api/restore/studio2", asPrimary("POST /restore/studio2", async (req, 
   try {
     const done = await studio2.bringIn(user, id, client);
     res.json({ ...(await studio2.status()), done, clientId: id });
+  } catch (err) {
+    if (err instanceof store.Refused) return refused(res, err, "That would break the library, so nothing was brought in.");
+    res.status(400).json({ error: err.message, code: "invalid" });
+  }
+}));
+
+/* Glenn's client programs from Studio 2 (server/restore/studio2-clients.js): the file checked and each old client
+   matched to one of theirs, archived ones too; then one person at a time onto the client chosen. */
+const theirClients = async (req, user) => {
+  const self = await selfOf(user);
+  req._clients = null;
+  return (await myClients(req, user)).filter(c => c.id !== self);
+};
+app.get("/api/restore/studio2-clients", asPrimary("GET /restore/studio2-clients", async (req, res) => {
+  const had = await studio2Clients.done();
+  res.json({ people: Object.keys(had.people).length, programs: had.programs || 0 });
+}));
+app.post("/api/restore/studio2-clients", asPrimary("POST /restore/studio2-clients", async (req, res, user) => {
+  const { file, error } = studio2Clients.readFile(req.body?.file);
+  if (error) return res.status(400).json({ error, code: "invalid" });
+  res.json(await studio2Clients.check(file, await theirClients(req, user)));
+}));
+app.post("/api/restore/studio2-clients/person", asPrimary("POST /restore/studio2-clients/person", async (req, res, user) => {
+  const { oldId, clientId, programs: items } = req.body || {};
+  if (typeof oldId !== "string" || !Array.isArray(items) || items.some(p => !Array.isArray(p) || p[0] !== oldId || !Array.isArray(p[4])))
+    return res.status(400).json({ error: "That isn't one person's programs from the file.", code: "invalid" });
+  const client = (await theirClients(req, user)).find(c => c.id === clientId);
+  if (!client) return res.status(400).json({ error: "Choose one of your clients for them.", code: "invalid" });
+  try {
+    res.json(await studio2Clients.bringIn(user, oldId, client, items));
   } catch (err) {
     if (err instanceof store.Refused) return refused(res, err, "That would break the library, so nothing was brought in.");
     res.status(400).json({ error: err.message, code: "invalid" });

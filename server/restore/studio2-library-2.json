@@ -1,0 +1,634 @@
+{
+ "note": "Glenn's client programs from Studio 2 (2 Jan 2027): what the library gains, and which exercise each old name not in studio2-library.json is.",
+ "families": {
+  "exf090qvz282": {
+   "label": "Toe Tap",
+   "pattern": "conditioning",
+   "measure": [
+    "time"
+   ],
+   "purposes": [
+    "conditioning",
+    "endurance"
+   ],
+   "roles": [
+    "finisher",
+    "warm-up"
+   ]
+  },
+  "exf036yeh658": {
+   "label": "Crab Toe Touch",
+   "pattern": "conditioning",
+   "measure": [
+    "time"
+   ],
+   "purposes": [
+    "conditioning",
+    "control"
+   ],
+   "roles": [
+    "finisher",
+    "warm-up"
+   ]
+  },
+  "exf517fwq799": {
+   "label": "Figure 8",
+   "pattern": "rotation",
+   "purposes": [
+    "control",
+    "conditioning"
+   ],
+   "roles": [
+    "accessory",
+    "finisher"
+   ]
+  }
+ },
+ "exercises": [
+  {
+   "id": "exr625mui400",
+   "name": "Toe tap",
+   "aliases": [
+    "bosu toe tap",
+    "box toe tap",
+    "step toe tap",
+    "alternating toe tap"
+   ],
+   "movement": "exf090qvz282",
+   "attributes": {
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "hip flexors",
+    "calves"
+   ],
+   "secondary": [
+    "quads",
+    "core"
+   ],
+   "level": "beginner",
+   "cautions": {
+    "joints": [
+     "ankles",
+     "knees"
+    ],
+    "flags": [
+     "balance"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null,
+   "formerNames": [],
+   "harder": []
+  },
+  {
+   "id": "exr409cbb167",
+   "name": "Fire hydrant",
+   "aliases": [
+    "abductor knee raise",
+    "quadruped hip abduction",
+    "banded fire hydrant"
+   ],
+   "movement": "exf491rcl679",
+   "attributes": {
+    "position": "Quadruped",
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "abductors",
+    "glutes"
+   ],
+   "secondary": [
+    "core"
+   ],
+   "level": "beginner",
+   "cautions": {
+    "joints": [
+     "hips",
+     "wrists"
+    ],
+    "flags": [
+     "kneeling"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null,
+   "formerNames": [],
+   "harder": []
+  },
+  {
+   "id": "exr435scb473",
+   "name": "Crab toe touch",
+   "aliases": [
+    "crab touch",
+    "crab toe touches",
+    "crab reach"
+   ],
+   "movement": "exf036yeh658",
+   "attributes": {
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "core",
+    "glutes"
+   ],
+   "secondary": [
+    "triceps",
+    "hip flexors"
+   ],
+   "level": "beginner",
+   "cautions": {
+    "joints": [
+     "wrists",
+     "shoulders"
+    ],
+    "flags": [
+     "floor-transfer"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null,
+   "formerNames": [],
+   "harder": []
+  },
+  {
+   "id": "exr660uct507",
+   "name": "Windshield wiper",
+   "aliases": [
+    "lying windshield wiper",
+    "windshield wipers",
+    "supine windshield wiper"
+   ],
+   "movement": "exf781cvb258",
+   "attributes": {
+    "position": "Supine",
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "obliques",
+    "core"
+   ],
+   "secondary": [
+    "hip flexors"
+   ],
+   "level": "advanced",
+   "cautions": {
+    "joints": [
+     "lower-back",
+     "hips"
+    ],
+    "flags": [
+     "spinal-rotation",
+     "lying-on-back",
+     "floor-transfer"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null,
+   "formerNames": [],
+   "harder": []
+  },
+  {
+   "id": "exr698uja725",
+   "name": "Kettlebell figure 8",
+   "aliases": [
+    "kettlebell figure eight",
+    "kettlebell figure-8",
+    "figure 8 kettlebell pass"
+   ],
+   "movement": "exf517fwq799",
+   "attributes": {
+    "implement": "Kettlebell"
+   },
+   "primary": [
+    "core",
+    "obliques"
+   ],
+   "secondary": [
+    "glutes",
+    "hamstrings",
+    "forearms"
+   ],
+   "level": "intermediate",
+   "cautions": {
+    "joints": [
+     "lower-back"
+    ],
+    "flags": [
+     "grip"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null,
+   "formerNames": [],
+   "harder": []
+  }
+ ],
+ "easierOf": {
+  "exr660uct507": [
+   "exr783emz762"
+  ],
+  "exr698uja725": [
+   "exr377ccm123"
+  ]
+ },
+ "aliases": [
+  {
+   "id": "exr564wuh278",
+   "add": [
+    "machine pull-up"
+   ]
+  },
+  {
+   "id": "exr592rjv816",
+   "add": [
+    "external dumbbell shoulder rotation"
+   ]
+  },
+  {
+   "id": "exr634xog427",
+   "add": [
+    "trx chest press"
+   ]
+  },
+  {
+   "id": "exr209dqe822",
+   "add": [
+    "machine lat pull-down"
+   ]
+  },
+  {
+   "id": "exr994ezo755",
+   "add": [
+    "prisoner squat"
+   ]
+  },
+  {
+   "id": "exr464fol488",
+   "add": [
+    "band lateral walk"
+   ]
+  },
+  {
+   "id": "exr495uoz179",
+   "add": [
+    "battle rope"
+   ]
+  },
+  {
+   "id": "exr007iwl246",
+   "add": [
+    "standing cable biceps curl"
+   ]
+  },
+  {
+   "id": "exr578hiy789",
+   "add": [
+    "bench hip raise"
+   ]
+  },
+  {
+   "id": "exr027tgt184",
+   "add": [
+    "overhead dumbbell triceps extension"
+   ]
+  },
+  {
+   "id": "exr927nib629",
+   "add": [
+    "t-bar shoulder press"
+   ]
+  },
+  {
+   "id": "exr270oru271",
+   "add": [
+    "single-arm kettlebell row"
+   ]
+  },
+  {
+   "id": "exr737mze436",
+   "add": [
+    "cable core press"
+   ]
+  },
+  {
+   "id": "exr913fjp323",
+   "add": [
+    "oblique twist with medicine-ball"
+   ]
+  },
+  {
+   "id": "exr952pst332",
+   "add": [
+    "single-leg pelvic raise"
+   ]
+  },
+  {
+   "id": "exr607nuc868",
+   "add": [
+    "standing cable upright row"
+   ]
+  },
+  {
+   "id": "exr213lrs594",
+   "add": [
+    "dumbbell floor chest press"
+   ]
+  },
+  {
+   "id": "exr488lhn714",
+   "add": [
+    "box step-up"
+   ]
+  },
+  {
+   "id": "exr156knp043",
+   "add": [
+    "seated underhand-grip barbell wrist curl"
+   ]
+  },
+  {
+   "id": "exr953zrp514",
+   "add": [
+    "machine iso-lateral low row"
+   ]
+  },
+  {
+   "id": "exr449lzb999",
+   "add": [
+    "leg raise"
+   ]
+  },
+  {
+   "id": "exr818ndn344",
+   "add": [
+    "stairmaster moderate"
+   ]
+  },
+  {
+   "id": "exr374kxj727",
+   "add": [
+    "trx inverted row"
+   ]
+  },
+  {
+   "id": "exr281gcw996",
+   "add": [
+    "lying hip thrust"
+   ]
+  },
+  {
+   "id": "exr351jaz658",
+   "add": [
+    "cable glutes kickback"
+   ]
+  },
+  {
+   "id": "exr570gdd141",
+   "add": [
+    "good morning"
+   ]
+  }
+ ],
+ "links": {
+  "BOSU Toe Taps": "exr625mui400",
+  "Dumbbell Deadlift": "exr190uba980",
+  "Abductor Knee Raise": "exr409cbb167",
+  "Machine Step-Up to Balance": "exr488lhn714",
+  "BOSU Push-up": "exr554zrk414",
+  "BOSU Mountain Climber": "exr020zuw521",
+  "Barbell 21s Biceps Curl": "exr955btr829",
+  "Machine Pull-up": "exr564wuh278",
+  "External Dumbbell Shoulder Rotation": "exr592rjv816",
+  "Machine Shoulder Press": "exr254vbf993",
+  "Seated Cable High Row": "exr273kld150",
+  "TRX Chest Press": "exr634xog427",
+  "Machine Lat Pull-down": "exr209dqe822",
+  "Prisoner Squat": "exr994ezo755",
+  "Side-lying Dumbbell Lateral Raise": "exr720lfq059",
+  "Kneeling Cable Lat Pull-down": "exr209dqe822",
+  "TRX Reverse Lunge to Knee-up": "exr533pmf516",
+  "Band Lateral Walk": "exr464fol488",
+  "Jumping Jack": "exr611afx101",
+  "Multi-angle Cable Chest Fly": "exr549cow161",
+  "Reverse Machine Fly": "exr931snz991",
+  "Back Extension": "exr779pyk498",
+  "Incline Dumbbell Hammer Curl": "exr727wyt643",
+  "Dumbbell Biceps Curl to Shoulder Press": "exr680dmg113",
+  "Battle Rope": "exr495uoz179",
+  "Decline Calf Raise": "exr704lrb524",
+  "Incline Machine Biceps Curl": "exr677bgl434",
+  "Kettlebell Deadlift": "exr377ccm123",
+  "BOSU Side Squat to Shoulder Press": "exr351awc716",
+  "Standing Cable Biceps Curl": "exr007iwl246",
+  "Cable Squat to Row": "exr273kld150",
+  "Machine Triceps Dips": "exr738gka485",
+  "Cable Step-up to Biceps Curl": "exr007iwl246",
+  "Standing TRX Figure 4 Stretch": "exr688qwg619",
+  "Plank to Arm Raise": "exr700kkl254",
+  "Side Plank": "exr838mmb262",
+  "Static V-up with Reach": "exr387ekm607",
+  "TRX Inverted Push-up": "exr634xog427",
+  "Decline Push-up": "exr446jjj968",
+  "BOSU Lunge to Medicine Ball Throw": "exr933lkl857",
+  "Bench Hip Raise": "exr578hiy789",
+  "Kettlebell Squat": "exr430azz541",
+  "Half Jack": "exr611afx101",
+  "Narrow-grip Dumbbell Chest Press": "exr078pyu347",
+  "Overhead Dumbbell Triceps Extension": "exr027tgt184",
+  "Side Plank to Hip Drop": "exr838mmb262",
+  "Kettlebell Squat to Shoulder Press": "exr430azz541",
+  "Plank with Tricep Kickback": "exr700kkl254",
+  "Cable Squat to Biceps Curl": "exr007iwl246",
+  "Inverted Row": "exr783rpx793",
+  "BOSU Double Toe Tap": "exr625mui400",
+  "TRX Pistol Squat": "exr011xqt983",
+  "Crab Touch": "exr435scb473",
+  "T-bar Shoulder Press": "exr927nib629",
+  "BOSU Lunge": "exr723fyt450",
+  "Ball Dumbbell Chest Fly": "exr799iir070",
+  "Dumbbell Forearm Curl": "exr156knp043",
+  "Incline Dumbbell Deltoid Raise": "exr931snz991",
+  "Ball Oblique Twist": "exr783emz762",
+  "Sit-up": "exr856ppp044",
+  "Machine Lateral Raise": "exr469fct457",
+  "TRX Squat to Shoulder Press": "exr542awk310",
+  "Elliptical Interval Training": "exr818afj557",
+  "Single-arm Kettlebell Row": "exr270oru271",
+  "Cable Core Press": "exr737mze436",
+  "Band Abductor Knee Raise": "exr409cbb167",
+  "Kettlebell Figure 8": "exr698uja725",
+  "Single-leg TRX Deadlift": "exr725xay445",
+  "Standing Dumbbell Shoulder Press": "exr730pmu379",
+  "Single-arm Cable Lat Pull-down": "exr209dqe822",
+  "Wide-grip Chin-up": "exr196pqa113",
+  "Single-arm Dumbbell Biceps Curl": "exr680dmg113",
+  "Medicine Ball Chop and Lift": "exr501krp990",
+  "Side Plank to Forward Raise": "exr838mmb262",
+  "TRX Lunge to Reverse Fly": "exr533pmf516",
+  "Single-leg External Dumbbell Shoulder Rotation": "exr592rjv816",
+  "Oblique Twist with Medicine-ball": "exr913fjp323",
+  "Ball Squat to Shoulder Press": "exr476cdk055",
+  "Decline Ab Crunch to Ball Throw": "exr856ppp044",
+  "Single-arm Dumbbell Row to Triceps Kickback": "exr655qgm646",
+  "Squat with Medicine ball Rotational Pass": "exr933lkl857",
+  "Seated Leg Curl": "exr798lqp679",
+  "TRX Lunge": "exr723fyt450",
+  "Machine Deadlift": "exr871stv724",
+  "Barbell Russian Twist": "exr783emz762",
+  "Dumbbell Zottman Curl": "exr680dmg113",
+  "Cable Incline Push-down": "exr712opo131",
+  "Kettlebell Row": "exr270oru271",
+  "Machine Side Chest Press": "exr407wzh447",
+  "Incline Cable Chest Press": "exr122mze191",
+  "Bent-over Cable Row": "exr273kld150",
+  "Barbell Deadlift to Upright Row": "exr025uke246",
+  "Multiangle Plate Raises": "exr757vdz332",
+  "Ball Oblique Throw": "exr933lkl857",
+  "Overhead Cable Face Pull": "exr014bag560",
+  "Barbell Good Morning": "exr570gdd141",
+  "Band Low Row": "exr964uvg506",
+  "Lunge to Front Raise": "exr723fyt450",
+  "Box Step-up, Knee-up to Donkey Kick": "exr488lhn714",
+  "BOSU Squat": "exr994ezo755",
+  "Single-leg Pelvic Raise": "exr952pst332",
+  "Seated Cable Reverse Fly": "exr931snz991",
+  "Reverse Machine Pull-down": "exr209dqe822",
+  "Single-arm Cable Punch Press": "exr122mze191",
+  "Standing Cable Upright Row": "exr607nuc868",
+  "BOSU Ab Crunch": "exr461eun663",
+  "Single-leg Single-arm Cable Row to Knee Tuck": "exr273kld150",
+  "Criss Cross Kick": "exr619pms106",
+  "Rope Trainer Pull-down": "exr209dqe822",
+  "Rope Trainer Pull-up": "exr196pqa113",
+  "Incline Dumbbell Row": "exr433sxh585",
+  "Parallel Bar Dip to Leg Raise": "exr738gka485",
+  "Bench Mountain Climber": "exr020zuw521",
+  "Single-Leg BOSU Dumbbell Deadlift": "exr725xay445",
+  "Barbell Glute Bridge": "exr378glf515",
+  "Tire Flip": "exr737aen101",
+  "Cable Deadlift": "exr871stv724",
+  "Dumbbell Floor Chest Press": "exr213lrs594",
+  "Machine Full-body Press": "exr407wzh447",
+  "Core Bag Squat": "exr994ezo755",
+  "TRX Overhead Triceps Extension": "exr027tgt184",
+  "Box Step-up": "exr488lhn714",
+  "T-bar Front Squat to Shoulder Press": "exr927nib629",
+  "Standing Cable Low Row": "exr273kld150",
+  "Seated Underhand-grip Barbell Wrist Curl": "exr156knp043",
+  "Reverse Lunge to Medicine Ball Twist": "exr533pmf516",
+  "Machine Iso-Lateral Low Row": "exr953zrp514",
+  "BOSU Oblique Crunch": "exr699jlg804",
+  "Supine Leg Drop": "exr449lzb999",
+  "E-Z bar Cable Upright Row": "exr607nuc868",
+  "Incline Machine Chest Press": "exr407wzh447",
+  "Lying Windshield Wiper": "exr660uct507",
+  "BOSU Plank": "exr700kkl254",
+  "Glute Ham Raise": "exr292sye767",
+  "Multiplanar Lunge": "exr723fyt450",
+  "Dumbbell Cross-behind Lunge": "exr320jeq938",
+  "Dumbbell Step-up, Biceps Curl To Shoulder Press": "exr507ftp276",
+  "Ball Ab Pass": "exr749kgz313",
+  "Dumbbell Core Press": "exr737mze436",
+  "Cable Punch Press": "exr122mze191",
+  "Decline Dumbbell Biceps Curl": "exr680dmg113",
+  "Leg Raise": "exr449lzb999",
+  "Stairmaster Moderate": "exr818ndn344",
+  "Lateral Hop": "exr791vdn578",
+  "Ball Jackknife": "exr264gsz350",
+  "Dumbbell Oblique Twist": "exr386vey462",
+  "TRX Inverted Row": "exr374kxj727",
+  "TRX Pull-up": "exr374kxj727",
+  "TRX Overhead Biceps Curl": "exr374kxj727",
+  "Dumbbell Squat": "exr476cdk055",
+  "Lying Hip Thrust": "exr281gcw996",
+  "Dumbbell Upright Row": "exr568pns818",
+  "Cable Glutes Kickback": "exr351jaz658",
+  "Dumbbell Deadlift to Biceps Curl": "exr190uba980",
+  "Isolated Dumbbell Biceps Curl": "exr680dmg113",
+  "Cable Triceps Kickback": "exr584ujv367",
+  "Single-Leg Medicine-ball Throw and Catch": "exr197bcs550",
+  "Kettlebell Around-the-Body Pass": "exr698uja725",
+  "Reverse Triceps Extension": "exr712opo131",
+  "TRX Split Fly": "exr634xog427",
+  "Incline Machine Shoulder Press": "exr254vbf993",
+  "TRX Squat, Biceps Curl to Shoulder Press": "exr542awk310",
+  "Barbell Side Bend": "exr839elf132",
+  "TRX Plank": "exr700kkl254",
+  "TRX Crunch": "exr439qnk409",
+  "Ball Leg Pull-in": "exr020kwh637",
+  "TRX Squat to Row": "exr374kxj727",
+  "Band High Row": "exr460nbs707",
+  "Lying Weight Plate Raise": "exr461eun663",
+  "Seated High-Pulley Cable Chest Press": "exr122mze191",
+  "Supine Toe Reach": "exr461eun663",
+  "Single-leg Standing Dumbbell Shoulder Press": "exr730pmu379",
+  "Seated Barbell Oblique Twist": "exr783emz762",
+  "Double Ab Crunch": "exr461eun663",
+  "BOSU Hip Raise": "exr281gcw996",
+  "Single-leg BOSU Push-up to Knee Tuck": "exr554zrk414",
+  "BOSU Side Lunge to Medicine Ball Rotation": "exr351awc716",
+  "Barbell Step-Up, Knee Raise to Reverse Lunge": "exr488lhn714",
+  "Heel-to-Toe Walk": "exr709zzy970",
+  "Box Squat": "exr113qka771",
+  "TRX Power Pull": "exr374kxj727",
+  "Pike Push-up": "exr348plq369",
+  "Ball Dumbbell Triceps Kickback": "exr584ujv367",
+  "Medicine-ball Lunge": "exr723fyt450",
+  "Squat to Reverse Lunge": "exr533pmf516",
+  "Side Lunge to Toe Touch": "exr351awc716",
+  "BOSU Balance": "exr190uzk345",
+  "Plank to Medicine Ball Tap": "exr700kkl254",
+  "TRX Reverse Lunge, Knee-up to Deadlift": "exr533pmf516",
+  "Dumbbell March": "exr297bgv327",
+  "Dumbbell Side Punch": "exr975jdx581",
+  "Dumbbell Lunge to Biceps Curl": "exr807ebu404",
+  "Decline Wide-Grip Barbell Pullover": "exr752lpg677",
+  "Single-arm Kettlebell Floor Press": "exr213lrs594",
+  "Barbell High Pull": "exr025uke246",
+  "Ball Split Squat": "exr166zmi513",
+  "Push-up Bar L-Sit to Push-up": "exr554zrk414",
+  "Single-Arm Band Pull": "exr161zdl816",
+  "Good Morning": "exr570gdd141",
+  "Dumbbell Squat Jump": "exr980zoo766",
+  "Diagonal Pike": "exr247zfo530",
+  "Monkey Bar": "exr563zha297",
+  "Tire Walk": "exr958uem288",
+  "Plank with Cable Pull": "exr700kkl254",
+  "Core Bag Oblique Twist": "exr783emz762",
+  "Dumbbell Cross-body Crunch": "exr699jlg804",
+  "Ball Knee Raise": "exr856hpi618",
+  "Barbell Ab Crunch": "exr461eun663",
+  "Dumbbell Hammer Curl to Shoulder Hammer Raise": "exr727wyt643",
+  "Dumbbell Front Squat": "exr476cdk055",
+  "Dumbbell Clean": "exr330oaq542",
+  "Dumbbell Shoulder Push-Press": "exr730pmu379",
+  "Dumbbell Snatch": "exr417ohi309",
+  "Wall Sit": "exr984snp215",
+  "Barbell Lateral Lunge": "exr351awc716",
+  "Hanging Knee Raise": "exr856hpi618",
+  "Angled Machine Squat": "exr600lig809",
+  "Barbell Deadlift to Jerk": "exr871stv724",
+  "Barbell Pull-over": "exr752lpg677",
+  "BOSU Plank Hop": "exr020zuw521",
+  "Ball Plank": "exr700kkl254",
+  "Band Squat": "exr994ezo755",
+  "Ball Narrow-grip Dumbbell Chest Press": "exr078pyu347",
+  "TRX High Row": "exr374kxj727",
+  "Band Triceps Extension": "exr042euz993",
+  "Band Lat Pull Down": "exr209dqe822",
+  "Ball Chest Fly": "exr799iir070",
+  "Dumbbell Deadlift to Shoulder Press": "exr190uba980",
+  "Reverse Dumbbell Hammer Lateral Raise": "exr720lfq059",
+  "Hammer Curl to Shoulder Press": "exr727wyt643",
+  "TRX VW": "exr374kxj727",
+  "TRX Squat Jump": "exr980zoo766",
+  "TRX Split Squat": "exr166zmi513",
+  "TRX Leg Pull-in": "exr439qnk409"
+ }
+}
