@@ -30,6 +30,13 @@ const READS = {
   fitbit: "your heart rate, heart rate variability and sleep, and the workouts your Fitbit records",
 };
 const KEY_FROM = { oura: "Oura", garmin: "Garmin", whoop: "WHOOP", fitbit: "Google" };
+/* What Coach keeps, said truly for each (Glenn, 2 Jan 2027, offering Garmin): the others are asked each time, so only
+   their key is kept; Garmin sends what the watch records and Coach keeps it (server/garmin.js), until they disconnect. */
+const keepWords = (kind) => {
+  if (kind === "garmin") return "Garmin sends Coach what your watch records, and Coach keeps it (heart rate every 15 seconds for 45 days) until you disconnect; disconnect at any time and it is all deleted.";
+  if (kind) return `Coach keeps only the key ${KEY_FROM[kind]} gives it, never your data; disconnect at any time and the key is deleted.`;
+  return "From a ring, Coach keeps only the key Oura gives it, never your data; a Garmin watch sends Coach what it records, and Coach keeps it until you disconnect. Disconnect at any time and it is all deleted.";
+};
 
 /** What they agree to, said before they go to the service's page; `kind` null when they are still choosing. */
 export function OuraConsent({ trainer = "your trainer", self = false, kind = "oura" }) {
@@ -38,7 +45,7 @@ export function OuraConsent({ trainer = "your trainer", self = false, kind = "ou
       Coach will read {kind ? READS[kind] : "what your tracker records: how ready you are each morning, your heart rate and your workouts"},
       {self ? " so you see how ready you are before you train and how hard you worked. Only you see it."
         : ` so ${trainer} can see how ready you are before a session and how hard you worked in it. Every trainer you train with sees it, in Trainability Coach and Trainability Studio.`}
-      {" "}Coach keeps only the key {kind ? KEY_FROM[kind] : "your tracker's maker"} gives it, never your data; disconnect at any time and the key is deleted.
+      {" "}{keepWords(kind)}
     </p>
   );
 }

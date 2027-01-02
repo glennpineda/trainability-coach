@@ -21,9 +21,9 @@ export const KINDS = ["oura", "garmin", "whoop", "fitbit"];
  * The ones Coach offers for now (Glenn, 29 Dec 2026: "Until we are ready to release Coach I want to start with only
  * one device that we support", then "just show Oura.. not Whoop"). WHOOP and Fitbit stay built and tested, but aren't
  * offered anywhere, even with their keys set, until they are added back here. Garmin too (built 2 Jan 2027, with Garmin's
- * approval; Glenn: "offer it after release (only Oura until then)").
+ * approval; Glenn: "offer it after release (only Oura until then)"), offered from 2 Jan 2027 (Glenn: "offer garmin now").
  */
-export const OFFERED = ["oura"];
+export const OFFERED = ["oura", "garmin"];
 /* How the screens name each one. */
 export const TRACKERS = {
   oura: { name: "Oura", device: "Oura ring", by: "the ring", score: "Readiness", unit: "", needs: "You need an Oura ring and an Oura membership. Oura asks you to sign in and agree." },

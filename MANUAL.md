@@ -47,7 +47,7 @@ own chapter here as it arrives.
    - [4.8 A client's measurements](#48-a-clients-measurements)
    - [4.9 A client's progress photos](#49-a-clients-progress-photos)
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
-   - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
+   - [4.11 A client's Oura ring or Garmin watch](#411-a-clients-oura-ring-or-garmin-watch)
    - [4.12 A client's nutrition](#412-a-clients-nutrition)
    - [4.13 A client's goal](#413-a-clients-goal)
    - [4.14 A new client's first questions](#414-a-new-clients-first-questions)
@@ -2244,39 +2244,47 @@ Trainability Studio couldn't be read just now. Try again in a minute.*;
 the rest of the client is still there. Billy can read the same rows when
 you ask how a client is doing (chapter 6).
 
-### 4.11 A client's Oura ring
+### 4.11 A client's Oura ring or Garmin watch
 
-When a client wears an Oura ring, Coach can read it, once they agree. You
+When a client wears an Oura ring or a Garmin watch, Coach can read it, once
+they agree. You
 then see how ready they are before a session, how hard they worked in it,
 and the workouts they do on their own. It is at the bottom of their
-**Tests** tab, under **Oura ring**. Every trainer who trains them sees it,
+**Tests** tab, under **Health tracker** (**Oura ring** or **Garmin watch**
+once one is connected). Every trainer who trains them sees it,
 in Coach and, once Studio shows it, on their sessions in Trainability
 Studio: how ready they were that morning, and afterwards their heart rate
 in the session and how fast it came down.
 
 ![A client's Oura ring, on their Tests tab](docs/images/07-oura.png)
 
-**Connecting it.** The client does this, never you: Oura asks them to sign
-in and agree.
+**Connecting it.** The client does this, never you: Oura or Garmin asks
+them to sign in and agree.
 
 - A client kept in Coach connects it on their own page (5.8): **Connect
-  Oura**.
+  Oura** or **Connect Garmin**.
 - A client of your Trainability account can connect it on Studio's own
   member page, once Studio shows **Your Oura ring** there: **Connect
   Oura** brings them to Coach's page, and back from Oura they tap **Back
   to Trainability**.
 - Or send them a link, which works for any client:
   1. Open the client, then tap **Tests**.
-  2. Under **Oura ring**, tap **Link for Kate to connect Oura**.
+  2. Under **Health tracker**, tap **Link for Kate to connect a tracker**.
   3. Tap **Copy the link** (or **Share**), and send it to them by text,
      email or message. It works once, for 7 days.
   4. They open it on their phone, read what Coach will read, and tap
-     **Connect Oura**. Oura asks them to sign in and agree. Back from Oura
-     it says *Connected*.
-  5. Tap **Done**. Their ring shows here once they have agreed.
+     **Connect Oura** or **Connect Garmin**. Oura or Garmin asks them to
+     sign in and agree. Back from it, it says *Connected*.
+  5. Tap **Done**. Their ring or watch shows here once they have agreed.
 
-They need an Oura membership. If it ends, it says *Oura won't share the
-data: their Oura membership has ended.*
+For Oura they need an Oura membership. If it ends, it says *Oura won't
+share the data: their Oura membership has ended.* A Garmin watch needs
+the Garmin Connect app; what it records reaches Coach when the watch syncs
+with their phone, from the day they connect (nothing from before). Instead
+of Oura's readiness, a Garmin shows **Body Battery**, the highest it
+reached that day (*High* 76 and up, *Medium* 51 and up, *Low* 26 and up,
+*Very low* under that). If they remove Trainability Coach in Garmin
+Connect, Coach stops reading it and deletes what the watch sent.
 
 **What it shows.**
 
@@ -4121,10 +4129,11 @@ before you try it.* **Got it** closes it. The link is there only once the
 Primary Master has approved the words for that kind of exercise (3.9), so some
 exercises have none yet.
 
-**Their Oura ring.** On **Progress**, **Your Oura ring**: what Coach will read
-and who sees it, then **Connect Oura**, which takes them to Oura to sign in
-and agree, and back. Once it is connected they see their own readiness and
-workouts, and **Disconnect Oura**. A workout the ring recorded that isn't
+**Their ring or watch.** On **Progress**, **Your health tracker**: what
+Coach will read and who sees it, then **Connect Oura** and **Connect
+Garmin**, each with what it needs; either takes them to sign in and agree,
+and back. Once it is connected they see their own readiness and
+workouts, and **Disconnect Oura** (or **Disconnect Garmin**). A workout the ring recorded that isn't
 one of their sessions has **Log it as a session**, to log it on their
 program with its day and times. See 4.11.
 
