@@ -14,7 +14,8 @@ export { clockOf };
  * are Studio's kiosk NumberPad (its src/kiosk/parts.jsx): 1 to 9, 0 and delete, in three columns, typed on a computer's
  * keys too.
  *
- *   who      { label: "2a", color, name: "Barbell deadlift", set: "Set 2" }, sent by the box
+ *   who      { label: "2a", color, name: "Barbell deadlift", set: "Set 2" }, sent by the box; with `was`, the planned
+ *            exercise's name, struck through before it, when another was done in its place
  *   fields   this exercise's boxes in this set, [{ key: "amount" | "weight", label: "Reps", shown: "10" }]; two are
  *            tabs (tap one to switch), one is no tabs
  *   field    the box being filled: { key, kind: "reps" | "time" | "distance" | "weight", value, unit, bw, base, hint }
@@ -103,7 +104,8 @@ export function SetPad({ who, fields, field, picks, facts = [], why = "", onUse,
           style={{ background: `color-mix(in srgb, ${who.color || "var(--accent)"} 18%, var(--paper))`, boxShadow: `inset 4px 0 0 ${who.color || "var(--accent)"}` }}>
           <div className="min-w-0 flex-1">
             <p className="text-[18px] leading-6 font-medium line-clamp-2 [@media(max-height:740px)]:line-clamp-1 [@media(max-height:740px)]:text-[16px]" style={{ color: "var(--ink)" }}>
-              {who.label && <span className="font-bold mr-1.5" style={{ color: who.color }}>{who.label}</span>}{who.name}
+              {who.label && <span className="font-bold mr-1.5" style={{ color: who.color }}>{who.label}</span>}
+              {who.was && <><s className="font-normal" style={{ color: "var(--iron)" }} data-pad-was="">{who.was}</s> </>}{who.name}
             </p>
             <p className="text-[13px] leading-5" style={{ color: "var(--iron)" }} data-pad-set="">{who.set}{fields.length === 1 ? ` · ${fields[0].label}` : ""}</p>
           </div>

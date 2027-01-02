@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A swapped exercise's name struck through, with the one done after it** (2 Jan 2027; Glenn, with screenshots of 3a Dumbbell fly and its number pad: "As you can see, i swapped the 3a exercise, but when i input values it still says the original exercise, can we strike thay out and have the replaced exercise? Follow up question, the values input here reflect the new exercise correct? I just don't want to save these values to the original exercise")
+
+Build 1.0.382.
+
+His screenshot's change line read *Different equipment (short on time)*: that kind keeps the exercise (it isn't in `CHANGED_TO`, which is swapped, easier and harder, the kinds that pick the exercise done), so those sets count for Dumbbell fly. Told him: to have them count for another exercise, change it to **Swapped for another** and pick it.
+
+His second question, answered from the code: with a swap, an easier or a harder version picked, the entry keeps the planned `exerciseId` and the change's `exerciseId`, and everything that reads the sets by exercise uses `doneExerciseId(e)`, the change's (server/workout-logs.js, server/progress.js, src/lib/compare.js, src/lib/goals.js, the summary). So the values count for the new exercise, not the original.
+
+How it was done (src/programs/LogSession.jsx): `swappedTo(r)`, the exercise done when the change is one of `CHANGED_TO` with one picked, else ""; `DoneName`, the planned name in `<s>` in grey, then the one done. Used on the card's title (alone and in a group) and on the group's named line above the change line. SetPad's `who` takes `was`, drawn struck through before `name` in the band at the top (src/programs/SetPad.jsx).
+
+Checks: in the running app, Barbell front squat swapped for Box squat: the card's title and the pad both read ~~Barbell front squat~~ Box squat. Build, check-ui, check-docs, npm test.
+
+Files: src/programs/LogSession.jsx, src/programs/SetPad.jsx, MANUAL.md (5.7, the ⋯ menu), CHANGELOG.md, package.json, package-lock.json.
+
 **The on-going workout's card at the foot of the screen beside the rail** (2 Jan 2027; Glenn, with a screenshot of his own page on the Duo, the card circled well above the foot: "Can we align this further down at the bottom of the screen?")
 
 Build 1.0.381.
@@ -6394,6 +6408,12 @@ it.
      for Wall push-up (pain) · permanent*; tap it to change it again.
      **Change what was changed** in the **⋯** opens it too, and **Take the
      change off** there takes it all off.
+   - After a swap, an easier or a harder version, the exercise's name is
+     struck through with the one done after it, such as ~~Barbell front
+     squat~~ **Box squat**, on the exercise and at the top of the number
+     pad. Its sets count for the exercise done, not the one planned. A
+     different range, tempo or equipment keeps the same exercise, so its
+     name stays and its sets count for it.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.

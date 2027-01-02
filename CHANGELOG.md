@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A swapped exercise shows its planned name struck through, with the one done after it, on the log and the number pad.
+
 - With the side rail, the on-going workout's card sits at the foot of the screen, level with the rail.
 
 - Share my workout: after a workout on your own page, a selfie with the workout written over it (the numbers, each exercise, a new best, the goal), as a Story or a Square, shared to any app or saved.

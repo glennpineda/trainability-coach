@@ -3125,6 +3125,12 @@ it.
      for Wall push-up (pain) · permanent*; tap it to change it again.
      **Change what was changed** in the **⋯** opens it too, and **Take the
      change off** there takes it all off.
+   - After a swap, an easier or a harder version, the exercise's name is
+     struck through with the one done after it, such as ~~Barbell front
+     squat~~ **Box squat**, on the exercise and at the top of the number
+     pad. Its sets count for the exercise done, not the one planned. A
+     different range, tempo or equipment keeps the same exercise, so its
+     name stays and its sets count for it.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.

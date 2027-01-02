@@ -118,6 +118,18 @@ const muted = { color: "var(--iron)" };
 const onStyle = { background: "var(--fill-cerulean)", color: "#fff" };
 const offStyle = { background: "var(--chalk)", color: "var(--ink)", boxShadow: "inset 0 0 0 1px var(--iron-line)" };
 
+/* The exercise done in place of the planned one (Swapped for another, Made easier, Made harder, with one picked), or
+   "". Its sets count for it (doneExerciseId), so the card and the pad say so: the planned name struck through, the one
+   done after it (Glenn, 2 Jan 2027: "i swapped the 3a exercise, but when i input values it still says the original
+   exercise, can we strike thay out and have the replaced exercise?"). Different equipment, tempo or range keep the
+   exercise, so its name stays. */
+const swappedTo = (r) => (CHANGED_TO.has(r.change?.kind) && r.change?.exerciseId && r.change?.exerciseName ? r.change.exerciseName : "");
+function DoneName({ r }) {
+  const to = swappedTo(r);
+  if (!to) return r.e.name;
+  return <><s className="font-normal" style={{ color: "var(--iron)" }} data-log-was="">{r.e.name}</s> <span data-log-now="">{to}</span></>;
+}
+
 /* A row of words to pick one (or several) of, as the new program's steps (ProgramSteps), smaller.
    Tapping the picked one again takes it off. */
 function Chips({ options, value, onChange, label, many = false }) {
@@ -1252,7 +1264,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     if (!any) return null;
     return (
       <div key={r.e.id} data-log-extras={labels[i]?.label}>
-        {named && <p className="text-xs font-semibold mt-2" style={{ color: groupColor[i] }}>{labels[i]?.label} {r.e.name}</p>}
+        {named && <p className="text-xs font-semibold mt-2" style={{ color: groupColor[i] }}>{labels[i]?.label} <DoneName r={r} /></p>}
                   {r.paining && (
                     <div className="mt-2 grid gap-1.5 text-xs" style={muted}>
                       <span className="font-medium" style={{ color: "var(--ink)" }}>Where did it hurt?</span>
@@ -1346,7 +1358,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       {t !== "none" && <Check size={18} strokeWidth={3} aria-hidden="true" />}
                     </span>
                     <button type="button" className="flex-1 min-w-0 text-left" aria-expanded={r.open}>
-                      <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>{r.e.name}</span>
+                      <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span><DoneName r={r} /></span>
                       <span className={`block text-xs leading-4${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
                       {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                       {r.open && r.e.start?.why && <span className="block text-xs" style={{ color: "var(--accent)" }} data-log-start="">Start: {r.e.start.why}</span>}
@@ -1496,7 +1508,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                       {t !== "none" && <Check size={18} strokeWidth={3} aria-hidden="true" />}
                     </span>
                     <button type="button" className="flex-1 min-w-0 text-left" aria-expanded={open}>
-                      <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span>{r.e.name}</span>
+                      <span className="block text-sm font-medium leading-5"><span className="font-semibold mr-1.5" style={{ color: groupColor[i] }} aria-hidden="true">{labels[i]?.label}</span><DoneName r={r} /></span>
                       <span className={`block text-xs leading-4${t === "none" ? "" : ` cx-tick-word-${t}`}`} style={t === "none" ? muted : undefined} data-log-summary="">{summary}</span>
                       {last && <span className="block text-xs" style={muted} data-log-last="">Last time, {shortDay(last.doneOn)}: {entryText(last.entry, units)}</span>}
                       {open && r.e.start?.why && <span className="block text-xs" style={{ color: "var(--accent)" }} data-log-start="">Start: {r.e.start.why}</span>}
@@ -1777,7 +1789,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           ? { key: "weight", kind: "weight", value: s.weight ?? "", unit, bw: !!s.bw, base: weightHint(r, k, s) || "" }
           : { key: "amount", kind, value: s[key] ?? "", unit: kind === "distance" ? (r.planned.unit || "") : "", base: amountHint(r, k, s) || "" };
         return (
-          <SetPad key={`${i}:${k}:${f}`} who={{ label: labels[i]?.label || "", color: groupColor[i], name: r.e.name, set: setName }}
+          <SetPad key={`${i}:${k}:${f}`} who={{ label: labels[i]?.label || "", color: groupColor[i], name: swappedTo(r) || r.e.name, was: swappedTo(r) ? r.e.name : "", set: setName }}
             fields={fields} field={field} facts={facts.slice(0, 4)} why={why}
             onUse={(u) => u && setSet(i, k, { ...(u.amount != null ? { [key]: u.amount } : {}), ...(u.weight != null && hasWeight(r) ? { weight: u.weight } : {}), bw: !!u.bw })}
             picks={f === "amount" ? (kind === "reps" ? ["5", "6", "8", "10", "12", "15", "20"] : kind === "time" ? ["15", "20", "30", "45", "60", "90", "120"] : null) : null}
