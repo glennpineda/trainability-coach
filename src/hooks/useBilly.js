@@ -17,7 +17,9 @@ const readAsDataUrl = (blob) => new Promise((resolve, reject) => {
 
 /* A photo as a JPEG no wider or taller than PHOTO_SIDE. A GIF is left alone,
    since redrawing it would keep only its first frame. */
-export async function shrinkPhoto(file) {
+/* `side` and `quality` for a photo that needs less (equipment: 1024 px, so the host keeps room; 2 Jan 2027). Called
+   with an options object, never straight from map(), whose index would land in it. */
+export async function shrinkPhoto(file, { side = PHOTO_SIDE, quality = 0.85 } = {}) {
   if (file.type === "image/gif") return readAsDataUrl(file);
   const url = URL.createObjectURL(file);
   try {
@@ -27,7 +29,7 @@ export async function shrinkPhoto(file) {
       i.onerror = () => reject(new Error("That photo couldn't be opened."));
       i.src = url;
     });
-    const scale = Math.min(1, PHOTO_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
@@ -35,7 +37,7 @@ export async function shrinkPhoto(file) {
     ctx.fillStyle = "#fff";   // a transparent PNG would otherwise go black
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.85);
+    return canvas.toDataURL("image/jpeg", quality);
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.420: Equipment from photos sends smaller photos, so the server doesn't stop while Claude reads them.
+
 - 1.0.419: Equipment from photos no longer fails with a 502 on several photos: the page waits for the answer instead of holding the request open.
 
 - 1.0.418: Garmin watches can be connected, beside Oura rings.

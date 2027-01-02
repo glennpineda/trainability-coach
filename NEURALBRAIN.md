@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Equipment from photos: the server stopped while sending five photos to Claude; photos now 1024 px** (2 Jan 2027; Glenn, after 1.0.419: "request failed 502 still happens", "I closed and reloaded and still get it", then Hosting *Up 8 min · 116 MB in use*, then two screenshots of Safari's Network tab)
+
+Build 1.0.420.
+
+What the Network tab showed: the upload, **from-photos**, got Coach's 202 in 3.8 s (so 1.0.419's ticket worked); the first check-back 2 s later got a **502** in 0.38 s, a Cloudflare page (*secureservercdn2airo.net | 502: Bad gateway*), Airo's front door saying Coach didn't answer; the next calls, about 8 s later, were 200 again. So Coach's process stopped just after it began sending the photos to Claude and the host started it again within seconds; before 1.0.419 that showed as the upload's own 502. My unsigned uploads (1 to 6 MB, slow, HTTP/1.1 and 2, with a cookie) all reached Coach, because they never got as far as Claude. Not seen in a log: the likeliest cause is the host's memory cap (116 MB in use at rest, five photos of up to 1600 px copied several times on the way to Claude). Hosting's *Up 8 min* was read before the retry, so it didn't show the restart.
+
+How: src/hooks/useBilly.js `shrinkPhoto(file, { side, quality })` (defaults as before, 1600 px and 0.85; an options object so `map`'s index can't land in it); src/tabs/EquipmentFromPhotos.jsx sends 1024 px at 0.8, about a third of the size or less, plenty to tell a rack from a bench; src/programs/ProgramImport.jsx keeps 1600 (it reads words) and calls it as `f => shrinkPhoto(f)`.
+
+Checks: npm test 278 passed; build; check-ui. Not checked: the live host; Glenn to try the five Potrero Hill photos again once deployed, and if it fails, read Hosting's *Up* at once after.
+
+Files: src/hooks/useBilly.js, src/tabs/EquipmentFromPhotos.jsx, src/programs/ProgramImport.jsx, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Equipment from photos: "Request failed (502)" with five photos** (2 Jan 2027; Glenn, with a screenshot of *Equipment from photos* for Potrero Hill, five photos in, *Request failed (502)* over **Find the equipment**: "I get this error when I try to upload pictures")
 
 Build 1.0.419.

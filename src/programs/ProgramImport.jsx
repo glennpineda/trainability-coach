@@ -70,7 +70,7 @@ export function ProgramImport({ vocab, clients, places, forClient, template = fa
       if (!photos.length) { setError("Choose a PDF, photos, or a spreadsheet (.xlsx or .csv)."); return; }
       const had = file?.kind === "photos" ? file.photos : [];
       if (had.length + photos.length > MAX) setError(`Up to ${MAX} photos at a time.`);
-      const made = await Promise.all(photos.slice(0, MAX - had.length).map(shrinkPhoto));
+      const made = await Promise.all(photos.slice(0, MAX - had.length).map(f => shrinkPhoto(f)));
       setFile({ kind: "photos", photos: [...had, ...made] });
     } catch (err) { setError(err.message || "That file couldn't be opened."); }
   };
