@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.423: Cable attachments (rope, straight bar, lat bar, V-bar, handles, ankle strap, MAG grip), hip and mini bands, long loop and tube bands, the EZ curl bar and plates, straps and belts, weighted vests, sandbags, ankle weights, slam, Bosu, mini and massage balls, and small kit such as balance pads, yoga blocks, parallettes, maces, clubs, cones and hurdles are known by name.
+
 - 1.0.422: Equipment photos are sent at full detail again (1600 px).
 
 - 1.0.421: Equipment from photos, lift check, a program from a file and a credential's proof work again with the host's Claude model; Claude's failures are said in Coach's words.

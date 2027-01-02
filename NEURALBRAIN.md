@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Cable attachments, bands, straps, balls, sandbags and small kit as pieces Coach knows** (2 Jan 2027; Glenn: "I was adding some some equipment and noticed we are missing attachments for cable machines, lat pulldown machine etc, or hip bands etc", then "add straps, bands, balls, sandbags etc.. couldnt find them on the list")
+
+Build 1.0.423.
+
+Studio first: its origin/main (on Glenn's Mac) has no equipment list or attachment names, so designed fresh. Added to `PIECES` in server/coach-iq.js, each matched by its name or any other name it goes by:
+- **Cables**: Rope attachment (triceps rope…), Straight bar attachment (short bar, pressdown bar…), EZ cable bar, Lat bar (lat pulldown bar, wide grip bar, long bar…), V-bar (V handle, close grip handle, double D, seated row handle, triangle handle…), Single handle (D handle, stirrup handle…), Ankle strap (ankle cuff…), MAG grip (neutral grip bar…).
+- **Bands**: Mini band (loop band…), Hip band (hip circle, glute band, booty band, fabric band…), Long loop band (power band, pull-up band, assistance band, superband…), Tube band with handles (resistance tube…).
+- **Barbells**: EZ curl bar (EZ bar, curl bar, cambered bar), Weight plates (bumper plates…).
+- **Straps and belts**: Lifting straps (wrist straps, figure 8 straps…), Yoga strap (stretch strap), Lifting belt (small tools); Dip belt (weighted vest or sandbag kind).
+- **Loaded**: Weighted vest, Sandbag, Bulgarian bag, Ankle weights (wrist weights).
+- **Balls**: Slam ball and Soft medicine ball (medicine balls), Bosu ball (stability ball kind), Mini ball (Pilates ball, overball…), Massage ball (lacrosse ball, peanut ball…).
+- **Small tools**: Balance pad, Balance board (wobble board), Yoga block, Parallettes, Steel mace, Steel club (Indian clubs), Cones, Mini hurdles.
+
+They show wherever the known pieces do, with nothing else changed: the suggestions under **Particular pieces** when adding one, **Equipment from photos** (Claude is given the list, so it can now name them), and Coach IQ's matching. Checked that no name means two pieces (93 pieces, 0 clashes). npm test 278 passed. The suggestions are the browser's own list under the box, which a screenshot doesn't show, so none was taken.
+
+Files: server/coach-iq.js, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Equipment photos back to 1600 px** (2 Jan 2027; Glenn: "maybe we should enlarge the pictures just in case for better detection")
 
 Build 1.0.422.
