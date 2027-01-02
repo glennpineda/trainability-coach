@@ -22,6 +22,25 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Idea 2: Billy drafts the message (Write it for me, paid tier)** (2 Jan 2027; Glenn: "Just build all except for 5, just make a note that 1 and 2 is part of the paid tier and would be turned off if they are on a free tier", then "Ok, the Garmin app is ready, but lets build idea 2 first"; earlier "Yes, this is also part of the paid tier")
+
+Build 1.0.412.
+
+Copied from Studio's **Write it for me** (origin/main src/components/PhoneMessages.jsx, Billy calls, read on Glenn's Mac): a pen link with those words above the words, *Writing…* while he writes, the words in an editable box, and a grey line under it naming what Billy drafted them from and that nothing goes until the person acts ("Check it before he calls"). Studio's version is the opening of a phone call Billy makes; Coach's is a message the trainer sends as their own, so the line says *Change it as you like: it goes only when you tap Send.* After a draft the link reads **Write it again** (Studio's ComposeEmail wording).
+
+How it works:
+- server/message-draft.js (new). `factsFor` gathers, and only this: both first names; today; the last session logged (date, days ago, program and day), the three before it and the count in the last 4 weeks; the current program's name; the live goal's words and look-back date; new bests from sessions in the last 30 days (the `onerm` fitness tests with `fromSession` that workout-logs.js `newBests` writes); the last 8 messages of the conversation (Glenn ruled Billy may read them). Never tracker readings (as settled), health answers, limitations, notes or measurements. It also returns `from` (sessions, goal, new bests, your last messages) for the page's line. `draft` asks Claude (billy.anthropic(), billy.model()) with a system prompt: first person as the trainer, 1 to 3 sentences, at most 60 words, only the facts given, no health, injuries, weight or body shape, no sign-off, at most one emoji and only if the thread uses them, answer an open question only if the facts allow. `why: "quiet"` adds: check in warmly without guilt, one small next step. Quotes round the reply are stripped.
+- POST /api/messages/:client/draft (server/index.js): trainers only; the client must be one of theirs (messageClientsOf, else 404); 503 `draft_off` when Billy isn't set up; 502 *Billy couldn't write it just now. Try again in a minute.* when Claude fails. Nothing is sent or saved.
+- src/tabs/MessagesTab.jsx Composer: **Write it for me** (PenLine) above the box, only when `billy.available` (passed MessagesTab → Thread → Composer as `canDraft`). It never writes over words the trainer typed (*Billy's draft would replace what you've written. Clear the box first.*); typed words equal to the last draft may be replaced. The line shows only while the box still holds the draft unchanged, and clears after Send. `fromWords` words it (*Drafted by Billy from Sam's sessions and new bests, and your last messages.*).
+- src/tabs/HomeTab.jsx: Gone quiet rows get a pen (`data-draft`, *Write it for me*) before the speech bubble, when Billy is set up (Shell passes `canDraft`). It leaves `coach-draft` {clientId, why: "quiet"} in sessionStorage and opens the conversation, whose Composer drafts once on arrival.
+- No label for clients: the trainer sends it as their own, as Glenn ruled (Studio's Billy calls don't say either).
+
+PAID TIER: comments in message-draft.js, the route, the Composer and HomeTab say it is part of the paid Personal Trainer Assistant and is turned off for the free tier once the subscription exists; nothing turns it off today. MANUAL 7.2.1 says so too.
+
+Checks: test/message-draft.test.mjs (real server, fake Claude recording what it was sent): the draft returned, `from`, the facts (last session 19 days ago, program, new best, the trainer's last message, the quiet reason), the system prompt, no health answers after first questions were sent, nothing added to the thread, another trainer refused with 404. npm test 268 passed; check-docs consistent; check-ui passed; build 0 errors. Screenshot (phone, dark) of Sam's conversation before and after Write it for me, with a stand-in Claude. Not checked: the real Claude's drafts (wording and length), and the Gone quiet pen on screen (the scratch data had nobody gone quiet).
+
+Files: server/message-draft.js, server/index.js, src/tabs/MessagesTab.jsx, src/tabs/HomeTab.jsx, src/Shell.jsx, test/message-draft.test.mjs, MANUAL.md, NEURALBRAIN.md, BRAINSTORM.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Bring in a program from a PDF, photos or a spreadsheet** (2 Jan 2027, Ideas scout idea 1; Glenn: "Part of the paid tier", then "Just build all except for 5, just make a note that 1 and 2 is part of the paid tier and would be turned off if they are on a free tier")
 
 Build 1.0.411. Studio has nothing like it (it has no programs); the steps copy Coach's own Equipment from photos (src/tabs/EquipmentFromPhotos.jsx, server/equipment-photos.js): Claude reads through one tool, Coach's own lists decide, nothing is saved until the trainer says so, and the file is read and dropped.
@@ -3783,6 +3802,7 @@ own chapter here as it arrives.
 7. [Messages](#7-messages)
    - [7.1 Your messages](#71-your-messages)
    - [7.2 Writing to a client](#72-writing-to-a-client)
+   - [7.2.1 Billy writes it for you](#721-billy-writes-it-for-you)
    - [7.3 Attaching a picture, a video, a program or a client's records](#73-attaching-a-picture-a-video-a-program-or-a-clients-records)
    - [7.4 How your client reads it](#74-how-your-client-reads-it)
 8. [Words this app uses](#8-words-this-app-uses)
@@ -4357,7 +4377,9 @@ about in a blue circle (or **None**):
    quiet**, the words are under the name: how long, and their last session,
    such as *3 weeks · last Dec 8*, or *2 weeks · nothing logged yet*; red from
    4 weeks, longest first. Its rows also have a **speech bubble**, which
-   opens your conversation with them in Messages (7).
+   opens your conversation with them in Messages (7). When Billy is set up, they
+   also have a **pen**, which opens it with a message Billy has drafted to
+   them, ready for you to check and send (7.2.1).
 2. Tap a client to open their details on the Clients page.
 3. To stop being reminded about one client, tap the **bell with a line
    through it** at the end of their line. That reminder is muted for them
@@ -8514,6 +8536,36 @@ A conversation opened on screen checks for new messages every few seconds,
 so a reply appears without you doing anything. If you have scrolled up to
 read older messages, a new one doesn't pull you down. If a conversation can't be
 read, it says *Messages couldn't be loaded. Try again in a minute.*
+
+##### 7.2.1 Billy writes it for you
+
+Billy can draft a message to a client for you to check, change and send as
+your own. It is part of the paid Personal Trainer Assistant, so it is there
+only when Billy is set up, and is turned off for a trainer on the free tier.
+
+1. Open the client's conversation.
+2. Tap **Write it for me**, above the box. While he writes, it says
+   *Writing…*
+3. His draft appears in the box. Under it, it says what he drafted it from,
+   such as *Drafted by Billy from Sam's sessions and new bests, and your last
+   messages. Change it as you like: it goes only when you tap Send.*
+4. Change the words as you like, then tap **Send**. Nothing goes until you
+   do, and your client sees it as a message from you.
+5. To have another go, tap **Write it again**.
+
+Billy writes from the client's last sessions, their current program, their
+goal, new bests from the last 30 days and the last few messages between you.
+He is never given their health answers, notes, measurements or tracker
+readings.
+
+If you have already typed something, he doesn't write over it: it says
+*Billy's draft would replace what you've written. Clear the box first.* If
+he can't write it, it says *Billy couldn't write it just now. Try again in a
+minute.*
+
+From **Gone quiet** on **At a glance** (3.4), tap the **pen** on a client's
+row: their conversation opens with a draft already in the box, written to
+welcome them back.
 
 #### 7.3 Attaching a picture, a video, a program or a client's records
 

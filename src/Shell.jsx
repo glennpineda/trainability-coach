@@ -220,7 +220,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
       <Header user={user} onLogout={onLogout} billy={billy} onOpen={open} push={pushing.push} pushState={pushing.pushState} setPushState={pushing.setPushState} />
       {/* Room at the end for the bar floating over it; over the hexagons. */}
       <main className="pb-32 relative z-[1]">
-        {tab === "home" && <HomeTab user={user} personal={user.kind === "personal"} onOpen={open} clients={clients.clients} onClientsChanged={clients.refresh} unread={unread} onOpenProgram={openProgram} onOpenClient={openClient} onMessage={messageClient} onSignedOut={onSignedOut} />}
+        {tab === "home" && <HomeTab canDraft={!!billy?.available} user={user} personal={user.kind === "personal"} onOpen={open} clients={clients.clients} onClientsChanged={clients.refresh} unread={unread} onOpenProgram={openProgram} onOpenClient={openClient} onMessage={messageClient} onSignedOut={onSignedOut} />}
         {tab === "clients" && <ClientsTab {...clients} onSignedOut={onSignedOut} onOpenProgram={openProgram} onNewProgram={newProgramFor}
           onMessage={messageClient} me={user.name} />}
         {tab === "programs" && <ProgramsTab personal={user.kind === "personal"} clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={sendProgram} />}

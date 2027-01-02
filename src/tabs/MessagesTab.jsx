@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, BellOff, Camera, HeartPulse, ChevronLeft, ClipboardList, FileBarChart, Paperclip, PenSquare, Image as ImageIcon, Ruler, Search, Send, X, RefreshCw } from "lucide-react";
+import { Bell, BellOff, Camera, HeartPulse, ChevronLeft, ClipboardList, FileBarChart, Paperclip, PenSquare, PenLine, Image as ImageIcon, Ruler, Search, Send, X, RefreshCw } from "lucide-react";
+import { todayIso as localDay } from "../lib/date";
 import { apiRequest } from "../lib/api";
 import { DialogShell } from "../chrome/DialogShell";
 import { TabHeading } from "./TabHeading";
@@ -218,7 +219,7 @@ export function MessagesTab({ clients, onSignedOut, onUnread, billy }) {
         </div>
         <div className={`${shown || wide ? "flex" : "hidden"} flex-1 min-w-0 flex-col min-h-0`}>
           {billyOn ? <BillyThread billy={billy} wide={wide} onBack={() => setOpen(null)} />
-            : shown ? <Thread key={open} clientId={open} clients={clients} wide={wide} onBack={() => setOpen(null)} onSignedOut={onSignedOut} onRead={load} />
+            : shown ? <Thread key={open} clientId={open} clients={clients} wide={wide} canDraft={!!billy?.available} onBack={() => setOpen(null)} onSignedOut={onSignedOut} onRead={load} />
             : <div className="m-auto p-6"><EmptyState>Pick a conversation, or tap <strong>New message</strong>.</EmptyState></div>}
         </div>
       </div>
@@ -439,7 +440,7 @@ export function Bubble({ m, mine, run, read, forClient = false, theirName = "" }
   );
 }
 
-function Thread({ clientId, clients, wide, onBack, onSignedOut, onRead }) {
+function Thread({ clientId, clients, wide, onBack, onSignedOut, onRead, canDraft = false }) {
   const [t, setT] = useState(null);
   const [error, setError] = useState("");
   const scroller = useRef(null);
@@ -493,13 +494,22 @@ function Thread({ clientId, clients, wide, onBack, onSignedOut, onRead }) {
             );
           })}
       </div>
-      {t && <Composer clientId={clientId} first={first} untold={t.untold} onSent={(out) => { atEnd.current = true; setT(g => ({ ...g, ...out })); lastSeen.current = out.messages?.[out.messages.length - 1]?.id || lastSeen.current; }} />}
+      {t && <Composer clientId={clientId} first={first} untold={t.untold} canDraft={canDraft} onSent={(out) => { atEnd.current = true; setT(g => ({ ...g, ...out })); lastSeen.current = out.messages?.[out.messages.length - 1]?.id || lastSeen.current; }} />}
     </>
   );
 }
 
 /* The box at the foot: words, and what is attached waiting to go. */
-function Composer({ clientId, first, untold, onSent }) {
+/* "Sam's sessions and goal, and your last messages" (message-draft.js `from`). */
+function fromWords(first, from) {
+  const theirs = from.filter(f => f !== "your last messages");
+  const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] || "");
+  const own = theirs.length ? `${first}'s ${list(theirs)}` : "";
+  const msgs = from.includes("your last messages") ? "your last messages" : "";
+  return [own, msgs].filter(Boolean).join(own && msgs ? ", and " : "") || `what ${first}'s record holds`;
+}
+
+function Composer({ clientId, first, untold, onSent, canDraft = false }) {
   const [text, setText] = useState("");
   const [items, setItems] = useState([]);   // { key, kind, name, progress, att, error, preview }
   const [menu, setMenu] = useState(null);   // null | "menu" | "programs"
@@ -510,6 +520,29 @@ function Composer({ clientId, first, untold, onSent }) {
   const box = useRef(null);
   const menuRef = useRef(null);
   const busy = items.some(x => !x.att && !x.error);
+  /* Write it for me (server/message-draft.js; Ideas scout, 2 Jan 2027, idea 2): Studio's pen from its Billy calls, a
+     draft in the box to change, sent only by Send. Part of the paid Personal Trainer Assistant: off for the free tier
+     once there is one. Words the trainer typed are never written over. */
+  const [drafting, setDrafting] = useState(false);
+  const [drafted, setDrafted] = useState(null); // { text, from }
+  async function writeIt(why = "") {
+    if (text.trim() && text !== drafted?.text) { setError("Billy's draft would replace what you've written. Clear the box first."); return; }
+    setDrafting(true); setError("");
+    try {
+      const out = await apiRequest("POST", `/messages/${clientId}/draft`, { why, today: localDay() });
+      setText(out.text); setDrafted(out);
+      setTimeout(() => box.current?.focus(), 0);
+    } catch (err) { setError(err.status ? err.message : "Couldn't reach Coach. Check your connection and try again."); }
+    finally { setDrafting(false); }
+  }
+  /* The pen on Gone quiet (At a glance): this conversation opens with a draft, once. */
+  useEffect(() => {
+    if (!canDraft) return;
+    let want = null;
+    try { want = JSON.parse(sessionStorage.getItem("coach-draft") || "null"); sessionStorage.removeItem("coach-draft"); } catch { /* not kept */ }
+    if (want?.clientId === clientId) writeIt(want.why || "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId, canDraft]);
   /* The attach menu closes on Escape and on a tap outside it (review phase 5). */
   useEffect(() => {
     if (!menu) return undefined;
@@ -621,7 +654,7 @@ function Composer({ clientId, first, untold, onSent }) {
     try {
       const out = await apiRequest("POST", `/messages/${encodeURIComponent(clientId)}`, { text, attachments: ready.map(x => x.att.id) });
       items.forEach(x => x.preview && URL.revokeObjectURL(x.preview));
-      setText(""); setItems([]);
+      setText(""); setItems([]); setDrafted(null);
       onSent(out);
       box.current?.focus();
     } catch (err) {
@@ -658,6 +691,13 @@ function Composer({ clientId, first, untold, onSent }) {
           ))}
         </div>
       )}
+      {canDraft && (
+        <div className="flex justify-end mb-1.5">
+          <button type="button" className="cx-link text-sm" disabled={drafting || sending} onClick={() => writeIt("")} data-write-it="">
+            <PenLine size={14} aria-hidden="true" />{drafting ? <BusyWords>Writing…</BusyWords> : drafted ? "Write it again" : "Write it for me"}
+          </button>
+        </div>
+      )}
       {/* Studio's box (ChatPanel `Box`): the words, then the paperclip and Send in a row at its foot. Enter sends, on a
           phone too; Shift and Enter is a new line. */}
       <div className="cx-msg-box" onClick={() => box.current?.focus()}>
@@ -677,6 +717,11 @@ function Composer({ clientId, first, untold, onSent }) {
           </button>
         </div>
       </div>
+      {drafted && text === drafted.text && (
+        <div data-drafted="" className="text-xs mt-1.5" style={{ color: "var(--iron)" }}>
+          Drafted by Billy from {fromWords(first, drafted.from)}. Change it as you like: it goes only when you tap Send.
+        </div>
+      )}
       {/* Who won't be told of it (Studio's `untoldLine`; Glenn, 17 Nov 2026: "Build all three"): only whether, not why. */}
       {untold && (
         <div data-untold="" className="text-xs mt-1.5 flex items-start gap-1.5" style={{ color: "var(--iron)" }}>

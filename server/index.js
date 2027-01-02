@@ -48,6 +48,7 @@ import * as nutrition from "./nutrition.js";
 import * as firstQuestions from "./first-questions.js";
 import * as checkins from "./checkins.js";
 import * as programImport from "./program-import.js";
+import * as messageDraft from "./message-draft.js";
 import { soreLine } from "../src/lib/checkin.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
@@ -938,6 +939,26 @@ app.get("/api/messages/:client", asSignedIn("GET /messages/client", async (req, 
   const untold = messages.untoldOf(client, thread ? await messages.conversationById(thread.id) : null);
   res.json({ client: { id: client.id, firstName: client.firstName, lastName: client.lastName, photoUrl: client.photoUrl || null }, untold,
     ...(thread || { id: null, clientReadAt: null, messages: [], since: false, seen: null }) });
+}));
+
+/* Billy drafts a message for the box (message-draft.js; Ideas scout, 2 Jan 2027, idea 2). Part of the paid Personal
+   Trainer Assistant: off for the free tier once there is one. Nothing is sent: the trainer edits and sends it. */
+app.post("/api/messages/:client/draft", asSignedIn("POST /messages/draft", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  const client = (await messageClientsOf(req, user)).find(c => c.id === req.params.client);
+  if (!client) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!billy.configured()) return res.status(503).json({ error: "Billy isn't set up on this copy of Coach.", code: "draft_off" });
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.today || "")) ? req.body.today : new Date().toISOString().slice(0, 10);
+  const { facts, from } = await messageDraft.factsFor({ client, trainerId: user.id, trainerName: user.name, today });
+  try {
+    const text = await messageDraft.draft({ facts, why: req.body?.why === "quiet" ? "quiet" : "" });
+    if (!text) throw new Error("empty");
+    res.set("Cache-Control", "no-store");
+    res.json({ text, from });
+  } catch (err) {
+    console.warn("Message draft failed:", err.status || "", err.message);
+    res.status(502).json({ error: "Billy couldn't write it just now. Try again in a minute.", code: "draft_failed" });
+  }
 }));
 
 app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req, res, user) => {

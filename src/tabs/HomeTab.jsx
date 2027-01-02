@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BellOff, Target, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat, ScrollText, CalendarCheck } from "lucide-react";
+import { AlertCircle, BellOff, Target, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat, ScrollText, CalendarCheck, PenLine } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
@@ -61,7 +61,7 @@ const weeksWords = (n) => (n < 1 ? "this week" : n === 1 ? "1 week ago" : `${n} 
  * One line of Your clients: what, how many, and a chevron; open, who, each a line that opens them. Studio's Fold
  * (chrome/Fold.jsx) in the card's own rows. Nobody: "None", and nothing to open.
  */
-function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenClient, kind, onMute, onMessage, footnote }) {
+function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenClient, kind, onMute, onMessage, onDraft, footnote }) {
   const n = people.length;
   return (
     <div className={first ? "" : "border-t"} style={{ borderColor: "var(--iron-line)" }} data-clients-fold={kind}>
@@ -97,6 +97,14 @@ function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenC
                 <ChevronRight size={15} aria-hidden="true" className="flex-none" style={{ color: "var(--iron)" }} />
               </button>
               {/* Gone quiet: write to them from here (Ideas scout idea 4). */}
+              {/* Write it for me (MessagesTab Composer; ideas scout idea 2): their conversation opens with Billy's draft. Part of
+                  the paid Personal Trainer Assistant: off for the free tier once there is one. */}
+              {onDraft && !client.self && (
+                <button type="button" className="cx-icon-btn flex-none ml-1 p-2 rounded-lg" data-draft={kind}
+                  aria-label={`Write to ${fullName(client)} for me`} title="Write it for me" onClick={() => onDraft(client)}>
+                  <PenLine size={15} aria-hidden="true" style={{ color: "var(--accent)" }} />
+                </button>
+              )}
               {onMessage && !client.self && (
                 <button type="button" className="cx-icon-btn flex-none ml-1 p-2 rounded-lg" data-message={kind}
                   aria-label={`Message ${fullName(client)}`} title="Message them" onClick={() => onMessage(client)}>
@@ -226,7 +234,7 @@ function Line({ icon: Icon, words, onClick, tone, first }) {
   );
 }
 
-export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, onOpenClient, onOpenProgram, onSignedOut, onClientsChanged, onMessage }) {
+export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, onOpenClient, onOpenProgram, onSignedOut, onClientsChanged, onMessage, canDraft = false }) {
   const [linked, setLinked] = useState(() => { try { const v = sessionStorage.getItem("cx-linked"); sessionStorage.removeItem("cx-linked"); return !!v; } catch { return false; } });
   const [asking, setAsking] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -464,6 +472,7 @@ export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, o
               {retestEvery > 0 && <ClientsFold kind="retest" icon={HeartPulse} title="Fitness tests" people={testNeeds} onMute={mute}
                 open={opened === "retest"} onToggle={() => setOpened(o => (o === "retest" ? null : "retest"))} onOpenClient={onOpenClient} />}
               <ClientsFold kind="quiet" icon={Moon} title="Gone quiet" people={quietNeeds} onMute={mute} onMessage={onMessage}
+                onDraft={canDraft && onMessage ? (c) => { try { sessionStorage.setItem("coach-draft", JSON.stringify({ clientId: c.id, why: "quiet" })); } catch { /* opens without */ } onMessage(c); } : undefined}
                 footnote="A current program and no session logged, by you or them, for 2 weeks. A Studio session counts."
                 open={opened === "quiet"} onToggle={() => setOpened(o => (o === "quiet" ? null : "quiet"))} onOpenClient={onOpenClient} />
               <LookBackFold due={lookBacks} clients={clients || []} open={opened === "lookback"} onToggle={() => setOpened(o => (o === "lookback" ? null : "lookback"))}

@@ -63,22 +63,7 @@ _Not thought through yet._
   first, a mock-up shown, and his ruling written under each as **Ruled**. None is built: each waits for "build it".
   **Coaching**
   1. *Bring in a program from a PDF, a photo or a spreadsheet*: built at 1.0.411 (NEURALBRAIN). Paid tier: off for a free-tier trainer once the subscription exists.
-  2. *Billy drafts the message* (trainers). "Draft with Billy" in a client's
-     conversation, and beside a name in Gone quiet on At a glance: a short
-     message from their sessions, goal and new bests, in the box to edit; the
-     trainer always sends. Why: trainers in Trainerize's 2026 survey name
-     admin and communication among their top uses of AI
-     (https://resources.trainerize.com/hubfs/2026%20State%20of%20the%20PT%20Industry%20Report%20by%20ABC%20Trainerize.pdf),
-     and Everfit offers AI replies. Today: Billy can't message a client
-     (server/billy.js, Hard rules), and Messages starts from an empty box
-     (src/tabs/MessagesTab.jsx). Tracker readings stay out, as settled. Size M.
-     Copy Studio's **Write it for me** (src/components/PhoneMessages.jsx, Billy calls: a pen beside the words, Billy
-     drafts them from the person's records, "Check it before he calls"). Mock-up: a pen beside the message button on
-     Gone quiet opens their conversation with the draft in the box; **Write it for me** above the box (**Write it
-     again** after), a line under it saying what Billy drafted it from and that it goes only when you tap Send.
-     **Ruled** (Glenn: "Yes, this is also part of the paid tier"): paid; Billy may read the last few messages of the
-     conversation to draft. No label for clients (the trainer edits and sends it as their own, as Studio's Billy calls
-     don't tell either), unless Glenn says otherwise.
+  2. *Billy drafts the message*: built at 1.0.412 (NEURALBRAIN).
   3. *A weekly check-in*: built at 1.0.410 (NEURALBRAIN).
   4. *A new client's first questions*: built at 1.0.407 (NEURALBRAIN).
   5. *Garmin* (clients with a Garmin watch and no ring). Workouts, heart rate
