@@ -89,8 +89,9 @@ export function SetPad({ who, fields, field, picks, facts = [], why = "", onUse,
 
   return createPortal(
     <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 55 }} data-set-pad="">
-      {/* A tap on the log above it is Done, as the ✕ is. */}
-      <button type="button" className="absolute inset-0 w-full h-full cursor-default" style={{ background: "rgba(0,0,0,0.25)" }} aria-label="Done" tabIndex={-1} onClick={onDone} />
+      {/* A tap on the log above it is Done, as the ✕ is. Dimmed enough that the pad stands out on its own (Glenn, 2 Jan
+          2027: "dim everything behind the numeric pad a bit more so that it shows more clearly"). */}
+      <button type="button" className="absolute inset-0 w-full h-full cursor-default" style={{ background: "rgba(0,0,0,0.55)" }} aria-label="Done" tabIndex={-1} onClick={onDone} />
       <div role="dialog" aria-modal="true" aria-label={`${who.label ? `${who.label} ` : ""}${who.name}, ${who.set}`}
         className="relative w-full sm:max-w-lg px-4 pt-2 pb-4 sm:mb-4 sm:rounded-2xl max-h-[94vh] overflow-y-auto"
         style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: "18px 18px 0 0", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>

@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The log is dimmed more behind the number pad** (2 Jan 2027; Glenn, with a screenshot of the pad over Decline push-up circled: "Let's also dim everything behind the numeric pad a bit more so that it shows more clearly")
+
+Build 1.0.379.
+
+How it was done: SetPad's backdrop (src/programs/SetPad.jsx, the button over the log that is Done when tapped) goes from 25% black to 55% black, so the pad, in `--paper`, stands apart from the log behind it in every theme. The set being filled still shows through above it, outlined.
+
+Checks: screenshots at 820 × 1180, dark and light, the pad open on Barbell front squat set 3; sent to Glenn. Build, check-ui, check-docs, npm test.
+
+Files: src/programs/SetPad.jsx, CHANGELOG.md, package.json, package-lock.json.
+
 **The log scrolls to the exercise when the number pad opens** (2 Jan 2027; Glenn, with a screenshot of Incline barbell press, set 3, and a red line at the top of its card: "when i click to input values, i notice that it scrolls up on top to just about where the field is, If there is room, scroll up the top of the exercise (that i outlined in screenshot), otherwise just have enough scroll so you at least see the input field at the bottom with a little bit of room below it as well.")
 
 Build 1.0.378.
