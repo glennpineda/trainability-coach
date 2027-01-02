@@ -5277,6 +5277,8 @@ try {
   await books.resume();
   await accounts.sweep();
   await workoutLogs.syncNames();
+  /* Studio 2 programs brought in before they were dated as made (restore/studio2.js): once. */
+  studio2.dateEarlier().then(n => { if (n) console.log(`Studio 2: ${n} programs dated as made.`); }).catch(err => console.warn("Studio 2 programs weren't dated:", err.message));
   setInterval(() => accounts.sweep().catch(() => {}), 6 * 3600 * 1000).unref();
   /* Attachments left in a composer and never sent (Run 1, O-6). */
   messages.sweepUnsent().catch(err => console.warn("Unsent attachments weren't swept:", err.message));

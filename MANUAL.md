@@ -1397,6 +1397,9 @@ day it was done. A date from another year shows its year, for example
    superset, three or more as a giant set.
 8. Anybody skipped can be brought in later: choose the same file again. People
    already done are under **Already brought in**, and are never brought in twice.
+   The box says how much has come in so far, for example *So far, 131
+   programs, 1,200 logged sessions and 60 measurement sets for 50 people have
+   been brought in.*
    If it stops part way (the page closed, the connection or the server dropped),
    choose the same file again and tap the button: it carries on where it
    stopped. Whatever the broken try had half made is cleared first, so nothing

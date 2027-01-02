@@ -6,6 +6,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+let s101Id = "";
 
 /*
  * Glenn's client programs from Studio 2 (server/restore/studio2-clients.js; Glenn, 2 Jan 2027: "Approve the list,
@@ -170,6 +171,7 @@ test("matched by email, then name; each person once onto the client chosen", asy
   /* Strength 101 was in the old store: its goal and level from there (not "beginner" from its name), and a template
      with the listing filled in, not on sale. */
   const s101 = rows.find(p => p.name === "Strength 101");
+  s101Id = s101.id;
   assert.equal(s101.created_at, "2016-05-01T12:00:00.000Z", "dated as made in Studio 2 (Program_T created)");
   assert.equal(s101.goal, "strength"); assert.equal(s101.level, "intermediate");
   /* The old weight, in pounds; none where there was none. */
@@ -297,6 +299,20 @@ test("matched by email, then name; each person once onto the client chosen", asy
   assert.deepEqual(setting("studio2_pending"), {});
   r = await call("POST", "/restore/studio2-clients/own-listings", { listings: FILE.ownStore });
   assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(r.body, { listings: 2, missing: 1 });
+  /* Programs brought in before they were dated as made (an older build): dated once from their descriptions, and
+     not again. Run as the server does at start (restore/studio2.js dateEarlier). */
+  const stamp = new Date().toISOString();
+  db.prepare(`UPDATE coach_programs SET created_at = ? WHERE template = 0 AND notes LIKE '%Studio 2%'`).run(stamp);
+  db.prepare(`UPDATE coach_programs SET created_at = ? WHERE id = ?`).run(stamp, s101Id);
+  const dateEarlier = () => new Promise((resolve) => {
+    const p = spawn(process.execPath, ["--input-type=module", "-e", `import("./server/restore/studio2.js").then(m => m.dateEarlier()).then(n => { console.log("dated", n); process.exit(0); })`],
+      { cwd: process.cwd(), env: { ...process.env, DB_HOST: "", COACH_SQLITE_PATH: path.join(dir, "coach.sqlite") } });
+    let out = ""; p.stdout.on("data", d => { out += d; }); p.stderr.on("data", () => {}); p.on("exit", () => resolve(out));
+  });
+  assert.match(await dateEarlier(), /dated 3[0-9]/);
+  assert.equal(db.prepare(`SELECT created_at FROM coach_programs WHERE id = ?`).get(s101Id).created_at, "2016-05-01T12:00:00.000Z");
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE template = 0 AND notes LIKE '%Studio 2%' AND created_at > '2026-12-01'`).get().n, 0);
+  assert.match(await dateEarlier(), /dated 0/, "once");
   const grim = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? AND name = 'The Grim' AND template = 0`).get(self);
   assert.equal(grim.goal, "strength"); assert.equal(grim.level, "intermediate", "the store's level, not the guess");
   const gl = JSON.parse(db.prepare(`SELECT store_listing FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(grim.id).store_listing);

@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio 2: programs brought in before 1.0.399 dated once at start; the import's "So far" line says sessions and measurements too** (2 Jan 2027; Glenn sent a screenshot of Installation on live, 1.0.400: "29 programs brought in on Jan 2, 2027 … So far, 131 programs for 50 people have been brought in.")
+
+Build 1.0.401.
+
+The line gave programs only, so it couldn't show whether logged sessions and measurements came in; and his own 29, and clients brought in before build 1.0.399 went live, kept the import day as their created date. Now: "So far, 131 programs, N logged sessions and N measurement sets for 50 people have been brought in." (the counts the summary route already returned); and `dateEarlier` in `server/restore/studio2.js`, run once at start after the migrations, dates every non-template program whose description ends "From Studio 2, made <date>." or "… in Studio 2 (for a client), made <date>." to that day at noon UTC. Only programs made up to a minute after the last Studio 2 step that finished (so a program later made from one, whose description was copied, is left alone), never while a step is part way (the resume finds a broken try's programs by their time), and once (setting `studio2_dated` holds when and how many). Programs already dated are left as they are. Not done: sessions for people brought in before 1.0.399 didn't come in and can't be brought in again (they are marked done); the fuller line will show whether that happened.
+
+Checks: test/studio2-clients.test.mjs (every Studio 2 program set back to a fresh time, the repair run as the server does, in its own process on the same database: Strength 101 back to 2016-05-01, none left from the import days, and a second run dates none), npm test, check-docs, check-ui, vite build.
+
+Files: server/restore/studio2.js, server/index.js, src/tabs/InstallationTab.jsx, test/studio2-clients.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **A 1RM now: taken down by time without the lift, raised by recent sets, too old past a year** (2 Jan 2027; Glenn: "We may need to decide how to rule 1rm properly. Like if you haven't worked out in a while, what should be your 1RM at that point?", shown the proposal, then "Yes build it")
 
 Build 1.0.400.
@@ -4967,6 +4977,9 @@ day it was done. A date from another year shows its year, for example
    superset, three or more as a giant set.
 8. Anybody skipped can be brought in later: choose the same file again. People
    already done are under **Already brought in**, and are never brought in twice.
+   The box says how much has come in so far, for example *So far, 131
+   programs, 1,200 logged sessions and 60 measurement sets for 50 people have
+   been brought in.*
    If it stops part way (the page closed, the connection or the server dropped),
    choose the same file again and tap the button: it carries on where it
    stopped. Whatever the broken try had half made is cleared first, so nothing

@@ -183,6 +183,35 @@ export async function madeWhen(pairs) {
     await run(`UPDATE coach_programs SET created_at = ? WHERE id = ?`, [`${madeOn}T12:00:00.000Z`, id]);
 }
 
+/**
+ * Programs brought in before they were dated as made (build 1.0.399; Glenn, 2 Jan 2027, his own 29 and some clients'
+ * brought in on 1.0.398): dated now from the "made <date>." their description ends with. Once, at start, only
+ * programs made up to the last Studio 2 step that finished, and never while a step is part way (pending.js finds a
+ * broken try's programs by the time they were made). Returns how many were dated.
+ */
+export async function dateEarlier() {
+  if (await getSetting("studio2_dated")) return 0;
+  const pending = JSON.parse((await getSetting("studio2_pending")) || "{}");
+  if (Object.keys(pending).length) return 0;
+  const own = JSON.parse((await getSetting(DONE)) || "null");
+  const theirs = JSON.parse((await getSetting("studio2_client_programs")) || "null");
+  const ats = [own?.at, theirs?.others?.at, ...Object.values(theirs?.people || {}).map(p => p.at)].filter(Boolean).sort();
+  if (!ats.length) return 0;
+  const until = new Date(Date.parse(ats.at(-1)) + 60000).toISOString();
+  let n = 0;
+  for (const r of await all(`SELECT id, created_at, notes FROM coach_programs WHERE template = 0 AND created_at <= ? AND notes LIKE ?`, [until, "%Studio 2%, made %"])) {
+    const m = /(?:From Studio 2|in Studio 2(?: for a client)?), made ([A-Z][a-z]{2} \d{1,2}, \d{4})\.\s*$/.exec(String(r.notes || ""));
+    const t = m && Date.parse(`${m[1]} 12:00 UTC`);
+    if (!t) continue;
+    const iso = new Date(t).toISOString().slice(0, 10);
+    if (!isRealDay(iso) || String(r.created_at).slice(0, 10) === iso) continue;
+    await run(`UPDATE coach_programs SET created_at = ? WHERE id = ?`, [`${iso}T12:00:00.000Z`, r.id]);
+    n++;
+  }
+  await setSetting("studio2_dated", JSON.stringify({ at: new Date().toISOString(), programs: n }));
+  return n;
+}
+
 /* For a test: the record it went on, to check against. */
 export const doneFor = async () => get(`SELECT value FROM coach_settings WHERE name = ?`, [DONE]);
 export const forget = () => run(`DELETE FROM coach_settings WHERE name = ?`, [DONE]);

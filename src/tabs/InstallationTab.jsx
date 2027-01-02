@@ -375,7 +375,7 @@ function OldClientPrograms({ onSignedOut }) {
         The programs you made for your clients in the old app, each exercise linked to the library. Choose the file made
         on your computer (studio2-client-programs.json). Each program goes on the client it was for, archived clients too,
         and none of them is made current. Their logged sessions and body measurements from the old app come with them.
-        {had.people > 0 && ` So far, ${had.programs} programs for ${had.people} ${had.people === 1 ? "person" : "people"} have been brought in.`}
+        {had.people > 0 && ` So far, ${[`${had.programs} programs`, had.logs > 0 && `${had.logs} logged sessions`, had.measured > 0 && `${had.measured} measurement sets`].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")} for ${had.people} ${had.people === 1 ? "person" : "people"} have been brought in.`}
       </p>
       {!going && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0" data-file-button="">
