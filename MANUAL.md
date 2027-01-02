@@ -2046,7 +2046,7 @@ To send photos to the client, attach them to a message (7.3).
 ### 4.10 A client's fitness tests
 
 A client's **Tests** tab (4.3) shows them, in
-two groups: **Heart and lungs** and **Strength**. Every trainer of the client
+three groups: **Heart and lungs**, **Strength** and **Everyday strength**. Every trainer of the client
 sees the results, with who recorded each one.
 
 **Heart and lungs:**
@@ -2086,6 +2086,21 @@ sees the results, with who recorded each one.
   the bar's speed fell over one set at a fixed weight.
 
 None of the strength tests is rated: each is a number to follow over time.
+
+**Everyday strength:**
+
+- **30-second chair stand**: for clients 60 and over. They sit in the
+  middle of a chair without arms, its seat about 17 inches high, against a
+  wall, feet flat and arms crossed against the chest, then stand up fully
+  and sit down again as many times as they can in 30 seconds. One more than
+  halfway up when the time ends counts. Stand next to them. If they need
+  their arms to stand, the test stops and counts as 0. The result is the
+  number of full stands, such as *11 stands*. For ages 60 to 94 it is
+  compared with CDC's figures for their age and for women or men: when it
+  is below them, it says **Below average for their age**, with the figure,
+  such as *For men 70 to 74, below average is fewer than 12 (CDC)*. At or
+  above the figure, only the figure is shown. Under 60 or over 94 it says
+  *Not rated: CDC's figures are for ages 60 to 94.*
 
 **Reading them.** The latest result of each test is shown (of a 1RM, for each
 exercise; of a jump or a hold, for each kind): its name, the day
@@ -2133,7 +2148,7 @@ rated: the tables start at 18.
    result**.
 2. Under **Which test?**, tap the test. Each says how it is done.
 3. The form shows again how it is done. **Day of the test** starts on today.
-4. For the step test and the walk, **Age on the day** is filled in from their
+4. For the step test, the walk and the chair stand, **Age on the day** is filled in from their
    birthday, and **Which table** (**Women** or **Men**) from their gender, where
    their details have them. Otherwise fill them in.
    The strength tests don't ask for these.
@@ -2164,6 +2179,8 @@ rated: the tables start at 18.
    - Velocity loss: the **Exercise**, **Weight, % of 1RM**, **Reps in the
      set**, the **Velocity loss** the sensor showed (%), and the weight if
      you like.
+   - Chair stand: **Full stands**, or tick **They needed their arms to
+     stand (counts as 0)**.
 6. Add a **Note** if it helps, such as how they felt.
 7. Tap **Save**. **Cancel** leaves without saving.
 
@@ -2171,7 +2188,9 @@ Under the form is a reminder. For heart and lungs: feeling agitated or
 moody, sleeping badly, off their food, low or stressed can be signs of
 overtraining; back off for at least a week before testing again. For
 strength: only good form counts; if the technique breaks down, the test
-isn't measuring what they can do, and they could be hurt.
+isn't measuring what they can do, and they could be hurt. For the chair
+stand: stand next to them for safety, and stop if they need their arms to
+stand.
 
 Something missing or a number no person could have is caught, such as
 *Choose which table to use: women's or men's.*, *Fill in the time for the

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.405: The 30-second chair stand, in a new Everyday strength group of fitness tests, with CDC's below-average counts for ages 60 to 94.
+
 - The Workout on-going card sits just above the bottom bar and as wide, or beside the bar when it stands up at the right, never over it.
 
 - Studio 2 programs brought in before they were dated are dated once, from their descriptions. The import's summary line counts sessions and measurements too.

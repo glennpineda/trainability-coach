@@ -1,7 +1,7 @@
 import { all, get, run } from "./db.js";
 import { insertWithNewId } from "./ids.js";
-import { TESTS, VO2_SOURCES, NEEDS_WHO, JUMP_STYLES, JUMP_TOOLS, HOLDS, MAX_REPS, LIFT, HEIGHT, BOX, BODY_WEIGHT,
-  stepRating, rockportVo2, secondsOf, brzycki, rsiOf } from "../src/lib/fitness-tests.js";
+import { TESTS, VO2_SOURCES, NEEDS_WHO, JUMP_STYLES, JUMP_TOOLS, HOLDS, MAX_REPS, MAX_STANDS, LIFT, HEIGHT, BOX, BODY_WEIGHT,
+  stepRating, chairRating, CHAIR_BELOW_WORDS, rockportVo2, secondsOf, brzycki, rsiOf } from "../src/lib/fitness-tests.js";
 import { exerciseById } from "./library.js";
 import { MEASURES, fromShown } from "../src/lib/measures.js";
 import { isRealDay } from "../src/lib/date.js";
@@ -64,6 +64,15 @@ export function check(body = {}) {
     if (hr < 40 || hr > 220) return { error: `A heart rate of ${hr} doesn't look right. Check it and try again.` };
     const r = stepRating(Math.round(hr), age, sex);
     return { row: { kind, takenOn, age, sex, data: { heartRate: Math.round(hr) }, result: Math.round(hr), rating: r?.rating || null, ratingAges: r?.ages || null, note } };
+  }
+  if (kind === "chair") {
+    /* CDC: needing their arms to stand stops the test, and it counts as 0. */
+    const arms = body.arms === true;
+    const stands = arms ? 0 : num(body.stands);
+    if (stands == null || !Number.isFinite(stands)) return { error: "Fill in the number of full stands." };
+    if (!Number.isInteger(stands) || stands < 0 || stands > MAX_STANDS) return { error: `${stands} stands in 30 seconds doesn't look right. Check it and try again.` };
+    const r = chairRating(stands, age, sex);
+    return { row: { kind, takenOn, age, sex, data: { stands, arms }, result: stands, rating: r?.below ? CHAIR_BELOW_WORDS : null, ratingAges: r ? `${r.lo}\u2013${r.hi}` : null, note } };
   }
   if (kind === "rockport") {
     const seconds = secondsOf(body.time);

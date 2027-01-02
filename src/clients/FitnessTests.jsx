@@ -81,6 +81,9 @@ function Form({ client, units, initial, latestWeight, busy, error, onSave, onCan
   const [held, setHeld] = useState(initial?.kind === "hold" ? clockOf(d0.seconds) : "");
   const [percent, setPercent] = useState(d0.percent != null ? String(d0.percent) : "");
   const [loss, setLoss] = useState(initial?.kind === "vloss" ? String(initial.result) : "");
+  /* The chair stand's (Ideas scout, 2 Jan 2027, idea 7). */
+  const [stands, setStands] = useState(initial?.kind === "chair" && !d0.arms ? String(d0.stands ?? "") : "");
+  const [arms, setArms] = useState(initial?.kind === "chair" && !!d0.arms);
   /* The age on the day from their birthday, until the trainer types one. */
   const [ageTyped, setAgeTyped] = useState(!!initial);
   const fromBirthday = ageOn(client?.dateOfBirth, takenOn);
@@ -158,6 +161,7 @@ function Form({ client, units, initial, latestWeight, busy, error, onSave, onCan
         : kind === "rsi" ? { kind, takenOn, note, units, height: exact(height, HEIGHT, d0.heightCm), contactMs, box: exact(box, BOX, d0.boxCm) }
         : kind === "hold" ? { kind, takenOn, note, units, hold, time: held }
         : kind === "vloss" ? { kind, takenOn, note, units, exerciseId: exercise?.id, percent, reps, loss, weight: liftX }
+        : kind === "chair" ? { kind, takenOn, note, units, age, sex, stands, arms }
         : { kind, takenOn, age, sex, heartRate, time, weight: exact(weight, WEIGHT, initial?.data?.weightKg ?? latestWeight), vo2, source, note, units });
     }}>
       <div className="text-sm font-medium">{t.label}</div>
@@ -181,7 +185,7 @@ function Form({ client, units, initial, latestWeight, busy, error, onSave, onCan
             </div>
           </div>
           {fromBirthday == null && <p className="text-xs -mt-1" style={{ color: "var(--iron)" }}>Their birthday isn&apos;t on their details, so type their age.</p>}
-          {!sexOf(client?.gender) && <p className="text-xs -mt-1" style={{ color: "var(--iron)" }}>The article&apos;s tables and the Rockport formula are for women and men: choose the one to use.</p>}
+          {!sexOf(client?.gender) && <p className="text-xs -mt-1" style={{ color: "var(--iron)" }}>{kind === "chair" ? "CDC's figures are for women and men: choose the one to use." : <>The article&apos;s tables and the Rockport formula are for women and men: choose the one to use.</>}</p>}
         </>
       )}
       {kind === "step" && (
@@ -253,6 +257,15 @@ function Form({ client, units, initial, latestWeight, busy, error, onSave, onCan
           {box2("Box (optional)", unitOf(BOX, units), box, setBox, `Box height, ${unitOf(BOX, units)}`)}
         </div>
       )}
+      {kind === "chair" && (
+        <>
+          {!arms && <div className="grid grid-cols-2 gap-2">{box2("Full stands", "stands", stands, setStands, "Full stands in 30 seconds", "numeric", "3.8rem")}</div>}
+          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--ink)" }}>
+            <input type="checkbox" className="cx-tick" checked={arms} onChange={e => setArms(e.target.checked)} />
+            They needed their arms to stand (counts as 0)
+          </label>
+        </>
+      )}
       {kind === "hold" && (
         <>
           {chips("Which hold", HOLDS, hold, setHold)}
@@ -276,7 +289,8 @@ function Form({ client, units, initial, latestWeight, busy, error, onSave, onCan
       </label>
       {/* Verywell's safety note, and GymAware's for strength: form first. */}
       <p className="text-xs" style={{ color: "var(--iron)" }}>
-        {NEEDS_WHO.includes(kind) || kind === "vo2"
+        {kind === "chair" ? "Stand next to them for safety, and stop if they need their arms to stand."
+          : NEEDS_WHO.includes(kind) || kind === "vo2"
           ? "Feeling agitated or moody, sleeping badly, off their food, low or stressed can be signs of overtraining: back off for at least a week before testing again."
           : "Only good form counts: if the technique breaks down, the test isn't measuring what they can do, and they could be hurt."}
       </p>
@@ -299,7 +313,7 @@ function TestTrend({ results, units }) {
   const byDay = new Map();
   for (const t of [...results].reverse()) byDay.set(t.takenOn, measure ? toShown(measure, t.result, units) : t.result);
   const points = [...byDay].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, value]) => ({ date, value }));
-  const unit = k === "step" ? " bpm" : k === "vloss" ? "%" : measure ? ` ${unitOf(measure, units)}` : k === "rsi" ? "" : " ml/kg/min";
+  const unit = k === "step" ? " bpm" : k === "chair" ? " stands" : k === "vloss" ? "%" : measure ? ` ${unitOf(measure, units)}` : k === "rsi" ? "" : " ml/kg/min";
   const format = k === "hold" ? (v) => clockOf(v) : k === "rsi" ? (v) => `RSI ${v.toFixed(2)}` : (v) => `${v}${unit}`;
   return <Trend series={[{ name: titleOf(results[0]), points }]} format={format} tick={k === "hold" ? clockOf : undefined} label={`${titleOf(results[0])} over time`} />;
 }
@@ -312,7 +326,9 @@ export function TestResult({ t, previous, units }) {
     <div className="text-sm">
       <div className="flex items-baseline flex-wrap gap-x-2">
         <span className="font-medium tabular-nums">{d.text}</span>
-        {d.rating && <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>{d.rating}</span>}
+        {d.rating && (d.below
+          ? <span className="text-xs font-medium" style={{ color: "var(--ember)" }}>{d.rating}</span>
+          : <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>{d.rating}</span>)}
       </div>
       <div className="text-xs" style={{ color: "var(--iron)" }}>
         {[d.detail, c && `${c} since ${dateText(previous.takenOn)}`].filter(Boolean).join(" · ")}

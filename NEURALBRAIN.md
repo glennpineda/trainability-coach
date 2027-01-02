@@ -22,6 +22,19 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Chair stand, for older clients: the 30-second chair stand in a new Everyday strength group** (2 Jan 2027; the ideas scout's batch of 2 Jan 2027, idea 7; Glenn, shown the mock-up: "Only below average for their age", then "Just build all except for 5")
+
+Build 1.0.405. Studio has nothing like it (its only chair stand is an exercise in its library). CDC's sheet (STEADI, 2017, "Assessment: 30-Second Chair Stand", fetched from nj.gov's copy and read in the session) gives the below-average counts, checked number by number: men 60–64 <14, 65–69 <12, 70–74 <12, 75–79 <11, 80–84 <10, 85–89 <8, 90–94 <7; women <12, <11, <10, <10, <9, <8, <4.
+
+- **src/lib/fitness-tests.js**: `TESTS.chair` ("30-second chair stand", short "Chair stand"; `how` is CDC's steps in the trainers' words, `tip` "For clients 60 and over… Stand next to them. If they need their arms to stand, stop the test: it counts as 0."); `TEST_GROUPS` gets **Everyday strength**; `NEEDS_WHO` gets `chair` (age on the day and the women's or men's table, as the step test); `MAX_STANDS` 40; `CHAIR_AGES`, `CHAIR_BELOW`, `chairRating(stands, age, sex)` → `{ below, under, lo, hi, table }` or null outside 60–94; `CHAIR_BELOW_WORDS` "Below average for their age". `describe` shows *11 stands* (*1 stand*), the rating only when below, and the detail *For men 70 to 74, below average is fewer than 12 (CDC)* or *Not rated: CDC's figures are for ages 60 to 94*, led by *Needed their arms to stand* when ticked; `below: true` so the screen can colour it. `changeOf` says *+2 stands* / *−1 stand*; higher is better. Glenn's ruling kept: nothing says falls, though CDC's sheet says a below-average score indicates a risk for falls (a test checks no "fall" in what is shown).
+- **server/fitness-tests.js** `check`: `arms: true` makes it 0 (CDC: stop the test, record 0); otherwise a whole number 0–40 (*Fill in the number of full stands.*, *55 stands in 30 seconds doesn't look right. Check it and try again.*); age and table are asked as for the step test. Kept: `data { stands, arms }`, `result`, `rating` only when below, `rating_ages` "70–74". No new column or table.
+- **src/clients/FitnessTests.jsx**: **Full stands** (unit *stands*) and a tick **They needed their arms to stand (counts as 0)** (cx-tick), which hides the box; the table line says *CDC's figures are for women and men: choose the one to use.*; the reminder under the form *Stand next to them for safety, and stop if they need their arms to stand.*; a below-average rating is ember text rather than the accent pill (the step test's ratings keep the pill); the chart's unit *stands*. Printing (PrintTest, PrintReport) and messages use `describe`, so they show it with nothing changed.
+- **MANUAL.md** 4.10: three groups, the chair stand described, its entry in Adding a result and the reminder.
+
+Checks: test/chair-stand.test.mjs (3: CDC's figures at the band edges, the server's checks and the arms rule, what is shown with no word of falls, the change); build, check-ui, check-docs, npm test. Screenshots at phone width, dark, on a scratch database (Sam, 72, men's table, 9 then 11 stands): Which test? with the new group, the form, the form with 11, and the result *11 stands · Below average for their age · For men 70 to 74, below average is fewer than 12 (CDC) · +2 stands since Oct 4, 2026*.
+
+Files: src/lib/fitness-tests.js, server/fitness-tests.js, src/clients/FitnessTests.jsx, test/chair-stand.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json. BRAINSTORM: idea 7 moved out of the 2 Jan 2027 batch.
+
 **Two trackers at once: written into the Garmin idea, not built** (2 Jan 2027; Glenn: "What if the user decides to connect multiple devices (example oura and garmin), this might not happen often but it's good to be prepared for just in case. What do we do with all the collected values and how do we present them? One wins over the other? an average? What do you think?", then "Show me the mock-up", then "Yes, add it to the Garmin idea")
 
 Build 1.0.404. Found first: a client has one tracker at a time, and connecting another revokes and forgets the first (server/trackers.js `statusOf` returns the first connected kind; decided at build 1.0.236). Studio has no trackers. Suggested no averaging (makers' scores are different sums, HRV taken at different times of night, a mean shifts when one device misses a night) but one source per kind of reading, as Apple Health and Strava do: Mornings from and Workouts from, set by themselves (first connected for mornings, a watch for workouts) and changeable on /me; the other fills a gap, labelled; every reading tagged with its source; a workout on both shown once with "Also on Oura"; a trend marked where its source changed. To be built with Garmin, since it changes the same code; one at a time stays until then. Mock-up /home/user/two-trackers-mockup.png (not in the repo): /me Your trackers with the two pickers, the record's readings with from-tags, a resting heart rate trend with the "Garmin from Jan 3" mark. Written under idea 5 in BRAINSTORM's Ideas (the 2 Jan 2027 scout batch).
@@ -5658,7 +5671,7 @@ To send photos to the client, attach them to a message (7.3).
 #### 4.10 A client's fitness tests
 
 A client's **Tests** tab (4.3) shows them, in
-two groups: **Heart and lungs** and **Strength**. Every trainer of the client
+three groups: **Heart and lungs**, **Strength** and **Everyday strength**. Every trainer of the client
 sees the results, with who recorded each one.
 
 **Heart and lungs:**
@@ -5698,6 +5711,21 @@ sees the results, with who recorded each one.
   the bar's speed fell over one set at a fixed weight.
 
 None of the strength tests is rated: each is a number to follow over time.
+
+**Everyday strength:**
+
+- **30-second chair stand**: for clients 60 and over. They sit in the
+  middle of a chair without arms, its seat about 17 inches high, against a
+  wall, feet flat and arms crossed against the chest, then stand up fully
+  and sit down again as many times as they can in 30 seconds. One more than
+  halfway up when the time ends counts. Stand next to them. If they need
+  their arms to stand, the test stops and counts as 0. The result is the
+  number of full stands, such as *11 stands*. For ages 60 to 94 it is
+  compared with CDC's figures for their age and for women or men: when it
+  is below them, it says **Below average for their age**, with the figure,
+  such as *For men 70 to 74, below average is fewer than 12 (CDC)*. At or
+  above the figure, only the figure is shown. Under 60 or over 94 it says
+  *Not rated: CDC's figures are for ages 60 to 94.*
 
 **Reading them.** The latest result of each test is shown (of a 1RM, for each
 exercise; of a jump or a hold, for each kind): its name, the day
@@ -5745,7 +5773,7 @@ rated: the tables start at 18.
    result**.
 2. Under **Which test?**, tap the test. Each says how it is done.
 3. The form shows again how it is done. **Day of the test** starts on today.
-4. For the step test and the walk, **Age on the day** is filled in from their
+4. For the step test, the walk and the chair stand, **Age on the day** is filled in from their
    birthday, and **Which table** (**Women** or **Men**) from their gender, where
    their details have them. Otherwise fill them in.
    The strength tests don't ask for these.
@@ -5776,6 +5804,8 @@ rated: the tables start at 18.
    - Velocity loss: the **Exercise**, **Weight, % of 1RM**, **Reps in the
      set**, the **Velocity loss** the sensor showed (%), and the weight if
      you like.
+   - Chair stand: **Full stands**, or tick **They needed their arms to
+     stand (counts as 0)**.
 6. Add a **Note** if it helps, such as how they felt.
 7. Tap **Save**. **Cancel** leaves without saving.
 
@@ -5783,7 +5813,9 @@ Under the form is a reminder. For heart and lungs: feeling agitated or
 moody, sleeping badly, off their food, low or stressed can be signs of
 overtraining; back off for at least a week before testing again. For
 strength: only good form counts; if the technique breaks down, the test
-isn't measuring what they can do, and they could be hurt.
+isn't measuring what they can do, and they could be hurt. For the chair
+stand: stand next to them for safety, and stop if they need their arms to
+stand.
 
 Something missing or a number no person could have is caught, such as
 *Choose which table to use: women's or men's.*, *Fill in the time for the

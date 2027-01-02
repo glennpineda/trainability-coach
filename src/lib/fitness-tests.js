@@ -20,6 +20,13 @@
  * to 10 reps ("Brzycki, up to 10 reps"); the article's own way needs a sensor.
  * Both kinds sit in the one Fitness tests section, in two groups ("One
  * section, two groups").
+ *
+ * Then everyday strength (Ideas scout, 2 Jan 2027, idea 7; Glenn, shown the
+ * mock-up: "Only below average for their age"): CDC's 30-second chair stand
+ * (STEADI, 2017, "Assessment: 30-Second Chair Stand"), with CDC's steps, and
+ * its below-average counts for women and men aged 60 to 94. A count is only
+ * ever said to be below average for their age, never a word about falls,
+ * though CDC's sheet says so: that is for a doctor to say.
  */
 
 import { MEASURES, toShown, fromShown, unitOf } from "./measures.js";
@@ -69,6 +76,12 @@ export const TESTS = {
     how: "Hold a wall sit, a plank or a side plank for as long as possible, and stop the clock when the form breaks. It measures muscular endurance held still: the legs, or the trunk.",
     tip: "",
   },
+  chair: {
+    label: "30-second chair stand",
+    short: "Chair stand",
+    how: "A chair without arms, its seat about 17 inches high, against a wall. They sit in the middle, feet flat, arms crossed at the wrists against the chest. On \u201cGo\u201d, they stand up fully and sit down again, as many times as they can in 30 seconds. Count the full stands; one more than halfway up when the time ends counts.",
+    tip: "For clients 60 and over: CDC gives below-average counts for ages 60 to 94. Stand next to them. If they need their arms to stand, stop the test: it counts as 0.",
+  },
   vloss: {
     label: "Velocity loss in a set",
     short: "Velocity loss",
@@ -81,9 +94,12 @@ export const TEST_KINDS = Object.keys(TESTS);
 export const TEST_GROUPS = [
   { label: "Heart and lungs", kinds: ["step", "rockport", "vo2"] },
   { label: "Strength", kinds: ["onerm", "jump", "rsi", "hold", "vloss"] },
+  { label: "Everyday strength", kinds: ["chair"] },
 ];
 /* The tests that need the client's age and table (women or men). */
-export const NEEDS_WHO = ["step", "rockport"];
+export const NEEDS_WHO = ["step", "rockport", "chair"];
+/* The most full stands anybody could make in 30 seconds. */
+export const MAX_STANDS = 40;
 export const JUMP_STYLES = [["hips", "Hands on hips"], ["swing", "Arm swing"]];
 export const JUMP_TOOLS = ["Wall reach", "Jump mat", "Phone app", "Sensor"];
 export const HOLDS = [["wallsit", "Wall sit"], ["plank", "Plank"], ["sideL", "Side plank, left"], ["sideR", "Side plank, right"]];
@@ -164,6 +180,21 @@ export function stepRating(heartRate, age, sex) {
   return { rating: STEP_RATINGS[at < 0 ? rows.length - 1 : at], ages: AGE_WORDS[band], table: sex === "female" ? "women" : "men" };
 }
 
+/* CDC's below-average chair stands, by age: a count under these is below
+   average (STEADI, 2017, checked against the sheet 2 Jan 2027). */
+export const CHAIR_AGES = [[60, 64], [65, 69], [70, 74], [75, 79], [80, 84], [85, 89], [90, 94]];
+export const CHAIR_BELOW = { male: [14, 12, 12, 11, 10, 8, 7], female: [12, 11, 10, 10, 9, 8, 4] };
+
+/** `{ below, under, lo, hi, table }` for a chair stand count, or null where CDC's figures don't reach (under 60, over 94). */
+export function chairRating(stands, age, sex) {
+  const band = CHAIR_AGES.findIndex(([lo, hi]) => age >= lo && age <= hi);
+  if (band < 0 || !CHAIR_BELOW[sex] || stands == null) return null;
+  const under = CHAIR_BELOW[sex][band];
+  const [lo, hi] = CHAIR_AGES[band];
+  return { below: stands < under, under, lo, hi, table: sex === "female" ? "women" : "men" };
+}
+export const CHAIR_BELOW_WORDS = "Below average for their age";
+
 /**
  * The Rockport walk's VO2 max (ml/kg/min), Kline et al., 1987:
  * 132.853 − 0.0769 × weight (lb) − 0.3877 × age + 6.315 × sex (1 male, 0
@@ -236,6 +267,13 @@ export function describe(t, units = "imperial") {
   if (t.kind === "hold") {
     return { title: titleOf(t), value: t.result, text: `${clockOf(t.result)} held`, rating: null, detail: "" };
   }
+  if (t.kind === "chair") {
+    const r = chairRating(t.result, t.age, t.sex);
+    const n = Math.round(t.result);
+    return { title: TESTS.chair.label, value: t.result, text: `${n} ${n === 1 ? "stand" : "stands"}`, rating: r?.below ? CHAIR_BELOW_WORDS : null, below: !!r?.below,
+      detail: [d.arms ? "Needed their arms to stand" : "",
+        r ? `For ${r.table} ${r.lo} to ${r.hi}, below average is fewer than ${r.under} (CDC)` : "Not rated: CDC's figures are for ages 60 to 94"].filter(Boolean).join(" · ") };
+  }
   if (t.kind === "vloss") {
     return { title: titleOf(t), value: t.result, text: `Velocity loss ${t.result}%`, rating: null,
       detail: `${d.reps} reps at ${d.percent}% of 1RM${d.weightKg ? ` (${toShown(LIFT, d.weightKg, d.units || units)} ${unitOf(LIFT, d.units || units)})` : ""}` };
@@ -260,7 +298,7 @@ export function changeOf(t, before, units = "imperial") {
   const b = measure ? toShown(measure, before.result, units) : before.result;
   const d = Math.round((a - b) * 100) / 100;
   if (!d) return "no change";
-  const unit = t.kind === "step" ? " bpm" : t.kind === "vloss" ? " points" : measure ? ` ${unitOf(measure, units)}` : "";
+  const unit = t.kind === "step" ? " bpm" : t.kind === "vloss" ? " points" : t.kind === "chair" ? (Math.abs(d) === 1 ? " stand" : " stands") : measure ? ` ${unitOf(measure, units)}` : "";
   return `${sign(d)}${Math.abs(d)}${unit}`;
 }
 

@@ -199,20 +199,7 @@ _Not thought through yet._
      it goes.
      **Ruled** (Glenn: "Only the saving"): Coach doesn't open with no signal; public/push-sw.js keeps no pages, so
      updates are never held back.
-  7. *Chair stand, for older clients* (the Tests tab, and Coach IQ). A new group,
-     Everyday strength, starting with the 30-second chair stand, with retest
-     reminders like the others; balance could follow. Why: ACSM authors wrote in
-     Oct 2026 that exercise for people on weight-loss medicines should aim at
-     function, such as stairs and getting off the floor
-     (https://acsm.org/hot-topic-three-years-later-obesity-medications-have-changed-has-the-exercise-profession/);
-     CDC's sheet gives below-average counts for ages 60 to 94
-     (https://www.nj.gov/humanservices/doas/forms/STEADI-Assessment-30Sec-508.pdf).
-     Today: eight tests, all heart and lungs or strength, none for everyday
-     movement (src/lib/fitness-tests.js), though Coach IQ already knows falls
-     risk. Size S. Studio has nothing like it. Mock-up: **Everyday strength** in Which test?, CDC's steps and the count
-     of full stands (needing their arms counts as 0), the result with **Below average for their age** and CDC's
-     figure for their age and sex; under 60, the count alone. CDC's figures to be checked against the sheet when built.
-     **Ruled** (Glenn: "Only below average for their age"): no word of fall risk, which is left to a doctor.
+  7. *Chair stand*: built at 1.0.405 (NEURALBRAIN).
 
 - **The Program Store, and templates shared across the system.** (31 Dec 2026; Glenn: "In the future, we can submit
   the template as a system-wide template, let's make sure we keep the history of it (who made it)", then "We are not
