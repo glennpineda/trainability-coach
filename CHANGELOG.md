@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Installation › Your programs from Studio 2 (Primary Master): brings Glenn's 29 programs from the old app onto his own record once, every exercise linked to the library, which gains 30 exercises and alternative names on 71. A program with long day names no longer runs wider than the phone.
+
 - On your own record, every logged session can be deleted, from Coach or from your own page. Renaming a program or a day renames the sessions already logged on it.
 
 - A workout an Oura ring, WHOOP or Fitbit recorded at the same time as a session now shows on that session. Workouts that aren't sessions can be logged with Log it as a session, with the day and times filled in.

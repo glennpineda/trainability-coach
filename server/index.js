@@ -1,5 +1,6 @@
 import express from "express";
 import * as storeSales from "./store-sales.js";
+import * as studio2 from "./restore/studio2.js";
 import { timeCheck, setsToCut } from "../src/lib/time-fit.js";
 import { minutesBetween as minutesApart } from "../src/lib/workout-log.js";
 import * as programHistory from "./program-history.js";
@@ -3331,6 +3332,23 @@ app.put("/api/coach-iq/library/exercises/:id", asPrimary("PUT /coach-iq/library/
     await store.change([{ kind: "exercise", id: had.id, after }, ...others], user, `Changed ${after.name}`);
   } catch (err) { return refused(res, err); }
   res.json(library.reviewFamily(after.movement));
+}));
+
+/* Glenn's own programs from Studio 2 (server/restore/studio2.js), once, onto the Primary Master's own record. */
+app.get("/api/restore/studio2", asPrimary("GET /restore/studio2", async (_req, res) => {
+  res.json(await studio2.status());
+}));
+app.post("/api/restore/studio2", asPrimary("POST /restore/studio2", async (req, res, user) => {
+  const id = await selfOf(user);
+  req._clients = null;
+  const client = (await myClients(req, user)).find(c => c.id === id) || { id, firstName: (user.name || "Me").split(" ")[0], lastName: (user.name || "").split(" ").slice(1).join(" ") };
+  try {
+    const done = await studio2.bringIn(user, id, client);
+    res.json({ ...(await studio2.status()), done, clientId: id });
+  } catch (err) {
+    if (err instanceof store.Refused) return refused(res, err, "That would break the library, so nothing was brought in.");
+    res.status(400).json({ error: err.message, code: "invalid" });
+  }
 }));
 
 /* A new version in a family. */

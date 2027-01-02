@@ -1335,6 +1335,22 @@ address**, each with **Copy**. Copy them now: the key isn't shown again.
 From then on only the monitor's own calls count. **Make a new key** replaces
 it, and **Take it away** goes back to every visit counting.
 
+**Your programs from Studio 2.** Next: the programs you had in the old app,
+brought onto your own record once, each exercise linked to the library.
+
+1. Tap your photo or initials in the top right corner, then **Installation**.
+2. Under **Your programs from Studio 2**, tap **Bring in my old programs**.
+3. It asks *Bring in your old programs?* — *Your 29 programs from Studio 2 go
+   on your own record, and the library gains the exercises and names you
+   approved. This is done once. The library's part can be undone on Review
+   Coach IQ, and any program can be archived.* Tap **Bring them in**, or
+   **Dismiss**.
+4. The box then says how many were brought in and when. They are on
+   **Programs**, for you, none of them current. Each keeps its old name, its
+   days and their notes, and each exercise its name as you wrote it, its sets,
+   reps, tempo, rest, intensity and note. Exercises done back to back are
+   joined as a superset. The description ends with the date it was made.
+
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,
 `/private`, which is kept when the app is deployed again. Coach keeps its

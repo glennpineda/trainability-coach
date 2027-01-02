@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Glenn's programs from Studio 2, brought in with the library grown to fit** (2 Jan 2027; Glenn: "I have some older workout programs that i had from Studio version 2 (the old app), i have the database file for it, i think Studio had the last copy of it before we migrated. Can we go through them and maybe restore some of the old workout programs and put it on my account?", then "All of them, can we connect th exercises properly with our new way of doing it here om Coach?", "If we need to go through them one by one and attach the exercises properly, lets do that.", "Go online and research the names and maybe add the alternative names of possible so that we can expand our library. On Studio 2, there is a column on the exercise table that says alternative names as well", and "Approve the list, build the import")
+
+Build 1.0.392.
+
+Where they came from. The last copy of the old app's database is a MySQL dump on Glenn's Mac (Downloads/trainability-main-5.sql, 3 Oct 2026). A small Python reader there (kept on the Mac, not in the repo) walked Program_T, Workout_T, WorkoutExercise_T and Exercise_T and took out only the programs made by Glenn's old account (gln001pin002, which Studio's migration made usr000gap000): 29 programs, 75 days, 624 exercises. Nobody else's data left the Mac. The compact form was read as a plain file (the first try, packing it with gzip and base64, was refused by the Mac's auto mode and not tried again) and written to `server/restore/studio2-programs.json`, checked byte for byte against the Mac's copy (same SHA-256). Its shape is in the comment at the top of `server/restore/studio2.js`. Old values: load was always 0, rest mostly 60 s, tempo "2/0/2" or empty, intensity words like 10RM, 15RM, Moderate, Light.
+
+Linking the exercises. The library search found only 66 of the 240 old names, so every one was matched by hand (same exercise, a close version, or none) and every id checked to exist. What had no good match became 30 new exercises in 5 new families (Wrist Curl, Side Bend, Push-Pull, Standing Hip Rotation, Wall Ball) and the existing ones (Curl, Crunch, Push-Up and others): triceps kickback, flutter and scissor kicks, barbell wrist curl, barbell power clean, dumbbell side bend, landmine rotation, cable push-pull, suspension pike, standing hip rotation, Bradford press, stability ball body saw, spider curl, incline dumbbell curl, incline dumbbell fly, bicycle crunch, lying leg raise, V-up, decline sit-up, wall ball, stability ball crunch, reverse-grip pushdown, cable rope hammer curl, overhead cable curl, EZ-bar curl, reverse curl, Spiderman and plyometric push-ups, seated leg tuck and donkey calf raise. Each has its attributes, muscles, level and cautions from looking the names up online, origin "trainer" and status draft, so they show on Review Coach IQ for a look. Intermediate and advanced ones are given the easier step leading to them, as the checker asks. 67 existing exercises gain alternative names from the old app's own alternate-names column and the research (Squats, Elliptical Moderate and Rower Moderate left out as not names). The whole list went to Glenn as old-exercises-review.md (30 new, 67 with names, 102 close versions, 101 exact) and he approved it. It is in `server/restore/studio2-library.json`: families, exercises, easierOf, aliases, and links (each of the 240 old names to its library id).
+
+The import (`server/restore/studio2.js`). The Primary Master's alone (asPrimary: GET and POST /api/restore/studio2), once (`studio2_programs` in coach_settings, with when, by whom and the counts). First the library, worked out against the library as it is then, since live may differ from the starting copy: a family or exercise whose name is already there is used, not added; a name already taken is left off; an easier step is added only between two that exist. All of it is one `store.change` with its history ("From Studio 2: 30 new exercises, new names on 71"), checked whole by checkLibrary and undone from Review Coach IQ like any other change; if the library would break nothing is saved and the problems are shown. Then the programs, onto the Primary Master's own record (ensureSelf, as GET /api/self), in date order: the old name; the goal from the description and doses (mostly Muscle size; The Powerhouse and LevelTwo strength; the fat-burning ones fat loss; The Breakdown endurance; the evaluation, Bodyweight 101, TRX, The ARC and test 4 general; SMR and Thoracic mobility); level intermediate, with a few advanced or beginner; the kind Day by day (Mobility for the two mobility ones); the notes the old description plus "From Studio 2, made Jun 20, 2015." Each day keeps its name and notes, and its kind is read from its name (Legs, Upper, Push, Pull, Full body when both upper and lower muscles are named, Circuit for circuit, AMRAP and HIT, otherwise Not specified). Ignition's empty "Test description" day is left out. Each exercise keeps its name as written (display name), sets, reps ("30 s" and "15 min" as typed), tempo (2/0/2 becomes 2-0-2-0), rest, the old intensity as effort, its note, and "joined to the one before" as a superset. None is made current.
+
+The button. Installation › **Your programs from Studio 2**, after System health: "The 29 programs you had in the old app, each exercise linked to the library. They go on your own record, and none of them is made current." **Bring in my old programs** asks *Bring in your old programs?* (Bring them in, in the normal colour, or Dismiss); afterwards the box says "29 programs brought in on Jan 2, 2027. They are on Programs, marked For you. The library gained 30 exercises and new names on 71." Glenn presses it on live after deploying.
+
+Found on the way: a program with five long day names made the program page wider than the phone, because the page's grid column grew to the day-tab strip. The grid is now `grid-cols-[minmax(0,1fr)]` (src/programs/Designer.jsx).
+
+Checks: test/studio2.test.mjs (every old name linked and the file's ids fresh; a trainer gets 404; the Primary Master brings in 29 programs on their own record, none current, the empty day left out, every exercise linked to the library, The Grim's warm-up squat 2 × 15, tempo 2-0-2-0, Light, rest 60, The ARC's 5 supersets, notes kept, SMR as mobility; the library 30 bigger, in one history row; a second go refused and nothing doubled), run three times. Screenshots at phone width of the box, the question, the box afterwards, Programs and The Grim, sent to Glenn. Not tested against the live library, which may differ from the starting copy; the import is written for that.
+
+Files: server/restore/studio2.js, server/restore/studio2-programs.json, server/restore/studio2-library.json, server/index.js, src/tabs/InstallationTab.jsx, src/programs/Designer.jsx, test/studio2.test.mjs, MANUAL.md (3.10), CHANGELOG.md.
+
 **Your own record's sessions: delete any from either page; renames reach logged sessions** (2 Jan 2027; Glenn, on a screenshot of his own page's Logged sessions: "I logged all of these session, some from the training page and some from the client record page, i should still be able to delete all of them from here." and "I've updated the name of the workout program, the 2 older sessions still has the old name, they should be automatically renamed since it's the same workout program.")
 
 Build 1.0.391.
@@ -4757,6 +4775,22 @@ nothing has asked in 3 hours. **Make a key** asks *Make a watcher key?*; tap
 address**, each with **Copy**. Copy them now: the key isn't shown again.
 From then on only the monitor's own calls count. **Make a new key** replaces
 it, and **Take it away** goes back to every visit counting.
+
+**Your programs from Studio 2.** Next: the programs you had in the old app,
+brought onto your own record once, each exercise linked to the library.
+
+1. Tap your photo or initials in the top right corner, then **Installation**.
+2. Under **Your programs from Studio 2**, tap **Bring in my old programs**.
+3. It asks *Bring in your old programs?* — *Your 29 programs from Studio 2 go
+   on your own record, and the library gains the exercises and names you
+   approved. This is done once. The library's part can be undone on Review
+   Coach IQ, and any program can be archived.* Tap **Bring them in**, or
+   **Dismiss**.
+4. The box then says how many were brought in and when. They are on
+   **Programs**, for you, none of them current. Each keeps its old name, its
+   days and their notes, and each exercise its name as you wrote it, its sets,
+   reps, tempo, rest, intensity and note. Exercises done back to back are
+   joined as a superset. The description ends with the date it was made.
 
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,

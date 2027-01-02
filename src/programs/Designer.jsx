@@ -464,7 +464,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
   const count = (lvl) => p.check.filter(c => c.level === lvl).length;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <BackRow to={p.template ? "Templates" : "Programs"} label={p.template ? "All templates" : "All programs"} onBack={onBack} />
       {/* Its client no longer on the trainer's list (Run 1, B-2; Glenn: "Freeze them"). */}
       {p.frozen && (

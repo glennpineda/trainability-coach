@@ -1,0 +1,1742 @@
+{
+ "note": "Glenn's Studio 2 programs (2 Jan 2027): what the library gains, and which exercise each old name is.",
+ "families": {
+  "exf402qzi534": {
+   "label": "Wrist Curl",
+   "pattern": "isolation",
+   "purposes": [
+    "muscle",
+    "endurance"
+   ],
+   "roles": [
+    "accessory",
+    "finisher"
+   ]
+  },
+  "exf763zqp073": {
+   "label": "Side Bend",
+   "pattern": "core-lateral",
+   "purposes": [
+    "endurance",
+    "control"
+   ],
+   "roles": [
+    "accessory",
+    "finisher"
+   ]
+  },
+  "exf429yvz050": {
+   "label": "Push-Pull",
+   "pattern": "rotation",
+   "purposes": [
+    "control",
+    "endurance"
+   ],
+   "roles": [
+    "accessory"
+   ]
+  },
+  "exf426eaz792": {
+   "label": "Standing Hip Rotation",
+   "pattern": "mobility",
+   "purposes": [
+    "mobility"
+   ],
+   "roles": [
+    "warm-up",
+    "cool-down"
+   ]
+  },
+  "exf064yei334": {
+   "label": "Wall Ball",
+   "pattern": "plyometric",
+   "purposes": [
+    "power",
+    "conditioning"
+   ],
+   "roles": [
+    "main",
+    "finisher"
+   ]
+  }
+ },
+ "exercises": [
+  {
+   "id": "exr584ujv367",
+   "name": "Triceps kickback",
+   "aliases": [
+    "dumbbell triceps kickback",
+    "dumbbell kickback"
+   ],
+   "formerNames": [],
+   "movement": "exf551ogz513",
+   "attributes": {
+    "position": "Bent-Over",
+    "implement": "Dumbbell"
+   },
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr478lha342",
+   "name": "Flutter kick",
+   "aliases": [
+    "lying flutter kick"
+   ],
+   "formerNames": [],
+   "movement": "exf624gsj508",
+   "attributes": {
+    "position": "Supine",
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "core",
+    "hip flexors"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back"
+    ],
+    "flags": [
+     "lying-on-back"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr619pms106",
+   "name": "Scissor kick",
+   "aliases": [
+    "scissors"
+   ],
+   "formerNames": [],
+   "movement": "exf624gsj508",
+   "attributes": {
+    "position": "Supine",
+    "implement": "Bodyweight",
+    "plane": "Frontal"
+   },
+   "primary": [
+    "core",
+    "hip flexors"
+   ],
+   "secondary": [
+    "adductors"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back"
+    ],
+    "flags": [
+     "lying-on-back"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr156knp043",
+   "name": "Barbell wrist curl",
+   "aliases": [
+    "palm-up barbell wrist curl",
+    "barbell forearm curl"
+   ],
+   "formerNames": [],
+   "movement": "exf402qzi534",
+   "attributes": {
+    "position": "Seated",
+    "support": "Bench",
+    "implement": "Barbell",
+    "grip": "Supinated-Grip"
+   },
+   "primary": [
+    "forearms"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "wrists"
+    ],
+    "flags": [
+     "grip"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr737aen101",
+   "name": "Barbell power clean",
+   "aliases": [
+    "clean",
+    "barbell clean",
+    "power clean"
+   ],
+   "formerNames": [],
+   "movement": "exf200wet417",
+   "attributes": {
+    "implement": "Barbell",
+    "velocity": "Explosive"
+   },
+   "primary": [
+    "glutes",
+    "hamstrings",
+    "traps"
+   ],
+   "secondary": [
+    "quads",
+    "upper back",
+    "forearms"
+   ],
+   "level": "advanced",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "wrists",
+     "lower-back",
+     "knees"
+    ],
+    "flags": [
+     "spinal-load",
+     "grip"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr839elf132",
+   "name": "Dumbbell side bend",
+   "aliases": [
+    "side bend"
+   ],
+   "formerNames": [],
+   "movement": "exf763zqp073",
+   "attributes": {
+    "load": "Suitcase",
+    "implement": "Dumbbell"
+   },
+   "primary": [
+    "obliques"
+   ],
+   "secondary": [
+    "core"
+   ],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr830rtd928",
+   "name": "Landmine rotation",
+   "aliases": [
+    "half-kneeling landmine twist",
+    "t-bar twist",
+    "landmine trunk twist"
+   ],
+   "formerNames": [],
+   "movement": "exf781cvb258",
+   "attributes": {
+    "position": "Half-Kneeling",
+    "implement": "Landmine"
+   },
+   "primary": [
+    "obliques",
+    "core"
+   ],
+   "secondary": [
+    "front delts"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back",
+     "shoulders"
+    ],
+    "flags": [
+     "spinal-rotation",
+     "kneeling"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr601ivh946",
+   "name": "Cable push-pull",
+   "aliases": [
+    "half-kneeling push-pull"
+   ],
+   "formerNames": [],
+   "movement": "exf429yvz050",
+   "attributes": {
+    "position": "Half-Kneeling",
+    "implement": "Cable"
+   },
+   "primary": [
+    "core",
+    "obliques"
+   ],
+   "secondary": [
+    "chest",
+    "lats"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "shoulders"
+    ],
+    "flags": [
+     "kneeling"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr247zfo530",
+   "name": "Suspension pike",
+   "aliases": [
+    "trx pike"
+   ],
+   "formerNames": [],
+   "movement": "exf345tyd591",
+   "attributes": {
+    "implement": "Suspension Trainer"
+   },
+   "primary": [
+    "core"
+   ],
+   "secondary": [
+    "hip flexors",
+    "front delts"
+   ],
+   "level": "advanced",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "shoulders",
+     "wrists"
+    ],
+    "flags": [
+     "inverted"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr646rdx726",
+   "name": "Standing hip rotation",
+   "aliases": [
+    "standing hip flexion and rotation",
+    "hip rotation"
+   ],
+   "formerNames": [],
+   "movement": "exf426eaz792",
+   "attributes": {
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "hip flexors",
+    "glutes"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "hips"
+    ],
+    "flags": [
+     "balance"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr150gky970",
+   "name": "Bradford press",
+   "aliases": [
+    "rocky press",
+    "front-to-back shoulder press"
+   ],
+   "formerNames": [],
+   "movement": "exf896icr925",
+   "attributes": {
+    "implement": "Barbell",
+    "plane": "Sagittal",
+    "direction": "Reverse"
+   },
+   "primary": [
+    "front delts",
+    "side delts"
+   ],
+   "secondary": [
+    "triceps"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "shoulders",
+     "neck"
+    ],
+    "flags": [
+     "overhead"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr761xlb346",
+   "name": "Stability ball body saw",
+   "aliases": [
+    "body saw plank",
+    "hacksaw plank",
+    "ball body saw"
+   ],
+   "formerNames": [],
+   "movement": "exf501hpj264",
+   "attributes": {
+    "implement": "Stability Ball",
+    "direction": "Forward"
+   },
+   "primary": [
+    "core"
+   ],
+   "secondary": [
+    "front delts"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "shoulders",
+     "lower-back"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr042jux314",
+   "name": "Spider curl",
+   "aliases": [
+    "prone incline dumbbell curl"
+   ],
+   "formerNames": [],
+   "movement": "exf545ipz790",
+   "attributes": {
+    "position": "Prone",
+    "support": "Incline Bench",
+    "implement": "Dumbbell"
+   },
+   "primary": [
+    "biceps"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr291tps464",
+   "name": "Incline dumbbell curl",
+   "aliases": [
+    "seated incline dumbbell curl",
+    "stretch-reflex curl"
+   ],
+   "formerNames": [],
+   "movement": "exf545ipz790",
+   "attributes": {
+    "position": "Seated",
+    "support": "Incline Bench",
+    "implement": "Dumbbell",
+    "grip": "Supinated-Grip"
+   },
+   "primary": [
+    "biceps"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows",
+     "shoulders"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr645kac869",
+   "name": "Incline dumbbell fly",
+   "aliases": [
+    "incline fly"
+   ],
+   "formerNames": [],
+   "movement": "exf834orf759",
+   "attributes": {
+    "support": "Incline Bench",
+    "implement": "Dumbbell"
+   },
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "front delts"
+   ],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "shoulders"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr699jlg804",
+   "name": "Bicycle crunch",
+   "aliases": [
+    "bicycle"
+   ],
+   "formerNames": [],
+   "movement": "exf383wpc752",
+   "attributes": {
+    "position": "Supine",
+    "implement": "Bodyweight",
+    "plane": "Transverse"
+   },
+   "primary": [
+    "obliques",
+    "core"
+   ],
+   "secondary": [
+    "hip flexors"
+   ],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "neck",
+     "lower-back"
+    ],
+    "flags": [
+     "lying-on-back",
+     "spinal-flexion",
+     "spinal-rotation"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr449lzb999",
+   "name": "Lying leg raise",
+   "aliases": [
+    "leg lift"
+   ],
+   "formerNames": [],
+   "movement": "exf243aat568",
+   "attributes": {
+    "position": "Supine",
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "core",
+    "hip flexors"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back"
+    ],
+    "flags": [
+     "lying-on-back"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr387ekm607",
+   "name": "V-up",
+   "aliases": [
+    "jackknife sit-up"
+   ],
+   "formerNames": [],
+   "movement": "exf383wpc752",
+   "attributes": {
+    "position": "Supine",
+    "implement": "Bodyweight",
+    "velocity": "Explosive"
+   },
+   "primary": [
+    "core"
+   ],
+   "secondary": [
+    "hip flexors"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back",
+     "neck"
+    ],
+    "flags": [
+     "lying-on-back",
+     "spinal-flexion"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr856ppp044",
+   "name": "Decline sit-up",
+   "aliases": [
+    "decline bench sit-up"
+   ],
+   "formerNames": [],
+   "movement": "exf383wpc752",
+   "attributes": {
+    "support": "Decline Bench",
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "core"
+   ],
+   "secondary": [
+    "hip flexors"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back",
+     "neck"
+    ],
+    "flags": [
+     "spinal-flexion",
+     "deep-hip-flexion"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr287yfx355",
+   "name": "Wall ball",
+   "aliases": [
+    "wall ball shot"
+   ],
+   "formerNames": [],
+   "movement": "exf064yei334",
+   "attributes": {
+    "implement": "Medicine Ball",
+    "load": "Front-Rack"
+   },
+   "primary": [
+    "quads",
+    "glutes",
+    "front delts"
+   ],
+   "secondary": [
+    "triceps",
+    "core"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "knees",
+     "shoulders"
+    ],
+    "flags": [
+     "overhead"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr732pxk204",
+   "name": "Stability ball crunch",
+   "aliases": [
+    "exercise ball crunch",
+    "ball crunch"
+   ],
+   "formerNames": [],
+   "movement": "exf383wpc752",
+   "attributes": {
+    "support": "Stability Ball",
+    "implement": "Stability Ball"
+   },
+   "primary": [
+    "core"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "neck"
+    ],
+    "flags": [
+     "spinal-flexion"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr912utd780",
+   "name": "Reverse-grip triceps pushdown",
+   "aliases": [
+    "underhand pushdown",
+    "reverse-grip pushdown"
+   ],
+   "formerNames": [],
+   "movement": "exf646jor278",
+   "attributes": {
+    "implement": "Cable",
+    "grip": "Supinated-Grip"
+   },
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [
+    "forearms"
+   ],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr945jtx351",
+   "name": "Cable rope hammer curl",
+   "aliases": [
+    "rope hammer curl"
+   ],
+   "formerNames": [],
+   "movement": "exf545ipz790",
+   "attributes": {
+    "implement": "Cable",
+    "attachment": "Rope",
+    "grip": "Neutral-Grip"
+   },
+   "primary": [
+    "biceps",
+    "forearms"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr423xvn842",
+   "name": "Overhead cable curl",
+   "aliases": [
+    "two-arm cable overhead curl",
+    "double-biceps cable curl"
+   ],
+   "formerNames": [],
+   "movement": "exf545ipz790",
+   "attributes": {
+    "implement": "Cable",
+    "load": "Overhead"
+   },
+   "primary": [
+    "biceps"
+   ],
+   "secondary": [],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows",
+     "shoulders"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr352cnu513",
+   "name": "EZ-bar curl",
+   "aliases": [
+    "e-z bar biceps curl",
+    "ez bar curl"
+   ],
+   "formerNames": [],
+   "movement": "exf545ipz790",
+   "attributes": {
+    "implement": "Barbell",
+    "attachment": "EZ Bar"
+   },
+   "primary": [
+    "biceps"
+   ],
+   "secondary": [
+    "forearms"
+   ],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows",
+     "wrists"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr953aux118",
+   "name": "Reverse curl",
+   "aliases": [
+    "overhand-grip curl",
+    "reverse ez-bar curl"
+   ],
+   "formerNames": [],
+   "movement": "exf545ipz790",
+   "attributes": {
+    "implement": "Barbell",
+    "attachment": "EZ Bar",
+    "grip": "Pronated-Grip"
+   },
+   "primary": [
+    "forearms",
+    "biceps"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "elbows",
+     "wrists"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr344ogq655",
+   "name": "Spiderman push-up",
+   "aliases": [],
+   "formerNames": [],
+   "movement": "exf871tpe308",
+   "attributes": {
+    "implement": "Bodyweight",
+    "plane": "Frontal"
+   },
+   "primary": [
+    "chest",
+    "triceps"
+   ],
+   "secondary": [
+    "core",
+    "hip flexors",
+    "obliques"
+   ],
+   "level": "intermediate",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "shoulders",
+     "wrists"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr258pnw239",
+   "name": "Plyometric push-up",
+   "aliases": [
+    "plyo push-up",
+    "clap push-up"
+   ],
+   "formerNames": [],
+   "movement": "exf871tpe308",
+   "attributes": {
+    "implement": "Bodyweight",
+    "velocity": "Explosive"
+   },
+   "primary": [
+    "chest",
+    "triceps"
+   ],
+   "secondary": [
+    "front delts"
+   ],
+   "level": "advanced",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "shoulders",
+     "wrists",
+     "elbows"
+    ],
+    "flags": [
+     "high-impact"
+    ]
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr439qnk409",
+   "name": "Seated leg tuck",
+   "aliases": [
+    "seated leg pull-in",
+    "seated knee tuck"
+   ],
+   "formerNames": [],
+   "movement": "exf852cac572",
+   "attributes": {
+    "position": "Seated",
+    "support": "Bench",
+    "implement": "Bodyweight"
+   },
+   "primary": [
+    "core",
+    "hip flexors"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "lower-back"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  },
+  {
+   "id": "exr273eky567",
+   "name": "Donkey calf raise",
+   "aliases": [
+    "machine donkey calf raise"
+   ],
+   "formerNames": [],
+   "movement": "exf809rhq817",
+   "attributes": {
+    "position": "Bent-Over",
+    "implement": "Machine"
+   },
+   "primary": [
+    "calves"
+   ],
+   "secondary": [],
+   "level": "beginner",
+   "harder": [],
+   "cautions": {
+    "joints": [
+     "ankles",
+     "lower-back"
+    ],
+    "flags": []
+   },
+   "origin": "trainer",
+   "status": "draft",
+   "reviewed": null
+  }
+ ],
+ "easierOf": {
+  "exr619pms106": [
+   "exr478lha342"
+  ],
+  "exr737aen101": [
+   "exr330oaq542"
+  ],
+  "exr830rtd928": [
+   "exr783emz762"
+  ],
+  "exr601ivh946": [
+   "exr737mze436"
+  ],
+  "exr247zfo530": [
+   "exr761xlb346"
+  ],
+  "exr150gky970": [
+   "exr225nsa852"
+  ],
+  "exr761xlb346": [
+   "exr700kkl254"
+  ],
+  "exr387ekm607": [
+   "exr461eun663"
+  ],
+  "exr856ppp044": [
+   "exr461eun663"
+  ],
+  "exr287yfx355": [
+   "exr453uze970"
+  ],
+  "exr423xvn842": [
+   "exr007iwl246"
+  ],
+  "exr344ogq655": [
+   "exr554zrk414"
+  ],
+  "exr258pnw239": [
+   "exr554zrk414"
+  ]
+ },
+ "aliases": [
+  {
+   "id": "exr461eun663",
+   "add": [
+    "Ab Crunch"
+   ]
+  },
+  {
+   "id": "exr272qej329",
+   "add": [
+    "Ab Wheel Roll",
+    "Ab Roller"
+   ]
+  },
+  {
+   "id": "exr779pyk498",
+   "add": [
+    "Angled Back Raise"
+   ]
+  },
+  {
+   "id": "exr661oot395",
+   "add": [
+    "Band Kickback"
+   ]
+  },
+  {
+   "id": "exr955btr829",
+   "add": [
+    "Barbell Biceps Curl"
+   ]
+  },
+  {
+   "id": "exr483nxx808",
+   "add": [
+    "Barbell Chest Press",
+    "Bench Press"
+   ]
+  },
+  {
+   "id": "exr578hiy789",
+   "add": [
+    "Barbell Hip Raise",
+    "Barbell Hip Thrust"
+   ]
+  },
+  {
+   "id": "exr225nsa852",
+   "add": [
+    "Barbell Shoulder Press",
+    "Standing Barbell Shoulder Press"
+   ]
+  },
+  {
+   "id": "exr047jkx219",
+   "add": [
+    "Barbell Squat"
+   ]
+  },
+  {
+   "id": "exr025uke246",
+   "add": [
+    "Upright Barbell Row"
+   ]
+  },
+  {
+   "id": "exr338qjn869",
+   "add": [
+    "Tricep Dip"
+   ]
+  },
+  {
+   "id": "exr376sbd398",
+   "add": [
+    "Bent Over Row"
+   ]
+  },
+  {
+   "id": "exr931snz991",
+   "add": [
+    "Bent-over Dumbbell Deltoid Raise",
+    "Bent-Over Dumbbell Raise",
+    "Dumbbell Rear Lateral Raise"
+   ]
+  },
+  {
+   "id": "exr433sxh585",
+   "add": [
+    "Dumbbell Row"
+   ]
+  },
+  {
+   "id": "exr007iwl246",
+   "add": [
+    "Cable Biceps Curl"
+   ]
+  },
+  {
+   "id": "exr549cow161",
+   "add": [
+    "Cable Chest Fly",
+    "Standing Cable Chest Fly"
+   ]
+  },
+  {
+   "id": "exr014bag560",
+   "add": [
+    "Cable Face Pull"
+   ]
+  },
+  {
+   "id": "exr209dqe822",
+   "add": [
+    "Cable Lat Pull-down"
+   ]
+  },
+  {
+   "id": "exr501krp990",
+   "add": [
+    "Cable Oblique Twist",
+    "Wood Chop",
+    "Cable Wood Chop"
+   ]
+  },
+  {
+   "id": "exr114dxf646",
+   "add": [
+    "Cable Rope Triceps Extension",
+    "Cable Rope Triceps Pull-down"
+   ]
+  },
+  {
+   "id": "exr273kld150",
+   "add": [
+    "Cable Row"
+   ]
+  },
+  {
+   "id": "exr712opo131",
+   "add": [
+    "Cable Triceps Push-down",
+    "Triceps Push-down",
+    "Cable Push-down"
+   ]
+  },
+  {
+   "id": "exr057bgo361",
+   "add": [
+    "Decline Barbell Chest Press"
+   ]
+  },
+  {
+   "id": "exr823vka319",
+   "add": [
+    "Decline Dumbbell Chest Press"
+   ]
+  },
+  {
+   "id": "exr680dmg113",
+   "add": [
+    "Dumbbell Biceps Curl"
+   ]
+  },
+  {
+   "id": "exr799iir070",
+   "add": [
+    "Dumbbell Chest Fly"
+   ]
+  },
+  {
+   "id": "exr078pyu347",
+   "add": [
+    "Dumbbell Chest Press"
+   ]
+  },
+  {
+   "id": "exr757vdz332",
+   "add": [
+    "Dumbbell Front Raise"
+   ]
+  },
+  {
+   "id": "exr727wyt643",
+   "add": [
+    "Dumbbell Hammer Curl"
+   ]
+  },
+  {
+   "id": "exr720lfq059",
+   "add": [
+    "Dumbbell Lateral Raise"
+   ]
+  },
+  {
+   "id": "exr807ebu404",
+   "add": [
+    "Dumbbell Lunge"
+   ]
+  },
+  {
+   "id": "exr551lpq854",
+   "add": [
+    "Dumbbell Renegade Row"
+   ]
+  },
+  {
+   "id": "exr040fqt236",
+   "add": [
+    "Dumbbell Rotating Shoulder Press",
+    "Dumbbell Arnold Shoulder Press"
+   ]
+  },
+  {
+   "id": "exr730pmu379",
+   "add": [
+    "Dumbbell Shoulder Press"
+   ]
+  },
+  {
+   "id": "exr813wej412",
+   "add": [
+    "Dumbbell Shrug"
+   ]
+  },
+  {
+   "id": "exr217xrr485",
+   "add": [
+    "Dumbbell Side Lunge"
+   ]
+  },
+  {
+   "id": "exr049lwe883",
+   "add": [
+    "External Cable Shoulder Rotation",
+    "External Rotation"
+   ]
+  },
+  {
+   "id": "exr436eqt746",
+   "add": [
+    "Front Barbell Squat"
+   ]
+  },
+  {
+   "id": "exr290jbu889",
+   "add": [
+    "Incline Barbell Chest Press",
+    "Incline Chest Press"
+   ]
+  },
+  {
+   "id": "exr542pkd769",
+   "add": [
+    "Incline Dumbbell Chest Press",
+    "Incline Dumbbell Bench Press"
+   ]
+  },
+  {
+   "id": "exr370elb340",
+   "add": [
+    "Bench Push-up"
+   ]
+  },
+  {
+   "id": "exr723fyt450",
+   "add": [
+    "Lunge"
+   ]
+  },
+  {
+   "id": "exr904jpx367",
+   "add": [
+    "Lying E-Z Bar Triceps Extension",
+    "French Extension",
+    "French Press"
+   ]
+  },
+  {
+   "id": "exr648vxx966",
+   "add": [
+    "Lying Machine Leg Curl"
+   ]
+  },
+  {
+   "id": "exr722rkf077",
+   "add": [
+    "Machine Chest Fly"
+   ]
+  },
+  {
+   "id": "exr600lig809",
+   "add": [
+    "Machine Hack Squat"
+   ]
+  },
+  {
+   "id": "exr333fje674",
+   "add": [
+    "Machine Leg Extension"
+   ]
+  },
+  {
+   "id": "exr937uwx704",
+   "add": [
+    "Machine Leg Press"
+   ]
+  },
+  {
+   "id": "exr933lkl857",
+   "add": [
+    "Medicine Ball Oblique Throw"
+   ]
+  },
+  {
+   "id": "exr302toc145",
+   "add": [
+    "Narrow-grip Cable Lat Pull-down"
+   ]
+  },
+  {
+   "id": "exr544tgi593",
+   "add": [
+    "Narrow-grip Push-up"
+   ]
+  },
+  {
+   "id": "exr292asv084",
+   "add": [
+    "Overhead Cable Rope Triceps Extension"
+   ]
+  },
+  {
+   "id": "exr738gka485",
+   "add": [
+    "Parallel Bar Triceps Dip"
+   ]
+  },
+  {
+   "id": "exr320jeq938",
+   "add": [
+    "Reverse Dumbbell Lunge"
+   ]
+  },
+  {
+   "id": "exr682kcf949",
+   "add": [
+    "Seated Hip Abduction"
+   ]
+  },
+  {
+   "id": "exr045nkq393",
+   "add": [
+    "Seated Machine Calf Raise"
+   ]
+  },
+  {
+   "id": "exr425sqr610",
+   "add": [
+    "Single-arm Bent-over T-bar Row",
+    "Single-arm Bent-over Landmine Row",
+    "Meadow's Row"
+   ]
+  },
+  {
+   "id": "exr655qgm646",
+   "add": [
+    "Single-arm Dumbbell Row",
+    "Single-arm Dumbbell Bent-over Row"
+   ]
+  },
+  {
+   "id": "exr927nib629",
+   "add": [
+    "Single-arm T-bar Shoulder Press",
+    "Single-arm Landmine Shoulder Press"
+   ]
+  },
+  {
+   "id": "exr725xay445",
+   "add": [
+    "Single-leg Dumbbell Deadlift"
+   ]
+  },
+  {
+   "id": "exr952pst332",
+   "add": [
+    "Single-leg Hip Raise"
+   ]
+  },
+  {
+   "id": "exr980zoo766",
+   "add": [
+    "Squat Jump"
+   ]
+  },
+  {
+   "id": "exr704lrb524",
+   "add": [
+    "Calf Raise"
+   ]
+  },
+  {
+   "id": "exr890csr023",
+   "add": [
+    "Straight-arm Cable Pull-down"
+   ]
+  },
+  {
+   "id": "exr634xog427",
+   "add": [
+    "TRX Push-up"
+   ]
+  }
+ ],
+ "links": {
+  "2-point Plank": "exr700kkl254",
+  "3D Cable Chest Crossover": "exr549cow161",
+  "Ab Crunch": "exr461eun663",
+  "Ab Wheel Roll": "exr272qej329",
+  "Air Squat": "exr994ezo755",
+  "Alternating Dumbbell Biceps Curl": "exr680dmg113",
+  "Alternating Dumbbell Front Hammer Raise": "exr757vdz332",
+  "Alternating Dumbbell Lateral and Front Raise": "exr720lfq059",
+  "Angled Back Raise": "exr779pyk498",
+  "Angled Calf Raise": "exr757uam568",
+  "Ball Ab Crunch": "exr732pxk204",
+  "Ball Barbell Chest Press": "exr483nxx808",
+  "Ball Body Saw": "exr761xlb346",
+  "Ball Dumbell Chest Press": "exr078pyu347",
+  "Ball Squat": "exr476cdk055",
+  "Ball Squat to Lateral Raise": "exr476cdk055",
+  "Band Hip Abduction": "exr464fol488",
+  "Band Kickback": "exr661oot395",
+  "Band Oblique Twist": "exr390voc367",
+  "Barbell Biceps Curl": "exr955btr829",
+  "Barbell Chest Press": "exr483nxx808",
+  "Barbell Clean": "exr737aen101",
+  "Barbell Deadlift": "exr871stv724",
+  "Barbell Forearm Curl": "exr156knp043",
+  "Barbell Front Raise": "exr757vdz332",
+  "Barbell Front Squat": "exr436eqt746",
+  "Barbell Hip Raise": "exr578hiy789",
+  "Barbell Lunge": "exr807ebu404",
+  "Barbell Shoulder Press": "exr225nsa852",
+  "Barbell Shrug": "exr799kaa244",
+  "Barbell Split Squat": "exr794xhz745",
+  "Barbell Squat": "exr047jkx219",
+  "Barbell Squat Jump": "exr980zoo766",
+  "Barbell Step-up to Balance": "exr507ftp276",
+  "Barbell Upright Row": "exr025uke246",
+  "Behind-the-back Dumbbell Shoulder Lateral Raise": "exr720lfq059",
+  "Bench Dip": "exr338qjn869",
+  "Bent-over Barbell Row": "exr376sbd398",
+  "Bent-over Cable Deltoid Raise": "exr931snz991",
+  "Bent-over Dumbbell Deltoid Raise": "exr931snz991",
+  "Bent-over Dumbbell Row": "exr433sxh585",
+  "Bicycle Crunch": "exr699jlg804",
+  "BOSU Side Squat": "exr351awc716",
+  "BOSU Side Step": "exr449eeq461",
+  "Box Jump": "exr779hhq748",
+  "Box Step-Up to Balance": "exr488lhn714",
+  "Burpees": "exr402alh519",
+  "Cable Ab Crunch": "exr461eun663",
+  "Cable Biceps Curl": "exr007iwl246",
+  "Cable Chest Fly": "exr549cow161",
+  "Cable Chest Press": "exr122mze191",
+  "Cable Crossover": "exr549cow161",
+  "Cable Face Pull": "exr014bag560",
+  "Cable High-pulley Lat Extension": "exr890csr023",
+  "Cable Lat Pull-down": "exr209dqe822",
+  "Cable Lateral Raise": "exr274qel316",
+  "Cable Oblique Twist": "exr501krp990",
+  "Cable Push-pull": "exr601ivh946",
+  "Cable Rope Hammer Curl": "exr945jtx351",
+  "Cable Rope Trap Raise": "exr607nuc868",
+  "Cable Rope Triceps Extension": "exr114dxf646",
+  "Cable Row": "exr273kld150",
+  "Cable Triceps Push-down": "exr712opo131",
+  "Chin-up": "exr579odp172",
+  "Contract-Retract Dumbbell Shrug": "exr813wej412",
+  "Contralateral Limb Raise": "exr119mdp546",
+  "Decline Ab Crunch": "exr856ppp044",
+  "Decline Barbell Chest Press": "exr057bgo361",
+  "Decline Bench Sit-up": "exr856ppp044",
+  "Decline Cable Chest Fly": "exr549cow161",
+  "Decline Dumbbell Chest Fly": "exr799iir070",
+  "Decline Dumbbell Chest Press": "exr823vka319",
+  "Decline Machine Chest Press": "exr407wzh447",
+  "Dumbbell Biceps Curl": "exr680dmg113",
+  "Dumbbell Chest Fly": "exr799iir070",
+  "Dumbbell Chest Press": "exr078pyu347",
+  "Dumbbell Front Raise": "exr757vdz332",
+  "Dumbbell Hammer Curl": "exr727wyt643",
+  "Dumbbell Hammer Lateral Raise": "exr720lfq059",
+  "Dumbbell Lateral Lunge": "exr217xrr485",
+  "Dumbbell Lateral Lunge to Lateral Raise": "exr217xrr485",
+  "Dumbbell Lateral Raise": "exr720lfq059",
+  "Dumbbell Lunge": "exr807ebu404",
+  "Dumbbell Lunge to Front Raise": "exr807ebu404",
+  "Dumbbell Prone Incline Biceps Curl": "exr042jux314",
+  "Dumbbell Pullover": "exr752lpg677",
+  "Dumbbell Renegade Row": "exr551lpq854",
+  "Dumbbell Rotating Shoulder Press": "exr040fqt236",
+  "Dumbbell Shoulder Press": "exr730pmu379",
+  "Dumbbell Shrug": "exr813wej412",
+  "Dumbbell Side Bend": "exr839elf132",
+  "Dumbbell Side Lunge": "exr217xrr485",
+  "Dumbbell Split Squat": "exr794xhz745",
+  "Dumbbell Squat to Shoulder Press": "exr476cdk055",
+  "Dumbbell Step-up": "exr507ftp276",
+  "Dumbbell Step-up to Shoulder Press": "exr507ftp276",
+  "Dumbbell Sumo Squat": "exr476cdk055",
+  "Dumbbell Triceps Kickback": "exr584ujv367",
+  "E-Z Bar Biceps Curl": "exr352cnu513",
+  "Elliptical Moderate": "exr818afj557",
+  "External Cable Shoulder Rotation": "exr049lwe883",
+  "Flutter Kick": "exr478lha342",
+  "Foam Roller Pullover": "exr220hku763",
+  "Front Barbell Squat": "exr436eqt746",
+  "Front Barbell Squat to Shoulder Press": "exr436eqt746",
+  "Front Weight Plate Raise": "exr757vdz332",
+  "Half-kneeling Front to Back Shoulder Press": "exr150gky970",
+  "Half-kneeling T-bar Twist": "exr830rtd928",
+  "Hanging Leg Raise": "exr322iei582",
+  "High Knee": "exr958uem288",
+  "Incline Barbell Chest Press": "exr290jbu889",
+  "Incline Cable Chest Fly": "exr549cow161",
+  "Incline Dumbbell Chest Fly": "exr645kac869",
+  "Incline Dumbbell Chest Press": "exr542pkd769",
+  "Incline Dumbbell Reverse Fly": "exr931snz991",
+  "Incline Push-up": "exr370elb340",
+  "Internal Cable Shoulder Rotation": "exr049lwe883",
+  "Isolated Cable Push-pull": "exr601ivh946",
+  "Kettlebell Sumo Squat": "exr430azz541",
+  "Kettlebell Swing": "exr499pab828",
+  "Kneeling Cable Core Press": "exr737mze436",
+  "Kneeling Machine Leg Curl": "exr798lqp679",
+  "Kneeling Rotation": "exr793hgh515",
+  "Lateral Lunge": "exr351awc716",
+  "Lunge": "exr723fyt450",
+  "Lying Cable Biceps Curl": "exr007iwl246",
+  "Lying E-Z Bar Triceps Extension": "exr904jpx367",
+  "Lying Leg Raise": "exr449lzb999",
+  "Lying Machine Leg Curl": "exr648vxx966",
+  "Machine Ab Crunch": "exr461eun663",
+  "Machine Biceps Curl": "exr677bgl434",
+  "Machine Chest Fly": "exr722rkf077",
+  "Machine Chest Press": "exr407wzh447",
+  "Machine Donkey Calf Raise": "exr273eky567",
+  "Machine Hack Squat": "exr600lig809",
+  "Machine Leg Extension": "exr333fje674",
+  "Machine Leg Press": "exr937uwx704",
+  "Machine Reverse Fly": "exr931snz991",
+  "Medicine Ball Oblique Throw": "exr933lkl857",
+  "Medicine Ball Russian Twist": "exr913fjp323",
+  "Mountain Climber": "exr020zuw521",
+  "Narrow-grip Barbell Chest Press": "exr483nxx808",
+  "Narrow-grip Cable Chest Press": "exr122mze191",
+  "Narrow-grip Cable Lat Pull-down": "exr302toc145",
+  "Narrow-grip Push-up": "exr544tgi593",
+  "Overhand-grip E-Z bar Biceps Curl": "exr953aux118",
+  "Overhead Barbell Triceps Extension": "exr904jpx367",
+  "Overhead Cable Biceps Curl": "exr423xvn842",
+  "Overhead Cable Rope Triceps Extension": "exr292asv084",
+  "Parallel Bar Chest Dip": "exr738gka485",
+  "Parallel Bar Flutter Kick": "exr478lha342",
+  "Parallel Bar Leg Raise": "exr322iei582",
+  "Parallel Bar Triceps Dip": "exr738gka485",
+  "Parallell Bar Knee Raise": "exr856hpi618",
+  "Plank": "exr700kkl254",
+  "Plank Hop": "exr020zuw521",
+  "Plank-Up": "exr700kkl254",
+  "Plyo Push-up": "exr258pnw239",
+  "Pull-up": "exr196pqa113",
+  "Push-up": "exr554zrk414",
+  "Reverse Dumbbell Lunge": "exr320jeq938",
+  "Reverse Dumbbell Lunge, Row to Triceps Kickback": "exr320jeq938",
+  "Reverse Lunge": "exr533pmf516",
+  "Reverse Lunge to Hop": "exr916pxm389",
+  "Rower Moderate": "exr428vkk917",
+  "Russian Twist": "exr783emz762",
+  "Scissor Kick": "exr619pms106",
+  "Seated Cable Row": "exr273kld150",
+  "Seated Close-grip Cable Row": "exr273kld150",
+  "Seated High Cable Row": "exr273kld150",
+  "Seated Hip Abduction": "exr682kcf949",
+  "Seated Incline Dumbbell Biceps Curl": "exr291tps464",
+  "Seated Leg Pull-in": "exr439qnk409",
+  "Seated Machine Calf Raise": "exr045nkq393",
+  "Seated Wide-grip Cable Row": "exr273kld150",
+  "Single-arm Bent-over T-bar Row": "exr425sqr610",
+  "Single-arm Cable Power Row": "exr273kld150",
+  "Single-arm Dumbbell Chest Press": "exr078pyu347",
+  "Single-Arm Dumbbell Hammer Crossbody Curl": "exr727wyt643",
+  "Single-arm Dumbbell Lateral Raise": "exr720lfq059",
+  "Single-arm Dumbbell Row": "exr655qgm646",
+  "Single-arm Dumbbell Shoulder Press": "exr730pmu379",
+  "Single-arm Kettlebell Swing": "exr509lkw175",
+  "Single-Arm Machine Chest Fly": "exr722rkf077",
+  "Single-arm Overhead Cable Biceps Curl": "exr423xvn842",
+  "Single-arm Reverse Triceps Push-down": "exr912utd780",
+  "Single-arm Seated Cable Row": "exr273kld150",
+  "Single-arm T-bar Clean and Press": "exr927nib629",
+  "Single-arm T-bar Shoulder Press": "exr927nib629",
+  "Single-leg Deadlift": "exr725xay445",
+  "Single-leg Dumbbell Deadlift": "exr725xay445",
+  "Single-leg Hip Raise": "exr952pst332",
+  "Single-leg Machine Leg Curl": "exr648vxx966",
+  "Single-leg Machine Leg Extension": "exr333fje674",
+  "Single-leg T-bar Deadlift": "exr725xay445",
+  "SMR Back": "exr220hku763",
+  "SMR Calves": "exr220hku763",
+  "SMR Glutes": "exr220hku763",
+  "SMR Groin": "exr220hku763",
+  "SMR Hamstrings": "exr220hku763",
+  "SMR Hips": "exr220hku763",
+  "SMR IT Band": "exr220hku763",
+  "SMR Lats": "exr220hku763",
+  "SMR Quadriceps": "exr220hku763",
+  "SMR Shins": "exr220hku763",
+  "Spiderman Push-up": "exr344ogq655",
+  "Split Squat": "exr166zmi513",
+  "Split Squat to Medicine Ball Extension": "exr166zmi513",
+  "Squat Jump": "exr980zoo766",
+  "Squat Jump Narrow to Wide": "exr980zoo766",
+  "Standing Barbell Shoulder Press": "exr225nsa852",
+  "Standing Calf Raise": "exr704lrb524",
+  "Standing Front to Back Shoulder Press": "exr150gky970",
+  "Standing Hip Flexion and Rotation": "exr646rdx726",
+  "Straight-arm Cable Pull-down": "exr890csr023",
+  "Stretch-Reflex Dumbbell Biceps Curl": "exr291tps464",
+  "T-bar Reverse Lunge": "exr645yhd356",
+  "T-bar Row": "exr894pip988",
+  "T-bar Sumo Squat": "exr645yhd356",
+  "Trap Bar Deadlift": "exr189owq120",
+  "Treadmill Interval Training": "exr942uza490",
+  "TRX Anatomic Push-up": "exr634xog427",
+  "TRX Biceps Curl": "exr374kxj727",
+  "TRX Biceps Curl to Row": "exr374kxj727",
+  "TRX Biceps Curl to Shoulder Press": "exr374kxj727",
+  "TRX Mountain Climber": "exr020zuw521",
+  "TRX Pike": "exr247zfo530",
+  "TRX Push-up": "exr634xog427",
+  "TRX Reverse Lunge": "exr227nmg378",
+  "TRX Row": "exr374kxj727",
+  "TRX Side Lunge": "exr351awc716",
+  "TRX Squat": "exr542awk310",
+  "Underhand-grip Cable Lat Pull-down": "exr209dqe822",
+  "Underhand-grip Cable Triceps Pull-down": "exr912utd780",
+  "V-up": "exr387ekm607",
+  "Wall Ball": "exr287yfx355",
+  "Wall Rotation": "exr793hgh515",
+  "Wide-grip Barbell Biceps Curl": "exr955btr829",
+  "Wide-grip Cable Lat Pull-down": "exr209dqe822",
+  "Wide-grip Push-up": "exr554zrk414"
+ }
+}
