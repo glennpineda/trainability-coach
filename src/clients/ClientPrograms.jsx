@@ -140,7 +140,7 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
                     <span className="block text-xs" style={muted}>
                       {log.fromSessions ? <>{log.entries.length === 1 ? "1 exercise" : `${log.entries.length} exercises`} · from sessions</> : <>
                         {log.programName}, {log.dayName} · {doneLine(log)}{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
-                        {log.entries.some(e => e.pain) ? " · pain" : ""} · {log.byClient ? `logged by ${log.loggedBy.split(" ")[0]} on their page` : `logged by ${log.mine ? "you" : log.loggedBy}`}
+                        {log.entries.some(e => e.pain) ? " · pain" : ""} · {client.self ? (log.byClient ? "logged by you on your page" : "logged by you") : log.byClient ? `logged by ${log.loggedBy.split(" ")[0]} on their page` : `logged by ${log.mine ? "you" : log.loggedBy}`}
                       </>}
                     </span>
                   </span>
@@ -167,7 +167,8 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
                       <div className="flex gap-2 mt-2">
                         {!log.fromSessions && <button type="button" className="cx-btn-row" data-session-summary onClick={() => see(log)}><ListChecks size={14} aria-hidden="true" /> Summary</button>}
                         {log.mine && <button type="button" className="cx-btn-row" onClick={() => change(log)}><Pencil size={14} aria-hidden="true" /> Change</button>}
-                        {log.mine && <button type="button" className="cx-icon-btn" aria-label="Delete this session" title="Delete" onClick={() => setDeleting(log)}><Trash2 size={15} aria-hidden="true" /></button>}
+                        {/* Your own record: every session on it is yours, logged here or on your page (Glenn, 2 Jan 2027). */}
+                        {(log.mine || (client.self && !log.fromSessions)) && <button type="button" className="cx-icon-btn" aria-label="Delete this session" title="Delete" onClick={() => setDeleting(log)}><Trash2 size={15} aria-hidden="true" /></button>}
                       </div>
                     )}
                   </div>

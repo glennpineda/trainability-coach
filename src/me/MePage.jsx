@@ -390,12 +390,13 @@ function Sessions({ sessions, trainerName, onDelete, programs = [], units = "imp
                   <span className="block font-medium">{dayText(log.doneOn)}</span>
                   <span className="block text-xs" style={muted}>
                     {log.programName}, {log.dayName} · {doneLine(log)}{log.details?.effort ? ` · effort ${log.details.effort}/10` : ""}
-                    {log.entries.some(e => e.pain) ? " · pain" : ""} · logged by {log.byClient ? "you" : (log.loggedBy || trainerName)}
+                    {log.entries.some(e => e.pain) ? " · pain" : ""} · logged by {log.byClient || self ? "you" : (log.loggedBy || trainerName)}
                   </span>
                 </span>
                 <ChevronRight size={18} className="flex-none" style={muted} aria-hidden="true" />
               </button>
-              {log.byClient && (
+              {/* Their own record (a trainer's own training): the ones logged from Coach are theirs too (Glenn, 2 Jan 2027). */}
+              {(log.byClient || self) && (
                 <button type="button" className="cx-icon-btn" aria-label={`Delete the session on ${dayText(log.doneOn)}`} title="Delete" onClick={() => setAsking(log)}>
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
@@ -834,7 +835,7 @@ export function MePage() {
             {/* Their sessions, under their programs (Glenn, 1 Jan 2027: "then put the Sessions under that again"). */}
             {/* "Logged sessions" (Glenn, 1 Jan 2027: "let's call it "Logged sessions" instead"). */}
             <h2 className="cx-display text-xl mt-2" data-me-sessions-head="" style={{ scrollMarginTop: "calc(76px + env(safe-area-inset-top))" }}>Logged sessions</h2>
-            <Sessions sessions={me.sessions} trainerName={me.trainerName} programs={me.programs} units={me.units}
+            <Sessions sessions={me.sessions} self={!!me.self} trainerName={me.trainerName} programs={me.programs} units={me.units}
               empty={(
                 <div className="cx-card p-4 sm:p-5" data-me-sessions-empty="">
                   <p className="text-sm" style={muted}>Nothing logged yet. Tap Log this session on a program when you train.</p>

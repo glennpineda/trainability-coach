@@ -426,6 +426,9 @@ export async function update(program, body, { client, placeId } = {}) {
   if (client) { f.client_id = client.id; f.client_name = `${client.firstName} ${client.lastName}`.trim(); }
   const keys = Object.keys(f);
   if (keys.length) await run(`UPDATE coach_programs SET ${keys.map(k => `${k} = ?`).join(", ")} WHERE id = ?`, [...keys.map(k => f[k]), program.id]);
+  /* Its sessions already logged take the new name (Glenn, 2 Jan 2027: "they should be automatically renamed since it's
+     the same workout program"). */
+  if (f.name !== undefined) await run(`UPDATE coach_workout_logs SET program_name = ? WHERE program_id = ?`, [f.name, program.id]);
   await touch(program.id);
 }
 
@@ -497,6 +500,8 @@ export async function updateDay(dayId, programId, body) {
   if (body.name !== undefined) {
     if (!text(body.name, 80)) return "Give the day a name.";
     await run(`UPDATE coach_program_days SET name = ? WHERE id = ?`, [text(body.name, 80), dayId]);
+    /* As the program's name: a renamed day renames its logged sessions. */
+    await run(`UPDATE coach_workout_logs SET day_name = ? WHERE day_id = ?`, [text(body.name, 80), dayId]);
   }
   if (body.notes !== undefined) await run(`UPDATE coach_program_days SET notes = ? WHERE id = ?`, [text(body.notes, 1000), dayId]);
   if (body.kind !== undefined) {

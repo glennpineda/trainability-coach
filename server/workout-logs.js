@@ -34,6 +34,15 @@ function shape(r, trainerId) {
   };
 }
 
+/** Logged sessions named as their program and day are now, once at start: those logged before a rename renamed
+    sessions (2 Jan 2027). A program or day deleted since keeps the name it had. */
+export async function syncNames() {
+  await run(`UPDATE coach_workout_logs SET program_name = (SELECT p.name FROM coach_programs p WHERE p.id = coach_workout_logs.program_id)
+    WHERE EXISTS (SELECT 1 FROM coach_programs p WHERE p.id = coach_workout_logs.program_id AND p.name <> coach_workout_logs.program_name)`);
+  await run(`UPDATE coach_workout_logs SET day_name = (SELECT d.name FROM coach_program_days d WHERE d.id = coach_workout_logs.day_id)
+    WHERE EXISTS (SELECT 1 FROM coach_program_days d WHERE d.id = coach_workout_logs.day_id AND d.name <> coach_workout_logs.day_name)`);
+}
+
 /** Newest first. */
 export async function logsOf(clientId, trainerId) {
   return (await all(`SELECT * FROM coach_workout_logs WHERE client_id = ? ORDER BY done_on DESC, created_at DESC`, [clientId])).map(r => shape(r, trainerId));
@@ -247,20 +256,22 @@ export async function update(id, trainer, row) {
   return "done";
 }
 
-export async function remove(id, trainerId) {
+/* `self`: the trainer's own record (Your own training), where they are the client too: every session on it is theirs,
+   logged here or on their own page (Glenn, 2 Jan 2027: "i should still be able to delete all of them"). */
+export async function remove(id, trainerId, { self = false } = {}) {
   const r = await logById(id);
   if (!r) return "not_found";
-  if (r.trainer_id !== trainerId || r.logged_by === "client") return "not_yours";
+  if (r.trainer_id !== trainerId || (r.logged_by === "client" && !self)) return "not_yours";
   await dropBests(id);
   await run(`DELETE FROM coach_workout_logs WHERE id = ?`, [id]);
   return "done";
 }
 
 /** A session the client logged on /me, deleted by them: "done", "not_found" or "not_yours". */
-export async function removeByClient(id, clientId) {
+export async function removeByClient(id, clientId, { selfOf = null } = {}) {
   const r = await logById(id);
   if (!r || r.client_id !== clientId) return "not_found";
-  if (r.logged_by !== "client") return "not_yours";
+  if (r.logged_by !== "client" && !(selfOf && r.trainer_id === selfOf)) return "not_yours";
   await dropBests(id);
   await run(`DELETE FROM coach_workout_logs WHERE id = ?`, [id]);
   return "done";

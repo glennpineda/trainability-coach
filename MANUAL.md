@@ -3566,8 +3566,14 @@ shown when a workout ends: the time, exercises, sets and weight lifted,
 **Against the last 2 times**, each exercise with its change, and the heart
 rate if they wear a tracker. Tap **Close** to go back. Yours also have
 **Change** (the same box) and the bin: *Delete this session?*, then
-**Delete** or **Keep it**. With none it says *None logged yet. Open a
-program and tap Log this session on a day.*
+**Delete** or **Keep it**. On your own record (**My client record**, 3.4)
+every session is yours: each one says *logged by you* (or *logged by you
+on your page*) and has the bin, wherever you logged it. With none it says
+*None logged yet. Open a program and tap Log this session on a day.*
+
+Each session says the program's and the day's name as they are now:
+rename a program or a day (chapter 5) and the sessions already logged on it
+take the new name.
 
 **From Studio sessions.** For a client you train in Studio, the numbers
 you write down on their Studio sessions come into Coach too. They are
@@ -3894,7 +3900,9 @@ back to signing in.
    of their page to go back to it (5.7).
 3. On their page it shows under **Logged sessions** on their **Programs** tab, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
-   it**). They can't change or delete one you logged.
+   it**). They can't change or delete one you logged. On your own page,
+   every session is *logged by you* and has the bin, including the ones you
+   logged from Coach.
 
 On your side:
 

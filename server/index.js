@@ -1754,7 +1754,8 @@ app.put("/api/sessions/:id", asSignedIn("PUT /sessions", async (req, res, user) 
 app.delete("/api/sessions/:id", asSignedIn("DELETE /sessions", async (req, res, user) => {
   const row = await ownSession(req, res, user);
   if (!row) return;
-  const done = await workoutLogs.remove(row.id, user.id);
+  const self = Number((await db.get(`SELECT self FROM coach_clients WHERE id = ? AND trainer_id = ?`, [row.client_id, user.id]))?.self) === 1;
+  const done = await workoutLogs.remove(row.id, user.id, { self });
   if (done === "not_yours") return res.status(403).json({ error: row.logged_by === "client" ? `${row.trainer_name} logged this one, so only they can delete it.` : "Only the trainer who logged a session can delete it.", code: "not_yours" });
   res.json(await sessionsAnswer(row.client_id, user, req));
 }));
@@ -2017,7 +2018,8 @@ app.post("/api/me/sessions", asClient("POST /me/sessions", async (req, res, me) 
   res.json(await meAnswer(me));
 }));
 app.delete("/api/me/sessions/:id", asClient("DELETE /me/sessions", async (req, res, me) => {
-  const done = await workoutLogs.removeByClient(String(req.params.id || ""), me.client.id);
+  /* Their own record (a trainer's Your own training): the sessions they logged from Coach are theirs too. */
+  const done = await workoutLogs.removeByClient(String(req.params.id || ""), me.client.id, { selfOf: Number(me.client.self) ? me.client.trainer_id : null });
   if (done === "not_found") return res.status(404).json({ error: "Not found", code: "not_found" });
   if (done === "not_yours") return res.status(403).json({ error: "Your trainer logged this one, so only they can delete it.", code: "not_yours" });
   res.json(await meAnswer(me));
@@ -5168,6 +5170,7 @@ try {
   await refreshStorage({ force: true });
   await books.resume();
   await accounts.sweep();
+  await workoutLogs.syncNames();
   setInterval(() => accounts.sweep().catch(() => {}), 6 * 3600 * 1000).unref();
   /* Attachments left in a composer and never sent (Run 1, O-6). */
   messages.sweepUnsent().catch(err => console.warn("Unsent attachments weren't swept:", err.message));

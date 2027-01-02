@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- On your own record, every logged session can be deleted, from Coach or from your own page. Renaming a program or a day renames the sessions already logged on it.
+
 - A workout an Oura ring, WHOOP or Fitbit recorded at the same time as a session now shows on that session. Workouts that aren't sessions can be logged with Log it as a session, with the day and times filled in.
 
 - Personal accounts, for someone who trains themselves: chosen at sign-up (I'm a trainer / I train myself) or by an invitation. Their own programs, logging and progress, with no clients, templates, Payouts, Store profile or Trainability link.

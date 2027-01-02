@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Your own record's sessions: delete any from either page; renames reach logged sessions** (2 Jan 2027; Glenn, on a screenshot of his own page's Logged sessions: "I logged all of these session, some from the training page and some from the client record page, i should still be able to delete all of them from here." and "I've updated the name of the workout program, the 2 older sessions still has the old name, they should be automatically renamed since it's the same workout program.")
+
+Build 1.0.391.
+
+- Deleting: the trainer's own record (coach_clients.self) is the one place where the trainer and the client are one person, so every session on it is theirs. server/workout-logs.js: `remove(id, trainerId, { self })` lets the trainer delete one logged on their page when the record is their own (DELETE /api/sessions/:id reads `self`); `removeByClient(id, clientId, { selfOf })` lets their page delete one they logged from Coach (DELETE /api/me/sessions/:id passes the record's trainer when it is a self record). Any other client and trainer keep the old rule (only whoever logged it). Screens: /me's Logged sessions shows the bin and *logged by you* on every session of a self page (the list's `self` prop was declared but never passed: now it is); the client record's Logged sessions, on your own record, the bin on every session and *logged by you* / *logged by you on your page*. Change stays with whoever logged it.
+- Renames: a log keeps its program's and day's name from when it was logged (program_name, day_name). Now renaming a program (`updateProgram`, when `name` changes) or a day (`updateDay`) renames the sessions logged on it, and `syncNames()` at start brings those logged before today up to date (a program or day deleted since keeps its old name). Day names too, as the same case.
+
+Checks: test/invitations.test.mjs, a fourth test: a personal account's own record, one session logged from Coach and two on its page; the program and its day renamed, all three say *BXB27, Chest & Triceps Day*; the Coach-logged one deleted from the page and a page-logged one deleted from Coach. check-ui, check-docs, the build, npm test.
+
+Files: server/workout-logs.js, server/programs.js, server/index.js, src/me/MePage.jsx, src/clients/ClientPrograms.jsx, test/invitations.test.mjs, MANUAL.md (4.3, /me), CHANGELOG.md, package.json, package-lock.json.
+
 **A tracker's workouts matched to sessions, and Log it as a session** (2 Jan 2027; Glenn, on a screenshot of *Your own workouts, by the ring*: "On Oura, can we tell it that we did a workout? If not, can we match a workout we set on Oura with a session made here?", then "Build it, with Log it as a session")
 
 Build 1.0.390. Oura's API v2 is read-only (readiness, sleep, heart rate, workouts): no app can add a workout to the ring, so the two are matched instead. Studio has nothing like it (no trackers).
@@ -6978,8 +6989,14 @@ shown when a workout ends: the time, exercises, sets and weight lifted,
 **Against the last 2 times**, each exercise with its change, and the heart
 rate if they wear a tracker. Tap **Close** to go back. Yours also have
 **Change** (the same box) and the bin: *Delete this session?*, then
-**Delete** or **Keep it**. With none it says *None logged yet. Open a
-program and tap Log this session on a day.*
+**Delete** or **Keep it**. On your own record (**My client record**, 3.4)
+every session is yours: each one says *logged by you* (or *logged by you
+on your page*) and has the bin, wherever you logged it. With none it says
+*None logged yet. Open a program and tap Log this session on a day.*
+
+Each session says the program's and the day's name as they are now:
+rename a program or a day (chapter 5) and the sessions already logged on it
+take the new name.
 
 **From Studio sessions.** For a client you train in Studio, the numbers
 you write down on their Studio sessions come into Coach too. They are
@@ -7306,7 +7323,9 @@ back to signing in.
    of their page to go back to it (5.7).
 3. On their page it shows under **Logged sessions** on their **Programs** tab, *logged by you*, with a
    bin to delete it (*Delete this session?*, then **Delete** or **Keep
-   it**). They can't change or delete one you logged.
+   it**). They can't change or delete one you logged. On your own page,
+   every session is *logged by you* and has the bin, including the ones you
+   logged from Coach.
 
 On your side:
 

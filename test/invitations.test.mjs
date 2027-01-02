@@ -179,3 +179,32 @@ test("a personal account: chosen at sign-up, its own training, no trainer's rout
   const odd = await sign("odd", "odd@example.com", { kind: "admin" });
   assert.equal(odd.body.user.kind, "trainer");
 });
+
+/* Your own record (Glenn, 2 Jan 2027): every session on it is yours to delete, from Coach or your own page, and a
+   renamed program or day renames the sessions logged on it. */
+test("your own record: delete any session from either page; renames reach logged sessions", async () => {
+  const self = (await call("solo", "GET", "/self")).body.client.id;
+  const p = (await call("solo", "POST", "/programs/build", { clientId: self, aim: "strength", days: [{ kind: "full", minutes: 60 }], level: "beginner", name: "Standard Build" })).body;
+  assert.ok(p.id, JSON.stringify(p));
+  const d = p.days[0];
+  const entries = [{ peId: d.exercises[0].id, done: true }];
+  const fromCoach = await call("solo", "POST", `/clients/${self}/sessions`, { programId: p.id, dayId: d.id, doneOn: "2026-12-30", units: "imperial", entries });
+  assert.equal(fromCoach.status, 200, JSON.stringify(fromCoach.body));
+  const as = await fetch(`${base}/api/me/as-self`, { method: "POST", headers: { Cookie: jar.solo } });
+  const page = (as.headers.getSetCookie?.() || []).find(c => c.startsWith("cx_client=")).split(";")[0];
+  const me = (method, route, body) => fetch(`${base}/api${route}`, { method, headers: { "Content-Type": "application/json", Cookie: page }, body: body ? JSON.stringify(body) : undefined }).then(async r => ({ status: r.status, body: await r.json().catch(() => ({})) }));
+  assert.equal((await me("POST", "/me/sessions", { programId: p.id, dayId: d.id, doneOn: "2026-12-31", units: "imperial", entries })).status, 200);
+  assert.equal((await me("POST", "/me/sessions", { programId: p.id, dayId: d.id, doneOn: "2027-01-01", units: "imperial", entries })).status, 200);
+  /* Renamed: the program and its day, and every session logged on them says so. */
+  assert.equal((await call("solo", "PATCH", `/programs/${p.id}`, { name: "BXB27" })).status, 200);
+  assert.equal((await call("solo", "PATCH", `/program-days/${d.id}`, { name: "Chest & Triceps Day" })).status, 200);
+  let list = (await me("GET", "/me")).body.sessions;
+  assert.equal(list.length, 3);
+  assert.deepEqual([...new Set(list.map(s => `${s.programName}, ${s.dayName}`))], ["BXB27, Chest & Triceps Day"]);
+  /* From your page, the one logged in Coach; from Coach, one logged on your page. */
+  const coachOne = list.find(s => !s.byClient), pageOne = list.find(s => s.byClient);
+  assert.equal((await me("DELETE", `/me/sessions/${coachOne.id}`)).status, 200);
+  assert.equal((await call("solo", "DELETE", `/sessions/${pageOne.id}`)).status, 200);
+  list = (await me("GET", "/me")).body.sessions;
+  assert.equal(list.length, 1);
+});
