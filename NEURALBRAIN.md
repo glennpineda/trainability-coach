@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Share my workout: the square frame no longer stretched on an iPad** (2 Jan 2027; Glenn, with an iPad screenshot of the Square picture drawn tall: "The frame and picture seems to be being stretched for the square version here.")
+
+Build 1.0.386.
+
+The frame was sized by `aspect-ratio` with `h-full`, `max-w-full` and a max height of min(100%, 90vw). On a phone 90vw held it square; on an iPad 90vw is more than the room, so the height stayed the full height, the width stopped at the dialog's, and the canvas (1080 × 1080 inside) was drawn into that tall box, stretched. Now ShareWorkout.jsx measures the room it has (a ResizeObserver on the box around the frame, less its padding) and sets both sides to the biggest 9:16 or 1:1 that fits, measured again when the shape changes. Hidden until first measured, so it never draws at the wrong size.
+
+Checks: the share flow at 1024 × 1366 with touch, dark: Square live and with a photo taken, square on screen; the build.
+
+Files: src/programs/ShareWorkout.jsx, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Coach IQ's paid subscription, sold as the Personal Trainer Assistant: what's in it (decided, not built)** (2 Jan 2027; Glenn, asked for a numbered list of every Coach IQ rule: "I think some rules may be part of what makes Coach great but also something that needs to get paid for the convenience. If you can list every rules (numbered) so I can tell you what needs to be added to the paid subscription with the AI part.", then "Let's note these as a paid feature: 1, 2, 4, 5, 7, 10, 11, 12, 18, 20, all of AI"; then "I want to "sell" these features as your "Personal Trainer Assistant""; then, asked whether trainers pay too: "Trainers pay too, unless they have a membership on Studio that gives free Coach subscription (we may need to extend memberships on studio for that)")
 
 Build 1.0.385. A decision, written down; nothing in the app changes yet. It came out of the talk about personal accounts (people who train themselves, not trainers): Glenn asked whether regular people can sign up and use Store programs, or build their own workouts "without Coach IQ — unless is a paid subscription". A trainer's clients are covered by their trainer (the subscription is for personal accounts). Still open: trainer and personal accounts chosen at sign-up, invitations to create an account, the master switch on new accounts (planned: Installation, Primary Master only), the price and billing (Studio's Stripe subscriptions to copy).

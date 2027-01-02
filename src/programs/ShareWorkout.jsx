@@ -149,6 +149,27 @@ export function ShareWorkout({ s, onClose }) {
   };
 
   const story = shape === "story";
+  /* The frame's size, worked out from the room it has (Glenn, 2 Jan 2027, on an iPad: "The frame and picture seems to
+     be being stretched for the square version"): the aspect ratio alone lost to the full height on a wide screen, and
+     the canvas was squeezed into a tall box. Now the biggest 9:16 or 1:1 that fits, both sides set. */
+  const room = useRef(null);
+  const [fit, setFit] = useState(null);
+  useEffect(() => {
+    const el = room.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const r = story ? 9 / 16 : 1;
+      const width = Math.max(0, Math.floor(Math.min(w, h * r)));
+      setFit({ width, height: Math.floor(width / r) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [story]);
   const live = mode === "live";
   return createPortal(
     <div className="fixed inset-0 flex items-stretch sm:items-center justify-center sm:p-4" style={{ zIndex: 60, background: "rgba(0,0,0,0.55)" }}>
@@ -169,8 +190,8 @@ export function ShareWorkout({ s, onClose }) {
             ))}
           </div>
         </div>
-        <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
-          <div className="relative h-full max-w-full" style={{ aspectRatio: story ? "9 / 16" : "1 / 1", maxHeight: story ? "100%" : "min(100%, 90vw)" }}>
+        <div ref={room} className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
+          <div className="relative flex-none" style={fit ? { width: fit.width, height: fit.height } : { visibility: "hidden" }} data-share-frame="">
             <canvas ref={canvas} className="w-full h-full rounded-[14px] block" style={{ boxShadow: "0 2px 10px rgba(0,0,0,.2)" }}
               role="img" aria-label={`The picture: ${facts.day}, ${facts.date}${facts.stats.length ? `, ${facts.stats.map(x => `${x.big} ${x.small}`).join(", ")}` : ""}${facts.best ? `, new best ${facts.best}` : ""}`} data-share-canvas="" />
             {live && camera === "on" && (
