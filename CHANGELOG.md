@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Share my workout closes once you choose something on the phone's share sheet; Cancel keeps it open.
+
 - Installation › Your programs from Studio 2 (Primary Master): brings Glenn's 29 programs from the old app onto his own record once, every exercise linked to the library, which gains 30 exercises and alternative names on 71. A program with long day names no longer runs wider than the phone.
 
 - On your own record, every logged session can be deleted, from Coach or from your own page. Renaming a program or a day renames the sessions already logged on it.

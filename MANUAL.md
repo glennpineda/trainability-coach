@@ -3377,9 +3377,11 @@ workout written over it.
    as *175 × 1*), and, when one went heavier than ever before, **★ New
    best** with it. A Story also shows your goal with a bar (4.13). A
    Square lists the exercises by name only.
-5. Tap **Share**, then the app to post it in. On a computer, or a phone
-   that can't share a picture, the button says **Save picture**, and it
-   goes to your downloads. **Retake** goes back to the camera.
+5. Tap **Share**, then the app to post it in, or **Save Image**. Once you
+   have chosen, **Share my workout** closes; **Cancel** on the phone's list
+   brings you back to it. On a computer, or a phone that can't share a
+   picture, the button says **Save picture**, and it goes to your downloads.
+   **Retake** goes back to the camera.
 
 If the camera can't be opened, it says *The camera couldn't be opened.
 Choose a photo, or share it with no photo.* The photo stays on your phone:

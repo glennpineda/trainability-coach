@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Share my workout closes once something is chosen on the share sheet** (2 Jan 2027; Glenn: "After i click share, and say, I just saved the picture, it just goes back to this dialog like nothing happened. Should maybe close it once an action was selected after the share button.")
+
+Build 1.0.393.
+
+`navigator.share` resolves when something is chosen on the phone's sheet (Save Image, Messages, Instagram) and rejects with AbortError on Cancel. It now closes the dialog (onClose) when it resolves, and on Cancel returns with the dialog left as it was, to retake or change the shape. The computer's download (Save picture) still stays open with "Saved to your downloads.", which says where it went. Not tested on a phone here (the cloud's Chromium has no share sheet); build and checks only.
+
+Files: src/programs/ShareWorkout.jsx, MANUAL.md (Share my workout, step 5), CHANGELOG.md.
+
 **Glenn's programs from Studio 2, brought in with the library grown to fit** (2 Jan 2027; Glenn: "I have some older workout programs that i had from Studio version 2 (the old app), i have the database file for it, i think Studio had the last copy of it before we migrated. Can we go through them and maybe restore some of the old workout programs and put it on my account?", then "All of them, can we connect th exercises properly with our new way of doing it here om Coach?", "If we need to go through them one by one and attach the exercises properly, lets do that.", "Go online and research the names and maybe add the alternative names of possible so that we can expand our library. On Studio 2, there is a column on the exercise table that says alternative names as well", and "Approve the list, build the import")
 
 Build 1.0.392.
@@ -6818,9 +6826,11 @@ workout written over it.
    as *175 × 1*), and, when one went heavier than ever before, **★ New
    best** with it. A Story also shows your goal with a bar (4.13). A
    Square lists the exercises by name only.
-5. Tap **Share**, then the app to post it in. On a computer, or a phone
-   that can't share a picture, the button says **Save picture**, and it
-   goes to your downloads. **Retake** goes back to the camera.
+5. Tap **Share**, then the app to post it in, or **Save Image**. Once you
+   have chosen, **Share my workout** closes; **Cancel** on the phone's list
+   brings you back to it. On a computer, or a phone that can't share a
+   picture, the button says **Save picture**, and it goes to your downloads.
+   **Retake** goes back to the camera.
 
 If the camera can't be opened, it says *The camera couldn't be opened.
 Choose a photo, or share it with no photo.* The photo stays on your phone:

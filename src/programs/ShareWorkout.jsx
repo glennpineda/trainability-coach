@@ -137,7 +137,12 @@ export function ShareWorkout({ s, onClose }) {
       const name = `my-workout-${facts.doneOn}-${shape}.png`;
       const f = new File([blob], name, { type: "image/png" });
       if (canShare) {
-        try { await navigator.share({ files: [f], title: "My workout" }); } catch (err) { if (err?.name !== "AbortError") throw err; }
+        /* Something chosen on the phone's share sheet (saved, sent, posted): done, so the dialog closes (Glenn, 2 Jan 2027:
+           "After i click share, and say, I just saved the picture, it just goes back to this dialog like nothing happened").
+           Cancel on the sheet leaves it open, to retake or change the shape. */
+        try { await navigator.share({ files: [f], title: "My workout" }); } catch (err) { if (err?.name === "AbortError") return; throw err; }
+        onClose();
+        return;
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
