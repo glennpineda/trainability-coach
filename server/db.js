@@ -771,6 +771,25 @@ const SCHEMA = [
     noted_by VARCHAR(120) NOT NULL DEFAULT '',
     updated_at VARCHAR(32) NOT NULL
   )`,
+  /* Weekly check-ins (checkins.js; Ideas scout, 2 Jan 2027, idea 3): a plan a client, and one answer a client a week. */
+  `CREATE TABLE IF NOT EXISTS coach_checkin_plans (
+    client_id VARCHAR(64) PRIMARY KEY,
+    trainer_id VARCHAR(64) NOT NULL,
+    on_ INTEGER NOT NULL DEFAULT 0,
+    weekday INTEGER NOT NULL DEFAULT 0,
+    stopped_at VARCHAR(32) NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS coach_checkins (
+    client_id VARCHAR(64) NOT NULL,
+    week_of VARCHAR(10) NOT NULL,
+    trainer_id VARCHAR(64) NOT NULL,
+    answers TEXT NULL,
+    week TEXT NULL,
+    skipped INTEGER NOT NULL DEFAULT 0,
+    sent_at VARCHAR(32) NOT NULL,
+    PRIMARY KEY (client_id, week_of)
+  )`,
   /* How a client's own page looks (/me's Accessibility; Studio's six, as a Coach account's): JSON, one row a client. */
   `CREATE TABLE IF NOT EXISTS coach_client_looks (
     client_id VARCHAR(64) PRIMARY KEY,

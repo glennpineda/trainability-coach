@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BellOff, Target, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat, ScrollText } from "lucide-react";
+import { AlertCircle, BellOff, Target, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat, ScrollText, CalendarCheck } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
@@ -7,6 +7,8 @@ import { everyFor, measurementsDue, testsDue, isMuted } from "../lib/measures";
 import { endNote, runsWords } from "../lib/program-end";
 import { goneQuiet } from "../lib/gone-quiet";
 import { apiRequest } from "../lib/api";
+import { todayIso as localDay } from "../lib/date";
+import { WEEK, ENERGY, SLEEP } from "../lib/checkin";
 import { LoadingRings } from "../chrome/LoadingRings";
 import { useMySettings } from "../hooks/useUnits";
 import { openOwnPage } from "../lib/own-page";
@@ -170,6 +172,47 @@ function LookBackFold({ due, clients, open, onToggle, onOpenClient, onAnswered }
   );
 }
 
+/* Check-ins this week (checkins.js; Ideas scout, 2 Jan 2027, idea 3): each client asked, the week, each session's
+   soreness, how many of their program's days were logged, or Not yet. */
+const said = (list, k) => list.find(([x]) => x === k)?.[1] || "";
+function CheckinsFold({ checkins, clients, open, onToggle, onOpenClient }) {
+  const byId = new Map(clients.map(c => [c.id, c]));
+  const people = checkins.filter(x => byId.has(x.clientId));
+  if (!people.length) return null;
+  const sent = people.filter(x => x.status === "sent").length;
+  return (
+    <div className="border-t" style={{ borderColor: "var(--iron-line)" }} data-clients-fold="checkins">
+      <button type="button" className="w-full flex items-center gap-2.5 py-3 text-left" aria-expanded={open} onClick={onToggle}>
+        <CalendarCheck size={17} aria-hidden="true" className="flex-none" style={{ color: "var(--accent)" }} />
+        <span className="flex-1 min-w-0 text-[15px] font-semibold" style={{ color: "var(--ink)" }}>Check-ins this week</span>
+        <span className="text-sm tabular-nums font-semibold px-2 rounded-full" data-count={sent}
+          style={{ background: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)", minWidth: 26, textAlign: "center" }}>{sent} of {people.length}</span>
+        <ChevronDown size={16} aria-hidden="true" className="flex-none transition-transform" style={{ color: "var(--iron)", transform: open ? "rotate(180deg)" : "none" }} />
+      </button>
+      {open && (
+        <ul className="pb-2 -mt-1" data-clients-list="checkins">
+          {people.map(x => {
+            const c = byId.get(x.clientId);
+            const a = x.answers;
+            return (
+              <li key={x.clientId} className="border-t" style={{ borderColor: "var(--iron-line)" }} data-checkin-row={x.clientId}>
+                <button type="button" className="w-full text-left text-sm py-2 pl-7 grid gap-0.5" onClick={() => onOpenClient(x.clientId)}>
+                  <span className="flex items-center gap-2"><span className="flex-1 min-w-0 truncate font-medium" style={{ color: "var(--ink)" }}>{fullName(c)}</span>
+                    <span className="text-xs flex-none" style={{ color: x.status === "sent" ? "var(--moss)" : "var(--iron)" }}>{x.status === "sent" ? "Sent" : x.status === "skipped" ? "Skipped" : "Not yet"}</span></span>
+                  {a && <span className="block text-xs" style={{ color: "var(--iron)" }}>The week: {said(WEEK, a.week)}{a.energy ? ` · Energy ${said(ENERGY, a.energy).toLowerCase()}` : ""}{a.sleep ? ` · Sleep ${said(SLEEP, a.sleep).toLowerCase()}` : ""}</span>}
+                  {a && x.lines.map(l => <span key={l} className="block text-xs" style={{ color: "var(--iron)" }}>{l}</span>)}
+                  {a?.note && <span className="block text-xs cx-wrap" style={{ color: "var(--iron)" }}>&ldquo;{a.note}&rdquo;</span>}
+                  {x.planned > 0 && <span className="block text-xs" style={{ color: "var(--iron)" }}>{x.plannedLogged} of {x.planned} program days logged{x.notLogged.length ? `: not ${x.notLogged.join(", ")}` : ""}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /* One line: its icon, its words, a chevron; a tap opens what it is about (Studio's NeedsNow line). */
 function Line({ icon: Icon, words, onClick, tone, first }) {
   return (
@@ -204,6 +247,14 @@ export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, o
     apiRequest("GET", "/goals/due").then(d => { if (alive) setLookBacks(d.due || []); }).catch(() => {});
     return () => { alive = false; };
   }, []);
+  /* This week's check-ins (GET /checkins/week). */
+  const [checkinsWeek, setCheckinsWeek] = useState([]);
+  useEffect(() => {
+    if (personal) return undefined;
+    let alive = true;
+    apiRequest("GET", `/checkins/week?today=${localDay()}`).then(d => { if (alive) setCheckinsWeek(d.checkins || []); }).catch(() => {});
+    return () => { alive = false; };
+  }, [personal]);
   const primary = !!user.isPrimary && user.role === "master";
   useEffect(() => {
     if (!primary) return undefined;
@@ -418,6 +469,7 @@ export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, o
               <LookBackFold due={lookBacks} clients={clients || []} open={opened === "lookback"} onToggle={() => setOpened(o => (o === "lookback" ? null : "lookback"))}
                 onOpenClient={(id) => { try { sessionStorage.setItem("coach-client-tab", "programs"); } catch { /* not kept */ } onOpenClient(id); }}
                 onAnswered={(id) => setLookBacks(l => l.filter(x => x.clientId !== id))} />
+              <CheckinsFold checkins={checkinsWeek} clients={clients || []} open={opened === "checkins"} onToggle={() => setOpened(o => (o === "checkins" ? null : "checkins"))} onOpenClient={onOpenClient} />
             </div>
           </section>
         )}

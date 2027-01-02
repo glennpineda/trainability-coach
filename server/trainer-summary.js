@@ -20,8 +20,9 @@ import { shownText, measureOf } from "../src/lib/measures.js";
  *
  * Kept as Coach's own rules say them elsewhere: a program ends `weeks` (or the trainer's New program every) after it
  * was made (src/lib/program-end.js, At a glance's "Ends this week"); a habit slips as the Nutrition tab says it
- * (nutrition.js habitWeek: the last two due days missed, fewer than half kept this week). Check-ins to look at isn't
- * here: a client can't send photos or numbers to Coach except in a message, which Messages to answer already counts.
+ * (nutrition.js habitWeek: the last two due days missed, fewer than half kept this week). Weekly check-ins
+ * (checkins.js, 2 Jan 2027) are read on Coach's At a glance, not sent here: Studio's card would need a change to show
+ * them.
  */
 const DAY = 864e5;
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

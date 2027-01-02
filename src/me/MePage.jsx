@@ -24,6 +24,8 @@ import { convertText } from "../lib/units";
 import { Progress } from "../clients/Progress";
 import { MeGoal } from "../clients/Goal";
 import { FirstQuestions, FirstQuestionsCard } from "./MeFirstQuestions";
+import { MeCheckin } from "./MeCheckin";
+import { todayIso } from "../lib/date";
 import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText, doneLine } from "../lib/workout-log";
@@ -589,7 +591,7 @@ export function MePage() {
   });
   useEffect(() => { try { sessionStorage.setItem(ME_TAB_KEY, tab); } catch { /* not kept */ } }, [tab]);
   const scheme = useScheme({ black: true });
-  const ask = () => apiRequest("GET", "/me").then(d => { setDown(false); setMe(d); })
+  const ask = () => apiRequest("GET", `/me?today=${todayIso()}`).then(d => { setDown(false); setMe(d); })
     .catch(err => { if (err.status === 401 || err.status === 409) setMe(null); else { setDown(true); setMe(m => (m === undefined ? undefined : m)); } });
   useEffect(() => {
     document.title = "My page · Trainability Coach";
@@ -671,7 +673,7 @@ export function MePage() {
   /* A program got from the store: their page again, with it on, and a short word (step 5). */
   const [storeGot, setStoreGot] = useState(0);
   const gotFromStore = async (title) => {
-    try { setMe(await apiRequest("GET", "/me")); } catch (err) { if (err.status === 401) return signedOut(); }
+    try { setMe(await apiRequest("GET", `/me?today=${todayIso()}`)); } catch (err) { if (err.status === 401) return signedOut(); }
     setView("page"); setTab("programs"); setStoreGot(n => n + 1); toTop();
     if (title) setToast({ message: `${title} added`, id: Date.now() });
   };
@@ -871,6 +873,10 @@ export function MePage() {
                 </p>
               )}
             </div>
+            {/* This week's check-in (MeCheckin.jsx; ideas scout, 2 Jan 2027, idea 3). */}
+            {me.checkin && <MeCheckin key={me.checkin.weekOf} checkin={me.checkin} programs={me.programs} onSignedOut={signedOut}
+              onLog={(pp, d) => setLogging({ program: program(pp), day: d })}
+              onDone={(out, how) => { setMe(out); setToast({ message: how === "stop" ? "Weekly check-ins stopped." : how === "skip" ? "Skipped this week." : `Sent to ${(me.checkin.trainerName || "your trainer").split(/\s+/)[0]}.`, id: Date.now() }); }} />}
             {me.firstQuestions && <FirstQuestionsCard trainerName={me.firstQuestions.trainerName} onOpen={() => { setView("first"); toTop(); }} />}
             <TodayCards me={me} onSignedOut={signedOut} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} onFood={() => { setTab("food"); toTop(); }} onProgress={() => { setTab("progress"); toTop(); }} />
           </>

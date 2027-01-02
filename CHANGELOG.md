@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.410: A weekly check-in: on a day the trainer picks, the client's page asks how sore each session left them, energy, sleep and the week overall, asking nothing a session already answered; Check-ins this week on At a glance.
+
 - 1.0.409: Studio 2's other trainers' programs: old exercise names with a stray space no longer stop them being brought in.
 
 - 1.0.408: The sign-in screen's drawings: on Safari the Coach IQ card no longer stays in the middle, empty, over the others.

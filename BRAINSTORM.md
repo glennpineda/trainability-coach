@@ -93,35 +93,7 @@ _Not thought through yet._
      **Ruled** (Glenn: "Yes, this is also part of the paid tier"): paid; Billy may read the last few messages of the
      conversation to draft. No label for clients (the trainer edits and sends it as their own, as Studio's Billy calls
      don't tell either), unless Glenn says otherwise.
-  3. *A weekly check-in* (clients who train between sessions, and their
-     trainer). A few taps on /me's Today on a day the trainer picks
-     (energy, sleep, how the week went, a line of their own), and
-     Check-ins to read on At a glance. Why: accountability, then check-ins and
-     progress tracking, rank third and fourth among the challenges in the same
-     Trainerize survey. Today: a client can send only sessions, habit ticks,
-     goal words and messages (server/trainer-summary.js says check-ins don't
-     exist). Consent: asked once on /me, saying what is kept and that the
-     trainer sees it; they can skip or stop. No score and no advice from it.
-     Size M. Studio has nothing like it (its "check in" is a visit; its Weekly check is a business report); "monthly
-     check-ins" were only named as a possible later add-on in docs/STUDIO-PROMPTS.md.
-     Mock-up: **Weekly check-in** on the client's Details (a switch, "Ask Sam how their week went", and the day);
-     **Your week** on /me's Today (**Send to Alex**, **Skip this week**, "Only Alex sees your answers"); **Check-ins this
-     week** on At a glance, with "Not yet" for those who haven't answered.
-     **Ruled** (Glenn: "Should be added for every client now"): for every client, now, not kept for the add-on. Then,
-     from his own idea ("if they are following a program, and we know what they did last week … we can focus the
-     sample text better like, 'legs felt very sore after legs day on Sunday'"): **Your sessions this week**, one card a
-     logged session named as in the program (*Day 1: Legs, Mon*), asking "The days after, were you sore?" (No, A
-     little, Very) and, after A little or Very, **Where?** from the muscles that day worked; a planned day not logged is
-     a line with **Log it now**; the week's single soreness question goes; the example in Anything else comes from
-     their own week (*e.g. Legs were very sore after Legs on Monday*); At a glance shows each session's answer and how
-     many planned sessions were logged. Kept in the weekly check-in, not asked the day after (Glenn: "Keep them in
-     weekly"). **Never ask twice** (Glenn: "Let's just be smart about it and get the answer when we can and don't ask
-     twice"; Coach asks nothing the day after a session, but the log's How they came in asks sleep, energy, soreness
-     and stress): soreness after a session is taken from the next session's How they came in when that was within
-     three days (that session left off the check-in's list; At a glance says *from how they came in on Thu*); sleep
-     and energy aren't asked when a session that week answered them (the trainer sees the sessions' answers instead);
-     the week overall and Anything else are always asked; anything skipped or not logged is asked. Check-in answers
-     never fill a session log.
+  3. *A weekly check-in*: built at 1.0.410 (NEURALBRAIN).
   4. *A new client's first questions*: built at 1.0.407 (NEURALBRAIN).
   5. *Garmin* (clients with a Garmin watch and no ring). Workouts, heart rate
      and sleep, shown where Oura's are. Access: a web app can read it, no phone

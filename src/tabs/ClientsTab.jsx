@@ -4,6 +4,7 @@ import { scrollPageTo } from "../lib/scroll";
 import { Search, X, Info, ChevronRight, ChevronDown, Mail, Phone, Cake, CalendarCheck, CalendarClock, UserPlus, Users, RefreshCw, Plus, Archive, ArchiveRestore,
   UserRound, ClipboardList, Ruler, Camera, Timer, History, Siren, Apple } from "lucide-react";
 import { fullName, clientInitials, longDate, birthday, plural } from "../clients/format";
+import { WeeklyCheckin } from "../clients/WeeklyCheckin";
 import { FirstAnswers } from "../clients/FirstAnswers";
 import { Limitations } from "../clients/Limitations";
 import { Measurements } from "../clients/Measurements";
@@ -242,6 +243,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
                 onSetGoal={(words) => { setGoalStart({ words, at: Date.now() }); pick("programs"); }}
                 onUseInProgram={(a) => { try { sessionStorage.setItem("coach-new-program-answers", JSON.stringify({ clientId: c.id, days: a.days || null, where: a.where, equipment: a.equipment || "", goal: a.goal || "" })); } catch { /* not kept */ } onNewProgram?.(c); }} />
             )}
+            {!c.self && !c.archived && <WeeklyCheckin client={c} onSignedOut={onSignedOut} />}
             <Limitations key={limitsAt} clientId={c.id} onSignedOut={onSignedOut} />
             {!c.archived && <Reminders client={c} onChanged={onMeasured} onSignedOut={onSignedOut} />}
             {/* Archive at the foot, quiet, one tap and no question: nothing is

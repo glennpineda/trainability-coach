@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A weekly check-in, for every client** (2 Jan 2027, Ideas scout idea 3; Glenn: "Should be added for every client now", "Keep them in weekly", "Let's just be smart about it and get the answer when we can and don't ask twice", then "Just build all except for 5")
+
+Build 1.0.410. Studio has nothing like it (its "check in" is a visit to the gym, its Weekly check a business report), so it was designed fresh from the mock-up Glenn approved and his rulings in BRAINSTORM.
+
+- **The rules, shared** (src/lib/checkin.js, pure): the chips (No / A little / Very; Low / OK / Good; Poor / OK / Good; Hard / OK / Good); `weekFor` (the seven days up to the check-in day on or before today); `weekToAsk` (each session logged that week with the muscle groups it worked; `fromNext` when the next session came within three days with How they came in's soreness, 1 as No, 2 to 3 as A little, 4 to 5 as Very, so it isn't asked; energy and sleep asked only when no session that week answered them; the planned days); `exampleFor` (Anything else's example from their own week: *e.g. Very sore in the back after Day 2: Upper on Tuesday*, else a missed day, else a general line); `checkAnswers` (Where? only from that session's groups; the week overall required; 500 characters); `soreLine` for the trainer.
+- **Planned days, learned from the first screenshots**: a first pass named every day of the program as "not logged", which for Sam's A/B program listed four. Coach rotates through a program's days (MePage nextDayOf), so the week now expects the program's days a week, taken in turn from the day after the last one logged before the week; those logged that week come off. A program with no days a week kept uses the most sessions on it in any of the four weeks before, and with none names no day rather than guess. Noted: the Studio 2 import saves days a week as the number of days, so an imported A/B program says 6; Glenn can correct it on the program.
+- **Server** (server/checkins.js; db.js tables coach_checkin_plans, keyed by client, and coach_checkins, keyed by client and week, with the week as asked kept beside the answers; no new kind of id): the plan on, the day, stopped by the client; `weekOfClient` reads the current program (current first, else the newest not archived) and names each session's muscles from the library's primary muscles of the exercise done (`doneExerciseId`, so a swap counts), grouped as Lifting's card groups them. Routes: GET/PUT /api/clients/:client/checkin (not for a trainer's own record), GET /api/checkins/week, POST /api/me/checkin (send or skip, once a week, 409 after) and /api/me/checkin/stop; /api/me carries `checkin` while one waits, never on a trainer's own page. /me and At a glance send the phone's date (`?today=`) so the week is the client's. The answers never fill a session log. No phone notice was added: the trainer reads them on At a glance.
+- **Screens**: src/me/MeCheckin.jsx, **Your week** at the top of /me (Your sessions this week, inset chips with a border, Where?, *not logged* with **Log it now**, Energy, Sleep, The week overall, Anything else?, **Send to Casey**, **Skip this week**, **Stop these** with a confirm); src/clients/WeeklyCheckin.jsx on Details under First questions (the switch, *Ask Sam how their week went*, **Each** with the app's Select, their last four); HomeTab's **Check-ins this week** fold under Your clients (*1 of 1*, Sent / Skipped / Not yet, answers, each session's line, *2 of 3 program days logged: not Day 2: Upper B*). server/trainer-summary.js's note now says check-ins exist but Studio's card isn't sent them.
+- **A crash caught on the way**: HomeTab already had a local `todayIso` string, and importing date.js's `todayIso` made At a glance throw *re is not a function*; imported as `localDay`.
+
+Checks: test/checkin.test.mjs (the rules: the week, not asked twice, days taken in turn, the fallback, the example, the checks; then the real server: turned on, Monday and Wednesday logged, Sunday's card asks Wednesday only and energy, sent once, At a glance's lines and 2 of 3, the client stopping it, someone else's client 404). npm test, build, check-docs, check-ui. Screenshots of /me (both halves), At a glance and Details sent to Glenn. MANUAL 4.15 (new).
+
+Files: src/lib/checkin.js, server/checkins.js, server/db.js, server/index.js, server/trainer-summary.js, src/me/MeCheckin.jsx, src/me/MePage.jsx, src/clients/WeeklyCheckin.jsx, src/tabs/ClientsTab.jsx, src/tabs/HomeTab.jsx, test/checkin.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, BRAINSTORM.md, package.json, package-lock.json.
+
 **Studio 2, the other trainers' programs: "Not in the library yet" for names with a stray space** (2 Jan 2027; Glenn, with a screenshot of Installation's *Your client programs from Studio 2*: "I retried uploading the old Studio 2 data again and got this error", *The other trainers' programs: Not in the library yet: Bosu burpee, Bosu mountain climber, T bar squat, Bosu scisor, Box step up to jump. Nothing was brought in.*)
 
 Build 1.0.409. The five names are all in server/restore/studio2-library-3.json (1.0.395), but as *" Bosu burpee "*, *"T bar squat "* and so on: fifteen of its 148 names kept a space at one end, copied as the old app held them, while scripts/studio2-client-export.py trims every name it writes (`.strip()`), and both lookups matched names exactly. The message shows only the first five; all fifteen would have missed (also *Hack squat*, *Wide leg press*, *Donkey calf raise*, *Front squat*, *Flutters*, *Rear deltoid fly*, *V crunch*, *Barb21's*, *Opposite arm/leg crunch.*, *Bosu russian*). Nothing had been saved: the check runs before the library changes and the programs, so the step can simply be run again.
@@ -3732,6 +3746,7 @@ own chapter here as it arrives.
    - [4.12 A client's nutrition](#412-a-clients-nutrition)
    - [4.13 A client's goal](#413-a-clients-goal)
    - [4.14 A new client's first questions](#414-a-new-clients-first-questions)
+   - [4.15 A weekly check-in](#415-a-weekly-check-in)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -6172,6 +6187,52 @@ At a glance and the box says *Noted by Casey Lane, January 2, 2027.* The
 answers stay on their record.
 
 Their answers are seen only by their trainers, never on their page.
+
+#### 4.15 A weekly check-in
+
+Once a week, on a day you choose, your client's page asks how their week
+went: how sore each session left them, their energy and sleep, and the week
+overall. It takes them a few taps, and nothing is asked twice: what a session
+already answered in **How they came in** (5.7) isn't asked again.
+
+**Turning it on.**
+
+1. Open the client (4.3). On **Details**, under **First questions**, is
+   **Weekly check-in**.
+2. Tap the switch, **Ask Sam how their week went**.
+3. Next to **Each**, choose the day. It says *On Saturdays their page asks
+   about their sessions that week, energy, sleep and the week overall.*
+
+Tap the switch again to stop asking.
+
+**What your client sees.** On that day, at the top of their page, a card,
+**Your week**: *Casey Lane asks each Saturday how your week went. Only Casey
+sees your answers.*
+
+- **Your sessions this week**: each session they logged, named as in the
+  program (*Day 2: Upper, Tue*), asking *The days after, were you sore?*
+  (**No**, **A little**, **Very**). After A little or Very, **Where?**, with
+  the parts of the body that session worked. A session followed within three
+  days by another whose How they came in said how sore they were isn't asked:
+  that answer is used.
+- A day of their program not logged that week shows *not logged*, with **Log
+  it now**.
+- **Energy** and **Sleep**, unless a session that week already answered them.
+- **The week overall** (**Hard**, **OK**, **Good**) and **Anything else?**,
+  with an example from their own week.
+- **Send to Casey**, **Skip this week**, or **Stop these**. If they stop
+  them, their Details says so, and turning the switch on asks them again.
+
+The card stays until they send or skip it, and comes back on the same day
+next week.
+
+**Reading them.** On At a glance, under **Your clients**, **Check-ins this
+week** shows how many have come in (*1 of 1*). Tap it to open the list: each
+client asked, **Sent**, **Skipped** or **Not yet**, their answers, each
+session's soreness (*Day 2: Upper, Tue: very sore (Back)*, or *from how they
+came in on Thu*), and how many of their program days were logged that week.
+Their last four check-ins are also under **Weekly check-in** on their
+Details. The answers never change a session's log.
 
 <div style="page-break-after: always;"></div>
 

@@ -51,6 +51,7 @@ own chapter here as it arrives.
    - [4.12 A client's nutrition](#412-a-clients-nutrition)
    - [4.13 A client's goal](#413-a-clients-goal)
    - [4.14 A new client's first questions](#414-a-new-clients-first-questions)
+   - [4.15 A weekly check-in](#415-a-weekly-check-in)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -2491,6 +2492,52 @@ At a glance and the box says *Noted by Casey Lane, January 2, 2027.* The
 answers stay on their record.
 
 Their answers are seen only by their trainers, never on their page.
+
+### 4.15 A weekly check-in
+
+Once a week, on a day you choose, your client's page asks how their week
+went: how sore each session left them, their energy and sleep, and the week
+overall. It takes them a few taps, and nothing is asked twice: what a session
+already answered in **How they came in** (5.7) isn't asked again.
+
+**Turning it on.**
+
+1. Open the client (4.3). On **Details**, under **First questions**, is
+   **Weekly check-in**.
+2. Tap the switch, **Ask Sam how their week went**.
+3. Next to **Each**, choose the day. It says *On Saturdays their page asks
+   about their sessions that week, energy, sleep and the week overall.*
+
+Tap the switch again to stop asking.
+
+**What your client sees.** On that day, at the top of their page, a card,
+**Your week**: *Casey Lane asks each Saturday how your week went. Only Casey
+sees your answers.*
+
+- **Your sessions this week**: each session they logged, named as in the
+  program (*Day 2: Upper, Tue*), asking *The days after, were you sore?*
+  (**No**, **A little**, **Very**). After A little or Very, **Where?**, with
+  the parts of the body that session worked. A session followed within three
+  days by another whose How they came in said how sore they were isn't asked:
+  that answer is used.
+- A day of their program not logged that week shows *not logged*, with **Log
+  it now**.
+- **Energy** and **Sleep**, unless a session that week already answered them.
+- **The week overall** (**Hard**, **OK**, **Good**) and **Anything else?**,
+  with an example from their own week.
+- **Send to Casey**, **Skip this week**, or **Stop these**. If they stop
+  them, their Details says so, and turning the switch on asks them again.
+
+The card stays until they send or skip it, and comes back on the same day
+next week.
+
+**Reading them.** On At a glance, under **Your clients**, **Check-ins this
+week** shows how many have come in (*1 of 1*). Tap it to open the list: each
+client asked, **Sent**, **Skipped** or **Not yet**, their answers, each
+session's soreness (*Day 2: Upper, Tue: very sore (Back)*, or *from how they
+came in on Thu*), and how many of their program days were logged that week.
+Their last four check-ins are also under **Weekly check-in** on their
+Details. The answers never change a session's log.
 
 <div style="page-break-after: always;"></div>
 

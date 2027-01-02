@@ -46,6 +46,8 @@ import * as push from "./push.js";
 import * as measurements from "./measurements.js";
 import * as nutrition from "./nutrition.js";
 import * as firstQuestions from "./first-questions.js";
+import * as checkins from "./checkins.js";
+import { soreLine } from "../src/lib/checkin.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
 import * as progressOf from "./progress.js";
@@ -999,6 +1001,44 @@ app.delete("/api/clients/:client/first-questions", asSignedIn("DELETE /clients/f
   if (done === "answered") return res.status(409).json({ error: "They've already answered, so the answers stay.", code: "answered" });
   res.json({ questions: null });
 }));
+/* A client's weekly check-in (checkins.js): the plan on their Details, with their last few check-ins. */
+const checkinAnswer = async (clientId) => {
+  const plan = await checkins.planOf(clientId);
+  const recent = (await checkins.recentOf(clientId)).map(r => ({ ...r, lines: r.week ? r.week.sessions.map(s => soreLine(s, r.answers)) : [] }));
+  return { plan: plan ? { on: plan.on, weekday: plan.weekday, stoppedAt: plan.stoppedAt } : null, recent };
+};
+app.get("/api/clients/:client/checkin", asSignedIn("GET /clients/checkin", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  res.set("Cache-Control", "private, no-store");
+  res.json(await checkinAnswer(req.params.client));
+}));
+app.put("/api/clients/:client/checkin", asSignedIn("PUT /clients/checkin", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  if (await coachClients.isSelf(req.params.client)) return res.status(400).json({ error: "Check-ins are for your clients.", code: "self" });
+  const checked = checkins.checkPlan(req.body);
+  if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  await checkins.setPlan(req.params.client, user.id, checked.plan);
+  res.json(await checkinAnswer(req.params.client));
+}));
+/* This week's check-ins, for At a glance: each client asked, their answers or Not yet, and the sessions planned and logged. */
+app.get("/api/checkins/week", asSignedIn("GET /checkins/week", async (req, res, user) => {
+  const clients = (await myClients(req, user)).filter(c => !c.archived && !c.self);
+  const plans = await checkins.plansOn(clients.map(c => c.id));
+  const out = [];
+  for (const c of clients) {
+    const plan = plans.get(c.id);
+    if (!plan) continue;
+    const week = await checkins.weekOfClient(c.id, user.id, await workoutLogs.logsOf(c.id, null), dayOf(req), plan.weekday);
+    const got = await checkins.answerOf(c.id, week.weekOf);
+    out.push({ clientId: c.id, firstName: c.firstName, lastName: c.lastName, weekOf: week.weekOf, weekday: plan.weekday,
+      status: got ? (got.skipped ? "skipped" : "sent") : "waiting", answers: got?.answers || null,
+      lines: week.sessions.map(s => soreLine(s, got?.answers)), planned: week.planned, plannedLogged: week.planned - week.notLogged.length, sessions: week.sessions.length,
+      notLogged: week.notLogged.map(d => d.dayName) });
+  }
+  res.set("Cache-Control", "private, no-store");
+  res.json({ checkins: out });
+}));
+
 app.post("/api/clients/:client/first-questions/noted", asSignedIn("POST /clients/first-questions/noted", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;
   if (await firstQuestions.note(req.params.client, user) === "not_found") return res.status(404).json({ error: "Not found", code: "not_found" });
@@ -1886,7 +1926,7 @@ const clientMayLog = async (program) => {
    trainers may keep the same person (review phase 6). */
 /* A trainer's own record (ensureSelf) is offered as their own page, with no trainer named. */
 const meChoices = async (me) => Promise.all(me.choices.map(async c => ({ ...meClient(c), trainerName: Number(c.self) ? null : await trainerNameOf(c.trainer_id), ...(Number(c.self) ? { self: true } : {}) })));
-const meAnswer = async (me) => {
+const meAnswer = async (me, today = new Date().toISOString().slice(0, 10)) => {
   if (!me.client) return { choose: await meChoices(me) };
   const c = me.client;
   const conversation = await messages.conversationFor(c.trainer_id, c.id);
@@ -1907,6 +1947,8 @@ const meAnswer = async (me) => {
     welcomed: !!c.welcomed_at, unread, look: await handover.lookOf(c.id),
     /* Their first questions, while they wait to be answered (first-questions.js). */
     ...(await firstWaiting(c) ? { firstQuestions: { trainerName: self ? null : await trainerNameOf(c.trainer_id) } } : {}),
+    /* This week's check-in, while it waits (checkins.js): never on a trainer's own page. */
+    ...(!self ? await checkinFor(c, logs, today) : {}),
     /* The Program Store's card (step 4), only while it is open. */
     ...(await storeOpen() ? { store: true } : {}),
     /* A member Studio handed over (studio-handover.js): back to Studio's own page, while this session came from there. */
@@ -1975,6 +2017,28 @@ const coachHere = async (req, me) => {
     return !!user && (same || (Number(me.client?.self) === 1 && me.client.trainer_id === user.id));
   } catch { return false; }
 };
+/* A client's check-in due today, if their trainer asks for one, they haven't stopped it, and this week's isn't sent. */
+async function checkinFor(c, logs, today) {
+  const plan = await checkins.planOf(c.id);
+  if (!plan?.on || plan.stoppedAt || plan.trainerId !== c.trainer_id) return {};
+  const week = await checkins.weekOfClient(c.id, c.trainer_id, logs, today, plan.weekday);
+  if (await checkins.answerOf(c.id, week.weekOf)) return {};
+  return { checkin: { ...week, trainerName: await trainerNameOf(c.trainer_id), day: plan.weekday } };
+}
+app.post("/api/me/checkin", asClient("POST /me/checkin", async (req, res, me) => {
+  const c = me.client;
+  const plan = await checkins.planOf(c.id);
+  if (Number(c.self) || !plan?.on || plan.stoppedAt) return res.status(404).json({ error: "There's no check-in waiting for you.", code: "not_waiting" });
+  const week = await checkins.weekOfClient(c.id, c.trainer_id, await workoutLogs.logsOf(c.id, null), dayOf(req), plan.weekday);
+  const out = await checkins.send(c.id, c.trainer_id, week, req.body || {});
+  if (out.error) return res.status(out.status).json({ error: out.error, code: out.status === 400 ? "invalid" : "sent" });
+  res.json(await meAnswer(me, dayOf(req)));
+}));
+app.post("/api/me/checkin/stop", asClient("POST /me/checkin/stop", async (req, res, me) => {
+  await checkins.stop(me.client.id);
+  res.json(await meAnswer(me, dayOf(req)));
+}));
+
 const firstWaiting = async (c) => { const q = await firstQuestions.questionsOf(c.id); return !!(q && !q.answeredAt); };
 
 app.post("/api/me/first-questions", asClient("POST /me/first-questions", async (req, res, me) => {
@@ -1991,7 +2055,7 @@ app.post("/api/me/first-questions", asClient("POST /me/first-questions", async (
 }));
 
 app.get("/api/me", asClient("GET /me", async (req, res, me) => {
-  const out = await meAnswer(me);
+  const out = await meAnswer(me, dayOf(req));
   res.json(out.choose ? out : { ...out, ...(await coachHere(req, me) ? { coachHere: true } : {}) });
 }, { chosen: false }));
 /*
