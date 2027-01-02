@@ -168,6 +168,20 @@ _Not thought through yet._
      Anthropic), names Studio, and says Garmin's data is stored while connected and deleted on disconnect. Glenn put
      it live (Effective Date 1/2/2027), checked word for word. Optional, his: a line at the end of section 4's "AI and
      voice providers", "Billy is never given health tracker data (see section 7)."
+     **Two trackers at once, built with Garmin** (Glenn, 2 Jan 2027: "What if the user decides to connect multiple
+     devices (example oura and garmin) … One wins over the other? an average?"; shown the mock-up: "Yes, add it to the
+     Garmin idea"). Today a client has one tracker at a time: connecting another forgets the first (server/trackers.js,
+     build 1.0.236); that stays until this is built. Never an average: each maker's score is its own sum (Readiness,
+     Recovery, Body Battery), and even HRV is taken at different times of the night, so a mean means nothing and moves
+     whenever one device misses a night. Instead, several stay connected and each kind of reading comes from one:
+     **Mornings from** (readiness, sleep, resting heart rate; by default the first connected, usually the ring worn at
+     night) and **Workouts from** (their own workouts and heart rate in a session; by default a watch, since a ring's
+     heart rate while lifting is its weakest reading), two of Coach's own pickers under **Which to use** in **Your
+     trackers** on /me, each device listed with **Disconnect**. If the chosen one has nothing for a day or a session,
+     the other fills in, labelled. Every reading says where it came from (a small **from Oura** / **from Garmin** tag on
+     the record, which is headed *Health trackers, Oura and Garmin*). A workout both recorded (the same times) shows
+     once, with *Also on Oura*, never counted twice. A trend gets a dashed mark where its source changed (*Garmin from
+     Jan 3*), so a jump there isn't read as progress. Studio has no trackers to copy.
   **Staying relevant**
   6. *A workout saved with no signal* (/me and the session log). End workout in a
      basement gym keeps the session on the phone, says "Saved on this phone,
