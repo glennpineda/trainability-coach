@@ -2091,7 +2091,33 @@ ml/kg/min*) and, for the step test, the rating, such as **Above average**,
 with *Rated for women aged 26–35* (the oldest group is *Over 65*). Under it is how it changed since the same
 test on an earlier day, such as *−11 bpm since Sep 20, 2026*. For the step
 test a lower heart rate is fitter, as is less velocity loss; for the rest a
-higher number is. Tap
+higher number is.
+
+**A 1RM now.** Strength holds for the first weeks without a lift, then
+slowly goes. So under a lift's latest 1RM, Coach says what it is now when
+that isn't the same, taken down by the longest time without the exercise
+since it was set:
+
+| Time without the lift | What is kept |
+|---|---|
+| Under 3 weeks | All of it |
+| 3 weeks to 3 months | 90% |
+| 3 to 6 months | 85% |
+| 6 months to a year | 80% |
+| Over a year | Too old to go by |
+
+For example *About 215 lb now, after 4 months without it (15% less).* Over
+a year it says *Over a year without it since: too old to go by. Test it
+again, or find the weight from their first sets back.* Once they train it
+again, their sets of the last 8 weeks count: the best 1RM worked out from a
+set of 10 reps or fewer, when it is more (*About 225 lb now, from their
+sets on Dec 28, 2026.*). This is worked out, never saved: the results list
+keeps only the 1RMs they set. It is the 1RM used for a load written as a
+percentage (5.3), for the level Coach suggests from their lifts, and by
+Billy. The figures are typical ones from research on time off; age and years
+of training change them.
+
+Tap
 **Earlier results** to see the older ones, with a chart of them all above
 them (tap a point to read its day and result, and read the whole change
 under it, such as *Since Aug 3: +20 lb over 11 weeks*), and **Show only the latest**
@@ -2861,7 +2887,12 @@ as *4 × 5 · 75% (190 lb)*, rounded to what a gym has (5 lb or 2.5 kg), and
 in a program sent in a message; the printed program (5.6) shows the client
 just the weight, *190 lb*. When
 the client's 1RM changes, the weight changes with it; a copy already sent
-stays as it was. The latest 1RM for that exercise is the one used.
+stays as it was. The 1RM used is the one now (4.10, **A 1RM now**): after
+time without the lift it says so, such as *Or a share of Avery's 1RM, about
+215 lb now (253 lb on Oct 18, 2026, less 15% for 4 months without it), such
+as 75%.* One too old to go by gives no weight: *Avery's 1RM for this
+exercise is from Apr 30, 2020, with over a year without it since: too old
+to go by. Test it again in their Fitness tests, or write the weight.*
 
 If a percentage can't come to a weight, the box says so in orange as you
 type, with a triangle: when the client has no 1RM for the exercise (*Avery
@@ -3191,7 +3222,9 @@ it.
      running at one weight, about 5% lighter;
    - every set answered **Could do more** (below), with no rep missed: the
      weight goes up, as if every set had reached the top;
-   - more than two weeks away: about 10% lighter.
+   - more than two weeks away: lighter by the time away (below, **A 1RM
+     now**): about 5% under three weeks, 10% to three months, 15% to six,
+     20% to a year; over a year, no weight.
    If the trainer has changed the plan since, the plan's numbers count
    instead. Tap the **reps** box to put in the reps and the weight on the
    number pad (below). The grey
@@ -3586,8 +3619,11 @@ can hold pain and notes on a shared phone.
   - **The same again**: reps were missed, the form broke down, or something
     was changed last time.
   - **Dropping back**: reps missed 3 sessions running at the same weight
-    (about 5% lighter), or more than two weeks away (about 10% lighter, *Last
-    done 4 weeks ago*).
+    (about 5% lighter), or more than two weeks away, lighter by the time away:
+    about 5% under three weeks, 10% to three months, 15% to six months, 20%
+    to a year (*Last done 4 weeks ago, at 200 lb: start back about 10%
+    lighter.*). Over a year it gives no weight: *Last done 180 weeks ago, at
+    200 lb: too long ago to go by. Start light and find the weight again.*
   - **A stall**: the same weight and reps 3 sessions running. It suggests
     another rep scheme, or **Swap** for a variation.
   - It says nothing for a distance, or once you have changed the exercise

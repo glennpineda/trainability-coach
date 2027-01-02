@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A 1RM now: taken down by time without the lift, raised by recent sets, too old past a year** (2 Jan 2027; Glenn: "We may need to decide how to rule 1rm properly. Like if you haven't worked out in a while, what should be your 1RM at that point?", shown the proposal, then "Yes build it")
+
+Build 1.0.400.
+
+Before: Next time after more than two weeks away said "start back about 10% lighter" however long the break; and a 1RM never came down: a new estimated 1RM is kept only when it beats the best ever, and the latest recorded one was used for loads written as a percentage, the level from their lifts, and Billy. With the Studio 2 sessions coming in, percentages would have come from 2016 peaks. Studio has nothing like it, so this was designed fresh.
+
+The rule (`src/lib/one-rm-now.js`, shared by the page and the server, pure): the latest recorded 1RM (or a better one from Studio's session numbers, as before) is taken down by the longest stretch without the exercise since it was set, not only the last one, so a client back two weeks after six months off still counts the six months: under 3 weeks all of it, 3 weeks to 3 months 90%, 3 to 6 months 85%, 6 to 12 months 80%, over a year too old to go by (`KEPT_AFTER`, in one place, as typical figures from the research on time off; age and years of training change them). Their sets of the last 8 weeks count when they give more: the best Brzycki 1RM from a set of 10 reps or fewer (`recentBest`). Worked out, never saved: Fitness tests keep only the 1RMs set (Glenn kept every estimated 1RM, build 1.0.399).
+
+Where it is used: `programs.oneRmsNowOf(clientId, { studio, logs, today })` returns `{ now, tooOld, records }`; the program context's `oneRms` is now the 1RM now (loads as a percentage, Next block's weights, copying to another client, Next time's 1RM), with `oldOneRms` for those too old, and `tested` still from every record; `levelFromTests` uses it. Next time after a break (`src/lib/next-time.js`) uses the same steps, with at least 5% off from two weeks (it was a flat 10%): 5% under 3 weeks, 10%, 15%, 20%, and over a year no weight: "Last done N weeks ago, at 200 lb: too long ago to go by. Start light and find the weight again." On screen: the exercise dialog's Load hint, "Or a share of Sam's 1RM, about 102 lb now (120 lb on Sep 1, 2026, less 15% for 4 months without it), such as 75%.", or from recent sets, or for one too old a warning in orange ("… too old to go by. Test it again in their Fitness tests, or write the weight."); Fitness tests, under a lift's latest 1RM, "About 102 lb now, after 4 months without it (15% less).", "About … now, from their sets on …", or in red "Over a year without it since: too old to go by. Test it again, or find the weight from their first sets back." (the tests route returns `oneRmNow` by exercise). Billy's client_progress gives `oneRmNow` with each lift's latest 1RM, and his rules say to work from it and give no percentage for one too old.
+
+Checks: test/one-rm-now.test.mjs (the steps, the longest stretch, kept / taken down / raised by recent sets / too old, recent sets only within 8 weeks and 10 reps, Next time's steps and no weight past a year), test/studio2-clients.test.mjs (the imported 2016 deadlift's 1RM too old through the tests route), test/next-time.test.mjs unchanged (4 weeks still 10%), npm test 253/253, check-docs, check-ui, vite build. Screenshots on the made-up import: Sam's Tests with a shoulder press 1RM from Sep 2026 (about 102 lb now) and the 2020 ones too old; the exercise dialog's Load hint.
+
+Files: src/lib/one-rm-now.js (new), src/lib/next-time.js, server/programs.js, server/index.js, server/billy.js, src/programs/ExerciseDialog.jsx, src/programs/Designer.jsx, src/clients/FitnessTests.jsx, test/one-rm-now.test.mjs (new), test/studio2-clients.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **Studio 2 logged sessions come with each client's programs, and every imported program dated as made in Studio 2** (2 Jan 2027; Glenn, asked what else from the old Fitbit link could come over, chose the old workout logs: "Let's just do 3 for now", then while it was being built: "There should be a created column on Program_T")
 
 Build 1.0.399.
@@ -5647,7 +5661,33 @@ ml/kg/min*) and, for the step test, the rating, such as **Above average**,
 with *Rated for women aged 26–35* (the oldest group is *Over 65*). Under it is how it changed since the same
 test on an earlier day, such as *−11 bpm since Sep 20, 2026*. For the step
 test a lower heart rate is fitter, as is less velocity loss; for the rest a
-higher number is. Tap
+higher number is.
+
+**A 1RM now.** Strength holds for the first weeks without a lift, then
+slowly goes. So under a lift's latest 1RM, Coach says what it is now when
+that isn't the same, taken down by the longest time without the exercise
+since it was set:
+
+| Time without the lift | What is kept |
+|---|---|
+| Under 3 weeks | All of it |
+| 3 weeks to 3 months | 90% |
+| 3 to 6 months | 85% |
+| 6 months to a year | 80% |
+| Over a year | Too old to go by |
+
+For example *About 215 lb now, after 4 months without it (15% less).* Over
+a year it says *Over a year without it since: too old to go by. Test it
+again, or find the weight from their first sets back.* Once they train it
+again, their sets of the last 8 weeks count: the best 1RM worked out from a
+set of 10 reps or fewer, when it is more (*About 225 lb now, from their
+sets on Dec 28, 2026.*). This is worked out, never saved: the results list
+keeps only the 1RMs they set. It is the 1RM used for a load written as a
+percentage (5.3), for the level Coach suggests from their lifts, and by
+Billy. The figures are typical ones from research on time off; age and years
+of training change them.
+
+Tap
 **Earlier results** to see the older ones, with a chart of them all above
 them (tap a point to read its day and result, and read the whole change
 under it, such as *Since Aug 3: +20 lb over 11 weeks*), and **Show only the latest**
@@ -6417,7 +6457,12 @@ as *4 × 5 · 75% (190 lb)*, rounded to what a gym has (5 lb or 2.5 kg), and
 in a program sent in a message; the printed program (5.6) shows the client
 just the weight, *190 lb*. When
 the client's 1RM changes, the weight changes with it; a copy already sent
-stays as it was. The latest 1RM for that exercise is the one used.
+stays as it was. The 1RM used is the one now (4.10, **A 1RM now**): after
+time without the lift it says so, such as *Or a share of Avery's 1RM, about
+215 lb now (253 lb on Oct 18, 2026, less 15% for 4 months without it), such
+as 75%.* One too old to go by gives no weight: *Avery's 1RM for this
+exercise is from Apr 30, 2020, with over a year without it since: too old
+to go by. Test it again in their Fitness tests, or write the weight.*
 
 If a percentage can't come to a weight, the box says so in orange as you
 type, with a triangle: when the client has no 1RM for the exercise (*Avery
@@ -6747,7 +6792,9 @@ it.
      running at one weight, about 5% lighter;
    - every set answered **Could do more** (below), with no rep missed: the
      weight goes up, as if every set had reached the top;
-   - more than two weeks away: about 10% lighter.
+   - more than two weeks away: lighter by the time away (below, **A 1RM
+     now**): about 5% under three weeks, 10% to three months, 15% to six,
+     20% to a year; over a year, no weight.
    If the trainer has changed the plan since, the plan's numbers count
    instead. Tap the **reps** box to put in the reps and the weight on the
    number pad (below). The grey
@@ -7142,8 +7189,11 @@ can hold pain and notes on a shared phone.
   - **The same again**: reps were missed, the form broke down, or something
     was changed last time.
   - **Dropping back**: reps missed 3 sessions running at the same weight
-    (about 5% lighter), or more than two weeks away (about 10% lighter, *Last
-    done 4 weeks ago*).
+    (about 5% lighter), or more than two weeks away, lighter by the time away:
+    about 5% under three weeks, 10% to three months, 15% to six months, 20%
+    to a year (*Last done 4 weeks ago, at 200 lb: start back about 10%
+    lighter.*). Over a year it gives no weight: *Last done 180 weeks ago, at
+    200 lb: too long ago to go by. Start light and find the weight again.*
   - **A stall**: the same weight and reps 3 sessions running. It suggests
     another rep scheme, or **Swap** for a variation.
   - It says nothing for a distance, or once you have changed the exercise

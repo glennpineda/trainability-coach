@@ -974,7 +974,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
       )}
       {dialog && (
         <ExerciseDialog dayId={dialog.day.id} part={dialog.part || ""} dayName={dialog.part ? `${dialog.day.name}'s ${PART_WORDS[dialog.part].toLowerCase()}` : dialog.day.name} first={dialog.first || !!dialog.part} editing={dialog.editing} suggested={dialog.suggested} muscle={dialog.muscle} vocab={vocab}
-          remembered={lastAsk} onRemember={rememberAsk} oneRms={p.oneRms} units={units} clientName={p.clientName ? p.clientName.split(" ")[0] : ""}
+          remembered={lastAsk} onRemember={rememberAsk} oneRms={p.oneRms} oldOneRms={p.oldOneRms} units={units} clientName={p.clientName ? p.clientName.split(" ")[0] : ""}
           onAskBilly={billy?.available ? (words) => askBilly(`In my program “${p.name}” for ${p.clientName} (${p.id}): ${words}`) : null}
           busy={busy} error={dialogError} onSave={saveDialog} onClose={() => setDialog(null)} />
       )}

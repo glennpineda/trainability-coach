@@ -5,6 +5,7 @@ import { Check, ChevronDown, ChevronLeft, Info, Tag, OctagonAlert, Plus, Search,
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { percentOf, kgAt, weightText, oneRmText, unreadPercent } from "../lib/one-rm";
+import { awayWords } from "../lib/one-rm-now";
 import { convertText } from "../lib/units";
 import { TECHNIQUES, MAX_DROPS, isPyramid } from "../lib/techniques";
 import { aOrAn } from "../lib/words";
@@ -45,7 +46,7 @@ const blank = { displayName: "", sets: "", reps: "", load: "", effort: "", tempo
 
 /* `part`: adding to the day's warm-up or cool-down, which Coach IQ suggests
    for and doses as its own (server/programs.js suggestPart, partDose). */
-export function ExerciseDialog({ dayId, dayName, part = "", first, editing, suggested, muscle = null, onSave, onClose, busy, error, vocab, onAskBilly, remembered, onRemember, oneRms, units = "imperial", clientName }) {
+export function ExerciseDialog({ dayId, dayName, part = "", first, editing, suggested, muscle = null, onSave, onClose, busy, error, vocab, onAskBilly, remembered, onRemember, oneRms, oldOneRms = {}, units = "imperial", clientName }) {
   const [step, setStep] = useState(editing || suggested ? "details" : "pick");
   const [pick, setPick] = useState(editing ? { id: editing.exerciseId } : suggested ? { id: suggested.id } : null);
   const [info, setInfo] = useState(null);
@@ -175,6 +176,12 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
      tests), so the load can be a percentage of it (Glenn, 19 Oct 2026). */
   const orm = pick && oneRms?.[pick.id];
   const pct = percentOf(f.load);
+  /* A 1RM too old to go by (over a year without the lift), and the 1RM now in words: as recorded, or taken down by
+     the time without it, or from their recent sets (src/lib/one-rm-now.js). */
+  const old = pick && !orm ? oldOneRms?.[pick.id] : null;
+  const nowText = (o) => o.fromRecent ? `about ${oneRmText(o.kg, units)} now, from their sets on ${whenTaken(o.recentOn)}`
+    : o.share != null && o.share < 1 ? `about ${oneRmText(o.kg, units)} now (${oneRmText(o.recordKg, units)} on ${whenTaken(o.takenOn)}, less ${Math.round((1 - o.share) * 100)}% for ${awayWords(o.away)} without it)`
+    : `${oneRmText(o.kg, units)} (${o.fromSessions ? "from sessions, " : ""}${whenTaken(o.takenOn)})`;
   const whenTaken = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
   /* What the Load box says under it. A percentage that can't come to a
      weight is said in orange as it is typed, not only later in Coach IQ's
@@ -183,12 +190,13 @@ export function ExerciseDialog({ dayId, dayName, part = "", first, editing, sugg
   const who = clientName || "They";
   const loadHint = unreadPercent(f.load) ? { warn: true, text: "Write one share of their 1RM, such as 75%, or the weight." }
     : pct != null && x?.own ? { warn: true, text: "A 1RM is only kept for exercises from the library. Write the weight." }
+    : pct != null && !orm && old ? { warn: true, text: `${clientName ? `${clientName}'s` : "Their"} 1RM for this exercise is from ${whenTaken(old.takenOn)}, with over a year without it since: too old to go by. Test it again in their Fitness tests, or write the weight.` }
     : pct != null && !orm ? { warn: true, text: `${who} ${clientName ? "has" : "have"} no 1RM for this exercise. Add one in their Fitness tests, or write the weight.` }
     : pct != null && pct > 100 ? { warn: true, text: `More than their 1RM, the most they can lift once: about ${weightText(kgAt(orm.kg, pct), units)}.` }
     : pct != null && pct < 10 ? { warn: true, text: `${pct}% of their 1RM is next to nothing. Check the load.` }
     : pct != null ? { text: `${pct}% of their 1RM is about ${weightText(kgAt(orm.kg, pct), units)}.` }
-    : !orm ? { text: "In your units." }
-    : { text: `Or a share of ${clientName || "their"}${clientName ? "'s" : ""} 1RM, ${oneRmText(orm.kg, units)} (${orm.fromSessions ? "from sessions, " : ""}${whenTaken(orm.takenOn)}), such as 75%.` };
+    : !orm ? { text: old ? `In your units. Their 1RM for it, from ${whenTaken(old.takenOn)}, is too old to go by.` : "In your units." }
+    : { text: `Or a share of ${clientName || "their"}${clientName ? "'s" : ""} 1RM, ${nowText(orm)}, such as 75%.` };
 
   /* Sent to the page's body, as every other dialog is, so it covers the
      header and the tab bar instead of sitting under them (Run 1, U-1/D-1). */

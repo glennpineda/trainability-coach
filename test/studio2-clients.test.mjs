@@ -191,6 +191,10 @@ test("matched by email, then name; each person once onto the client chosen", asy
   /* And their estimated 1RMs, as any logged session makes: 245 lb × 5, then beaten by 265 lb × 3. */
   const rms = db.prepare(`SELECT taken_on FROM coach_fitness_tests WHERE client_id = ? AND kind = 'onerm' ORDER BY taken_on`).all(by.old1.clientId);
   assert.deepEqual(rms.map(t => t.taken_on), ["2016-05-10", "2016-05-17"]);
+  /* Years without it since: too old to go by, said under it on Fitness tests (src/lib/one-rm-now.js). */
+  const tests = await call("GET", `/clients/${by.old1.clientId}/tests`);
+  const rmNow = Object.values(tests.body.oneRmNow);
+  assert.equal(rmNow.length, 1); assert.equal(rmNow[0].tooOld, true); assert.equal(rmNow[0].kg, null); assert.ok(rmNow[0].recordKg > 120);
   assert.equal(listing.title, "Strength 101"); assert.equal(listing.about, "Five by five."); assert.equal(listing.priceCents, 900); assert.equal(listing.category, "strength");
   assert.match(burner.notes, /Four weeks to lean out\.\s+From Studio 2, made Mar 4, 2016\./);
   const days = db.prepare(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos`).all(burner.id);

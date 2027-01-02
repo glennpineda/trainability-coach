@@ -16,7 +16,8 @@ import { aOrAn, kindsWords, plural } from "../src/lib/words.js";
 import { sessionSeconds, partSeconds, REST_DEFAULT } from "../src/lib/session-time.js";
 import { nextTime, lighterWeek, steadySwap, toStep, percentForReps, startSet } from "../src/lib/next-time.js";
 import { sessionTotals } from "../src/lib/compare.js";
-import { plannedOf, setsDone, minutesBetween } from "../src/lib/workout-log.js";
+import { plannedOf, setsDone, minutesBetween, doneExerciseId } from "../src/lib/workout-log.js";
+import { oneRmNow } from "../src/lib/one-rm-now.js";
 import { nextScheme, nextBlockName, namesText, liftTrends } from "../src/lib/progress.js";
 import { progressFor } from "./progress.js";
 import { bestsFrom } from "./studio-numbers.js";
@@ -741,25 +742,23 @@ async function context(trainerId, program, { frozen = false, studio = [] } = {})
   /* A client no longer the trainer's: nothing new of theirs is read (Run 1,
      B-2; Glenn, 19 Oct 2026: "Freeze them"). */
   const lims = frozen ? [] : await limitations.limitationsOf(program.client_id, trainerId);
-  const oneRms = frozen ? new Map() : await oneRmsOf(program.client_id);
-  /* A better 1RM worked out from Studio's session numbers is used, marked
-     so, and never kept in their Fitness tests (studio-numbers.js). */
-  if (!frozen) {
-    for (const [id, b] of bestsFrom(studio)) if (b.kg > (oneRms.get(id)?.kg || 0) + 0.01) oneRms.set(id, b);
-  }
-  const history = await historyOf(trainerId, program.client_id, { before: program, tested: [...oneRms.keys()] });
-  /* What was done last time with each exercise, from the client's logged sessions (Run 1, I-14). */
-  const lastTime = frozen ? new Map() : await workoutLogs.lastByExercise(program.client_id, studio);
   /* Everything logged, for Coach IQ's next time (workout logging, phase 2),
      with the numbers from their Studio sessions. */
   const logged = frozen ? null : await workoutLogs.historyOf(program.client_id, studio);
+  /* Their 1RMs now (src/lib/one-rm-now.js), and those too old to go by. */
+  const rms = frozen ? { now: new Map(), tooOld: new Map(), records: new Map() }
+    : await oneRmsNowOf(program.client_id, { studio, logs: logged.logs });
+  const oneRms = rms.now;
+  const history = await historyOf(trainerId, program.client_id, { before: program, tested: [...rms.records.keys()] });
+  /* What was done last time with each exercise, from the client's logged sessions (Run 1, I-14). */
+  const lastTime = frozen ? new Map() : await workoutLogs.lastByExercise(program.client_id, studio);
   /* A logged session counts as done, on its day. */
   for (const [id, l] of lastTime) {
     if (!history.steps.seen.has(id) || history.steps.seen.get(id) < l.doneOn) history.steps.seen.set(id, l.doneOn);
     const f = library.exerciseById(id)?.movement;
     if (f) history.steps.families.add(f);
   }
-  return { places, place, rules: limitations.rulesOf(lims), hasLimitations: lims.length > 0, ...history.steps, oneRms, lastTime, logged,
+  return { places, place, rules: limitations.rulesOf(lims), hasLimitations: lims.length > 0, ...history.steps, oneRms, oldOneRms: rms.tooOld, lastTime, logged,
     retestEvery: await trainerSettings.retestEveryOf(trainerId),
     taste: await taste.tasteOf(trainerId), clientFirst: String(program.client_name || "").split(" ")[0] || "them" };
 }
@@ -784,6 +783,33 @@ async function oneRmsOf(clientId) {
     if (d.exerciseId && !out.has(d.exerciseId)) out.set(d.exerciseId, { kg: Number(r.result), takenOn: r.taken_on, bodyWeightKg: d.bodyWeightKg ? Number(d.bodyWeightKg) : null });
   }
   return out;
+}
+
+/**
+ * The client's 1RM now for each exercise (src/lib/one-rm-now.js): the latest recorded, or a better one worked out
+ * from Studio's session numbers (marked so, never kept in their Fitness tests, studio-numbers.js), taken down by the
+ * longest stretch without it and raised by their last 8 weeks of sets. `{ now, tooOld, records }`, Maps by exercise.
+ * `logs`: their logs with Studio's sessions (workoutLogs.historyOf), when already read.
+ */
+export async function oneRmsNowOf(clientId, { studio = [], logs = null, today = new Date().toISOString().slice(0, 10) } = {}) {
+  const records = await oneRmsOf(clientId);
+  for (const [id, b] of bestsFrom(studio)) if (b.kg > (records.get(id)?.kg || 0) + 0.01) records.set(id, b);
+  const done = new Map();
+  for (const log of logs || (await workoutLogs.historyOf(clientId, studio)).logs) {
+    if (log.details?.marked) continue;
+    for (const e of log.entries || []) {
+      const id = e.done && doneExerciseId(e);
+      if (!id) continue;
+      if (!done.has(id)) done.set(id, []);
+      done.get(id).push({ doneOn: log.doneOn, sets: Array.isArray(e.sets) ? e.sets : [] });
+    }
+  }
+  const now = new Map(), tooOld = new Map();
+  for (const [id, r] of records) {
+    const n = oneRmNow(r, done.get(id) || [], today);
+    if (n?.kg) now.set(id, n); else if (n) tooOld.set(id, n);
+  }
+  return { now, tooOld, records };
 }
 
 /* ---------------------------------------------- what the client has done */
@@ -815,7 +841,7 @@ function standardOf(x) {
 export async function levelFromTests(clientId, sex) {
   if (sex !== "female" && sex !== "male") return null;
   const said = [];
-  for (const [id, t] of await oneRmsOf(clientId)) {
+  for (const [id, t] of (await oneRmsNowOf(clientId)).now) {
     const x = library.exerciseById(id), lift = x && standardOf(x);
     if (!lift || !t.bodyWeightKg || said.some(s => s.lift === lift)) continue;
     const ratio = t.kg / t.bodyWeightKg;
@@ -973,6 +999,8 @@ export async function full(trainerId, program, { withCheck = true, ctx: given = 
     places: ctx.places.map(p => ({ id: p.id, name: p.name, ...(p.fromStudio ? { fromStudio: true } : {}) })),
     /* The client's latest 1RM for each exercise, for the exercise dialog. */
     oneRms: Object.fromEntries(ctx.oneRms),
+    /* And those too old to go by (over a year without the lift), to say so. */
+    oldOneRms: Object.fromEntries(ctx.oldOneRms || []),
     /* Its latest logged session, under its lines with when it changed. */
     lastLogged: (await lastLogged([program.id])).get(program.id) || null,
     /* Permanent changes the client asked for in their own log, waiting on the trainer (Glenn, 31 Dec 2026). */

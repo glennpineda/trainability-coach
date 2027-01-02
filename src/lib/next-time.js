@@ -2,6 +2,7 @@ import { plannedOf, setsDone, setsToFill, topAmount, doneExerciseId, painText, c
 import { topReps, weightText } from "./one-rm.js";
 import { roundTo } from "./units.js";
 import { brzycki, MAX_REPS } from "./fitness-tests.js";
+import { keptAfter } from "./one-rm-now.js";
 
 /**
  * Coach IQ's next time for one exercise, from what the client's logged
@@ -135,15 +136,19 @@ export function nextTime({ e, goal = "general", history = [], oneRmKg = null, ha
   const was = entry.planned || {};
   if (String(e.reps || "") !== String(was.reps || "") || Math.abs((p.weightKg || 0) - (was.weightKg || 0)) > 0.01) return null;
 
-  /* Back after a break. */
+  /* Back after a break: lighter by as much as strength goes in that time, the steps a 1RM now is taken down by
+     (one-rm-now.js; Glenn, 2 Jan 2027). Over a year, no weight: too long ago to go by. */
   const away = today ? daysBetween(last.doneOn, today) : 0;
   const w = weightOf(entry);
   if (away > AWAY_DAYS) {
     const weeks = Math.floor(away / 7);
     if (w) {
-      const kg = toStep(w * 0.9, units);
+      const share = keptAfter(away);
+      if (!share) return { action: "hold", why: `Last done ${weeks} weeks ago, at ${shown(w)}: too long ago to go by. Start light and find the weight again.` };
+      const kg = toStep(w * Math.min(share, 0.95), units);
+      const off = Math.round((1 - Math.min(share, 0.95)) * 100);
       if (p.weightKg && p.weightKg <= kg + 0.01) return { action: "hold", why: `Last done ${weeks} weeks ago: the plan is already lighter than then.` };
-      return { action: "back", weightKg: kg, why: `Last done ${weeks} weeks ago, at ${shown(w)}: start back about 10% lighter.` };
+      return { action: "back", weightKg: kg, why: `Last done ${weeks} weeks ago, at ${shown(w)}: start back about ${off}% lighter.` };
     }
     return { action: "hold", why: `Last done ${weeks} weeks ago: the same again before going on.` };
   }

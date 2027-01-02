@@ -10,6 +10,8 @@ import { todayIso } from "../lib/date";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { useMySettings } from "../hooks/useUnits";
 import { testsDue } from "../lib/measures";
+import { oneRmText } from "../lib/one-rm";
+import { awayWords } from "../lib/one-rm-now";
 
 /*
  * A client's fitness tests (Glenn, 18 Oct 2026; src/lib/fitness-tests.js).
@@ -319,6 +321,16 @@ export function TestResult({ t, previous, units }) {
   );
 }
 
+/* Under a lift's latest 1RM, what it is now when that isn't the same (Glenn, 2 Jan 2027): taken down by the time
+   without the lift, raised by their recent sets, or too old to go by (src/lib/one-rm-now.js). */
+function NowLine({ n, t, units }) {
+  if (!n || (!n.tooOld && !n.fromRecent && (n.share == null || n.share >= 1))) return null;
+  const text = n.tooOld ? `Over a year without it since: too old to go by. Test it again, or find the weight from their first sets back.`
+    : n.fromRecent ? `About ${oneRmText(n.kg, units)} now, from their sets on ${dateText(n.recentOn)}.`
+    : `About ${oneRmText(n.kg, units)} now, after ${awayWords(n.away)} without it (${Math.round((1 - n.share) * 100)}% less).`;
+  return <p className="text-xs mt-1.5 font-medium" style={{ color: n.tooOld ? "var(--ember)" : "var(--accent)" }} data-one-rm-now={t.data?.exerciseId || ""}>{text}</p>;
+}
+
 export function FitnessTests({ client, onSignedOut, inTab = false }) {
   const clientId = client.id;
   const [data, setData] = useState(null);
@@ -382,6 +394,7 @@ export function FitnessTests({ client, onSignedOut, inTab = false }) {
       ) : (
         <>
           <TestResult t={t} previous={before(t)} units={units} />
+          {first && t.kind === "onerm" && <NowLine n={data.oneRmNow?.[t.data?.exerciseId]} t={t} units={units} />}
           {t.note && <p className="text-xs mt-1.5 cx-wrap" style={{ color: "var(--iron)" }}>{t.note}</p>}
         </>
       )}

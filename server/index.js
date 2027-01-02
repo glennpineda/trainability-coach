@@ -57,6 +57,7 @@ import { previousOf, rowsOf, heightBy } from "../src/lib/measures.js";
 /* "female" or "male" from Studio's gender, or null (the Navy body-fat estimate needs it). */
 const sexOf = (client) => ({ female: "female", male: "male" })[String(client?.gender || "").toLowerCase()] || null;
 import { seriesOf, titleOf, describe as describeTest, changeOf as changeOfTest } from "../src/lib/fitness-tests.js";
+import { oneRmText } from "../src/lib/one-rm.js";
 import { newId, isId } from "./ids.js";
 import * as studioNumbers from "./studio-numbers.js";
 import * as sessionNumbers from "../src/lib/session-numbers.js";
@@ -2666,7 +2667,15 @@ app.delete("/api/client-link/sessions/:id", linkRoute("client-link log delete", 
 const testsAnswer = async (clientId, user) => ({
   tests: await fitnessTests.testsOf(clientId, user.id), units: await trainerSettings.unitsOf(user.id),
   latestWeightKg: await measurements.latestWeight(clientId), latestWeightOn: await measurements.latestWeightOn(clientId),
+  /* Each lift's 1RM now, under its latest result (src/lib/one-rm-now.js). */
+  oneRmNow: await oneRmNowView(clientId),
 });
+async function oneRmNowView(clientId) {
+  const { now, tooOld } = await programs.oneRmsNowOf(clientId);
+  const out = {};
+  for (const [id, n] of [...now, ...tooOld]) out[id] = { kg: n.kg, recordKg: n.recordKg, share: n.share, away: n.away, fromRecent: !!n.fromRecent, recentOn: n.recentOn || null, tooOld: !!n.tooOld };
+  return out;
+}
 app.get("/api/clients/:client/tests", asSignedIn("GET /clients/tests", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;
   res.set("Cache-Control", "private, no-store");
@@ -4531,6 +4540,7 @@ app.post("/api/assistant", async (req, res) => {
         const sets = await measurements.measurementsOf(client.id, user.id);
         const heights = heightBy(sets);
         const tests = await fitnessTests.testsOf(client.id, user.id);
+        const rmNow = await oneRmNowView(client.id);
         const consent = await progressPhotos.consentOf(client.id, user.id);
         const photoSets = consent ? await progressPhotos.setsOf(client.id, user.id) : [];
         const every = (await trainerSettings.clientMeasureEveryOf(user.id, client.id)) ?? await trainerSettings.measureEveryOf(user.id);
@@ -4551,7 +4561,12 @@ app.post("/api/assistant", async (req, res) => {
             const before = tests.find(x => seriesOf(x) === seriesOf(t) && x.takenOn < t.takenOn);
             const c = changeOfTest(t, before, u);
             return { test: titleOf(t), takenOn: t.takenOn, result: d.text, ...(d.rating ? { rating: d.rating } : {}), ...(d.detail ? { detail: d.detail } : {}),
-              ...(c && before ? { change: `${c} since ${before.takenOn}` } : {}), ...(t.note ? { note: t.note } : {}) };
+              ...(c && before ? { change: `${c} since ${before.takenOn}` } : {}), ...(t.note ? { note: t.note } : {}),
+              /* Under a lift's latest 1RM, what it is now (src/lib/one-rm-now.js): the one to work a percentage from. */
+              ...((n) => !n || tests.find(x => seriesOf(x) === seriesOf(t)) !== t ? {}
+                : n.tooOld ? { oneRmNow: "over a year without this lift since: too old to go by; suggest testing it again or finding the weight from the first sets back, not a percentage" }
+                : n.fromRecent ? { oneRmNow: `about ${oneRmText(n.kg, u)}, from their sets on ${n.recentOn}` }
+                : n.share < 1 ? { oneRmNow: `about ${oneRmText(n.kg, u)}, after ${n.away} days without the lift (${Math.round((1 - n.share) * 100)}% less)` } : {})(t.kind === "onerm" ? rmNow[t.data?.exerciseId] : null) };
           }),
           progressPhotos: consent ? { agreed: true, takenOn: photoSets.map(x => x.takenOn) } : { agreed: false },
           /* Their session numbers from Studio, as the Tests tab shows them: each exercise's latest (or its new best in the

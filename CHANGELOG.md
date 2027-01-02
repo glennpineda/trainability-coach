@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- A 1RM now: after time without a lift the 1RM is taken down (90% from 3 weeks, 85% from 3 months, 80% from 6, too old past a year), their last 8 weeks of sets raise it, and percentages, Next time, the level and Billy use it. Fitness tests and the Load box say so.
+
 - Studio 2 import: each client's logged sessions come with their programs (sets, weights, times, notes, who logged them), and every imported program is dated the day it was made in Studio 2. Past dates from another year show the year.
 
 - Installation: a Studio 2 import that stops part way carries on where it stopped when tried again, with nothing brought in twice. Settings are kept in a wider column, so the import's record of who is done fits on MySQL.
