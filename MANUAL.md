@@ -49,6 +49,7 @@ own chapter here as it arrives.
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
    - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
    - [4.12 A client's nutrition](#412-a-clients-nutrition)
+   - [4.13 A client's goal](#413-a-clients-goal)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -586,6 +587,9 @@ about in a blue circle (or **None**):
   weeks count from the latest of their last session, the day their newest
   program was made and the day they became your client, so a new program or
   a new client has 2 weeks before they show here.
+- **Time to look back**: clients whose goal's **Look back on** date (4.13) has
+  come. Only when there is one. Each has **Met it**, **Not yet** and **Set the
+  next goal**.
 
 1. Tap a line to open it. It lists the clients, one each, with why on the
    right: *No program yet*, *Ended 1 week ago* or *Ends this week*; *Never measured*, *Last
@@ -2148,6 +2152,68 @@ To change a habit, tap its pencil. To take it off, tap its bin, then **Take
 it off**: they no longer see it, and its past days still count in the
 week.
 
+### 4.13 A client's goal
+
+A goal with a date, in your client's own words, measured the way you choose.
+It is at the top of the client's **Programs** tab, and at the top of
+**Progress** on their own page (5.8). One goal at a time for each client.
+
+**Setting a goal**
+
+1. Open the client, then tap **Programs**.
+2. Tap **Set a goal**.
+3. Under **In Avery's words**, write the goal as they say it, such as *I
+   want to deadlift 185 before my birthday*. Up to 200 letters. They can
+   change these words on their own page.
+4. Under **Measure it by**, tap one:
+   - **A lift**: search for the exercise and tap it, then write the
+     **Target** weight and **For** how many reps, such as 185 lb for 1 rep.
+   - **A time or distance**: search for the exercise, then write a
+     **Distance**, a **Time** (such as *25:00*), or both, such as 5 km in
+     25:00.
+   - **Body weight**: the **Target weight**, from their measurements (4.8).
+   - **Sessions a week**: how many logged sessions a week, over the last 4
+     weeks.
+   - **Just the words**: nothing is measured.
+5. **Look back on** starts 12 weeks from today. Tap it to choose another
+   day.
+6. For a lift, **Suggest a weight towards it when Avery logs this exercise**
+   is ticked. Untick it to switch the suggestion off for them (5.7).
+7. Under it, *Today: best 155 lb × 1, from logged sessions.* shows where
+   they start. It counts the sessions logged in Coach and, for a client
+   from Trainability Studio, the numbers their trainers wrote on Studio
+   sessions.
+8. Tap **Save the goal**.
+
+**Reading it.** The card shows their words, the target and the date, such
+as *Barbell deadlift 185 lb · by Mar 30*, and a bar from where they started
+to the target, with where they are now: *155 at the start*, *170 now*,
+*185*. Under it, *5 of 12 weeks*, and **On track** (green) or **Behind**
+(red). On track means they are at, or past, a straight line from the start
+to the target by the date. **Reached** means they have got there. A goal
+with just the words shows the words and the date.
+
+- A lift counts the heaviest weight lifted for at least the target's reps.
+- A time and a distance counts the quickest time over at least that
+  distance; a distance alone, the furthest; a time alone, the longest.
+- Body weight is their latest weight.
+
+**Changing it.** Tap **Change the goal**. Changing the words, the date or the
+suggestion keeps the same goal. Changing how it is measured, or the target,
+starts the next goal: the last one goes under **Earlier goals**, as
+**Met** or **Not met**.
+
+**Looking back.** On the **Look back on** day, the card says **Time to look
+back**, and so does **At a glance** (3.4).
+
+1. Tap **Met it** or **Not yet**. The goal goes under **Earlier goals**,
+   with the day.
+2. Tap **Set the next goal** to write the next one.
+
+Trainability Studio shows the goal on the client's card, and reminds their
+trainer when it is time to look back. It can only show it: change it in
+Coach.
+
 <div style="page-break-after: always;"></div>
 
 ---
@@ -3422,6 +3488,18 @@ weeks*. Only lifts logged with a weight on two days or more are there; with
 none it says *A chart needs a lift logged with a weight on two days or
 more.* Tap **Hide the heaviest sets** to put it away.
 
+**Towards their goal.** When a client's goal is a lift (4.13) and you log
+that exercise, a line above **Add a set** suggests the next step, such as
+*Towards 185 by Mar 30: try 175 × 1 today*.
+
+- Tap **Use it** to fill the set with it. Nothing is filled until you tap.
+- The step goes from their best so far to the target in even steps over
+  the sessions left before the date, rounded to 5 lb (or 2.5 kg). It is
+  never more than 10% above their best, and never past the target.
+- There is none once the target is reached, on a day with pain written
+  in, or when the suggestion is switched off for them (4.13).
+- The client sees the same line when they log on their own page.
+
 ### 5.8 Your client's own page
 
 A client kept in Coach (a Coach account's clients) has a page of their own
@@ -3468,7 +3546,7 @@ Friday, Jan 1*, the day in blue, and under it *Good morning, Avery*
 (*Good afternoon* or *Good evening* later on). With no program yet, a line
 under it says so. Then a short summary, one card each:
 
-- **Progress**: what they lifted in the last 6 months and their best month
+- **Progress**: their goal first, if you set one (4.13), then what they lifted in the last 6 months and their best month
   (*10,582 lb lifted in 6 months · Best month: December*), or what they are
   working towards. Only once there is something to show. Tap it for
   **Progress**.
@@ -3494,6 +3572,11 @@ them any time before midnight*, and how many they kept in the last 7 days;
 and **Your daily targets**, with your note and *A guide from Casey, not a
 diet.* With none set, it says *Casey Lane hasn't set you any habits or daily
 targets yet.*
+
+**Their goal.** At the top of **Progress**, **Your goal**: the goal you set
+with them (4.13), its bar, how many weeks in, and **On track** or
+**Behind**. They can tap **Change my words** to write it their own way, then
+**Save**. The target and the date are yours: they can't change them.
 
 On **Progress**, once they have logged a weight in the last 6 months,
 **Your lifting**, the same card as **Lifting** on their **Programs** tab

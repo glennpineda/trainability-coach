@@ -151,12 +151,13 @@ const CLIENT_TABS = [
  * Details, one tap, as Studio's (nothing is lost, and it is one tap back).
  */
 function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, onMeasured, onOpenProgram, onNewProgram, onMessage, me }) {
-  const [tab, setTab] = useState("details");
+  /* Opened from At a glance's Time to look back: on Programs, where the goal is (coach-client-tab, taken once). */
+  const [tab, setTab] = useState(() => { try { const t = sessionStorage.getItem("coach-client-tab"); sessionStorage.removeItem("coach-client-tab"); return t === "programs" ? t : "details"; } catch { return "details"; } });
   /* Each part, once opened, stays as it is behind the others, rather than
      being read again on every tap of the band (Run 1, O-12). Fitness tests
      starts again after a measurement changes, for the latest weight it
      fills in; the Timeline each time it is opened. */
-  const [seen, setSeen] = useState(() => new Set(["details"]));
+  const [seen, setSeen] = useState(() => new Set(["details", tab]));
   const [measured, setMeasured] = useState(0);
   const [photosNow, setPhotosNow] = useState(0);
   const [timelineAt, setTimelineAt] = useState(0);

@@ -833,6 +833,30 @@ const SCHEMA = [
     expires_at VARCHAR(32) NOT NULL,
     user_agent VARCHAR(250) NOT NULL DEFAULT ''
   )`,
+  /* A client's goal with a date (server/goals.js; Studio's prompt of 1 Jan 2027): one live a client a trainer, the
+     earlier ones kept as its history. Targets kept metric. */
+  `CREATE TABLE IF NOT EXISTS coach_goals (
+    id VARCHAR(40) PRIMARY KEY,
+    client_id VARCHAR(64) NOT NULL,
+    trainer_id VARCHAR(64) NOT NULL,
+    words VARCHAR(255) NOT NULL DEFAULT '',
+    kind VARCHAR(12) NOT NULL DEFAULT 'words',
+    exercise_id VARCHAR(64) NULL,
+    exercise_name VARCHAR(200) NOT NULL DEFAULT '',
+    target_kg REAL NULL, target_reps INT NULL, target_seconds INT NULL, target_m REAL NULL, target_sessions REAL NULL,
+    start TEXT NULL,
+    look_back VARCHAR(10) NOT NULL,
+    live INT NOT NULL DEFAULT 1,
+    met INT NULL,
+    answered_on VARCHAR(10) NULL,
+    nudge INT NOT NULL DEFAULT 1,
+    set_by VARCHAR(64) NOT NULL DEFAULT '',
+    set_by_name VARCHAR(120) NOT NULL DEFAULT '',
+    set_on VARCHAR(10) NOT NULL,
+    words_by VARCHAR(10) NOT NULL DEFAULT 'trainer',
+    created_at VARCHAR(32) NOT NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
 ];
 
 /*
@@ -1046,6 +1070,8 @@ const INDEXES = [
   ["coach_private_exercises", ["trainer_id"]],
   ["coach_own_names", ["trainer_id"]],
   ["coach_push_subscriptions", ["user_id"]],
+  ["coach_goals", ["client_id", "trainer_id"]],
+  ["coach_goals", ["trainer_id"]],
 ];
 const indexName = (table, cols) => `ix_${table.replace(/^coach_/, "")}_${cols.join("_")}`;
 

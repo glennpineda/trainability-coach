@@ -22,6 +22,25 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A goal with a date, in the client's words, measured by the trainer** (2 Jan 2027; Glenn, via Studio's prompt of 1 Jan 2027 on its branch coach-goal-prompt, docs/coach-prompts/COACH-GOAL-PROMPT.md, with its mock docs/goal-with-a-date-mock.html: "a client's goal to live in Coach, where the program, the logging and Progress already are. Studio only reads it"; asked the id tag for the new record: "gol")
+
+Build 1.0.375.
+
+Studio has nothing of this to copy (its main has no goal record; the branch holds only the prompt and the mock), so built from the prompt and the mock's three screens, in Coach's look.
+
+How it was done:
+- **The record.** New table `coach_goals` (server/db.js), id tag `gol` (server/ids.js, Glenn's, 2 Jan 2027). Words (up to 200 characters), kind (lift, timed, bodyweight, sessions, words), exercise id and name, targets kept metric (target_kg, target_reps, target_seconds, target_m, target_sessions), the start (JSON: its value and what shows it, such as `{ value: kg, kg, reps, text: "155 lb × 1" }`), look_back, live, met, answered_on, nudge, who set it, set_on, words_by. One live goal a client a trainer; the earlier ones are its history.
+- **The maths, shared** (src/lib/goals.js, pure, used by the server and the page). The numbers are the logs newest first in workout-logs' shape: Coach's own and Studio's session numbers as logs (studio-numbers.js sessionsFrom), so both count; plus the body weights. `bestOf`: a lift, the heaviest weight lifted for at least the target's reps (heavier for as many reps, or the same weight for more: Studio's new-best rule, cut to the target's reps so the bar has one number); a time with a distance, the quickest time over at least that distance (lower is better); a distance alone, the furthest; a time alone, the longest; body weight, the latest (lower is better when the target is under the start); sessions a week over the last 4 weeks. Calories are not a goal measure. `standing`: now, weeks (look-back minus set_on), weeks in, onTrack (at or past the straight line from the start to the target by the date, the way the measure goes), reached, share for the bar. `nudgeOf`: from the best to the target in even steps over the sessions left (weeks left times their sessions a week, at least one), rounded to 5 lb or 2.5 kg in the reader's units, at least one step up, never more than 10% above the best (rounded down to a step), never past the target; null past the date, at the target, with no best, or for anything but a lift.
+- **Server** (server/goals.js; routes in server/index.js). Trainer, behind ownClient (so another trainer gets 404): GET /api/clients/:id/goal (goal, history, units, today, 12 weeks); POST …/goal/preview (their best for a measure not saved, for the editor's "Today:" line); PUT …/goal (checked: words, kind, an exercise the library or the trainer knows, a target, a look-back date after today and within two years). Saving the same measure and target changes the live goal in place (words, date, nudge); a new measure or target closes the live one (Met if reached, else Not met, today) and starts the next with its start taken now. POST …/goal/answer `{ met }` (the look-back; into its history). PUT …/goal/nudge `{ on }`. GET /api/goals/due (At a glance). Client: GET /api/me/goal, PUT /api/me/goal/words (only the words; anything else sent is ignored). `now` is worked out on every read (goals.view), never stored. The trainer's reads use their Studio sign-in for the session numbers (studioSessions); /me and the summary use the trainer's linked key (`numbersByKey`: Studio's /api/clients/:id/session-numbers with the key, 5 s, kept a minute; none for a Coach-kept client or an unlinked trainer).
+- **The summary Studio reads** (GET /api/client-link/trainer-summary): each client's line has `goal: { words, measure: { kind, exerciseId, name, target }, start, now, lookBack, onTrack, met, line } | null`. target, start and now are words in the trainer's units ("Barbell deadlift 185 lb", "155 lb × 1"), since Studio can't convert every kind; `line` is the card's line ("Barbell deadlift 170 of 185 lb · by Mar 30 · on track", cut at 120). The live goal, or with none the last one looked back on (its met true or false, onTrack null). And `lookBacks`: clients whose look-back date is today or past and not answered, oldest first, each `{ clientId, name, words, lookBack, start, now, target, reached, sessions (logged since it was set), url }`, Studio's clients only (kept ones left out, as the rest of the summary).
+- **Billy** (client_progress, and its description in server/billy.js): the goal as the screens show it (words, target, start, now, look-back date, weeks, on track, behind or reached, look-back due) and up to 5 earlier goals, met or not.
+- **Screens** (src/clients/Goal.jsx). GoalCard: "Goal" (or "Your goal"), the words in quotes, "Barbell deadlift 185 lb · by Mar 30", a bar from the start to the target marked at now (--accent on --ghost-fill, the marker --chalk with an accent ring) with "155 at the start · 170 now · 185" under it, "5 of 12 weeks", and On track (--moss on --moss-soft), Behind (--ember on --ember-soft) or Reached; a words-only goal shows the words and the date. GoalEditor (the mock's screen 1): "In Sam's words", "Measure it by" as the nutrition chips, the library search (as the Exercises page), Target/For, Distance/Time, Target weight or Sessions a week, "Look back on" (a date, 12 weeks on), the suggestion's tick (lifts only), "Today: best 155 lb × 1, from logged sessions.", Save the goal. ClientGoal at the top of the client's Programs tab (ClientPrograms): Set a goal, Change the goal, and on the day "Time to look back" with Met it, Not yet, Set the next goal; Earlier goals folded under it. MeGoal at the top of /me's Progress, with Change my words. The log (LogSession.jsx): logging the goal's lift, one line above Add a set, "Towards 185 by Feb 20: try 175 × 1 today" with Use it (fills the last working set while it's empty, else adds a set with it); hidden on a day with pain written in, or with the suggestion off. At a glance (HomeTab): a fifth line of Your clients, "Time to look back", only when one is due, with Met it, Not yet and Set the next goal (which opens the client on Programs: ClientsTab reads `coach-client-tab`).
+- What turned out differently: Coach programs have no deload weeks (only Coach IQ's lighter-week suggestion), so "none on a deload week" has nothing to skip. A linked trainer's new clients go to Studio, so the test makes its Coach-kept client before linking, as in real use. Only lifts have the nudge; a time or distance goal has none (the prompt's step is in lb and kg).
+
+Checks: test/trainer-summary.test.mjs now expects `goal: null` on each client and `lookBacks: []`; test/goals.test.mjs (4 tests, a stand-in Studio serving session numbers): the trainer saves a lift goal (the preview, refusals for a past date, an unknown exercise, 201 characters; start "155 lb × 1" with a missed rep not counting; 12 weeks, on track), another trainer 404 on read, save and answer, the client (signed in by code) changes only the words (kind, target and date stay), 201 characters and empty refused, the client's cookie can't reach the trainer's routes; now 170 and on track, then 60 days into 84 behind; a Studio client's start and now from Studio's numbers (a 0-rep set not counting) with the nudge at 175; the nudge off; words and date kept in place, a new target starting the next (history Not met); the nudge's step (175 from 170 over 12 sessions, straight to 185 with one left, the 10% cap at 110, none at or past the target or after the date, lifts only, 85 and 82.5 kg in metric) and body weight lower-is-better; the summary's goal in full and lookBacks (Sam only: the kept client left out; none for the other trainer), /goals/due, Met it taking it out of lookBacks and the summary showing met. Screenshots at 390 wide, light and dark, in the running app (the trainer's own record, a Barbell front squat goal): the card, the editor, /me Progress, the log's line before and after Use it, At a glance's Time to look back; sent to Glenn. check-docs, check-ui, build, npm test. Not tested: against a real Studio (its card and Follow up are Studio's to build), a real phone.
+
+Files: server/goals.js (new), src/lib/goals.js (new), src/clients/Goal.jsx (new), test/goals.test.mjs (new), test/trainer-summary.test.mjs, server/db.js, server/ids.js, server/index.js, server/billy.js, src/clients/ClientPrograms.jsx, src/me/MePage.jsx, src/programs/LogSession.jsx, src/tabs/HomeTab.jsx, src/tabs/ClientsTab.jsx, MANUAL.md (3.4, 4.13, 5.7, 5.8), CHANGELOG.md, package.json, package-lock.json.
+
 **For Studio: the trainer's own training in the summary** (2 Jan 2027; Glenn, via Studio's prompt of 1 Jan 2027: "a summary of the trainers own training here as well. What program, next workout to log, any progress info?")
 
 Build 1.0.374.
@@ -3221,6 +3240,7 @@ own chapter here as it arrives.
    - [4.10 A client's fitness tests](#410-a-clients-fitness-tests)
    - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
    - [4.12 A client's nutrition](#412-a-clients-nutrition)
+   - [4.13 A client's goal](#413-a-clients-goal)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -3758,6 +3778,9 @@ about in a blue circle (or **None**):
   weeks count from the latest of their last session, the day their newest
   program was made and the day they became your client, so a new program or
   a new client has 2 weeks before they show here.
+- **Time to look back**: clients whose goal's **Look back on** date (4.13) has
+  come. Only when there is one. Each has **Met it**, **Not yet** and **Set the
+  next goal**.
 
 1. Tap a line to open it. It lists the clients, one each, with why on the
    right: *No program yet*, *Ended 1 week ago* or *Ends this week*; *Never measured*, *Last
@@ -5320,6 +5343,68 @@ To change a habit, tap its pencil. To take it off, tap its bin, then **Take
 it off**: they no longer see it, and its past days still count in the
 week.
 
+#### 4.13 A client's goal
+
+A goal with a date, in your client's own words, measured the way you choose.
+It is at the top of the client's **Programs** tab, and at the top of
+**Progress** on their own page (5.8). One goal at a time for each client.
+
+**Setting a goal**
+
+1. Open the client, then tap **Programs**.
+2. Tap **Set a goal**.
+3. Under **In Avery's words**, write the goal as they say it, such as *I
+   want to deadlift 185 before my birthday*. Up to 200 letters. They can
+   change these words on their own page.
+4. Under **Measure it by**, tap one:
+   - **A lift**: search for the exercise and tap it, then write the
+     **Target** weight and **For** how many reps, such as 185 lb for 1 rep.
+   - **A time or distance**: search for the exercise, then write a
+     **Distance**, a **Time** (such as *25:00*), or both, such as 5 km in
+     25:00.
+   - **Body weight**: the **Target weight**, from their measurements (4.8).
+   - **Sessions a week**: how many logged sessions a week, over the last 4
+     weeks.
+   - **Just the words**: nothing is measured.
+5. **Look back on** starts 12 weeks from today. Tap it to choose another
+   day.
+6. For a lift, **Suggest a weight towards it when Avery logs this exercise**
+   is ticked. Untick it to switch the suggestion off for them (5.7).
+7. Under it, *Today: best 155 lb × 1, from logged sessions.* shows where
+   they start. It counts the sessions logged in Coach and, for a client
+   from Trainability Studio, the numbers their trainers wrote on Studio
+   sessions.
+8. Tap **Save the goal**.
+
+**Reading it.** The card shows their words, the target and the date, such
+as *Barbell deadlift 185 lb · by Mar 30*, and a bar from where they started
+to the target, with where they are now: *155 at the start*, *170 now*,
+*185*. Under it, *5 of 12 weeks*, and **On track** (green) or **Behind**
+(red). On track means they are at, or past, a straight line from the start
+to the target by the date. **Reached** means they have got there. A goal
+with just the words shows the words and the date.
+
+- A lift counts the heaviest weight lifted for at least the target's reps.
+- A time and a distance counts the quickest time over at least that
+  distance; a distance alone, the furthest; a time alone, the longest.
+- Body weight is their latest weight.
+
+**Changing it.** Tap **Change the goal**. Changing the words, the date or the
+suggestion keeps the same goal. Changing how it is measured, or the target,
+starts the next goal: the last one goes under **Earlier goals**, as
+**Met** or **Not met**.
+
+**Looking back.** On the **Look back on** day, the card says **Time to look
+back**, and so does **At a glance** (3.4).
+
+1. Tap **Met it** or **Not yet**. The goal goes under **Earlier goals**,
+   with the day.
+2. Tap **Set the next goal** to write the next one.
+
+Trainability Studio shows the goal on the client's card, and reminds their
+trainer when it is time to look back. It can only show it: change it in
+Coach.
+
 <div style="page-break-after: always;"></div>
 
 ---
@@ -6594,6 +6679,18 @@ weeks*. Only lifts logged with a weight on two days or more are there; with
 none it says *A chart needs a lift logged with a weight on two days or
 more.* Tap **Hide the heaviest sets** to put it away.
 
+**Towards their goal.** When a client's goal is a lift (4.13) and you log
+that exercise, a line above **Add a set** suggests the next step, such as
+*Towards 185 by Mar 30: try 175 × 1 today*.
+
+- Tap **Use it** to fill the set with it. Nothing is filled until you tap.
+- The step goes from their best so far to the target in even steps over
+  the sessions left before the date, rounded to 5 lb (or 2.5 kg). It is
+  never more than 10% above their best, and never past the target.
+- There is none once the target is reached, on a day with pain written
+  in, or when the suggestion is switched off for them (4.13).
+- The client sees the same line when they log on their own page.
+
 #### 5.8 Your client's own page
 
 A client kept in Coach (a Coach account's clients) has a page of their own
@@ -6640,7 +6737,7 @@ Friday, Jan 1*, the day in blue, and under it *Good morning, Avery*
 (*Good afternoon* or *Good evening* later on). With no program yet, a line
 under it says so. Then a short summary, one card each:
 
-- **Progress**: what they lifted in the last 6 months and their best month
+- **Progress**: their goal first, if you set one (4.13), then what they lifted in the last 6 months and their best month
   (*10,582 lb lifted in 6 months · Best month: December*), or what they are
   working towards. Only once there is something to show. Tap it for
   **Progress**.
@@ -6666,6 +6763,11 @@ them any time before midnight*, and how many they kept in the last 7 days;
 and **Your daily targets**, with your note and *A guide from Casey, not a
 diet.* With none set, it says *Casey Lane hasn't set you any habits or daily
 targets yet.*
+
+**Their goal.** At the top of **Progress**, **Your goal**: the goal you set
+with them (4.13), its bar, how many weeks in, and **On track** or
+**Behind**. They can tap **Change my words** to write it their own way, then
+**Save**. The target and the date are yours: they can't change them.
 
 On **Progress**, once they have logged a weight in the last 6 months,
 **Your lifting**, the same card as **Lifting** on their **Programs** tab

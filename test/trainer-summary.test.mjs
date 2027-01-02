@@ -132,13 +132,14 @@ test("a linked trainer: only their clients, lists at 0 left out, names capped at
 
   /* Only Ria's clients, by their Studio id: not Finn (Kai's), not Gray (archived). */
   assert.deepEqual(Object.keys(r.body.clients).sort(), ["s1", "s2", "s3", "s4", "s5", "s8"]);
-  assert.deepEqual(r.body.clients.s1, { program: "Strength block", weeks: 1, week: 1, endsOn: day(4), unread: 1, url: "/clients/s1" });
+  assert.deepEqual(r.body.lookBacks, [], "no goal due");
+  assert.deepEqual(r.body.clients.s1, { program: "Strength block", weeks: 1, week: 1, endsOn: day(4), unread: 1, goal: null, url: "/clients/s1" });
   assert.equal(r.body.clients.s2.program, "Open ended");
   /* No length of its own: the trainer's New program every (its default), as At a glance counts it. */
   assert.ok(r.body.clients.s2.weeks > 1 && r.body.clients.s2.week === 1 && r.body.clients.s2.endsOn > day(6), JSON.stringify(r.body.clients.s2));
   assert.equal(r.body.clients.s2.habitsKept, 0);
   assert.ok(r.body.clients.s2.habitsDue > 0);
-  assert.deepEqual(r.body.clients.s3, { noProgram: true, url: "/clients/s3" });
+  assert.deepEqual(r.body.clients.s3, { noProgram: true, goal: null, url: "/clients/s3" });
 
   /* Kai's: Finn's message and program, nothing of Ria's. */
   const k = await summary(B);

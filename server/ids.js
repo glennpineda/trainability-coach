@@ -49,6 +49,8 @@ export const PREFIX = {
   programHistory: "prh", // one change to a program: what changed, before and after, who and why
   /* Glenn's tag, 1 Jan 2027 ("ord"). */
   storeSale: "ord",      // a program got from the Program Store, free or paid
+  /* Glenn's tag, 2 Jan 2027 ("gol"). */
+  goal: "gol",           // a client's goal with a date: their words, the trainer's measure, met or not met
 };
 
 const DIGITS = "0123456789";

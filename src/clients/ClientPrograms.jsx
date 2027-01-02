@@ -8,6 +8,7 @@ import { LogSession, SessionSummary } from "../programs/LogSession";
 import { entryText, doneLine, setsDone, doneExerciseId, doneExerciseName, changeText, painText, detailsWords, EFFORT, READINESS } from "../lib/workout-log";
 import { Trend } from "./Trend";
 import { Progress } from "./Progress";
+import { ClientGoal } from "./Goal";
 import { Lifting } from "./Lifting";
 
 /*
@@ -229,6 +230,8 @@ export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOu
   return (
     <div>
       {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+      {/* Their goal with a date, first (Studio's prompt of 1 Jan 2027, Goal.jsx): the trainer's editor and the look-back. */}
+      <ClientGoal client={client} onSignedOut={onSignedOut} />
       {/* Progress towards their goal, at the top (Glenn, 26 Dec 2026: "Progress card on client"). */}
       {sessions?.progress && <div className="mb-4"><Progress progress={sessions.progress} units={sessions.units} /></div>}
       {/* The last six months' lifting, as the client sees it on their page (Lifting.jsx). */}

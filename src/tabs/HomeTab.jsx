@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BellOff, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat, ScrollText } from "lucide-react";
+import { AlertCircle, BellOff, Target, ChartLine, Check, ChevronDown, ChevronRight, ClipboardList, Moon, Dumbbell, HeartPulse, Landmark, Link2, MessageCircle, Ruler, UserRound, X, Repeat, ScrollText } from "lucide-react";
 import { LinkDialog } from "../auth/LinkDialog";
 import { PayoutsDialog } from "../chrome/PayoutsDialog";
 import { SamePlaces } from "../chrome/SamePlaces";
@@ -121,6 +121,55 @@ function ClientsFold({ icon: Icon, title, people, first, open, onToggle, onOpenC
   );
 }
 
+/*
+ * Time to look back (clients/Goal.jsx; Studio's prompt of 1 Jan 2027, its step 6): each client whose goal's look-back
+ * date has come, with Met it and Not yet, which put it into its history, and Set the next goal, which opens their
+ * Programs tab where the goal is. Shown only when there is one.
+ */
+function LookBackFold({ due, clients, open, onToggle, onOpenClient, onAnswered }) {
+  const [busy, setBusy] = useState("");
+  const byId = new Map(clients.map(c => [c.id, c]));
+  const people = due.filter(d => byId.has(d.clientId));
+  if (!people.length) return null;
+  const answer = async (d, met) => {
+    setBusy(d.clientId);
+    try { await apiRequest("POST", `/clients/${d.clientId}/goal/answer`, { met }); onAnswered(d.clientId); } catch { /* left as it was */ } finally { setBusy(""); }
+  };
+  return (
+    <div className="border-t" style={{ borderColor: "var(--iron-line)" }} data-clients-fold="lookback">
+      <button type="button" className="w-full flex items-center gap-2.5 py-3 text-left" aria-expanded={open} onClick={onToggle}>
+        <Target size={17} aria-hidden="true" className="flex-none" style={{ color: "var(--accent)" }} />
+        <span className="flex-1 min-w-0 text-[15px] font-semibold" style={{ color: "var(--ink)" }}>Time to look back</span>
+        <span className="text-sm tabular-nums font-semibold px-2 rounded-full" data-count={people.length}
+          style={{ background: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)", minWidth: 26, textAlign: "center" }}>{people.length}</span>
+        <ChevronDown size={16} aria-hidden="true" className="flex-none transition-transform" style={{ color: "var(--iron)", transform: open ? "rotate(180deg)" : "none" }} />
+      </button>
+      {open && (
+        <ul className="pb-2 -mt-1" data-clients-list="lookback">
+          {people.map(d => {
+            const c = byId.get(d.clientId);
+            return (
+              <li key={d.clientId} className="border-t py-2 pl-7 grid gap-1.5" style={{ borderColor: "var(--iron-line)" }} data-look-back={d.clientId}>
+                <button type="button" className="text-left text-sm min-w-0" onClick={() => onOpenClient(d.clientId)}>
+                  <span className="block truncate font-medium" style={{ color: "var(--ink)" }}>{c.self ? "You" : fullName(c)}</span>
+                  {d.words && <span className="block text-xs truncate" style={{ color: "var(--iron)" }}>&ldquo;{d.words}&rdquo;</span>}
+                  {d.target && <span className="block text-xs" style={{ color: d.reached ? "var(--moss)" : "var(--iron)" }}>
+                    {d.target}{d.start ? ` · ${d.start} at the start` : ""}{d.now ? ` · ${d.now} now` : ""}{d.reached ? " · reached" : ""}</span>}
+                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="cx-btn-quiet px-3 py-1.5 text-sm" disabled={busy === d.clientId} onClick={() => answer(d, true)} data-look-back-met="">Met it</button>
+                  <button type="button" className="cx-btn-quiet px-3 py-1.5 text-sm" disabled={busy === d.clientId} onClick={() => answer(d, false)} data-look-back-not-yet="">Not yet</button>
+                  <button type="button" className="cx-link text-sm px-1" onClick={() => onOpenClient(d.clientId)}>Set the next goal</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /* One line: its icon, its words, a chevron; a tap opens what it is about (Studio's NeedsNow line). */
 function Line({ icon: Icon, words, onClick, tone, first }) {
   return (
@@ -148,6 +197,13 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
   const [payout, setPayout] = useState(null);
   /* Coach IQ's principles waiting for the Primary Master's approval (Glenn, 31 Dec 2026), a line of Follow up. */
   const [waiting, setWaiting] = useState([]);
+  /* Goals whose look-back date has come (Time to look back; GET /goals/due). */
+  const [lookBacks, setLookBacks] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    apiRequest("GET", "/goals/due").then(d => { if (alive) setLookBacks(d.due || []); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const primary = !!user.isPrimary && user.role === "master";
   useEffect(() => {
     if (!primary) return undefined;
@@ -347,6 +403,9 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
               <ClientsFold kind="quiet" icon={Moon} title="Gone quiet" people={quietNeeds} onMute={mute} onMessage={onMessage}
                 footnote="A current program and no session logged, by you or them, for 2 weeks. A Studio session counts."
                 open={opened === "quiet"} onToggle={() => setOpened(o => (o === "quiet" ? null : "quiet"))} onOpenClient={onOpenClient} />
+              <LookBackFold due={lookBacks} clients={clients || []} open={opened === "lookback"} onToggle={() => setOpened(o => (o === "lookback" ? null : "lookback"))}
+                onOpenClient={(id) => { try { sessionStorage.setItem("coach-client-tab", "programs"); } catch { /* not kept */ } onOpenClient(id); }}
+                onAnswered={(id) => setLookBacks(l => l.filter(x => x.clientId !== id))} />
             </div>
           </section>
         )}

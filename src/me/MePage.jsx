@@ -21,6 +21,7 @@ import { clearLive } from "../lib/live-workout";
 import { labelsFor, SetsReps } from "../programs/Designer";
 import { convertText } from "../lib/units";
 import { Progress } from "../clients/Progress";
+import { MeGoal } from "../clients/Goal";
 import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText, doneLine } from "../lib/workout-log";
@@ -737,6 +738,8 @@ export function MePage() {
         ) : tab === "progress" ? (
           <>
             <TabHead title="Progress" line="From the sessions you log." data-me-tab-head="progress" />
+            {/* Their goal with a date, at the top (Studio's prompt of 1 Jan 2027, Goal.jsx): they may change its words. */}
+            <MeGoal onSignedOut={signedOut} />
             {/* What they lifted in the last six months (Lifting.jsx; Glenn, 30 Dec 2026: "as part of their glance"). */}
             {me.lifting && <Lifting self lifting={me.lifting} units={me.units} />}
             {/* Their progress, as their trainer sees it (Glenn, 26 Dec 2026: "On the client's /me"). */}

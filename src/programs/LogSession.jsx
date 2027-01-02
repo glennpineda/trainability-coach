@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { SetPad, clockOf } from "./SetPad";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, Target, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
@@ -23,6 +23,7 @@ import { sleepWords } from "../lib/oura";
 import { toneOf } from "../oura/OuraParts";
 import { exerciseChange, earlierThan } from "../lib/compare";
 import { draftKey, readDraft, writeDraft, dropDraft, dropDrafts, draftSummary, sinceWords } from "../lib/log-drafts";
+import { kgText as goalKg } from "../lib/goals";
 
 /**
  * Logging a session (Run 1, I-14; Glenn, 19 Oct 2026: "Tick, open for
@@ -815,6 +816,17 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     apiRequest("GET", "/assistant").then(o => alive && setCanCheck(!!o.available)).catch(() => {});
     return () => { alive = false; };
   }, [self]);
+  /* The client's goal with a date (clients/Goal.jsx; Studio's prompt of 1 Jan 2027, its step 4): logging the goal's lift,
+     one line above the next set, "Towards 185 by Mar 30: try 175 × 1 today", with Use it, which fills that set. Only a
+     suggestion, never filled by itself; none when their trainer switched it off, on a day with pain written in, or
+     once the target is reached (the server's nudgeOf). Coach programs have no deload weeks to skip. */
+  const [goal, setGoal] = useState(null);
+  useEffect(() => {
+    if (existing || (!self && !program.clientId)) return undefined;
+    let alive = true;
+    apiRequest("GET", self ? "/me/goal" : `/clients/${program.clientId}/goal`).then(a => { if (alive && a.goal?.nudgeSet) setGoal(a.goal); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const set = (i, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const setSet = (i, k, patch) => { setTouched({ i, k }); writeSet(i, k, patch); };
   const writeSet = (i, k, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, sets: r.sets.map((s, n) => (n === k ? { ...s, ...patch } : s)) } : r)));
@@ -1260,6 +1272,23 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
       </button>
     </div>
   );
+  /* The goal's nudge (above): Use it fills the last working set while it is empty, else adds a set with it. */
+  const goalLine = (r, i) => {
+    if (!goal?.nudgeSet || r.e.exerciseId !== goal.exerciseId || rows.some(x => x.pain || x.paining)) return null;
+    const w = shownWeight(goal.nudgeSet.kg, units), reps = String(goal.nudgeSet.reps);
+    const use = () => {
+      const k = r.sets.length - 1, lastSet = r.sets[k];
+      if (lastSet && !lastSet.warmup && String(lastSet.reps ?? "").trim() === "" && String(lastSet.weight ?? "").trim() === "") setSet(i, k, { reps, weight: w, bw: false });
+      else if (r.sets.length < MAX_SETS) { lastSetOpen(i); setRows(rs => rs.map((x, j) => (j === i ? { ...x, sets: [...x.sets, { ...EMPTY_SET, reps, weight: w }] } : x))); setTouched({ i, k: r.sets.length }); }
+    };
+    return (
+      <div className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs" style={{ background: "var(--accent-soft)", color: "var(--ink)" }} data-log-goal-nudge="">
+        <Target size={15} className="flex-none" style={{ color: "var(--accent)" }} aria-hidden="true" />
+        <span className="flex-1 min-w-0">Towards {goalKg(goal.targetKg, units, false)} by {goal.text.by}: try <strong className="font-semibold">{w} × {reps}</strong> today</span>
+        <button type="button" className="cx-link text-xs flex-none" style={{ minHeight: 32 }} onClick={use} data-log-goal-use="">Use it</button>
+      </div>
+    );
+  };
   const singleCard = (i) => {
     const { r, t, summary, tickWords, last } = infoOf(i);
     let num = 0;
@@ -1311,6 +1340,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                         </div>
                         );
                       })}
+                      {goalLine(r, i)}
                       {r.sets.length < MAX_SETS && addRow(!r.sets.some(x => x.warmup), () => {
                         const w = r.sets.find(x => !x.warmup) || { ...EMPTY_SET, weight: shownWeight(r.planned.weightKg, units) };
                         const kg = kgFrom(w.weight, units);

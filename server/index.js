@@ -34,6 +34,8 @@ import * as handover from "./studio-handover.js";
 import * as passkeys from "./passkeys.js";
 import * as coachClients from "./coach-clients.js";
 import * as trainerSummary from "./trainer-summary.js";
+import * as goals from "./goals.js";
+import * as goalsLib from "../src/lib/goals.js";
 import * as today from "./today.js";
 import * as messages from "./messages.js";
 import * as billyQuestions from "./billy-questions.js";
@@ -1588,6 +1590,86 @@ const sessionsAnswer = async (clientId, user, req) => {
     ...(fromStudio === null ? { numbersMissing: true } : {}),
   };
 };
+/*
+ * A client's goal with a date (server/goals.js; Studio's prompt of 1 Jan 2027). Its numbers: the client's sessions
+ * logged in Coach and, for a Studio client, the session numbers Studio's trainers write (as the sessions above), and
+ * their body weights. For the trainer by their own Studio sign-in; for /me and the summary Studio reads, by the
+ * trainer's linked key (numbersByKey).
+ */
+const goalData = async (clientId, trainerId, logs, today) => ({
+  logs, today, units: await trainerSettings.unitsOf(trainerId),
+  weights: (await db.all(`SELECT weight FROM coach_measurements WHERE client_id = ? AND weight IS NOT NULL ORDER BY taken_on DESC, created_at DESC LIMIT 2`, [clientId])).map(r => Number(r.weight)),
+});
+const trainerGoalData = async (req, user, clientId) =>
+  goalData(clientId, user.id, studioNumbers.together(await workoutLogs.logsOf(clientId, user.id), (await studioSessions(req, user, clientId)) || []), dayOf(req));
+/* Studio's session numbers for a client, with the trainer's linked key (no one signed in: /me, the summary). Kept a
+   minute; none when the trainer isn't linked, the client is Coach's own, or Studio doesn't answer in 5 seconds. */
+const numbersKept = new Map();
+async function numbersByKey(trainerId, clientId) {
+  if (isId("client", clientId)) return [];
+  const k = `${trainerId}|${clientId}`, kept = numbersKept.get(k);
+  if (kept && kept.at > Date.now() - 60000) return kept.list;
+  const account = await db.get(`SELECT studio_key FROM coach_accounts WHERE studio_user_id = ? AND studio_key <> '' LIMIT 1`, [trainerId]);
+  const key = account ? studioLink.open(account.studio_key) : "";
+  if (!key) return [];
+  let list = [];
+  try {
+    const since = new Date(Date.now() - NUMBERS_DAYS * 864e5).toISOString().slice(0, 10);
+    const r = await fetch(`${STUDIO_ORIGIN}/api/clients/${encodeURIComponent(clientId)}/session-numbers?since=${since}`,
+      { headers: { Authorization: `Bearer ${key}`, "User-Agent": "Trainability Coach" }, redirect: "manual", signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      const rows = (await r.json())?.numbers;
+      const ids = new Map();
+      for (const name of studioNumbers.typedNames(rows || [])) ids.set(name, await library.matchName(trainerId, name));
+      list = studioNumbers.sessionsFrom(rows || [], { units: await trainerSettings.unitsOf(trainerId), ids });
+    } else r.body?.cancel();
+  } catch (err) { console.error(`Studio session numbers not read for a goal: ${err.message}`); }
+  numbersKept.set(k, { at: Date.now(), list });
+  return list;
+}
+const keyGoalData = async (clientId, trainerId, today) =>
+  goalData(clientId, trainerId, studioNumbers.together(await workoutLogs.logsOf(clientId, trainerId), await numbersByKey(trainerId, clientId)), today);
+const goalAnswer = async (req, user, clientId) => {
+  const data = await trainerGoalData(req, user, clientId);
+  return { goal: goals.view(await goals.liveOf(clientId, user.id), data), history: (await goals.historyOf(clientId, user.id)).map(g => goals.view(g, data)),
+    units: data.units, today: data.today, lookBackWeeks: goals.LOOK_BACK_WEEKS };
+};
+app.get("/api/clients/:client/goal", asSignedIn("GET /clients/goal", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  res.set("Cache-Control", "private, no-store");
+  res.json(await goalAnswer(req, user, req.params.client));
+}));
+/* Their best today for a measure not saved yet, for the editor's "Today: best 155 lb × 1, from logged sessions". */
+app.post("/api/clients/:client/goal/preview", asSignedIn("POST /clients/goal/preview", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const b = req.body || {};
+  const g = { kind: String(b.kind || ""), exerciseId: b.exerciseId ? String(b.exerciseId) : null, targetReps: Number(b.targetReps) || 1,
+    targetM: b.targetM ? Number(b.targetM) : null, targetSeconds: b.targetSeconds ? Number(b.targetSeconds) : null, targetKg: b.targetKg ? Number(b.targetKg) : null };
+  if (!["lift", "timed", "bodyweight", "sessions"].includes(g.kind)) return res.json({ best: null, text: "" });
+  const data = await trainerGoalData(req, user, req.params.client);
+  const best = goalsLib.bestOf(g, data);
+  res.json({ best, text: best ? goalsLib.valueText(g, best, data.units) : "" });
+}));
+app.put("/api/clients/:client/goal", asSignedIn("PUT /clients/goal", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const data = await trainerGoalData(req, user, req.params.client);
+  const checked = await goals.check(req.body, { trainerId: user.id, today: data.today });
+  if (checked.error) return res.status(400).json(checked);
+  await goals.save(req.params.client, trainerOf(user), checked.goal, data);
+  res.json(await goalAnswer(req, user, req.params.client));
+}));
+/* The look-back: Met it or Not yet, into its history. */
+app.post("/api/clients/:client/goal/answer", asSignedIn("POST /clients/goal/answer", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  if (!await goals.answer(req.params.client, user.id, req.body?.met === true, dayOf(req))) return res.status(404).json({ error: "There's no goal to look back on.", code: "no_goal" });
+  res.json(await goalAnswer(req, user, req.params.client));
+}));
+app.put("/api/clients/:client/goal/nudge", asSignedIn("PUT /clients/goal/nudge", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  if (!await goals.setNudge(req.params.client, user.id, req.body?.on !== false)) return res.status(404).json({ error: "There's no goal yet.", code: "no_goal" });
+  res.json(await goalAnswer(req, user, req.params.client));
+}));
+
 app.get("/api/clients/:client/sessions", asSignedIn("GET /clients/sessions", async (req, res, user) => {
   if (!await ownClient(req, res, user, req.params.client)) return;
   res.set("Cache-Control", "private, no-store");
@@ -1934,6 +2016,23 @@ app.delete("/api/me/sessions/:id", asClient("DELETE /me/sessions", async (req, r
 }));
 
 /* The welcome, once (Studio's POST /api/me/welcomed; Glenn, 26 Dec 2026: "Welcome note once"). */
+/* The client's own goal (server/goals.js), from their trainer, to their device's date: they may change only its words. */
+const meGoal = async (req, me) => {
+  const c = me.client;
+  const data = await keyGoalData(c.id, c.trainer_id, dayOf(req));
+  return { goal: goals.view(await goals.liveOf(c.id, c.trainer_id), data), units: data.units, today: data.today };
+};
+app.get("/api/me/goal", asClient("GET /me/goal", async (req, res, me) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json(await meGoal(req, me));
+}));
+app.put("/api/me/goal/words", asClient("PUT /me/goal/words", async (req, res, me) => {
+  const w = goals.checkWords(req.body?.words);
+  if (w.error) return res.status(400).json(w);
+  if (!w.words) return res.status(400).json({ error: "Write your goal in a few words.", code: "no_words" });
+  if (!await goals.setWords(me.client.id, me.client.trainer_id, w.words)) return res.status(404).json({ error: "Your trainer hasn't set a goal with you yet.", code: "no_goal" });
+  res.json(await meGoal(req, me));
+}));
 /* The client's own nutrition (server/nutrition.js): their targets and today's habits, to their device's date; and a tick. */
 app.get("/api/me/nutrition", asClient("GET /me/nutrition", async (req, res, me) => {
   const n = await nutrition.nutritionOf(me.client.id, dayOf(req));
@@ -2409,9 +2508,45 @@ app.get("/api/client-link/trainer-summary", linkRoute("client-link trainer summa
     if (keptIds.has(id) || (studioIds && !studioIds.has(id))) continue;
     perClient[id] = { ...o, url: `/clients/${encodeURIComponent(id)}` };
   }
+  /* Each client's goal (server/goals.js), and the look-backs due: today or past and not yet answered, oldest first. */
+  const { goalsOf, lookBacks } = await summaryGoals(trainerId, clients, today);
+  for (const [id, o] of Object.entries(perClient)) o.goal = goalsOf.get(id) || null;
   const self = await selfSummary(trainerId, today);
-  res.json({ lists: out.lists.map(({ ids: _, ...l }) => l), clients: perClient, ...(self ? { self } : {}) });
+  res.json({ lists: out.lists.map(({ ids: _, ...l }) => l), clients: perClient, lookBacks: lookBacks.filter(l => perClient[l.clientId]), ...(self ? { self } : {}) });
 }));
+/*
+ * The goals for the summary: `goal: { words, measure: { kind, exerciseId, name, target }, start, now, lookBack, onTrack,
+ * met, line }`, target, start and now in words in the trainer's units ("185 lb × 1"), `line` as Studio's card shows it
+ * ("Deadlift 170 of 185 lb · by Mar 30 · on track"). The live goal; with none, the last one looked back on (its met).
+ */
+async function summaryGoals(trainerId, clients, today) {
+  const live = await goals.liveByClient(trainerId), answered = await goals.lastAnsweredByClient(trainerId);
+  const names = new Map((clients || []).map(c => [c.id, trainerSummary.nameOf(c)]));
+  const goalsOf = new Map(), lookBacks = [];
+  for (const id of new Set([...live.keys(), ...answered.keys()])) {
+    if (clients && !names.has(id)) continue;
+    const g = live.get(id) || answered.get(id);
+    const data = await keyGoalData(id, trainerId, today);
+    const v = goals.view(g, data);
+    const lift = v.kind === "lift" && v.now;
+    const measureLine = v.kind === "words" ? "" : lift
+      ? `${v.exerciseName} ${goalsLib.shortText(v, v.now.kg, data.units)} of ${goalsLib.kgText(v.targetKg, data.units)}` : `${v.text.target}${v.text.now ? ` · now ${v.text.now}` : ""}`;
+    const state = !v.live ? (v.met ? "met" : "not met") : v.reached ? "reached" : v.onTrack === true ? "on track" : v.onTrack === false ? "behind" : "";
+    goalsOf.set(id, {
+      words: v.words,
+      measure: { kind: v.kind, exerciseId: v.exerciseId, name: v.exerciseName || null, target: v.kind === "words" ? null : v.text.target },
+      start: v.text.start || null, now: v.text.now || null, lookBack: v.lookBack, onTrack: v.live ? v.onTrack : null, met: v.live ? null : v.met,
+      line: [measureLine, `by ${v.text.by}`, state].filter(Boolean).join(" · ").slice(0, 120),
+    });
+    if (v.live && v.due) {
+      lookBacks.push({ clientId: id, name: names.get(id) || "", words: v.words, lookBack: v.lookBack,
+        start: v.text.start || null, now: v.text.now || null, target: v.kind === "words" ? null : v.text.target, reached: v.reached,
+        sessions: data.logs.filter(l => l.doneOn >= v.setOn && l.doneOn <= today).length, url: `/clients/${encodeURIComponent(id)}` });
+    }
+  }
+  lookBacks.sort((a, b) => (a.lookBack < b.lookBack ? -1 : a.lookBack > b.lookBack ? 1 : 0));
+  return { goalsOf, lookBacks };
+}
 /* The trainer's own training (trainer-summary.js selfOf), from their own page as /me reads it; null with none yet. */
 async function selfSummary(trainerId, today) {
   const c = await db.get(`SELECT * FROM coach_clients WHERE trainer_id = ? AND self = 1 AND archived = 0`, [trainerId]);
@@ -2424,6 +2559,21 @@ async function selfSummary(trainerId, today) {
   return trainerSummary.selfOf({ programs: shown, rows, logs, lifting: await progressOf.liftingFor({ logs, trainerId }),
     habits: n.habits.length ? n.week : null, weights, units: await trainerSettings.unitsOf(trainerId), today, programEvery: await trainerSettings.programEveryOf(trainerId) });
 }
+/* The goals whose look-back date has come, for At a glance's "Time to look back" (server/goals.js): the trainer's own
+   clients only, oldest first, each with whether it was reached. */
+app.get("/api/goals/due", asSignedIn("GET /goals/due", async (req, res, user) => {
+  const today = dayOf(req);
+  const mine = new Map((await myClients(req, user)).filter(c => !c.archived).map(c => [c.id, c]));
+  const due = [...(await goals.liveByClient(user.id)).values()].filter(g => g.lookBack <= today && mine.has(g.clientId))
+    .sort((a, b) => (a.lookBack < b.lookBack ? -1 : a.lookBack > b.lookBack ? 1 : 0));
+  const out = [];
+  for (const g of due) {
+    const v = goals.view(g, await trainerGoalData(req, user, g.clientId));
+    out.push({ clientId: g.clientId, words: v.words, target: v.kind === "words" ? "" : v.text.target, start: v.text.start || "", now: v.text.now || "", reached: v.reached, lookBack: v.lookBack, by: v.text.by });
+  }
+  res.set("Cache-Control", "private, no-store");
+  res.json({ due: out });
+}));
 /* The same lists for the signed-in trainer, for the Clients page a list's link opens (?noprogram=1 and the rest). */
 app.get("/api/summary", asSignedIn("GET /summary", async (req, res, user) => {
   const clients = (await myClients(req, user)).filter(c => !c.self && !c.archived);
@@ -4237,6 +4387,21 @@ app.post("/api/assistant", async (req, res) => {
             const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
             const list = sessionNumbers.forBilly(sessionNumbers.cutAnswer(raw), { units: u, today });
             return list.length ? { sessionNumbers: list } : {};
+          })(),
+          /* Their goal with a date (server/goals.js; the prompt of 1 Jan 2027, "only what the screens show"): the words,
+             the target, the start, now, the look-back date, on track or behind, and the goals before it, met or not. */
+          ...await (async () => {
+            const data = await trainerGoalData(req, user, client.id);
+            const g = goals.view(await goals.liveOf(client.id, user.id), data);
+            const before = (await goals.historyOf(client.id, user.id)).slice(0, 5).map(h => goals.view(h, data));
+            if (!g && !before.length) return { goal: "no goal set yet" };
+            const words = (v) => ({ words: v.words, ...(v.kind !== "words" ? { target: v.text.target } : {}), ...(v.text.start ? { start: v.text.start } : {}) });
+            return {
+              ...(g ? { goal: { ...words(g), ...(g.text.now ? { now: g.text.now } : {}), lookBack: g.lookBack, weeks: `${g.weeksIn} of ${g.weeks}`,
+                ...(g.kind !== "words" ? { standing: g.reached ? "reached" : g.onTrack === true ? "on track" : g.onTrack === false ? "behind" : "not yet measured" } : {}),
+                ...(g.due ? { lookBackDue: true } : {}) } } : { goal: "no goal set now" }),
+              ...(before.length ? { earlierGoals: before.map(h => ({ ...words(h), set: h.setOn, lookedBack: h.answeredOn, met: h.met })) } : {}),
+            };
           })(),
           /* No health tracker (Glenn, 29 Dec 2026: "Yes take Oura out of Billy"): Oura's API agreement, 4(d), bars giving
              its data to an AI model except through Oura's own MCP server, and WHOOP's terms want opt-in and more. Billy
