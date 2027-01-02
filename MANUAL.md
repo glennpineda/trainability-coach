@@ -1379,6 +1379,21 @@ clients' names and training: it is never kept in Coach or sent anywhere else.
 8. Anybody skipped can be brought in later: choose the same file again. People
    already done are under **Already brought in**, and are never brought in twice.
 
+Under **Also in the file**, both ticked to start with:
+
+- **Programs by other trainers**: the programs the other trainers made in the
+  old app go on your own record. Each program's description ends with who made
+  it, for example *Made by … in Studio 2 for a client, made Apr 4, 2017.*
+  (it never says which client).
+- **Your old store listings**: each of your programs that was in the old
+  Program Store becomes a template on **Templates**, with its store listing
+  filled in: the title, **About the program** from its description, the
+  category and the program's goal from the old type, its level, and the price.
+  None is put on sale: add a cover (the old photos can't come over) and send
+  it to the store as any other. Bring in your own programs above first. A
+  client's or another trainer's program that was in the old store gets its
+  template the same way.
+
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,
 `/private`, which is kept when the app is deployed again. Coach keeps its

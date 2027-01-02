@@ -22,6 +22,26 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Other trainers' programs and the old Program Store's listings from Studio 2** (2 Jan 2027; Glenn: "Bring over the other trainers programs as well and put it under mine. Just have a description or something who it came from.", and "We already build out some of these program store requirements such as a description field, so that we can just transfer these over. Take a look at what's on the old ProgramStore_T and go from there.")
+
+Build 1.0.395.
+
+Asked first whether descriptions come in: they do, as each program's notes. The old store: ProgramStore_T (id, program_id_FK, programType_id_FK, levelType_id_FK, price in dollars, photo path, status, created), ProgramType_T (Fat loss, Muscle building, Increase strength, Sports specific, Stretching and flexibility, Other), LevelType_T (Beginner, Intermediate, Advanced) and ProgramStorePayment_T (its sales, not brought over). No requirements table: requirements were written in the description. 26 listings: 17 of Glenn's own programs (Rep 3 was listed twice), 1 client program, 6 other trainers' and 2 of programs with no exercises.
+
+Other trainers: 93 programs with exercises by 14 trainers (49 by one; 62 made for a client, 31 for themselves or nobody; 9 copies; 1,888 exercises, 252 old names). 148 of the names weren't linked by the first two rounds (419 uses), nearly all typed freely ("Ez bar bicep curl", "Goblet squts", " Bosu burpee ", "Barb21's"): all linked to exercises already in the library, none new, in server/restore/studio2-library-3.json, with a few added names (australian pull-up, military press, flat barbell bench press, fly machine, bulgarian split squat, rear delt fly, barbell 21s). Not sent to Glenn as a list this time: no new exercises, and every one is an exercise the name plainly is, or its main movement (a thruster as Dumbbell squat, muscle-ups as Pull-up, Tire flip + sumo kb squat as Barbell power clean as before).
+
+The export (scripts/studio2-client-export.py) now also reads ProgramStore_T, ProgramType_T and LevelType_T: each client program ends with its listing or null ([type, level, price, on sale]); "others" holds [made by (first and last name from the people dump), for a client (0/1, never which), name, made on, description, days, listing]; "ownStore" holds [name, made on, listing] for Glenn's own listed programs. Its --mine check still gives his 29 programs byte for byte. Remade on his Mac: 308 client programs (1 listed), 93 others (6 listed, 14 makers, all named), 17 own listings.
+
+server/restore/studio2-clients.js: `listIt` sets a listed program's goal and level from its old listing (Fat loss → fat-loss, Muscle building → muscle, Increase strength → strength, Sports specific → power with category Sport, Stretching and flexibility → mobility; Other keeps the goal read from the name, and its category follows the goal), makes a template of it (programs.saveAsTemplate) and saves its Store listing (store-listing.js saveListing): title, About the program from the description, the price in cents (0 for free; 50 cents to $1,000 as Coach allows), the category. store_on stays 0: nothing is put on sale; Glenn adds a cover (the old photo paths point at files the dump doesn't hold) and sends each for review as any listing. The client step now lists a client's listed program too. `bringInOthers` puts the others' programs on his own record, notes ending "Made by <name> in Studio 2 for a client, made Apr 4, 2017." (or without "for a client"), their listings as templates, once (`others` in the setting). `bringInOwnListings` finds each of his own listed programs on his record by name and "From Studio 2, made <date>." in its notes (so Your programs from Studio 2 must be brought in first; it says so if none is found), takes the date line off for About, makes the templates, and counts any not found; once (`ownStore`). Both take back what they made if one fails. This also answers the question left at build 1.0.394: the store's type and level are used as the goal and level of the listed programs (The Grim: strength, intermediate, where the guess had been advanced).
+
+Routes: POST /api/restore/studio2-clients/others {programs} and /own-listings {listings}, Primary Master only, up to 4 MB. The check also returns `others` {programs, trainers, listed, done} and `listings` {own, clients, done}.
+
+Installation: under the people, **Also in the file**, two ticked rows: "Programs by other trainers" (N programs by N trainers, on your own record, each says who made it; N had a store listing) and "Your old store listings" (each becomes a template with its listing filled in, not on sale; bring in your own programs above first); "Brought in" once done. The button counts the others' programs too (or reads "Bring in the listings"), the question names each part, and the result says each.
+
+Checks: test/studio2-clients.test.mjs extended (the third round's 148 links exist; the check's counts; Strength 101's goal and level from its listing, not its name, its template not on sale with title, about, 900 cents and Strength; the others with who made them and "for a client", a free listing in Fat loss, once; own listings refused before his own programs, then 2 made and 1 not found, The Grim's level from the store, About without the date line, F19 at $9, once). Every one of the others' 252 names is linked. Screenshots with made-up people. check-docs, check-ui, build, npm test.
+
+Files: scripts/studio2-client-export.py, server/restore/studio2-clients.js, server/restore/studio2-library-3.json, server/index.js, src/tabs/InstallationTab.jsx, test/studio2-clients.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Client programs from Studio 2, with an upload page on Installation** (2 Jan 2027; Glenn: "What about the workout programs I've created for my clients from Studio 2. Are we able to restore those too and connect them with the clients I'm imported here?", "We probably just have to match them by name since we don't have the same user IDs", "For all of them, some of my clients are archived, but they are still here", then "Approve the list, build the upload page", and "There's also giant sets there, which is just all in the same group")
 
 Build 1.0.394.
@@ -4847,6 +4867,21 @@ clients' names and training: it is never kept in Coach or sent anywhere else.
    superset, three or more as a giant set.
 8. Anybody skipped can be brought in later: choose the same file again. People
    already done are under **Already brought in**, and are never brought in twice.
+
+Under **Also in the file**, both ticked to start with:
+
+- **Programs by other trainers**: the programs the other trainers made in the
+  old app go on your own record. Each program's description ends with who made
+  it, for example *Made by … in Studio 2 for a client, made Apr 4, 2017.*
+  (it never says which client).
+- **Your old store listings**: each of your programs that was in the old
+  Program Store becomes a template on **Templates**, with its store listing
+  filled in: the title, **About the program** from its description, the
+  category and the program's goal from the old type, its level, and the price.
+  None is put on sale: add a cover (the old photos can't come over) and send
+  it to the store as any other. Bring in your own programs above first. A
+  client's or another trainer's program that was in the old store gets its
+  template the same way.
 
 **Where files are saved.** Files Coach keeps are written to one folder on the
 server. The app chooses one by itself: on the host, its Private Storage,

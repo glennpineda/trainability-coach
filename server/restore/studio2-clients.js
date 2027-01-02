@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import * as store from "../iq-store.js";
 import * as programs from "../programs.js";
-import { all, run } from "../db.js";
+import { all, get, run } from "../db.js";
+import { listingOf, saveListing } from "../store-listing.js";
 import { getSetting, setSetting } from "../settings.js";
 import { libraryChanges, DAY_KIND, day, doseOf } from "./studio2.js";
 
@@ -26,10 +27,22 @@ import { libraryChanges, DAY_KIND, day, doseOf } from "./studio2.js";
  *
  * Who has been brought in is kept in `studio2_client_programs` (coach_settings), by old id, so a person is never
  * brought in twice and somebody skipped can be brought in later with the same file.
+ *
+ * Then (Glenn, 2 Jan 2027: "Bring over the other trainers programs as well and put it under mine. Just have a
+ * description or something who it came from", and "We already build out some of these program store requirements
+ * such as a description field, so that we can just transfer these over. Take a look at what's on the old
+ * ProgramStore_T and go from there"):
+ *   others    the 93 programs other trainers made in the old app, onto his own record, each saying who made it and
+ *             whether it was for a client (never which); their old names linked by studio2-library-3.json.
+ *   listings  the first Program Store's listings (ProgramStore_T): each listed program, his own, a client's or another
+ *             trainer's, gets a template with its Store listing filled in: the title, About the program from the
+ *             description, the category and the program's goal from the old type, its level, and the price. Not put on
+ *             sale: he adds a cover (the old photos are paths the dump doesn't hold) and sends it for review as any.
+ *             His own listed programs are found on his record, brought in by Your programs from Studio 2 first.
  */
 
 const DONE = "studio2_client_programs";
-const FILES = ["studio2-library.json", "studio2-library-2.json"];
+const FILES = ["studio2-library.json", "studio2-library-2.json", "studio2-library-3.json"];
 
 /* Its changes applied to a copy of the library, to work out the next file against. */
 function applied(now, changes) {
@@ -62,6 +75,32 @@ export function library(now = store.current()) {
     return null;
   };
   return { changes, link, counts };
+}
+
+/* The first Program Store's types, as Coach's goal and store category; Other keeps the goal read from the name. */
+const TYPES = {
+  "Fat loss": ["fat-loss", "fat-loss"], "Muscle building": ["muscle", "muscle"], "Increase strength": ["strength", "strength"],
+  "Sports specific": ["power", "sport"], "Stretching and flexibility": ["mobility", "mobility"],
+};
+const LEVELS = { Beginner: "beginner", Intermediate: "intermediate", Advanced: "advanced" };
+
+/*
+ * A listed program's goal and level from its old listing, and a template of it with the listing filled in. Returns
+ * the template's id.
+ */
+async function listIt(user, programId, [type, level, price], description) {
+  const [goal, category] = TYPES[type] || [];
+  if (goal) await run(`UPDATE coach_programs SET goal = ? WHERE id = ?`, [goal, programId]);
+  if (LEVELS[level]) await run(`UPDATE coach_programs SET level = ? WHERE id = ?`, [LEVELS[level], programId]);
+  const program = await get(`SELECT * FROM coach_programs WHERE id = ?`, [programId]);
+  const templateId = await programs.saveAsTemplate(user, program, program.name);
+  const template = await get(`SELECT * FROM coach_programs WHERE id = ?`, [templateId]);
+  const cents = Math.round(Number(price) * 100);
+  await saveListing(template, {
+    ...listingOf(template), title: program.name.slice(0, 60), about: String(description || "").slice(0, 2000),
+    priceCents: cents >= 50 ? Math.min(cents, 100000) : 0, ...(category ? { category } : {}),
+  });
+  return templateId;
 }
 
 export async function done() {
@@ -122,7 +161,11 @@ export async function check(file, clients) {
       clientId: match?.id || "", how, done: had.people[oldId] || null,
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
+  for (const o of file.others || []) for (const d of o[5] || []) for (const x of d[2]) if (!link(x[0])) unknown.add(x[0]);
+  const others = file.others || [];
   return {
+    others: { programs: others.length, trainers: new Set(others.map(o => o[0])).size, listed: others.filter(o => o[6]).length, done: had.others || null },
+    listings: { own: (file.ownStore || []).length, clients: file.programs.filter(p => p[5]).length, done: had.ownStore || null },
     people, unknown: [...unknown],
     clients: clients.map(c => ({ id: c.id, name: fullName(c), email: c.email || "", archived: !!c.archived })).sort((a, b) => a.name.localeCompare(b.name)),
   };
@@ -143,7 +186,10 @@ export async function bringIn(user, oldId, client, items) {
   if (changes.length) history = await store.change(changes, user, `From Studio 2, your client programs: ${counts.exercises} new exercises, new names on ${counts.named}`);
   const made = [];
   try {
-    for (const program of items) await one(user, client, program, link, made);
+    for (const program of items) {
+      const id = await one(user, client, program, link, made);
+      if (id && program[5]) made.push(await listIt(user, id, program[5], program[3]));
+    }
   } catch (err) {
     /* The ones made for them so far are taken back, so trying again makes no doubles. */
     for (const id of made) for (const t of ["coach_program_exercises", "coach_program_days", "coach_program_history"]) await run(`DELETE FROM ${t} WHERE program_id = ?`, [id]);
@@ -151,19 +197,20 @@ export async function bringIn(user, oldId, client, items) {
     throw err;
   }
   const now = await done();
-  now.people[oldId] = { at: new Date().toISOString(), clientId: client.id, programs: made.length };
-  now.programs = (now.programs || 0) + made.length;
+  const count = items.filter(p => p[4].some(d => d[2].length)).length;
+  now.people[oldId] = { at: new Date().toISOString(), clientId: client.id, programs: count };
+  now.programs = (now.programs || 0) + count;
   if (history) now.library = { at: new Date().toISOString(), counts, history };
   await setSetting(DONE, JSON.stringify(now));
-  return { made: made.length, library: changes.length ? counts : null };
+  return { made: count, library: changes.length ? counts : null };
 }
 
 /* One program, with its days and exercises, its id put in `made` as soon as it is made; none when it has no exercise. */
-async function one(user, client, [, name, madeOn, description, days], link, made) {
+async function one(user, client, [, name, madeOn, description, days], link, made, from = "From Studio 2") {
   const kept = days.filter(d => d[2].length);
-  if (!kept.length) return;
+  if (!kept.length) return null;
   const goal = goalOf(name, description);
-  const notes = [description, `From Studio 2, made ${day(madeOn)}.`].filter(Boolean).join("\n\n");
+  const notes = [description, `${from}, made ${day(madeOn)}.`].filter(Boolean).join("\n\n");
   const id = await programs.create(user.id, client, "", {
     name: name || "Program", goal, level: levelOf(name, description), notes: notes.slice(0, 2000), kind: goal === "mobility" ? "mobility" : "own",
     days: kept.map(d => ({ name: (d[0] || "Day").slice(0, 60), kind: DAY_KIND(name, d[0] || "", goal) })),
@@ -180,4 +227,69 @@ async function one(user, client, [, name, madeOn, description, days], link, made
       await programs.addExercise({ id }, dayRows[i].id, link(item[0]), dose);
     }
   }
+  return id;
+}
+
+/* What the library needs first, and the old names it can't place, for a set of programs whose days are at `at`. */
+async function ready(user, programsList, at) {
+  if (!store.isLive()) throw new Error("The library's database isn't ready, so nothing was brought in. Try again in a minute.");
+  const { changes, link, counts } = library();
+  const missing = [...new Set(programsList.flatMap(p => (p[at] || []).flatMap(d => d[2].map(x => x[0]))).filter(n => !link(n)))];
+  if (missing.length) throw new Error(`Not in the library yet: ${missing.slice(0, 5).join(", ")}. Nothing was brought in.`);
+  const history = changes.length ? await store.change(changes, user, `From Studio 2: ${counts.exercises} new exercises, new names on ${counts.named}`) : null;
+  return { link, counts: changes.length ? counts : null, history };
+}
+const takeBack = async (made) => {
+  for (const id of made) for (const t of ["coach_program_exercises", "coach_program_days", "coach_program_history"]) await run(`DELETE FROM ${t} WHERE program_id = ?`, [id]);
+  for (const id of made) await run(`DELETE FROM coach_programs WHERE id = ?`, [id]);
+};
+
+/**
+ * The other trainers' programs onto `self`, their own record: [made by, for a client, name, made on, description, days,
+ * listing] each. Once.
+ */
+export async function bringInOthers(user, self, items) {
+  const had = await done();
+  if (had.others) throw new Error("The other trainers' programs have already been brought in.");
+  const { link, counts, history } = await ready(user, items, 5);
+  const made = [];
+  let count = 0;
+  try {
+    for (const [by, forClient, ...program] of items) {
+      const id = await one(user, self, ["", ...program.slice(0, 4)], link, made, `Made by ${by} in Studio 2${Number(forClient) ? " for a client" : ""}`);
+      if (!id) continue;
+      count++;
+      if (program[4]) made.push(await listIt(user, id, program[4], program[2]));
+    }
+  } catch (err) { await takeBack(made); throw err; }
+  const now = await done();
+  now.others = { at: new Date().toISOString(), programs: count };
+  if (history) now.library = { at: new Date().toISOString(), counts, history };
+  await setSetting(DONE, JSON.stringify(now));
+  return { made: count, library: counts };
+}
+
+/**
+ * Their own listed programs, as brought in on `selfId` by Your programs from Studio 2: [name, made on, listing] each,
+ * found by name and the date in its notes. Once; those not found are counted.
+ */
+export async function bringInOwnListings(user, selfId, rows) {
+  const had = await done();
+  if (had.ownStore) throw new Error("Your old store listings have already been brought in.");
+  const made = [];
+  let missing = 0;
+  try {
+    for (const [name, madeOn, listing] of rows) {
+      const found = await get(`SELECT id, notes FROM coach_programs WHERE client_id = ? AND template = 0 AND name = ? AND notes LIKE ? ORDER BY created_at LIMIT 1`,
+        [selfId, name, `%From Studio 2, made ${day(madeOn)}.%`]);
+      if (!found) { missing++; continue; }
+      const about = found.notes.replace(/\s*From Studio 2, made [^.]*\.\s*$/, "");
+      made.push(await listIt(user, found.id, listing, about));
+    }
+  } catch (err) { await takeBack(made); throw err; }
+  if (!made.length && missing) throw new Error("Bring in your own programs from Studio 2 first, above.");
+  const now = await done();
+  now.ownStore = { at: new Date().toISOString(), listings: made.length, missing };
+  await setSetting(DONE, JSON.stringify(now));
+  return { listings: made.length, missing };
 }

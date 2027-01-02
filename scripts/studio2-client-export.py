@@ -21,6 +21,12 @@ exercise, and for each of those clients only their first name, last name and ema
                   [[old exercise, name as written there ("" if the same), sets, reps ("30 s" or "15 min" when timed),
                     tempo, intensity, rest seconds, joined to the one before (0/1: the same superset group), note]]]]]]}
 
+Each client program ends with its store listing, or null: [type, level, price in dollars, on sale (0/1)] from the
+first Program Store (ProgramStore_T, ProgramType_T, LevelType_T).
+
+    "others": [[made by, for a client (0/1), name, made on, description, days, store]]   other trainers' programs
+    "ownStore": [[name, made on, store]]                                                   Glenn's own listed programs
+
 The program part is the same shape as server/restore/studio2-programs.json (Glenn's own), and `--mine` writes his own
 programs that way, to check this reads the old tables as that file was read.
 """
@@ -28,7 +34,7 @@ import json, os, re, sys
 
 GLENN = "gln001pin002"
 TIMED = {"tva246lrj642", "tva468uyt864", "tva579qbg975"}  # Timed strength, Timed endurance, Cardio (VariableType_T)
-TABLES = ["Program_T", "Workout_T", "WorkoutExercise_T", "Exercise_T", "User_T"]
+TABLES = ["Program_T", "Workout_T", "WorkoutExercise_T", "Exercise_T", "ProgramStore_T", "ProgramType_T", "LevelType_T", "User_T"]
 
 TOKEN = re.compile(r"\(|\)|'(?:[^'\\]|\\.|'')*'|NULL|-?[0-9][0-9.eE+-]*")
 
@@ -114,7 +120,7 @@ def main():
     if not args:
         sys.exit(__doc__)
     src = os.path.expanduser(args[0])
-    d = json.load(open(src)) if src.endswith(".json") else read_dump(src, TABLES[:4])
+    d = json.load(open(src)) if src.endswith(".json") else read_dump(src, TABLES[:7])
     if not mine:
         # The people are in the old app's other database (Studio's migration reads them from "users"): its own dump.
         if len(args) < 2:
@@ -136,16 +142,32 @@ def main():
         print(f"{len(out)} of your own programs written to {dest}")
         return
     theirs = [p for p in by_glenn if p.get("client_user_id_FK") not in (None, "", GLENN) and has_items(p)]
+    # The first Program Store: each listed program's type, level, price in dollars and whether it was on sale.
+    types = {t["id"]: t["name"] for t in d["ProgramType_T"]}
+    levels = {t["id"]: t["name"] for t in d["LevelType_T"]}
+    store = {}
+    for s in sorted(d["ProgramStore_T"], key=lambda s: s.get("created") or ""):
+        store[s["program_id_FK"]] = [types.get(s["programType_id_FK"], ""), levels.get(s["levelType_id_FK"], ""), num(s.get("price")), num(s.get("status"))]
     users = {u["id"]: u for u in d["User_T"]}
     clients = {}
     for p in theirs:
         u = users.get(p["client_user_id_FK"]) or {}
         clients[p["client_user_id_FK"]] = [(u.get("firstname") or "").strip(), (u.get("lastname") or "").strip(), (u.get("email") or "").strip().lower()]
+    # Other trainers' programs, for Glenn's own record: who made each, and whether it was for a client (never who).
+    maker = lambda p: p.get("created_user_id_FK") or p.get("professional_user_id_FK") or ""
+    others = [p for p in d["Program_T"] if GLENN not in (p.get("professional_user_id_FK"), p.get("created_user_id_FK")) and has_items(p)]
+    others.sort(key=lambda p: (p.get("created") or "", p["id"]))
+    who = lambda uid: " ".join(x for x in [((users.get(uid) or {}).get("firstname") or "").strip(), ((users.get(uid) or {}).get("lastname") or "").strip()] if x) or "another trainer"
+    listed = [p for p in by_glenn if p.get("client_user_id_FK") == GLENN and has_items(p) and p["id"] in store]
     out = {"kind": "studio2-client-programs", "version": 1, "clients": clients,
-           "programs": [[p["client_user_id_FK"], *program_of(p, workouts, items, exercises)] for p in theirs]}
+           "programs": [[p["client_user_id_FK"], *program_of(p, workouts, items, exercises), store.get(p["id"])] for p in theirs],
+           "others": [[who(maker(p)), 1 if p.get("client_user_id_FK") not in (None, "", maker(p), p.get("professional_user_id_FK")) else 0,
+                       *program_of(p, workouts, items, exercises), store.get(p["id"])] for p in others],
+           "ownStore": [[(p.get("name") or "").strip(), (p.get("created") or "")[:10], store[p["id"]]] for p in listed]}
     dest = os.path.join(os.path.dirname(src), "studio2-client-programs.json")
     json.dump(out, open(dest, "w"), ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(out['programs'])} programs for {len(clients)} clients written to {dest}")
+    print(f"{len(out['programs'])} programs for {len(clients)} clients, {len(out['others'])} by other trainers and "
+          f"{len(out['ownStore'])} of your own store listings written to {dest}")
 
 
 if __name__ == "__main__":

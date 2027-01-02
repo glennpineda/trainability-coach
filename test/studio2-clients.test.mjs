@@ -76,11 +76,16 @@ const FILE = {
       ]],
       ["Empty", "", []],
     ]],
-    ["old1", "Strength 101", "2016-05-01", "", [["Full body", "", [ex("Barbell Deadlift", "", "5", "5")]]]],
+    ["old1", "Strength 101", "2016-05-01", "Five by five.", [["Full body", "", [ex("Barbell Deadlift", "", "5", "5")]]], ["Increase strength", "Intermediate", 9, 1]],
     ["old2", "Mobility", "2015-01-02", "Stretch and foam roll.", [["Day 1", "", [ex("Side Plank", "", "2", "30 s")]]]],
     ["old3", "Old", "2015-02-02", "", [["Day 1", "", [ex("Machine Pull-up", "", "3", "8")]]]],
     ["old4", "Lost", "2015-02-02", "", [["Day 1", "", [ex("Machine Pull-up", "", "3", "8")]]]],
   ],
+  others: [
+    ["Pat Doe", 1, "Arm Day", "2017-04-04", "Pump.", [["Arms", "", [ex("Ez bar bicep curl", "", "3", "12"), ex("Skullcrushers", "", "3", "12", 1)]]], null],
+    ["Pat Doe", 0, "Burner", "2018-01-01", "Sweat it out.", [["Go", "", [ex(" Bosu burpee ", "", "3", "10"), ex("Goblet squts", "", "3", "12")]]], ["Fat loss", "Beginner", 0, 1]],
+  ],
+  ownStore: [["The Grim", "2015-06-20", ["Increase strength", "Intermediate", 0, 1]], ["F19", "2019-07-10", ["Muscle building", "Advanced", 9, 1]], ["Not there", "2010-01-01", ["Other", "Beginner", 0, 0]]],
 };
 const person = (oldId) => FILE.programs.filter(p => p[0] === oldId);
 
@@ -90,6 +95,9 @@ test("both rounds' old names are linked, and the second round's ids are fresh", 
   for (const x of L2.exercises) assert.equal(there.has(x.id), false, x.id);
   for (const id of Object.values(L2.links)) assert.ok(there.has(id) || L2.exercises.some(x => x.id === id), id);
   assert.equal(Object.keys(L2.links).length, 234);
+  const L3 = JSON.parse(fs.readFileSync(path.join(ROOT, "server/restore/studio2-library-3.json"), "utf8"));
+  assert.equal(Object.keys(L3.links).length, 148);
+  for (const id of Object.values(L3.links)) assert.ok(there.has(id) || L2.exercises.some(x => x.id === id), id);
   for (const n of Object.keys(L2.links)) assert.equal(L1.links[n], undefined, `only in one round: ${n}`);
 });
 
@@ -114,6 +122,8 @@ test("matched by email, then name; each person once onto the client chosen", asy
   assert.equal(by.old3.clientId, "", "two clients with that name: asked");
   assert.equal(by.old4.clientId, "");
   assert.deepEqual(r.body.unknown, []);
+  assert.deepEqual(r.body.others, { programs: 2, trainers: 1, listed: 1, done: null });
+  assert.deepEqual(r.body.listings, { own: 3, clients: 1, done: null });
   assert.equal(r.body.clients.length, 4, "their own record left out");
   assert.equal(r.body.clients.find(c => c.name === "Alex Kim").archived, true);
 
@@ -122,13 +132,21 @@ test("matched by email, then name; each person once onto the client chosen", asy
   r = await call("POST", "/restore/studio2-clients/person", { oldId: "old1", clientId: by.old1.clientId, programs: person("old1") });
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 600));
   assert.equal(r.body.made, 2);
-  assert.equal(r.body.library.exercises, 35, "both rounds: 30 and 5");
+  assert.equal(r.body.library.exercises, 35, "the rounds: 30, 5 and none");
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_iq_docs WHERE kind = 'exercise'`).get().n, before + 35);
   const rows = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? ORDER BY created_at`).all(by.old1.clientId);
   assert.equal(rows.length, 2);
   assert.equal(rows.filter(p => Number(p.current)).length, 0, "none made current");
   const burner = rows.find(p => p.name === "Fat Burner");
-  assert.equal(burner.goal, "fat-loss"); assert.equal(rows.find(p => p.name === "Strength 101").level, "beginner");
+  assert.equal(burner.goal, "fat-loss");
+  /* Strength 101 was in the old store: its goal and level from there (not "beginner" from its name), and a template
+     with the listing filled in, not on sale. */
+  const s101 = rows.find(p => p.name === "Strength 101");
+  assert.equal(s101.goal, "strength"); assert.equal(s101.level, "intermediate");
+  const tpl = db.prepare(`SELECT * FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(s101.id);
+  assert.ok(tpl, "a template of it"); assert.equal(Number(tpl.store_on), 0, "not on sale");
+  const listing = JSON.parse(tpl.store_listing);
+  assert.equal(listing.title, "Strength 101"); assert.equal(listing.about, "Five by five."); assert.equal(listing.priceCents, 900); assert.equal(listing.category, "strength");
   assert.match(burner.notes, /Four weeks to lean out\.\s+From Studio 2, made Mar 4, 2016\./);
   const days = db.prepare(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos`).all(burner.id);
   assert.deepEqual(days.map(d => d.name), ["Day 1: Legs", "Day 2: Circuit"], "the empty day left out");
@@ -159,9 +177,39 @@ test("matched by email, then name; each person once onto the client chosen", asy
   r = await call("GET", "/restore/studio2-clients");
   assert.deepEqual(r.body, { people: 2, programs: 3 });
 
+  /* The other trainers' programs, on their own record, saying who made them; once. */
+  assert.equal((await call("POST", "/restore/studio2-clients/others", { programs: [["x"]] })).status, 400);
+  r = await call("POST", "/restore/studio2-clients/others", { programs: FILE.others });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.made, 2);
+  const self = db.prepare(`SELECT id FROM coach_clients WHERE self = 1`).get().id;
+  const arm = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? AND name = 'Arm Day'`).get(self);
+  assert.match(arm.notes, /Pump\.\s+Made by Pat Doe in Studio 2 for a client, made Apr 4, 2017\./);
+  const burn = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? AND name = 'Burner'`).get(self);
+  assert.match(burn.notes, /Made by Pat Doe in Studio 2, made Jan 1, 2018\./);
+  assert.equal(burn.level, "beginner");
+  const bl = JSON.parse(db.prepare(`SELECT store_listing FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(burn.id).store_listing);
+  assert.equal(bl.priceCents, 0, "free"); assert.equal(bl.category, "fat-loss");
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_program_exercises WHERE program_id = ?`).get(arm.id).n, 2);
+  r = await call("POST", "/restore/studio2-clients/others", { programs: FILE.others });
+  assert.equal(r.status, 400); assert.match(r.body.error, /already been brought in/);
+
+  /* Their own listings need their own programs first. */
+  r = await call("POST", "/restore/studio2-clients/own-listings", { listings: FILE.ownStore });
+  assert.equal(r.status, 400); assert.match(r.body.error, /own programs from Studio 2 first/);
+
   /* And their own programs after: the library's first round already there. */
   r = await call("POST", "/restore/studio2");
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 400));
   assert.equal(r.body.done.programs, 29); assert.equal(r.body.done.library.exercises, 0);
+  r = await call("POST", "/restore/studio2-clients/own-listings", { listings: FILE.ownStore });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(r.body, { listings: 2, missing: 1 });
+  const grim = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? AND name = 'The Grim' AND template = 0`).get(self);
+  assert.equal(grim.goal, "strength"); assert.equal(grim.level, "intermediate", "the store's level, not the guess");
+  const gl = JSON.parse(db.prepare(`SELECT store_listing FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(grim.id).store_listing);
+  assert.equal(gl.title, "The Grim"); assert.doesNotMatch(gl.about, /From Studio 2/); assert.ok(gl.about.length > 20, gl.about);
+  const f19 = db.prepare(`SELECT id FROM coach_programs WHERE client_id = ? AND name = 'F19' AND template = 0`).get(self);
+  assert.equal(JSON.parse(db.prepare(`SELECT store_listing FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(f19.id).store_listing).priceCents, 900);
+  r = await call("POST", "/restore/studio2-clients/own-listings", { listings: FILE.ownStore });
+  assert.equal(r.status, 400); assert.match(r.body.error, /already been brought in/);
   db.close();
 });

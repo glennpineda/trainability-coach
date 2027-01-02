@@ -277,6 +277,7 @@ function OldClientPrograms({ onSignedOut }) {
   const [file, setFile] = useState(null);
   const [check, setCheck] = useState(null);
   const [pick, setPick] = useState({});
+  const [extra, setExtra] = useState({ others: true, listings: true });
   const [asking, setAsking] = useState(false);
   const [going, setGoing] = useState(null);
   const [result, setResult] = useState(null);
@@ -297,6 +298,7 @@ function OldClientPrograms({ onSignedOut }) {
       const r = await apiRequest("POST", "/restore/studio2-clients", { file: parsed });
       setFile(parsed); setCheck(r);
       setPick(Object.fromEntries(r.people.filter(p => !p.done).map(p => [p.oldId, p.clientId])));
+      setExtra({ others: !!r.others?.programs && !r.others.done, listings: !!r.listings?.own && !r.listings.done });
     } catch (err) { failed(err); }
   };
   if (!had) return null;
@@ -308,13 +310,25 @@ function OldClientPrograms({ onSignedOut }) {
   const twice = new Set((check?.clients || []).map(c => c.name).filter((n, i, all) => all.indexOf(n) !== i));
   const options = [{ value: "", label: "Skip them" }, ...(check?.clients || []).map(c => ({ value: c.id,
     label: `${c.name}${twice.has(c.name) && c.email ? ` · ${c.email}` : ""}${c.archived ? " (archived)" : ""}` }))];
+  /* The other trainers' programs and their own old listings, when ticked and not done. */
+  const others = check?.others?.programs && !check.others.done && extra.others ? check.others : null;
+  const listings = check?.listings?.own && !check.listings.done && extra.listings ? check.listings : null;
+  const total = chosen.reduce((n, p) => n + p.programs, 0) + (others?.programs || 0);
+  const steps = chosen.length + (others ? 1 : 0) + (listings ? 1 : 0);
   const bring = async () => {
     setAsking(false); setError("");
-    let made = 0, done = 0;
+    let made = 0, done = 0, theirs = 0, listed = null;
     const missed = [];
+    const step = async (at, label, fn) => {
+      setGoing({ at, of: steps });
+      try { return await fn(); } catch (err) {
+        if (err.status === 401) { onSignedOut?.(); throw err; }
+        missed.push(`${label}: ${err.message}`); return null;
+      }
+    };
     for (let i = 0; i < chosen.length; i++) {
       const p = chosen[i];
-      setGoing({ at: i + 1, of: chosen.length });
+      setGoing({ at: i + 1, of: steps });
       try {
         const r = await apiRequest("POST", "/restore/studio2-clients/person", { oldId: p.oldId, clientId: pick[p.oldId], programs: file.programs.filter(x => x[0] === p.oldId) });
         made += r.made; done++;
@@ -323,8 +337,12 @@ function OldClientPrograms({ onSignedOut }) {
         missed.push(`${p.name}: ${err.message}`);
       }
     }
+    try {
+      if (others) theirs = (await step(chosen.length + 1, "The other trainers' programs", () => apiRequest("POST", "/restore/studio2-clients/others", { programs: file.others })))?.made || 0;
+      if (listings) listed = await step(steps, "Your old store listings", () => apiRequest("POST", "/restore/studio2-clients/own-listings", { listings: file.ownStore }));
+    } catch { return; }
     setGoing(null);
-    setResult({ made, done, missed });
+    setResult({ made, done, missed, theirs, listed });
     setHad(await apiRequest("GET", "/restore/studio2-clients").catch(() => had));
     setCheck(null); setFile(null); setName("");
   };
@@ -387,9 +405,41 @@ function OldClientPrograms({ onSignedOut }) {
             <h3 className="text-sm font-semibold mt-3">Already brought in</h3>
             <ul className="divide-y" style={{ borderColor: "var(--line)" }}>{people.filter(p => p.done).map(row)}</ul>
           </>)}
-          {open.length > 0 && <button type="button" className="cx-btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-2 mt-3" disabled={!chosen.length}
+          {(check.others?.programs > 0 || check.listings?.own > 0) && (<>
+            <h3 className="text-sm font-semibold mt-3">Also in the file</h3>
+            <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
+              {check.others?.programs > 0 && (
+                <li className="py-2.5 flex items-start gap-3" data-old-others="">
+                  {check.others.done ? <span className="text-xs mt-0.5 shrink-0 order-2 ml-auto" style={muted}>Brought in</span>
+                    : <input type="checkbox" className="mt-1 w-4 h-4 shrink-0" style={{ accentColor: "var(--accent)" }} checked={extra.others}
+                      onChange={e => setExtra(was => ({ ...was, others: e.target.checked }))} aria-label="Bring in the other trainers' programs" />}
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">Programs by other trainers</div>
+                    <div className="text-xs" style={muted}>
+                      {`${check.others.programs} programs by ${check.others.trainers} trainers, on your own record. Each says who made it.`}
+                      {check.others.listed > 0 && ` ${check.others.listed} had a store listing.`}
+                    </div>
+                  </div>
+                </li>
+              )}
+              {check.listings?.own > 0 && (
+                <li className="py-2.5 flex items-start gap-3" data-old-listings="">
+                  {check.listings.done ? <span className="text-xs mt-0.5 shrink-0 order-2 ml-auto" style={muted}>Brought in</span>
+                    : <input type="checkbox" className="mt-1 w-4 h-4 shrink-0" style={{ accentColor: "var(--accent)" }} checked={extra.listings}
+                      onChange={e => setExtra(was => ({ ...was, listings: e.target.checked }))} aria-label="Bring in your old store listings" />}
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">Your old store listings</div>
+                    <div className="text-xs" style={muted}>
+                      {`${check.listings.own} of your own programs ${check.listings.own === 1 ? "was" : "were"} in the old store. Each becomes a template with its listing filled in (about, category, level, price), not on sale. Bring in your own programs above first.`}
+                    </div>
+                  </div>
+                </li>
+              )}
+            </ul>
+          </>)}
+          {(open.length > 0 || others || listings) && <button type="button" className="cx-btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-2 mt-3" disabled={!steps}
             onClick={() => setAsking(true)} data-old-clients-bring="">
-            <Archive size={16} aria-hidden="true" /> {`Bring in ${chosen.reduce((n, p) => n + p.programs, 0)} programs`}
+            <Archive size={16} aria-hidden="true" /> {total ? `Bring in ${total} programs` : "Bring in the listings"}
           </button>}
         </div>
       )}
@@ -400,7 +450,9 @@ function OldClientPrograms({ onSignedOut }) {
       )}
       {result && (
         <div className="text-sm mt-3" data-old-clients-done="">
-          {result.made} programs brought in for {result.done} {result.done === 1 ? "person" : "people"}. They are on each client's Programs.
+          {result.done > 0 && `${result.made} programs brought in for ${result.done} ${result.done === 1 ? "person" : "people"}. They are on each client's Programs. `}
+          {result.theirs > 0 && `${result.theirs} programs by other trainers are on your own record. `}
+          {result.listed && `${result.listed.listings} of your old store listings are on Templates, not on sale.`}
           {result.missed.length > 0 && (<>
             <div className="mt-2" style={{ color: "var(--ember)" }}>Not brought in:</div>
             <ul className="list-disc pl-5 mt-1" style={{ color: "var(--ember)" }}>{result.missed.map(m => <li key={m}>{m}</li>)}</ul>
@@ -410,7 +462,10 @@ function OldClientPrograms({ onSignedOut }) {
       {error && <div className="text-sm mt-2" style={{ color: "var(--ember)" }}>{error}</div>}
       {asking && (
         <ConfirmDialog title="Bring in their programs?" yes="Bring them in" no="Dismiss" danger={false} onYes={bring} onNo={() => setAsking(false)}>
-          {`${chosen.reduce((n, p) => n + p.programs, 0)} programs go on ${chosen.length} ${chosen.length === 1 ? "client" : "clients"}, none made current. The library gains the exercises and names you approved. Anybody skipped can be brought in later with the same file.`}
+          {[chosen.length > 0 && `${chosen.reduce((n, p) => n + p.programs, 0)} programs go on ${chosen.length} ${chosen.length === 1 ? "client" : "clients"}, none made current.`,
+            others && `${others.programs} programs by other trainers go on your own record.`,
+            listings && `Your ${listings.own} old store listings become templates, not on sale.`,
+            "The library gains the exercises and names you approved. Anybody skipped can be brought in later with the same file."].filter(Boolean).join(" ")}
         </ConfirmDialog>
       )}
     </section>
