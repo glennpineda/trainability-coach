@@ -88,6 +88,8 @@ export function pushAllowed(given) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 export const pushReady = () => configured() && pushToken().length >= 24;
+/** For System health: whether the keys and the push token are set (never their values). */
+export const setUp = () => ({ keys: configured(), pushToken: pushToken().length >= 24 });
 
 const clientOfUser = async (userId) => (await get(`SELECT client_id FROM coach_garmin_users WHERE garmin_user_id = ?`, [String(userId || "")]))?.client_id || null;
 

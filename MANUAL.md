@@ -1331,9 +1331,12 @@ sent or charged to check it.
 3. Under it, one box each, with a green, amber or red dot and a line saying
    when it last worked, and why not if it didn't: **Hosting**, **Database**,
    **Files folder**, **Email**, **Texts**, **Stripe**, **Billy**,
-   **Notifications**, **Trainability Studio** and **Watched from outside**.
-   A service this copy of Coach isn't set up for says *Not used here*, and
-   has no dot.
+   **Notifications**, **Garmin**, **Trainability Studio** and **Watched from
+   outside**. A service this copy of Coach isn't set up for says *Not used
+   here*, and has no dot. **Garmin** says whether its keys and push token
+   are set (*Keys and push token set*), and when Garmin last sent
+   something; it is red when the keys are set without the push token,
+   because then what the watches send is turned away.
 4. To check again, tap the round arrow at the top right of the box.
 
 **Watched from outside** is a monitor on another server that asks Coach every

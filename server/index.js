@@ -164,6 +164,7 @@ app.post(/^\/api\/garmin\/push\/[^/]+$/, (req, res, next) => {
   next();
 }, express.json({ limit: "25mb" }), (req, res) => {
   res.status(200).end();
+  health.heard("garmin", true);
   garmin.receive(req.body).then(n => { if (n) console.log(`Garmin: kept ${n} summaries`); })
     .catch(err => console.error(`Garmin push failed: ${err.message}`));
 });
@@ -191,7 +192,7 @@ app.get("/api/health", async (_req, res) => {
  */
 const healthUses = () => ({
   email: EMAIL_CONFIGURED(), emailOff: messagesOff(), texts: SMS_CONFIGURED(), payouts: payouts.payoutsConfigured(),
-  billy: billy.configured(), push: push.pushConfigured(), studio: STUDIO_ORIGIN || null, filesDir: filesDir(), filesUnusable: storageState().unusable,
+  billy: billy.configured(), push: push.pushConfigured(), studio: STUDIO_ORIGIN || null, garmin: garmin.setUp(), filesDir: filesDir(), filesUnusable: storageState().unusable,
 });
 const systemHealthNow = () => health.systemHealth({ version: PKG.version || null, codename: PKG.codename || null, uses: healthUses() });
 let healthAllMemo = null;

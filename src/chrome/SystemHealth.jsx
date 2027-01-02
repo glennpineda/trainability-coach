@@ -22,6 +22,7 @@ const AREAS = [
   ["payouts", "Stripe"],
   ["billy", "Billy"],
   ["notifications", "Notifications"],
+  ["garmin", "Garmin"],
   ["studio", "Trainability Studio"],
   ["watcher", "Watched from outside"],
 ];
@@ -70,6 +71,10 @@ function detail(key, a) {
     case "payouts": return lastSent(a, "Last answered");
     case "billy": return lastSent(a, "Last answered");
     case "notifications": return lastSent(a);
+    case "garmin":
+      if (!a.keys) return "The push token is set, but not the app's keys (GARMIN_CLIENT_ID, GARMIN_CLIENT_SECRET)";
+      if (!a.pushToken) return "The app's keys are set, but not GARMIN_PUSH_TOKEN (24 characters or more): what the watches send is refused";
+      return a.lastOkAt ? `Keys and push token set · last sent something ${when(a.lastOkAt)}` : "Keys and push token set · nothing sent yet: Garmin sends once someone has connected a watch";
     case "studio": return lastSent(a, "Last answered");
     case "watcher":
       return a.lastAt

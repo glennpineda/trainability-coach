@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Garmin on System health** (2 Jan 2027; Glenn: "OK, all the push settings done on Garmin, secrets saved on host, check it")
+
+Build 1.0.414.
+
+The check: the live site (read only, https://trainabilitycoach.com/api/health) answered version 1.0.401, so the Garmin build (1.0.413) isn't deployed there yet; a push to a made-up token answered 404 only because the route doesn't exist on 1.0.401. Nothing is lost: Garmin sends only for people who have connected, and nobody can connect yet. Coach can't check the secrets themselves without being given them, and they stay off chat; so this build lets Coach say it.
+
+How: garmin.js `setUp()` says whether the keys and the push token (24 characters or more) are set, never their values; index.js passes it to health.js as `uses.garmin`; health.js makes a **Garmin** area (used when either is set; red when the keys are set without the token, since pushes would be refused) with the last time Garmin sent something (`health.heard("garmin", true)` on every push with the right token, even an empty one). SystemHealth.jsx: *Keys and push token set · last sent something just now*, or *… nothing sent yet: Garmin sends once someone has connected a watch*, or which of the two is missing. /api/health/all (yes and no only) gains `garmin`. MANUAL's System health list names it.
+
+For Glenn after deploying: Installation › System health should say *Keys and push token set*. Garmin's portal has tools (Data Generator, Summary Resender) that may send a test; if one reaches Coach, the line says when.
+
+Checks: test/garmin.test.mjs gains /api/health/all `garmin: true`; npm test 273 passed; check-docs consistent; check-ui passed; build 0 errors; screenshot of System health in the scratch copy after one empty push.
+
+Files: server/garmin.js, server/health.js, server/index.js, src/chrome/SystemHealth.jsx, test/garmin.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Idea 5: Garmin, built and tested, not offered yet** (2 Jan 2027; Glenn: "Ok, the Garmin app is ready, but lets build idea 2 first", then "Push and do Garmin"; ruled earlier: "apply now; build once Garmin approves, and offer it after release (only Oura until then)")
 
 Build 1.0.413.
@@ -5088,9 +5102,12 @@ sent or charged to check it.
 3. Under it, one box each, with a green, amber or red dot and a line saying
    when it last worked, and why not if it didn't: **Hosting**, **Database**,
    **Files folder**, **Email**, **Texts**, **Stripe**, **Billy**,
-   **Notifications**, **Trainability Studio** and **Watched from outside**.
-   A service this copy of Coach isn't set up for says *Not used here*, and
-   has no dot.
+   **Notifications**, **Garmin**, **Trainability Studio** and **Watched from
+   outside**. A service this copy of Coach isn't set up for says *Not used
+   here*, and has no dot. **Garmin** says whether its keys and push token
+   are set (*Keys and push token set*), and when Garmin last sent
+   something; it is red when the keys are set without the push token,
+   because then what the watches send is turned away.
 4. To check again, tap the round arrow at the top right of the box.
 
 **Watched from outside** is a monitor on another server that asks Coach every

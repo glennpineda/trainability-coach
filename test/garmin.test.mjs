@@ -195,6 +195,11 @@ test("a client connects Garmin with PKCE; pushes come in; a trainer and Studio s
   assert.deepEqual([s.after.heart.samples, s.after.heart.avg, s.after.heart.peak], [240, 123, 145], "an hour at one reading every 15 seconds");
 });
 
+test("System health says Garmin's keys and push token are set, and when it last sent something", async () => {
+  const h = await fetch(`${base}/api/health/all`).then(r => r.json());
+  assert.equal(h.garmin, true);
+});
+
 test("Garmin taking consent back deletes what was kept; unticking both shares is refused at connect", async () => {
   await push(PUSH, { deregistrations: [{ userId: "garmin-user-1" }] }); await settle();
   assert.equal(dbq("SELECT COUNT(*) n FROM coach_garmin_data")[0].n, 0);

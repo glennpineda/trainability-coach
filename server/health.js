@@ -97,7 +97,8 @@ async function watcherState(now = Date.now()) {
 
 /**
  * `uses` says what this copy is set up with, from index.js (so this file reads no secrets): { email, emailOff, texts,
- * payouts, billy, push, studio, filesDir, filesUnusable }.
+ * payouts, billy, push, studio, filesDir, filesUnusable, garmin: { keys, pushToken } }. Garmin (garmin.js): red when its keys
+ * are set without a push token (what the watches send would be refused), and when it was last heard from.
  */
 export async function systemHealth({ now = new Date(), version = null, codename = null, uses = {} } = {}) {
   const areas = {};
@@ -148,6 +149,9 @@ export async function systemHealth({ now = new Date(), version = null, codename 
   areas.billy = { ok: !billy.failingNow, used: !!uses.billy, ...billy };
   const push = await lastWord("push");
   areas.notifications = { ok: !push.failingNow, used: !!uses.push, ...push };
+  const garmin = await lastWord("garmin");
+  const g = uses.garmin || {};
+  areas.garmin = { ok: !g.keys || !!g.pushToken, used: !!(g.keys || g.pushToken), keys: !!g.keys, pushToken: !!g.pushToken, ...garmin };
   const studio = await lastWord("studio");
   areas.studio = { ok: !studio.failingNow, used: !!uses.studio, origin: uses.studio || null, ...studio };
 
