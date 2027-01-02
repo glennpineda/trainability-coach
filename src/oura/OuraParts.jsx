@@ -22,10 +22,11 @@ const scoreWords = (kind, score) => `${trackerOf(kind).score} ${score}${trackerO
 /* What Coach reads from each, said before they agree. */
 const READS = {
   oura: "your daily readiness and sleep, your heart rate, and the workouts your ring records",
+  garmin: "your Body Battery, sleep, heart rate variability and heart rate, and the activities your watch records",
   whoop: "your recovery and sleep, and the workouts WHOOP records with their heart rate",
   fitbit: "your heart rate, heart rate variability and sleep, and the workouts your Fitbit records",
 };
-const KEY_FROM = { oura: "Oura", whoop: "WHOOP", fitbit: "Google" };
+const KEY_FROM = { oura: "Oura", garmin: "Garmin", whoop: "WHOOP", fitbit: "Google" };
 
 /** What they agree to, said before they go to the service's page; `kind` null when they are still choosing. */
 export function OuraConsent({ trainer = "your trainer", self = false, kind = "oura" }) {
@@ -157,7 +158,7 @@ function Sessions({ sessions, readiness, maxHr, who, kind }) {
       <p className="text-xs mt-1" style={muted}>
         {kind === "whoop"
           ? `WHOOP gives a session's heart rate when it recorded it as a workout (start Weightlifting or Strength Trainer on WHOOP to be sure). Hard is its zones 4 and 5: 80% of ${maxHr ? `${maxHr}, ` : ""}${who === "you" ? "your" : "their"} maximum, and up.`
-          : <>{kind === "fitbit" ? "A Fitbit keeps a heart rate every few seconds. " : "Oura keeps a heart rate about every five minutes. "}{maxHr ? `Hard is ${Math.round(maxHr * 0.8)} and up: 80% of ${maxHr}, 220 less ${who === "you" ? "your" : "their"} age.` : "Add a birthday to see the minutes spent hard."}</>}
+          : <>{kind === "fitbit" ? "A Fitbit keeps a heart rate every few seconds. " : kind === "garmin" ? "A Garmin watch keeps a heart rate every 15 seconds; it reaches Coach when the watch syncs. " : "Oura keeps a heart rate about every five minutes. "}{maxHr ? `Hard is ${Math.round(maxHr * 0.8)} and up: 80% of ${maxHr}, 220 less ${who === "you" ? "your" : "their"} age.` : "Add a birthday to see the minutes spent hard."}</>}
       </p>
     </div>
   );

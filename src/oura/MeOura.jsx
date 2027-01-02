@@ -19,7 +19,8 @@ export const backWords = (back, kind = "oura") => {
   const words = {
     connected: `Your ${t.device} is connected.`,
     denied: `${t.name} wasn't connected: you didn't agree on ${kind === "fitbit" ? "Google" : t.name}'s page. Try again whenever you like.`,
-    scopes: kind === "oura" ? "Oura wasn't connected: Coach needs your readiness, heart rate and workouts, and one was unticked. Try again and leave all three ticked."
+    scopes: kind === "garmin" ? "Garmin wasn't connected: Coach needs your health or your activities, and both were unticked. Try again and leave them ticked."
+      : kind === "oura" ? "Oura wasn't connected: Coach needs your readiness, heart rate and workouts, and one was unticked. Try again and leave all three ticked."
       : `${t.name} wasn't connected: one of the things Coach reads was unticked. Try again and leave them all ticked.`,
     notlinked: "Fitbit wasn't connected: Google Health isn't set up yet. Open the Fitbit app, follow its steps to move to your Google account, then try again.",
     expired: `That took too long. Tap Connect ${t.name} again.`,

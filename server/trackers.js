@@ -1,6 +1,7 @@
 import * as oura from "./oura.js";
 import * as whoop from "./whoop.js";
 import * as fitbit from "./fitbit.js";
+import * as garmin from "./garmin.js";
 import * as ouraWords from "../src/lib/oura.js";
 import * as words from "../src/lib/trackers.js";
 
@@ -9,9 +10,9 @@ import * as words from "../src/lib/trackers.js";
  * we added for Oura?", "Build both"): Oura (oura.js), WHOOP (whoop.js) or a Fitbit (fitbit.js), one at a time. The
  * routes (server/index.js), Billy and Studio ask here and get the same shapes whichever it is (src/lib/oura.js for
  * Oura's, src/lib/trackers.js for the others): mornings as Oura's readiness days, sessions with their heart rate, and
- * their own workouts.
+ * their own workouts. A Garmin (garmin.js, 2 Jan 2027) is read from what it pushed and Coach kept, not asked.
  */
-const MODS = { oura, whoop, fitbit };
+const MODS = { oura, garmin, whoop, fitbit };
 export const mod = (kind) => MODS[kind];
 /** Offered (src/lib/trackers.js, OFFERED; COACH_TRACKERS="oura,whoop,fitbit" overrides it, for the tests only) and its keys set. */
 const OFFER = process.env.COACH_TRACKERS ? process.env.COACH_TRACKERS.split(",").map(k => k.trim()) : words.OFFERED;
@@ -59,6 +60,10 @@ async function mornings(kind, clientId, from, to) {
       oura.collection(clientId, "sleep", { start_date: from, end_date: to })]);
     return ouraWords.readinessDays({ readiness, dailySleep: dailySleep || [], sleep: sleep || [] });
   }
+  if (kind === "garmin") {
+    const rows = await garmin.rows(clientId, from, to, ["battery", "sleep", "hrv", "daily"]);
+    return rows === null ? null : words.garminDays(rows.map(r => (r.type === "daily" ? { ...r, data: { ...r.data, hr: null } } : r)));
+  }
   /* A day's morning comes from the night before it: from noon the day before. */
   const fromMs = Date.parse(`${from}T12:00:00Z`) - 864e5, toMs = Date.parse(`${to}T12:00:00Z`);
   if (kind === "whoop") {
@@ -76,6 +81,7 @@ async function mornings(kind, clientId, from, to) {
 /* Their own workouts from a day to a day. */
 async function workoutsOf(kind, clientId, from, to) {
   if (kind === "oura") return ouraWords.workoutsOf(await oura.collection(clientId, "workout", { start_date: from, end_date: to }) || []);
+  if (kind === "garmin") return words.garminWorkouts(await garmin.rows(clientId, from, to, ["activity"]) || []);
   if (kind === "whoop") return words.whoopWorkouts(await whoop.workouts(clientId, iso(Date.parse(`${from}T00:00:00Z`) - 864e5), iso(Math.min(Date.parse(`${to}T00:00:00Z`) + 864e5, Date.now() + 864e5))) || []);
   return words.fitbitWorkouts(await fitbit.exercise(clientId, from, to) || []);
 }
@@ -83,6 +89,11 @@ async function workoutsOf(kind, clientId, from, to) {
 /* Heart-rate samples, as Oura's `{ timestamp, bpm }`, for the trackers that send them. */
 async function samplesOf(kind, clientId, fromMs, toMs) {
   if (kind === "oura") return await oura.collection(clientId, "heartrate", { start_datetime: iso(fromMs), end_datetime: iso(toMs) }) || [];
+  if (kind === "garmin") {
+    const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+    const rows = await garmin.rows(clientId, day(fromMs - 864e5), day(toMs + 2 * 864e5), ["daily"]);
+    return words.garminSamples(rows || [], fromMs, toMs);
+  }
   if (kind === "fitbit") return words.fitbitSamples(await fitbit.heartRate(clientId, iso(fromMs), iso(toMs)) || []);
   return [];
 }
@@ -105,7 +116,9 @@ export async function overview(kind, clientId, { tz, dateOfBirth = "", sessions 
   const workouts = await workoutsOf(kind, clientId, from, tomorrow);
   const maxHr = await maxHrOf(kind, clientId, dateOfBirth, today);
   const heart = [];
-  for (const s of sessions.slice(0, 10)) {
+  /* Garmin (Starter) sends nothing from before they connected: those sessions would only ever say nothing came. */
+  const since = kind === "garmin" ? Date.parse((await garmin.statusOf(clientId))?.connectedAt || 0) - 864e5 : -Infinity;
+  for (const s of sessions.filter(x => x.endMs >= since).slice(0, 10)) {
     const h = await heartOf(kind, clientId, s, maxHr, workouts);
     heart.push({ key: s.key, day: s.day, start: iso(s.startMs), end: iso(s.endMs), label: s.label, ...(s.logged ? { logged: true } : {}), heart: h ? { ...h, points: undefined } : null, points: h?.points || [] });
   }

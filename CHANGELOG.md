@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.413: Garmin watches: built and tested (connect with Garmin's sign-in, what the watch sends kept while connected). Not offered yet: Oura only until release.
+
 - 1.0.412: Write it for me: Billy drafts a message to a client in Messages, and from Gone quiet, for the trainer to check and send (paid tier).
 
 - 1.0.411: Bring in a program: a third way to start a new program, from a PDF, photos or a spreadsheet, with each exercise matched to the library and checked before anything is made.

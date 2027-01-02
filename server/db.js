@@ -780,6 +780,24 @@ const SCHEMA = [
     stopped_at VARCHAR(32) NULL,
     updated_at VARCHAR(32) NOT NULL
   )`,
+  /* What a client's Garmin sends (server/garmin.js; ideas scout idea 5): Garmin pushes it as it syncs, so it is kept,
+     unlike Oura's, which is read when it is shown. One row a kind of summary a day (`key` is the day), or an activity
+     (`key` is Garmin's summary id); `data` the few fields Coach shows (JSON). Deleted when they disconnect. */
+  `CREATE TABLE IF NOT EXISTS coach_garmin_data (
+    client_id VARCHAR(64) NOT NULL,
+    type VARCHAR(12) NOT NULL,
+    summary_key VARCHAR(80) NOT NULL,
+    day VARCHAR(10) NOT NULL,
+    data MEDIUMTEXT NOT NULL,
+    received_at VARCHAR(32) NOT NULL,
+    PRIMARY KEY (client_id, type, summary_key)
+  )`,
+  /* Garmin's id for a connected client, which its pushes carry (GET /wellness-api/rest/user/id). */
+  `CREATE TABLE IF NOT EXISTS coach_garmin_users (
+    garmin_user_id VARCHAR(80) PRIMARY KEY,
+    client_id VARCHAR(64) NOT NULL,
+    connected_at VARCHAR(32) NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS coach_checkins (
     client_id VARCHAR(64) NOT NULL,
     week_of VARCHAR(10) NOT NULL,

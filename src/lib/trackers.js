@@ -10,18 +10,24 @@
  *   only a workout it recorded (strain, average, peak and minutes in each of its zones: hard is zones 4 and 5, 80% of
  *   their maximum and up, as Coach's hard is).
  * - **Their own workouts.**
+ *
+ * A Garmin (ideas scout idea 5) sends its summaries to Coach as the watch syncs (server/garmin.js keeps them); its
+ * morning is Body Battery, the highest it reached that day (when they wake, as a rule), with Garmin's own levels, last
+ * night's sleep and HRV, and resting heart rate; its heart rate is a reading every 15 seconds, all day.
  */
 
-export const KINDS = ["oura", "whoop", "fitbit"];
+export const KINDS = ["oura", "garmin", "whoop", "fitbit"];
 /**
  * The ones Coach offers for now (Glenn, 29 Dec 2026: "Until we are ready to release Coach I want to start with only
  * one device that we support", then "just show Oura.. not Whoop"). WHOOP and Fitbit stay built and tested, but aren't
- * offered anywhere, even with their keys set, until they are added back here.
+ * offered anywhere, even with their keys set, until they are added back here. Garmin too (built 2 Jan 2027, with Garmin's
+ * approval; Glenn: "offer it after release (only Oura until then)").
  */
 export const OFFERED = ["oura"];
 /* How the screens name each one. */
 export const TRACKERS = {
   oura: { name: "Oura", device: "Oura ring", by: "the ring", score: "Readiness", unit: "", needs: "You need an Oura ring and an Oura membership. Oura asks you to sign in and agree." },
+  garmin: { name: "Garmin", device: "Garmin watch", by: "the watch", score: "Body Battery", unit: "", needs: "You need a Garmin watch, set up in the Garmin Connect app. Garmin asks you to sign in and agree. What your watch records reaches Coach when it syncs, from the day you connect." },
   whoop: { name: "WHOOP", device: "WHOOP", by: "WHOOP", score: "Recovery", unit: "%", needs: "You need a WHOOP and a WHOOP membership. WHOOP asks you to sign in and agree." },
   fitbit: { name: "Fitbit", device: "Fitbit", by: "the Fitbit", score: null, unit: "", needs: "You need a Fitbit or Pixel Watch, set up in the Fitbit app with your Google account. Google asks you to sign in and agree." },
 };
@@ -92,6 +98,90 @@ export function whoopSessionHeart(workouts, startMs, endMs) {
   if (!best || most < Math.min(10 * 60000, (endMs - startMs) / 3)) return null;
   const hard = best.zones ? Math.round((best.zones[4] + best.zones[5]) / 60000) : null;
   return { samples: null, avg: best.avgHr, peak: best.peakHr, hardMinutes: hard, strain: best.strain, zones: best.zones, workoutId: best.id, points: [] };
+}
+
+/* ---------- Garmin ---------- */
+
+/* Garmin's own Body Battery levels. */
+export const BATTERY_WORDS = [[76, "High"], [51, "Medium"], [26, "Low"], [0, "Very low"]];
+export const batteryLabel = (v) => (v == null ? "" : BATTERY_WORDS.find(([at]) => v >= at)[1]);
+const positive = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Math.round(Number(n)) : null);
+
+/**
+ * The few fields Coach keeps of each summary Garmin pushes (garmin.js), by Garmin's names: `dailies`, `sleeps`, `hrv`,
+ * `stressDetails` and `activities`. `{ type, key, day, data }`, or null for one without what it needs.
+ */
+export function garminKeep(summaryType, x) {
+  if (!x || typeof x !== "object") return null;
+  const day = String(x.calendarDate || "").slice(0, 10);
+  const start = Number(x.startTimeInSeconds) || null, off = Number(x.startTimeOffsetInSeconds) || 0;
+  if (summaryType === "dailies" && day) {
+    const hr = x.timeOffsetHeartRateSamples && typeof x.timeOffsetHeartRateSamples === "object" ? x.timeOffsetHeartRateSamples : null;
+    return { type: "daily", key: day, day, data: { start, off, restingHr: positive(x.restingHeartRateInBeatsPerMinute),
+      stress: Number(x.averageStressLevel) >= 0 ? Math.round(Number(x.averageStressLevel)) : null, hr } };
+  }
+  if (summaryType === "sleeps" && day) {
+    const stages = ["deepSleepDurationInSeconds", "lightSleepDurationInSeconds", "remSleepInSeconds"].map(k => Number(x[k]) || 0);
+    const asleep = stages.some(Boolean) ? stages.reduce((a, b) => a + b, 0) : positive(x.durationInSeconds);
+    return { type: "sleep", key: day, day, data: { start, off, asleep: asleep || null, awake: positive(x.awakeDurationInSeconds),
+      score: positive(x.overallSleepScore?.value) } };
+  }
+  if (summaryType === "hrv" && day) return { type: "hrv", key: day, day, data: { hrv: positive(x.lastNightAvg) } };
+  if (summaryType === "stressDetails" && day) {
+    const v = x.timeOffsetBodyBatteryValues || x.bodyBatteryValues;
+    const vals = v && typeof v === "object" ? Object.values(v).map(Number).filter(n => Number.isFinite(n) && n >= 0) : [];
+    return vals.length ? { type: "battery", key: day, day, data: { high: Math.round(Math.max(...vals)), low: Math.round(Math.min(...vals)) } } : null;
+  }
+  if (summaryType === "activities" && start && Number(x.durationInSeconds) > 0) {
+    const id = String(x.summaryId || x.activityId || start).slice(0, 80);
+    return { type: "activity", key: id, day: new Date((start + off) * 1000).toISOString().slice(0, 10), data: { start, off,
+      seconds: Math.round(Number(x.durationInSeconds)), name: String(x.activityName || "").slice(0, 120), type: String(x.activityType || "").slice(0, 60),
+      avgHr: positive(x.averageHeartRateInBeatsPerMinute), maxHr: positive(x.maxHeartRateInBeatsPerMinute),
+      kcal: positive(x.activeKilocalories), meters: positive(x.distanceInMeters) } };
+  }
+  return null;
+}
+
+/** Each morning, newest first, as Oura's readiness days: the score is Body Battery's high. Rows as garmin.js keeps them. */
+export function garminDays(rows = []) {
+  const days = new Map();
+  const at = (day) => { if (!days.has(day)) days.set(day, { day, score: null, label: "", low: [], sleepSeconds: null, sleepScore: null, hrv: null, restingHr: null, stress: null }); return days.get(day); };
+  for (const r of rows) {
+    const d = at(r.day), x = r.data || {};
+    if (r.type === "battery") { d.score = x.high; d.label = batteryLabel(x.high); }
+    if (r.type === "sleep") { d.sleepSeconds = x.asleep; d.sleepScore = x.score; }
+    if (r.type === "hrv") d.hrv = x.hrv;
+    if (r.type === "daily") { d.restingHr = x.restingHr; d.stress = x.stress; }
+  }
+  return [...days.values()].filter(d => d.score != null || d.sleepSeconds || d.hrv != null || d.restingHr != null)
+    .sort((a, b) => b.day.localeCompare(a.day));
+}
+
+const GARMIN_TYPES = { STRENGTH_TRAINING: "Strength training", INDOOR_CARDIO: "Cardio", HIIT: "HIIT", RUNNING: "Running", TREADMILL_RUNNING: "Running",
+  WALKING: "Walking", CYCLING: "Cycling", INDOOR_CYCLING: "Cycling", LAP_SWIMMING: "Swimming", OPEN_WATER_SWIMMING: "Swimming", YOGA: "Yoga", PILATES: "Pilates" };
+
+/** Their Garmin activities, newest first, as Oura's workouts. */
+export function garminWorkouts(rows = []) {
+  return rows.filter(r => r.type === "activity" && r.data?.start).map(r => {
+    const x = r.data, start = new Date(x.start * 1000).toISOString(), end = new Date((x.start + x.seconds) * 1000).toISOString();
+    return {
+      id: r.key, day: r.day, start, end, activity: GARMIN_TYPES[x.type] || sportWords(String(x.type || "Workout").toLowerCase()), label: x.name || "",
+      intensity: "", calories: x.kcal, distanceM: x.meters, source: "garmin", minutes: Math.round(x.seconds / 60), avgHr: x.avgHr, peakHr: x.maxHr,
+    };
+  }).sort((a, b) => b.start.localeCompare(a.start));
+}
+
+/** The daily summaries' readings (every 15 seconds) between two moments, as Oura's samples: `{ timestamp, bpm }`. */
+export function garminSamples(rows = [], fromMs = -Infinity, toMs = Infinity) {
+  const out = [];
+  for (const r of rows) {
+    if (r.type !== "daily" || !r.data?.hr || !r.data.start) continue;
+    for (const [offset, bpm] of Object.entries(r.data.hr)) {
+      const ms = (r.data.start + Number(offset)) * 1000;
+      if (ms >= fromMs && ms <= toMs && Number(bpm) > 0) out.push({ timestamp: new Date(ms).toISOString(), bpm: Number(bpm) });
+    }
+  }
+  return out.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 }
 
 /* ---------- Fitbit (Google's Health API) ---------- */

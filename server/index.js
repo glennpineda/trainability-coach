@@ -71,6 +71,7 @@ import * as health from "./health.js";
 import * as equipmentPhotos from "./equipment-photos.js";
 import * as oura from "./oura.js";
 import * as trackers from "./trackers.js";
+import * as garmin from "./garmin.js";
 import { TRACKERS } from "../src/lib/trackers.js";
 import * as ouraWords from "../src/lib/oura.js";
 import * as liftChecks from "./lift-checks.js";
@@ -157,6 +158,15 @@ app.use(/^\/api\/equipment\/from-photos$/, express.json({ limit: "20mb" }));
 /* Glenn's client programs from Studio 2, the whole file to check (about 0.9 MB), one person's to bring in, the other
    trainers' programs and his own old store listings. */
 app.use(/^\/api\/restore\/studio2-clients(\/person|\/others|\/own-listings|\/own-measurements)?$/, express.json({ limit: "4mb" }));
+/* What a Garmin pushes (garmin.js): a day of heart rate for several people at once. Answered before it is read. */
+app.post(/^\/api\/garmin\/push\/[^/]+$/, (req, res, next) => {
+  if (!garmin.pushAllowed(req.path.split("/").pop())) { req.resume(); return res.status(404).json({ error: "Not found", code: "not_found" }); }
+  next();
+}, express.json({ limit: "25mb" }), (req, res) => {
+  res.status(200).end();
+  garmin.receive(req.body).then(n => { if (n) console.log(`Garmin: kept ${n} summaries`); })
+    .catch(err => console.error(`Garmin push failed: ${err.message}`));
+});
 app.use("/api", express.json({ limit: "20kb" }));
 /* Big answers gzipped, as Studio's are (json-gzip.js; Run 1, O-7): the
    library's export, Review's principles and a conversation with pictures
@@ -2436,7 +2446,7 @@ app.get("/oura/studio", async (req, res) => {
 app.post("/api/tracker/link/start", linkStart);
 /* The service sends them back here: on to /me, or to the link's page, saying how it went. Connecting one stops any
    other (one tracker at a time); a link they came by is spent once it worked. */
-for (const kind of ["oura", "whoop", "fitbit"]) {
+for (const kind of ["oura", "garmin", "whoop", "fitbit"]) {
   app.get(`/api/${kind}/callback`, async (req, res) => {
     try {
       const r = await trackers.mod(kind).finish({ code: req.query.code, state: req.query.state, error: req.query.error }, coachOrigin(req));

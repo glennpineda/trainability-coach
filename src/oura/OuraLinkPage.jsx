@@ -51,7 +51,7 @@ export function OuraLinkPage() {
             {back === "connected" && <Check size={36} className="mx-auto" style={{ color: "var(--moss)" }} aria-hidden="true" />}
             <h1 className="cx-display text-2xl">{back === "connected" ? "Connected" : "Not connected"}</h1>
             <p className="text-sm" style={muted}>{back === "connected" ? `Your ${trackerOf(backKind).device} is connected to Trainability Coach.${fromStudio ? "" : " You can close this page."}` : backWords(back === "oura" ? "down" : back, backKind)}{back === "scopes" && q.get("said") ? ` (${trackerOf(backKind).name} said it gave: ${q.get("said")})` : ""}</p>
-            {back === "connected" && <p className="text-xs" style={muted}>To disconnect, ask your trainer{backKind === "fitbit" ? ", or remove Trainability Coach from your Google account's connections." : `, or remove Trainability Coach in the ${trackerOf(backKind).name} app.`}</p>}
+            {back === "connected" && <p className="text-xs" style={muted}>To disconnect, ask your trainer{backKind === "fitbit" ? ", or remove Trainability Coach from your Google account's connections." : backKind === "garmin" ? ", or remove Trainability Coach in the Garmin Connect app (Connected Apps)." : `, or remove Trainability Coach in the ${trackerOf(backKind).name} app.`}</p>}
           </div>
         ) : error ? (
           <div className="text-center grid gap-2">

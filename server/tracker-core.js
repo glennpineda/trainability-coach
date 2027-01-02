@@ -16,6 +16,10 @@ import { seal, open } from "./studio-link.js";
  * optionally `scopesOf(raw)`, `keepRefresh` (the service doesn't send a new renewal key, Google), `checkKey(access)`
  * (after the keys come: null when fine, else `{ error }`), and `refused(status, body)` (a read the service refused for
  * a reason worth saying: `{ drop: reason }` or `{ code }`).
+ *
+ * For Garmin (garmin.js): `pkce` (the code verifier is worked out from the state with the app's secret, so nothing more
+ * is kept; `authorizeUrl` gets `challenge`), `onConnect(clientId, access)` after the keys are kept, and
+ * `onGone(clientId)` when the connection ends, by disconnecting or by being dropped.
  */
 const now = () => new Date().toISOString();
 const sha = (t) => crypto.createHash("sha256").update(String(t)).digest("hex");
@@ -46,12 +50,17 @@ export function tracker(p) {
     return new Set(rows.map(r => r.client_id));
   }
 
+  /* PKCE (RFC 7636): 43 characters from the state, so the callback can work it out again. */
+  const verifierOf = (state) => crypto.createHmac("sha256", keys().secret || "pkce").update(String(state)).digest("base64url");
+  const challengeOf = (verifier) => crypto.createHash("sha256").update(verifier).digest("base64url");
+
   async function startUrl(clientId, via, origin) {
     await run(`DELETE FROM coach_tracker_starts WHERE expires_at < ?`, [now()]);
     const state = token();
     await run(`INSERT INTO coach_tracker_starts (state_hash, client_id, kind, via, expires_at) VALUES (?, ?, ?, ?, ?)`,
       [sha(state), clientId, p.kind, via, new Date(Date.now() + START_TTL_MS).toISOString()]);
-    return p.authorizeUrl({ state, redirectUri: callbackUrl(origin), scope: p.scopes.join(" "), clientId: keys().id });
+    return p.authorizeUrl({ state, redirectUri: callbackUrl(origin), scope: p.scopes.join(" "), clientId: keys().id,
+      ...(p.pkce ? { challenge: challengeOf(verifierOf(state)) } : {}) });
   }
 
   async function tokenFor(params) {
@@ -98,7 +107,7 @@ export function tracker(p) {
     if (!row || row.kind !== p.kind || row.expires_at < now()) return { error: "expired", via: row?.via || "me" };
     if (error || !code) return { error: "denied", via: row.via };
     let got;
-    try { got = await tokenFor({ grant_type: "authorization_code", code, redirect_uri: callbackUrl(origin) }); }
+    try { got = await tokenFor({ grant_type: "authorization_code", code, redirect_uri: callbackUrl(origin), ...(p.pkce ? { code_verifier: verifierOf(state) } : {}) }); }
     catch (err) { console.warn(`${p.name}: the code was refused (${err.status}${err.detail ? `: ${err.detail}` : ""})`); return { error: "down", via: row.via }; }
     console.log(`${p.name}: a key for ${row.client_id}, scopes ${got.scope === undefined ? "not said" : JSON.stringify(got.scope)}`);
     const scopes = scopesOf(got.scope);
@@ -111,6 +120,10 @@ export function tracker(p) {
       if (wrong) { await revoke(got.access_token, got.refresh_token); return { ...wrong, via: row.via }; }
     }
     await keep(row.client_id, got, row.via);
+    if (p.onConnect) {
+      try { await p.onConnect(row.client_id, got.access_token); }
+      catch (err) { console.warn(`${p.name}: after connecting ${row.client_id}: ${err.message}`); await disconnect(row.client_id); return { error: "down", via: row.via }; }
+    }
     return { clientId: row.client_id, via: row.via };
   }
 
@@ -120,12 +133,14 @@ export function tracker(p) {
     await revoke(open(r.access_token), open(r.refresh_token));
     await run(`DELETE FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     forget(clientId);
+    await p.onGone?.(clientId);
     return true;
   }
 
   async function drop(clientId, reason) {
     await run(`DELETE FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     forget(clientId);
+    await p.onGone?.(clientId);
     drops.set(clientId, { reason, at: now() });
     console.warn(`${p.name}: the connection for ${clientId} was dropped: ${reason}`);
   }
@@ -203,7 +218,7 @@ export function tracker(p) {
     return null;
   }
 
-  const api = { kind: p.kind, name: p.name, configured, statusOf, connectedOf, startUrl, finish, disconnect, droppedOf, read };
+  const api = { kind: p.kind, name: p.name, configured, statusOf, connectedOf, startUrl, finish, disconnect, droppedOf, read, drop, accessFor };
   made.set(p.kind, api);
   return api;
 }

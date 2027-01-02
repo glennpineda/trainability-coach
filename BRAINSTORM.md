@@ -66,34 +66,7 @@ _Not thought through yet._
   2. *Billy drafts the message*: built at 1.0.412 (NEURALBRAIN).
   3. *A weekly check-in*: built at 1.0.410 (NEURALBRAIN).
   4. *A new client's first questions*: built at 1.0.407 (NEURALBRAIN).
-  5. *Garmin* (clients with a Garmin watch and no ring). Workouts, heart rate
-     and sleep, shown where Oura's are. Access: a web app can read it, no phone
-     app needed. New applications reopened on 21 Oct 2026; a business applies
-     and Garmin approves. The Starter level only sends data as it arrives, with
-     no history, and is reported, not confirmed by Garmin, as free up to 1,000
-     users
-     (https://garminrumors.com/garmin-connect-developer-program-personal-starter-enterprise/,
-     https://openwearables.io/blog/garmin-connect-developer-program-reopened.md).
-     The form asks which AI services touch the data, and training AI on it is
-     barred, so it stays out of Billy. Consent: on Garmin's own page, as Oura's.
-     Today: three trackers in src/lib/trackers.js, only Oura offered;
-     server/tracker-core.js reads on demand, so data that is sent needs a new
-     way in and somewhere to keep it. Size L. Studio has no Garmin.
-     Mock-up: Garmin beside Oura under Connect a tracker on /me; on the record as Oura's (sleep, resting heart rate,
-     Body Battery, their own workouts), never given to Billy.
-     **Ruled** (Glenn: "Let's do it"): apply now; build once Garmin approves, and offer it after release (only Oura
-     until then). Garmin's own page (developer.garmin.com/gc-developer-program/overview): **Personal** is for one's own
-     data only, so Coach needs **Business, Starter** (push only, no history, "Limited" users), asked for on
-     garmin.com/en-US/forms/StarterGarminConnectDeveloperAccess; Enterprise (pull, a month or more of history,
-     unlimited users) is for later. Every field was answered for Glenn in the session (Coaching & Training Programs;
-     Personal Training & Coaching; Activity and Health APIs; 0-100 users; the overview, business model and third
-     parties: GoDaddy and Trainability Studio, no AI). The return address will be /api/garmin/callback, as every
-     tracker's. **Glenn's to do**: send the form (the company's details are his); tell Claude when Garmin answers.
-     The privacy policy (trnblt.com/privacy, where Coach's /privacy goes) was rewritten for it: section 7 now covers
-     Oura and Garmin, says Billy is never given tracker data (the old text still said Oura readings went to
-     Anthropic), names Studio, and says Garmin's data is stored while connected and deleted on disconnect. Glenn put
-     it live (Effective Date 1/2/2027), checked word for word. Optional, his: a line at the end of section 4's "AI and
-     voice providers", "Billy is never given health tracker data (see section 7)."
+  5. *Garmin*: built at 1.0.413, not offered until release (NEURALBRAIN). Left to do, with Garmin:
      **Two trackers at once, built with Garmin** (Glenn, 2 Jan 2027: "What if the user decides to connect multiple
      devices (example oura and garmin) … One wins over the other? an average?"; shown the mock-up: "Yes, add it to the
      Garmin idea"). Today a client has one tracker at a time: connecting another forgets the first (server/trackers.js,

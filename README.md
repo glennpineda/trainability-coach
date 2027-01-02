@@ -130,7 +130,7 @@ client looks (ten minutes in memory). The app is registered on Oura's developer 
 Oura approves it, it takes 10 users.
 
 **Not offered for now** (Glenn, 29 Dec 2026: only Oura until Coach is released): `OFFERED` in `src/lib/trackers.js`
-lists the trackers Coach offers, `["oura"]`; add `"whoop"` or `"fitbit"` there to offer them once their keys are set.
+lists the trackers Coach offers, `["oura"]`; add `"garmin"`, `"whoop"` or `"fitbit"` there to offer them once their keys are set.
 `COACH_TRACKERS=oura,whoop,fitbit` overrides it for the tests; never on a host.
 
 WHOOP (`server/whoop.js`) and Fitbit (`server/fitbit.js`, Google's Health API, which replaced the old Fitbit Web API)
@@ -151,6 +151,9 @@ client is added by hand as a test user (100 at most) and their keys last 7 days,
 | `WHOOP_AUTH_ORIGIN`, `WHOOP_API_ORIGIN` | Never on a host. Point Coach at a stand-in (`test/fake-trackers.mjs`). |
 | `FITBIT_CLIENT_ID`, `FITBIT_CLIENT_SECRET` | A Google Cloud OAuth client (Web application) with the Google Health API on. Unset, Fitbit isn't offered. |
 | `GOOGLE_AUTH_ORIGIN`, `GOOGLE_TOKEN_ORIGIN`, `GOOGLE_HEALTH_ORIGIN` | Never on a host. Point Coach at a stand-in (`test/fake-trackers.mjs`). |
+| `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` | The app's Consumer Key and Consumer Secret from Garmin's Developer Portal (Connect Developer - Starter, Health and Activity APIs; its OAuth redirect URL `https://trainabilitycoach.com/api/garmin/callback`). Unset, Garmin isn't offered. |
+| `GARMIN_PUSH_TOKEN` | A random string of 24 characters or more, made up once. Garmin sends what the watches record to `https://trainabilitycoach.com/api/garmin/push/<this token>`: set that address for every endpoint in Garmin's Endpoint Configuration (apis.garmin.com/tools/endpoints), delivery **push**. Garmin doesn't sign what it sends, so the token is what shows it came from Garmin: keep it secret, and change it in both places if it leaks. Unset, pushes are refused. |
+| `GARMIN_AUTH_ORIGIN`, `GARMIN_TOKEN_ORIGIN`, `GARMIN_API_ORIGIN` | Never on a host. Point Coach at a stand-in (`test/garmin.test.mjs`). |
 | `STUDIO_PRIVACY_URL`, `STUDIO_TERMS_URL` | Where `/privacy` and `/terms` send people: Trainability's own privacy policy and terms, full `https://` addresses (Oura's app form asks for both). Unset, that page answers 404. |
 
 ## Programs
