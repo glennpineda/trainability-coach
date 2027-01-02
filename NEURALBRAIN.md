@@ -22,6 +22,21 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Bring in a program from a PDF, photos or a spreadsheet** (2 Jan 2027, Ideas scout idea 1; Glenn: "Part of the paid tier", then "Just build all except for 5, just make a note that 1 and 2 is part of the paid tier and would be turned off if they are on a free tier")
+
+Build 1.0.411. Studio has nothing like it (it has no programs); the steps copy Coach's own Equipment from photos (src/tabs/EquipmentFromPhotos.jsx, server/equipment-photos.js): Claude reads through one tool, Coach's own lists decide, nothing is saved until the trainer says so, and the file is read and dropped.
+
+**Paid tier note (as Glenn asked)**: part of the paid Personal Trainer Assistant, as all of Coach's AI is. The subscription isn't built, so nothing turns it off yet; when it is, a trainer on the free tier must not get **Bring in a program** (the way on New program and POST /api/programs/read-file). Written at the top of server/program-import.js, over the route, and over the button in ProgramsTab.
+
+- **server/program-import.js**: `checkFile` (a PDF, up to 6 photos as JPEG/PNG/WebP, or a spreadsheet; 8 MB); `xlsxText`, a small .xlsx reader with no new package (the zip's central directory, `zlib.inflateRawSync`, shared strings, inline strings, cells placed by column, every sheet, tab-separated rows); `read` (Billy's key and model, a `report_program` tool: the program's name, the days, each exercise with sets, reps, load, rest and note exactly as written; the first week only of a multi-week file; a PDF as a document block, photos as images, a spreadsheet as text); `tidy` (names required, 14 days, 30 a day); `matchAll`, done by Coach not Claude: the trainer's own names first (coach_own_names), then their own exercises by name, then a library name or other name in full (library.namesOf); else up to three found in part (searchLibrary, and with nothing, a word left out at a time) for **Check this**; else **Choose**.
+- **server/index.js**: POST /api/programs/read-file (not for clients; 503 when Billy isn't set up; 502 when Claude fails; 422 when no days were found) and POST /api/programs/import (Details checked as any new program; every exercise must be one they may use, else `unmatched`; made as kind `own` with the file's days, then each exercise added with its dose; a rest Coach can't read, such as "as needed", goes into the note as written, and sets or reps Coach refuses go in as "Written as …"; told to the client as any new program).
+- **src/programs/ProgramImport.jsx**: the file step (Choose the file or photos, Add a page, Read the program, *The file is only read, never kept.*), the check step (*7 exercises on 2 days: 3 to check before you go on.*; each exercise with its dose as written; **Change**; an amber edge with **Check this** and the choices, **Something else** or **Choose** opening a library search; the bin; **Next** reads *3 to check* until none are left), then Designer's DetailsForm with **Add the program**, which opens the new program. In ProgramsTab, the third way **Bring in a program**, shown only when Billy is available; works for templates too.
+- Learned from the first screenshots: an unchecked card showed the file's name twice; *The file said* now appears only once a different exercise is chosen.
+
+Checks: test/program-import.test.mjs (a real .xlsx built in the test, read as rows; the file checks; tidy; then the real server with Claude stood in by a local fake through ASSISTANT_API_BASE: a .csv read, Goblet squat and Romanian deadlift matched, an odd name left to check, nothing made by reading, Add refused with one unmatched, then made with its days, dose, and "Rest as needed" in the note; another trainer can't add to this client). npm test, build, check-docs, check-ui. Screenshots (the three ways, the file, the check step) sent, filmed against a stand-in Claude: a real file was not read by the real Claude in this session. MANUAL 5.1.1 (new).
+
+Files: server/program-import.js, server/index.js, src/programs/ProgramImport.jsx, src/tabs/ProgramsTab.jsx, test/program-import.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, BRAINSTORM.md, package.json, package-lock.json.
+
 **A weekly check-in, for every client** (2 Jan 2027, Ideas scout idea 3; Glenn: "Should be added for every client now", "Keep them in weekly", "Let's just be smart about it and get the answer when we can and don't ask twice", then "Just build all except for 5")
 
 Build 1.0.410. Studio has nothing like it (its "check in" is a visit to the gym, its Weekly check a business report), so it was designed fresh from the mock-up Glenn approved and his rulings in BRAINSTORM.
@@ -3749,6 +3764,7 @@ own chapter here as it arrives.
    - [4.15 A weekly check-in](#415-a-weekly-check-in)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
+   - [5.1.1 Bringing in a program from a file](#511-bringing-in-a-program-from-a-file)
    - [5.2 Adding exercises](#52-adding-exercises)
    - [5.3 Sets, reps and the rest](#53-sets-reps-and-the-rest)
    - [5.4 What Coach IQ says](#54-what-coach-iq-says)
@@ -6517,6 +6533,36 @@ deleted, and only when nothing would be lost.
 A program a logged session uses (5.7) has no bin: it says *Kept: a logged
 session uses it.*, because a logged session is changed against its program. It
 stays archived.
+
+#### 5.1.1 Bringing in a program from a file
+
+A program you already have, from another app, a document or your own notes,
+can be brought in instead of typed again.
+
+1. On **Programs**, tap **New program**, then **Bring in a program**.
+2. Tap **Choose the file or photos**, and choose a PDF, up to 6 photos of the
+   pages, or a spreadsheet (.xlsx or .csv). Photos can be added one at a time
+   with **Add a page**.
+3. Tap **Read the program**. It says *Reading the program…* for a moment.
+4. Each day is shown with its exercises, and the sets, reps, weight and rest
+   as the file wrote them. At the top it says how many there are, and how many
+   to check: *7 exercises on 2 days: 3 to check before you go on.*
+   - An exercise Coach found by its name shows the library's name, with
+     **Change** to pick another.
+   - One found only in part has a yellow line and **Check this**, with up to
+     three choices from the library. Tap the right one, or **Something else**
+     to search the library yourself.
+   - One not in the library says **Not in the library**. Tap **Choose** to
+     search for the nearest.
+   - The bin takes an exercise out.
+5. When nothing is left to check, tap **Next**, then choose the client, the
+   name, what it is for and the level, as for any program (5.1), and tap
+   **Add the program**. It opens, ready to change.
+
+Nothing is made until you tap **Add the program**, and the file is only read,
+never kept. A rest Coach can't read, such as *as needed*, goes into the
+exercise's note as written. **Bring in a program** shows only where Billy is
+set up.
 
 #### 5.2 Adding exercises
 

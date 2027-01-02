@@ -47,6 +47,7 @@ import * as measurements from "./measurements.js";
 import * as nutrition from "./nutrition.js";
 import * as firstQuestions from "./first-questions.js";
 import * as checkins from "./checkins.js";
+import * as programImport from "./program-import.js";
 import { soreLine } from "../src/lib/checkin.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
@@ -3958,6 +3959,54 @@ app.post("/api/programs", asSignedIn("POST /programs", async (req, res, user) =>
   const world = await programWorld(req, user, { ...(template ? {} : { clientId: req.body.clientId ?? "" }), placeId: req.body.placeId ?? "" });
   if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
   const id = await programs.create(user.id, template ? NOBODY : world.client, world.placeId, req.body);
+  if (template) await markTemplate(id, user);
+  else tellNewProgram(user, world.client, req.body.name);
+  await sendProgram(res, user, { id });
+}));
+
+/* A program brought in from a file (program-import.js; Ideas scout, 2 Jan 2027, idea 1). Part of the paid Personal
+   Trainer Assistant: off for the free tier once there is one. Read: the days and each exercise matched, nothing saved,
+   the file not kept. Add: the program made with the days and exercises the trainer checked. */
+app.post("/api/programs/read-file", asSignedIn("POST /programs/read-file", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (!billy.configured()) return res.status(503).json({ error: "Reading files isn't set up on this copy of Coach.", code: "import_off" });
+  const checked = programImport.checkFile(req.body);
+  if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  let got;
+  try { got = await programImport.read(checked.input); } catch (err) {
+    console.warn("Program from a file failed:", err.status || "", err.message);
+    return res.status(502).json({ error: "The file couldn't be read just now. Try again in a minute.", code: "import_failed" });
+  }
+  res.set("Cache-Control", "no-store");
+  if (!got.days.length) return res.status(422).json({ error: "No program was found in that file: no days with exercises.", code: "no_program" });
+  res.json({ name: got.name, days: await programImport.matchAll(user.id, got.days) });
+}));
+app.post("/api/programs/import", asSignedIn("POST /programs/import", async (req, res, user) => {
+  const wrong = programs.checkDetails(req.body, { creating: true });
+  if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
+  const days = Array.isArray(req.body.days) ? req.body.days.slice(0, programImport.MAX_DAYS) : [];
+  if (!days.length || !days.some(d => Array.isArray(d?.exercises) && d.exercises.length)) return res.status(400).json({ error: "There are no exercises to add.", code: "invalid" });
+  const plan = [];
+  for (const d of days) {
+    const list = [];
+    for (const e of (Array.isArray(d.exercises) ? d.exercises : []).slice(0, programImport.MAX_PER_DAY)) {
+      if (!await programs.canUse(user.id, e?.exerciseId)) return res.status(400).json({ error: "Choose an exercise for each one still to check, or take it out.", code: "unmatched" });
+      let dose = programs.doseFrom({ sets: e.sets ?? "", reps: e.reps ?? "", load: e.load ?? "", note: e.note ?? "", ...(e.rest ? { rest: e.rest } : {}) });
+      /* Rest Coach can't read ("as needed") goes into the note, as written. */
+      if (dose.error && e.rest) dose = programs.doseFrom({ sets: e.sets ?? "", reps: e.reps ?? "", load: e.load ?? "", note: [e.note, `Rest ${e.rest}`].filter(Boolean).join(". ") });
+      if (dose.error) dose = programs.doseFrom({ load: e.load ?? "", note: [e.note, `Written as ${[e.sets, e.reps].filter(Boolean).join(" × ")}`].filter(Boolean).join(". ") });
+      if (dose.error) return res.status(400).json({ error: dose.error, code: "invalid" });
+      list.push({ exerciseId: e.exerciseId, dose });
+    }
+    if (list.length) plan.push({ name: String(d.name || "").trim().slice(0, 80) || `Day ${plan.length + 1}`, list });
+  }
+  const template = req.body.template === true;
+  const world = await programWorld(req, user, { ...(template ? {} : { clientId: req.body.clientId ?? "" }), placeId: req.body.placeId ?? "" });
+  if (world.error) return res.status(400).json({ error: world.error, code: "invalid" });
+  const id = await programs.create(user.id, template ? NOBODY : world.client, world.placeId, { ...req.body, kind: "own", days: plan.map(d => ({ name: d.name, kind: "full" })) });
+  const program = await programs.programOf(user.id, id);
+  const made = await db.all(`SELECT id FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [id]);
+  for (let i = 0; i < plan.length; i++) for (const e of plan[i].list) await programs.addExercise(program, made[i].id, e.exerciseId, e.dose);
   if (template) await markTemplate(id, user);
   else tellNewProgram(user, world.client, req.body.name);
   await sendProgram(res, user, { id });

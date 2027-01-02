@@ -54,6 +54,7 @@ own chapter here as it arrives.
    - [4.15 A weekly check-in](#415-a-weekly-check-in)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
+   - [5.1.1 Bringing in a program from a file](#511-bringing-in-a-program-from-a-file)
    - [5.2 Adding exercises](#52-adding-exercises)
    - [5.3 Sets, reps and the rest](#53-sets-reps-and-the-rest)
    - [5.4 What Coach IQ says](#54-what-coach-iq-says)
@@ -2822,6 +2823,36 @@ deleted, and only when nothing would be lost.
 A program a logged session uses (5.7) has no bin: it says *Kept: a logged
 session uses it.*, because a logged session is changed against its program. It
 stays archived.
+
+### 5.1.1 Bringing in a program from a file
+
+A program you already have, from another app, a document or your own notes,
+can be brought in instead of typed again.
+
+1. On **Programs**, tap **New program**, then **Bring in a program**.
+2. Tap **Choose the file or photos**, and choose a PDF, up to 6 photos of the
+   pages, or a spreadsheet (.xlsx or .csv). Photos can be added one at a time
+   with **Add a page**.
+3. Tap **Read the program**. It says *Reading the program…* for a moment.
+4. Each day is shown with its exercises, and the sets, reps, weight and rest
+   as the file wrote them. At the top it says how many there are, and how many
+   to check: *7 exercises on 2 days: 3 to check before you go on.*
+   - An exercise Coach found by its name shows the library's name, with
+     **Change** to pick another.
+   - One found only in part has a yellow line and **Check this**, with up to
+     three choices from the library. Tap the right one, or **Something else**
+     to search the library yourself.
+   - One not in the library says **Not in the library**. Tap **Choose** to
+     search for the nearest.
+   - The bin takes an exercise out.
+5. When nothing is left to check, tap **Next**, then choose the client, the
+   name, what it is for and the level, as for any program (5.1), and tap
+   **Add the program**. It opens, ready to change.
+
+Nothing is made until you tap **Add the program**, and the file is only read,
+never kept. A rest Coach can't read, such as *as needed*, goes into the
+exercise's note as written. **Bring in a program** shows only where Billy is
+set up.
 
 ### 5.2 Adding exercises
 

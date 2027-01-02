@@ -62,21 +62,7 @@ _Not thought through yet._
   first. Walked with Glenn one by one on 2 Jan 2027: each "Today" line checked against the code, Studio looked at
   first, a mock-up shown, and his ruling written under each as **Ruled**. None is built: each waits for "build it".
   **Coaching**
-  1. *Bring in a program from a PDF, a photo or a spreadsheet* (trainers, above all
-     ones moving from another app). A third way to start on New program: Billy
-     reads the file, Coach IQ matches each exercise to the library, unsure ones
-     say "Check this", and nothing is made until the trainer taps Add. Why:
-     retyping old programs is the cost of switching (a judgement); Everfit
-     already turns text or PDF programs into a plan
-     (https://blog.everfit.io/everfit-vs-trainerize-vs-truecoach). Today: Billy
-     reads a PDF but changes nothing (server/billy.js); New program has two ways
-     to start (src/tabs/ProgramsTab.jsx). Equipment from photos has the same
-     steps to copy. Size M. Studio has nothing like it (no programs).
-     Mock-up: **Bring in a program** beside Build it with Coach IQ and Start from blank; choose the file (PDF, up to 6
-     photos, .xlsx or .csv) and who it is for, **Read the program**; each day's exercises matched with sets, reps and
-     weights, **Check this** on an unsure one (with what the file said), **Choose** on one not in the library, then
-     **Add the program**. The file is read, never kept.
-     **Ruled** (Glenn: "Part of the paid tier"): part of the paid Personal Trainer Assistant, as all AI is.
+  1. *Bring in a program from a PDF, a photo or a spreadsheet*: built at 1.0.411 (NEURALBRAIN). Paid tier: off for a free-tier trainer once the subscription exists.
   2. *Billy drafts the message* (trainers). "Draft with Billy" in a client's
      conversation, and beside a name in Gone quiet on At a glance: a short
      message from their sessions, goal and new bests, in the box to edit; the

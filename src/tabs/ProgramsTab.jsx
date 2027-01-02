@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus, BookCopy, Store } from "lucide-react";
+import { ClipboardList, ClipboardCheck, Plus, Archive, ArchiveRestore, Trash2, ChevronRight, FilePlus, FileUp, BookCopy, Store } from "lucide-react";
 import { ProgramMarks } from "../programs/ProgramMarks";
 import { CoachIQIcon } from "../chrome/CoachIQIcon";
 import { apiRequest } from "../lib/api";
 import { Designer, DetailsForm, KindForm } from "../programs/Designer";
 import { StoreBrowse } from "../store/StoreBrowse";
 import { ProgramSteps } from "../programs/ProgramSteps";
+import { ProgramImport } from "../programs/ProgramImport";
 import { Toast } from "../chrome/Toast";
 import { LogSession } from "../programs/LogSession";
 import { useUnits } from "../hooks/useUnits";
@@ -321,6 +322,14 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend, personal = fa
                         <span className="cx-way-title">Start from blank</span>
                         <span className="cx-way-line">An empty {tpl ? "template" : "program"}, with suggestions as you add the exercises yourself.</span>
                       </button>
+                      {/* Part of the paid Personal Trainer Assistant (program-import.js): off for the free tier once there is one. */}
+                      {billy?.available && (
+                        <button type="button" className="cx-btn-row cx-way" onClick={() => setWay("file")} data-way="file">
+                          <FileUp size={28} aria-hidden="true" style={{ color: "var(--accent)" }} />
+                          <span className="cx-way-title">Bring in a program</span>
+                          <span className="cx-way-line">From a PDF, photos or a spreadsheet: Coach reads it and matches the exercises, for you to check.</span>
+                        </button>
+                      )}
                     </div>
                     <button type="button" className="cx-quiet py-2 text-sm justify-self-center px-4" onClick={stopMaking}>Cancel</button>
                   </div>
@@ -328,6 +337,9 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend, personal = fa
                   <ProgramSteps vocab={data} clients={active} places={places} forClient={personal ? selfId : forClient} onSignedOut={onSignedOut} template={tpl} personal={personal}
                     onCancel={stopMaking}
                     onMade={(p) => { stopMaking(); openNew(p.id); load(); }} />
+                ) : way === "file" ? (
+                  <ProgramImport vocab={data} clients={active} places={places} forClient={forClient} template={tpl} personal={personal} selfId={selfId} onSignedOut={onSignedOut}
+                    onCancel={stopMaking} onMade={(p) => { stopMaking(); openNew(p.id); load(); }} />
                 ) : !kind ? (
                   <KindForm vocab={data} onCancel={stopMaking} onNext={setKind} />
                 ) : (
