@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Installation: client and other trainers' programs from Studio 2 keep each exercise's weight, in pounds.
+
 - Installation: the other trainers' programs from Studio 2 come onto your own record, each saying who made it, and the old Program Store's listings become templates with their listing filled in (about, category, level, price), not on sale.
 
 - Installation: bring in the programs you made for your clients in Studio 2, from a file made on your own computer, each matched to the client it was for (archived clients too), with 5 new exercises and more names in the library.

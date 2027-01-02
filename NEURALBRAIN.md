@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Weights on the Studio 2 client and other trainers' programs** (2 Jan 2027; Glenn: "Before we deploy and import, is there anything else we missed with Program_T and ProgramStore_T?", then "Pounds, fix the weights")
+
+Build 1.0.396.
+
+Every column of Program_T, Workout_T and WorkoutExercise_T was counted (how often it's filled, no values read but the weights). One gap: WorkoutExercise_T.variableLoad, the weight, filled on 733 exercises (146 in his client programs, 587 in other trainers', none in his own), 3 to 250, 12 with a half (7.5, 17.5). Glenn: pounds. The export now adds it as a tenth element per exercise (0 for none), and doseOf (server/restore/studio2.js) writes it as the load, "60 lb", the way Coach writes a weight itself (src/lib/one-rm.js). His own programs' file has no tenth element, so nothing changes there. A template made from a listed program still leaves the weights out, as any template made from a client's program does (saveAsTemplate). Remade on his Mac: 146 weights in client programs, 481 in the others'; the other 106 belong to workouts (21) or programs (85) deleted in the old app.
+
+Left out on purpose, and told to Glenn: a 60 s duration on 623 rep-counted exercises and 10 reps on 593 timed ones (the old app's defaults in the unused field); program position (Coach keeps its own order); 266 program photos, 5 exercise photos and 1 attachment (paths only; the program photos could become store covers if he still has the old site's upload folder); ProgramStorePayment_T's 7 sales (a record only; Coach orders need Stripe).
+
+Checks: test/studio2-clients.test.mjs (Strength 101's deadlift at "225 lb", an other trainer's curl at "7.5 lb", no load where there was none). check-docs, check-ui, build, npm test.
+
+Files: scripts/studio2-client-export.py, server/restore/studio2.js, test/studio2-clients.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Other trainers' programs and the old Program Store's listings from Studio 2** (2 Jan 2027; Glenn: "Bring over the other trainers programs as well and put it under mine. Just have a description or something who it came from.", and "We already build out some of these program store requirements such as a description field, so that we can just transfer these over. Take a look at what's on the old ProgramStore_T and go from there.")
 
 Build 1.0.395.
@@ -4844,6 +4856,8 @@ brought onto your own record once, each exercise linked to the library.
 clients in the old app, each onto the client it was for, archived clients too.
 They come from a file made on your own computer, because they hold your
 clients' names and training: it is never kept in Coach or sent anywhere else.
+Each exercise keeps its sets, reps, tempo, rest and notes, and its weight in
+pounds (for example *60 lb*).
 
 1. On your computer, in the Coach folder, run
    `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.

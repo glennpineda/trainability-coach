@@ -121,13 +121,15 @@ export function libraryChanges(now = store.current(), file = "studio2-library.js
   return { changes, link, counts: { families: Object.keys(families).length, exercises: rows.size, named: edited.size } };
 }
 
-/* One exercise's dose as Coach writes it: tempo 2/0/2 as 2-0-2, the old intensity (10RM, Moderate) as effort. */
-export function doseOf([, writtenAs, sets, reps, tempo, intensity, rest, joined, note], shownName) {
+/* One exercise's dose as Coach writes it: tempo 2/0/2 as 2-0-2, the old intensity (10RM, Moderate) as effort, the
+   old weight (variableLoad, in pounds: Glenn, 2 Jan 2027) as the load, "60 lb". */
+export function doseOf([, writtenAs, sets, reps, tempo, intensity, rest, joined, note, load], shownName) {
   const slashed = /^\d+(\/\d+){2,3}$/.test(tempo) ? tempo.replace(/\//g, "-") : "";
   const effort = [intensity, !slashed && tempo ? `${tempo} tempo` : ""].filter(Boolean).join(", ");
   return programs.doseFrom({
     displayName: shownName, sets: sets || "", reps: reps || "", tempo: slashed, effort: effort.slice(0, 60),
     rest: rest ? `${rest} s` : "", note: (note || "").slice(0, 300), superset: !!joined,
+    load: Number(load) > 0 ? `${Number(load)} lb` : "",
   });
 }
 

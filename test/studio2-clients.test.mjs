@@ -52,7 +52,7 @@ const call = async (method, route, body) => {
 
 const L1 = JSON.parse(fs.readFileSync(path.join(ROOT, "server/restore/studio2-library.json"), "utf8"));
 const L2 = JSON.parse(fs.readFileSync(path.join(ROOT, "server/restore/studio2-library-2.json"), "utf8"));
-const ex = (old, shown, sets, reps, joined = 0, note = "") => [old, shown, sets, reps, "", "", 60, joined, note];
+const ex = (old, shown, sets, reps, joined = 0, note = "", lb = 0) => [old, shown, sets, reps, "", "", 60, joined, note, lb];
 const FILE = {
   kind: "studio2-client-programs", version: 1,
   clients: {
@@ -76,13 +76,13 @@ const FILE = {
       ]],
       ["Empty", "", []],
     ]],
-    ["old1", "Strength 101", "2016-05-01", "Five by five.", [["Full body", "", [ex("Barbell Deadlift", "", "5", "5")]]], ["Increase strength", "Intermediate", 9, 1]],
+    ["old1", "Strength 101", "2016-05-01", "Five by five.", [["Full body", "", [ex("Barbell Deadlift", "", "5", "5", 0, "", 225)]]], ["Increase strength", "Intermediate", 9, 1]],
     ["old2", "Mobility", "2015-01-02", "Stretch and foam roll.", [["Day 1", "", [ex("Side Plank", "", "2", "30 s")]]]],
     ["old3", "Old", "2015-02-02", "", [["Day 1", "", [ex("Machine Pull-up", "", "3", "8")]]]],
     ["old4", "Lost", "2015-02-02", "", [["Day 1", "", [ex("Machine Pull-up", "", "3", "8")]]]],
   ],
   others: [
-    ["Pat Doe", 1, "Arm Day", "2017-04-04", "Pump.", [["Arms", "", [ex("Ez bar bicep curl", "", "3", "12"), ex("Skullcrushers", "", "3", "12", 1)]]], null],
+    ["Pat Doe", 1, "Arm Day", "2017-04-04", "Pump.", [["Arms", "", [ex("Ez bar bicep curl", "", "3", "12", 0, "", 7.5), ex("Skullcrushers", "", "3", "12", 1)]]], null],
     ["Pat Doe", 0, "Burner", "2018-01-01", "Sweat it out.", [["Go", "", [ex(" Bosu burpee ", "", "3", "10"), ex("Goblet squts", "", "3", "12")]]], ["Fat loss", "Beginner", 0, 1]],
   ],
   ownStore: [["The Grim", "2015-06-20", ["Increase strength", "Intermediate", 0, 1]], ["F19", "2019-07-10", ["Muscle building", "Advanced", 9, 1]], ["Not there", "2010-01-01", ["Other", "Beginner", 0, 0]]],
@@ -143,6 +143,9 @@ test("matched by email, then name; each person once onto the client chosen", asy
      with the listing filled in, not on sale. */
   const s101 = rows.find(p => p.name === "Strength 101");
   assert.equal(s101.goal, "strength"); assert.equal(s101.level, "intermediate");
+  /* The old weight, in pounds; none where there was none. */
+  assert.equal(db.prepare(`SELECT load_text FROM coach_program_exercises WHERE program_id = ?`).get(s101.id).load_text, "225 lb");
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_program_exercises WHERE load_text != '' AND program_id != ?`).get(s101.id).n, 0);
   const tpl = db.prepare(`SELECT * FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(s101.id);
   assert.ok(tpl, "a template of it"); assert.equal(Number(tpl.store_on), 0, "not on sale");
   const listing = JSON.parse(tpl.store_listing);
@@ -190,6 +193,7 @@ test("matched by email, then name; each person once onto the client chosen", asy
   const bl = JSON.parse(db.prepare(`SELECT store_listing FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(burn.id).store_listing);
   assert.equal(bl.priceCents, 0, "free"); assert.equal(bl.category, "fat-loss");
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_program_exercises WHERE program_id = ?`).get(arm.id).n, 2);
+  assert.equal(db.prepare(`SELECT load_text FROM coach_program_exercises WHERE program_id = ? AND load_text != ''`).get(arm.id).load_text, "7.5 lb");
   r = await call("POST", "/restore/studio2-clients/others", { programs: FILE.others });
   assert.equal(r.status, 400); assert.match(r.body.error, /already been brought in/);
 

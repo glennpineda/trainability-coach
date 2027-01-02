@@ -19,7 +19,7 @@ exercise, and for each of those clients only their first name, last name and ema
      "clients": {oldId: [first, last, email]},
      "programs": [[oldClientId, name, made on, description, [[day name, day notes,
                   [[old exercise, name as written there ("" if the same), sets, reps ("30 s" or "15 min" when timed),
-                    tempo, intensity, rest seconds, joined to the one before (0/1: the same superset group), note]]]]]]}
+                    tempo, intensity, rest seconds, joined to the one before (0/1: the same superset group), note, weight in lb (0 for none)]]]]]]}
 
 Each client program ends with its store listing, or null: [type, level, price in dollars, on sale (0/1)] from the
 first Program Store (ProgramStore_T, ProgramType_T, LevelType_T).
@@ -108,7 +108,7 @@ def program_of(p, workouts, items, exercises):
             rows.append([old, "" if shown == old else shown, str(num(x.get("variableSet")) or ""), reps_of(x),
                          (x.get("variableTempo") or "").strip(), (x.get("variableIntensity") or "").strip(),
                          num(x.get("variableRest")), 1 if sup and sup == group else 0,
-                         (x.get("description") or "").strip()])
+                         (x.get("description") or "").strip(), num(x.get("variableLoad"))])
             group = sup
         days.append([(w.get("name") or "").strip(), (w.get("description") or "").strip(), rows])
     return [(p.get("name") or "").strip(), (p.get("created") or "")[:10], (p.get("description") or "").strip(), days]

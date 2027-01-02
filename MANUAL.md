@@ -1355,6 +1355,8 @@ brought onto your own record once, each exercise linked to the library.
 clients in the old app, each onto the client it was for, archived clients too.
 They come from a file made on your own computer, because they hold your
 clients' names and training: it is never kept in Coach or sent anywhere else.
+Each exercise keeps its sets, reps, tempo, rest and notes, and its weight in
+pounds (for example *60 lb*).
 
 1. On your computer, in the Coach folder, run
    `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.
