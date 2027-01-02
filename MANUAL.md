@@ -3222,6 +3222,33 @@ or **Close**.
 saved, and the clock stops.*): tap **Cancel the workout**, or **Keep
 going**.
 
+**Share my workout.** On your own page (your own training, or a client
+logging on theirs, 5.8), **Workout done** has **Share my workout** above
+**Done**, with something done. The summary of a past session has it too.
+It makes a picture for Instagram, Facebook and the rest: a selfie with the
+workout written over it.
+
+1. Tap **Share my workout**. **Share my workout** opens with the front
+   camera on, and the picture already over it, so you can line yourself
+   up. The first time, the phone asks to use the camera: tap **Allow**.
+2. Choose the shape at the top: **Story** (tall, for a story) or
+   **Square** (for a post).
+3. Tap the round button to take the photo, or **From my photos** to use
+   one you have, or **No photo** for Coach's blue behind it. The button at
+   the top right of the picture turns the camera round.
+4. The picture shows the day and date, the minutes, the sets and the
+   weight lifted (or the reps), each exercise with its heaviest set (such
+   as *175 × 1*), and, when one went heavier than ever before, **★ New
+   best** with it. A Story also shows your goal with a bar (4.13). A
+   Square lists the exercises by name only.
+5. Tap **Share**, then the app to post it in. On a computer, or a phone
+   that can't share a picture, the button says **Save picture**, and it
+   goes to your downloads. **Retake** goes back to the camera.
+
+If the camera can't be opened, it says *The camera couldn't be opened.
+Choose a photo, or share it with no photo.* The photo stays on your phone:
+nothing is sent to Coach or kept.
+
 **A session on another day.** From **It was on another day**, or when
 changing a session already saved (4.3), the box has no clock and no rest
 bar, and it opens on its **Session** tab. Choose the **Day of the session**, type **Started** and **Finished**

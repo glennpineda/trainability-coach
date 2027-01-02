@@ -2026,6 +2026,27 @@ app.get("/api/me/goal", asClient("GET /me/goal", async (req, res, me) => {
   res.set("Cache-Control", "private, no-store");
   res.json(await meGoal(req, me));
 }));
+/* The heaviest working set of each exercise before a session, for Share my workout's "New best"
+   (src/lib/share-picture.js): Coach's logs and Studio's session numbers, as the goal counts them. `ids` (up to 30),
+   `before` the session's day (later days left out) and `except` the session itself (or `latest=1`). { bests: { exerciseId: kg } }. */
+app.get("/api/me/bests", asClient("GET /me/bests", async (req, res, me) => {
+  res.set("Cache-Control", "private, no-store");
+  const ids = String(req.query.ids || "").split(",").filter(Boolean).slice(0, 30);
+  const before = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.before || "")) ? String(req.query.before) : dayOf(req);
+  const except = String(req.query.except || "");
+  const c = me.client;
+  /* A workout just ended has no id on the page yet (POST /me/sessions answers with /me): `latest=1` leaves out that
+     day's newest log instead, the one just saved. */
+  let own = (await workoutLogs.logsOf(c.id, c.trainer_id)).filter(l => l.doneOn <= before && (!except || l.id !== except));
+  if (!except && req.query.latest === "1") { const k = own.findIndex(l => l.doneOn === before); if (k >= 0) own = own.filter((_, j) => j !== k); }
+  const logs = studioNumbers.together(own, await numbersByKey(c.trainer_id, c.id)).filter(l => l.doneOn <= before);
+  const bests = {};
+  for (const id of ids) {
+    const kg = Math.max(0, ...goalsLib.setsOf(logs, id).filter(x => x.reps > 0).map(x => x.kg || 0));
+    if (kg > 0) bests[id] = kg;
+  }
+  res.json({ bests });
+}));
 app.put("/api/me/goal/words", asClient("PUT /me/goal/words", async (req, res, me) => {
   const w = goals.checkWords(req.body?.words);
   if (w.error) return res.status(400).json(w);

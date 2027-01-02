@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Share my workout: after a workout on your own page, a selfie with the workout written over it (the numbers, each exercise, a new best, the goal), as a Story or a Square, shared to any app or saved.
+
 - The log is dimmed more behind the number pad, so the pad stands out.
 
 - Opening the number pad scrolls the exercise's card to the top when there is room, or just enough to show the set above the pad.

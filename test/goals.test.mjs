@@ -137,6 +137,14 @@ test("the trainer saves a lift goal; the client changes only the words; another 
   assert.equal((await asClient("PUT", "/me/goal/words", { words: "" })).status, 400);
   /* The client can't reach the trainer's routes. */
   assert.equal((await call("PUT", `/clients/${sam}/goal`, lift(), client)).status, 401);
+  /* Share my workout's earlier bests (GET /me/bests): the heaviest set with a rep, before the day; a missed rep doesn't count. */
+  const bests = async (q) => (await asClient("GET", `/me/bests?${q}`)).body.bests;
+  assert.deepEqual(await bests(`ids=${DEADLIFT},exr000zzz000&before=${day(0)}`), { [DEADLIFT]: 155 * LB });
+  assert.deepEqual(await bests(`ids=${DEADLIFT}&before=${day(-11)}`), {}, "nothing before it");
+  logLift(sam, day(-20), 100, 1);
+  assert.deepEqual(await bests(`ids=${DEADLIFT}&before=${day(-20)}`), { [DEADLIFT]: 100 * LB });
+  assert.deepEqual(await bests(`ids=${DEADLIFT}&before=${day(-20)}&latest=1`), {}, "latest=1 leaves out that day's newest log, the one just saved");
+  assert.equal((await call("GET", `/me/bests?ids=${DEADLIFT}`, null, ria)).status, 401, "a client's route");
 });
 
 test("now and on track, from Coach's logs and from Studio's session numbers", async () => {

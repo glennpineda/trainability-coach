@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { SetPad, clockOf } from "./SetPad";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, Target, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, Share2, Target, X } from "lucide-react";
+import { ShareWorkout } from "./ShareWorkout";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
 import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
@@ -367,6 +368,7 @@ function TimeCheck({ at, dayName }) {
 }
 
 function WorkoutSummary({ s, onDone }) {
+  const [sharing, setSharing] = useState(false);
   const [dev, setDev] = useState(s.trackerPath ? "loading" : null);
   useEffect(() => {
     if (!s.trackerPath) return undefined;
@@ -375,10 +377,11 @@ function WorkoutSummary({ s, onDone }) {
     return () => { alive = false; };
   }, [s.trackerPath]);
   useEffect(() => {
+    if (sharing) return undefined;
     const key = (e) => { if (e.key === "Escape" || e.key === "Enter") onDone(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [onDone]);
+  }, [onDone, sharing]);
   const timed = !!(s.startMs && s.endMs);
   const mins = timed ? Math.max(1, Math.round((s.endMs - s.startMs) / 60000)) : null;
   const lb = s.units !== "metric";
@@ -467,8 +470,15 @@ function WorkoutSummary({ s, onDone }) {
         )}
       </div>
       <div className="p-4 border-t flex-none" style={{ borderColor: "var(--iron-line)" }}>
+        {/* Share my workout (ShareWorkout.jsx; Glenn, 2 Jan 2027): on the person's own page, for a workout with something done. */}
+        {s.self && s.done > 0 && (
+          <button type="button" className="cx-btn-quiet w-full py-2.5 text-sm mb-2 flex items-center justify-center gap-2" onClick={() => setSharing(true)} data-summary-share="">
+            <Share2 size={16} aria-hidden="true" />Share my workout
+          </button>
+        )}
         <button type="button" autoFocus className="cx-btn-primary w-full py-2.5 text-sm" onClick={onDone} data-summary-done="">{s.closeWord || "Done"}</button>
       </div>
+      {sharing && <ShareWorkout s={s} onClose={() => setSharing(false)} />}
     </div>
   );
 }
@@ -498,7 +508,7 @@ export function SessionSummary({ log, day = null, units = "imperial", self = fal
     const earlier = marked ? { sessions: [], byExercise: new Map() } : earlierThan(logs, log);
     return {
       before: earlier.sessions, compareWord: "This one",
-      dayName: log.dayName, who, self, units, doneOn: log.doneOn, closeWord: "Close",
+      dayName: log.dayName, who, self, units, doneOn: log.doneOn, closeWord: "Close", logId: log.id,
       plannedMins: day ? (day.minutes || Math.round((sessionSeconds(day.exercises) + partSeconds(day.warmup) + partSeconds(day.cooldown)) / 60)) : null,
       startMs: timed ? startMs : null, endMs: timed ? endMs : null,
       total: log.entries.length, done: marked ? log.entries.length : log.entries.filter(e => e.done).length,
@@ -510,6 +520,7 @@ export function SessionSummary({ log, day = null, units = "imperial", self = fal
       items: log.entries.map((e, i) => ({
         ...wasOf(e.done && !marked ? e : null, earlier.byExercise.get(e.done ? doneExerciseId(e) : null), units),
         label: at.get(e.peId) || String(i + 1), color: "var(--accent)", name: e.name,
+        ex: e.done ? doneExerciseId(e) : "", work: e.done && !marked ? (e.sets || []).filter(x => !x.warmup) : [],
         text: marked ? "As planned" : e.done ? (e.sets?.length ? entryText(e, units) : "Done") : "",
         change: e.done && e.change ? changeText(e) : "", pain: e.pain ? painText(e) : "",
       })),
@@ -993,7 +1004,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         const lastOfRow = (r) => (r.e.recent || []).find(x => x.doneOn < doneOn || (!existing && x.doneOn === doneOn)) || null;
         setSummary({
           before,
-          out, dayName: day.name, who: self ? "" : program.clientName || "", self, units, plannedMins,
+          out, dayName: day.name, who: self ? "" : program.clientName || "", self, units, plannedMins, doneOn, logId: "",
           /* The time check is the trainer's: they change the program (TimeCheck). */
           timeCheck: self || existing ? null : { dayId: day.id, programId: program.id },
           startMs, endMs: Math.max(endMs, startMs + 60000),
@@ -1008,6 +1019,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             /* A swap for another exercise isn't compared with the planned one's last time. */
             return { ...(r.change?.exerciseId ? {} : wasOf(got.length ? { done: true, sets: got } : null, lastOfRow(r), units)),
               label: labels[i]?.label, color: groupColor[i], name: r.e.name,
+              ex: got.length ? r.change?.exerciseId || r.e.exerciseId : "", work: got.filter(x => !x.warmup),
               text: got.length ? entryText({ done: true, planned: r.planned, sets: got }, units) : r.change?.kind ? "Done" : "",
               change: r.change?.kind ? changeText({ ...r, done: true }) : "", pain: r.pain && (r.pain.joints?.length || r.pain.level) ? painText(r) : "" };
           }),

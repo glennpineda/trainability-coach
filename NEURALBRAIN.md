@@ -22,6 +22,26 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Share my workout: a selfie with the workout written over it, for a Story or a post** (2 Jan 2027; Glenn: "When we are done with logging, on the end workout dialog (and also available on the workout session summary), are we able to have a button that can share a picture to their social media (square and story size). a sharing picture "frame" where we list what we did, workout summary facts etc, then we take a selfie and this frame goes on top of it? Does that make sense?", then "Can you mock it first?", then "Yes" to building it from the mock)
+
+Build 1.0.380.
+
+Copied from Studio: its year review and Momentum card (src/public/YearReview.jsx, MomentumCard.jsx). The two shapes (Story 1080 × 1920, with its top 250 and bottom 280 kept clear of the phone's own bars, and 1080 × 1080; Studio also has a 1080 × 1350 post, left out for two choices), drawn on a canvas and shared as a PNG file through `navigator.share`, the same `canShare({ files })` check, and the same words: **Share**, **Save picture** where the phone can't share a file, *Making it…* while it is made. Studio has no camera; that part is new.
+
+The mock first (scratchpad mock.html, shown to Glenn as Story and Square): the first version's facts ran over the face, so the face was moved up, the day and date went to the top right, the Story's list was cut to 3 rows, and the Square's list became one wrapped line of names.
+
+How it was done:
+- src/lib/share-picture.js (new), the drawing with no React in it, so node can test it: `SHAPES`, `shapeOf`; `topOf(sets, units)`, the set that tells an exercise (the heaviest, the most reps at it, "175 × 1"; with no weight, "3 × 10"; a time "2 × 0:45"; a distance); `factsOf(s, { bests, goal })`, what the picture says (the day, "Sat, Jan 2", up to three numbers: minutes, sets, then "lb lifted" or reps; each exercise done; a New best: the exercise whose heaviest set is most above its heaviest ever before, as a share of it; a first time isn't one; the goal's line, "Towards … by …", and how far, for a goal with a target, not one of words only); `drawPhoto` (the photo to cover the shape, mirrored for the front camera, the Square placed 30% down so a face isn't cut; no photo, Coach's Cerulean to Navy); `drawFrame` (a dark fade up from the foot and down from the top, so white words read on any photo; the mark, TRAINABILITY® in Quicksand with COACH under it, top left; the day in Sky and the date top right; the facts laid from the foot up, trainabilitycoach.com last).
+- src/programs/ShareWorkout.jsx (new), the sheet (full screen on a phone): Story and Square at the top; the picture, live: the front camera (`getUserMedia`, facingMode "user", put away the moment a photo is taken or the sheet closes) drawn under the frame each frame, so the person lines themselves up with the words already there, and a button to turn the camera round; the round shutter, **From my photos** (a file input) and **No photo**; then **Retake** and **Share**. The frame is drawn once per shape and laid over each video frame. It asks `GET /me/goal` and the bests; a fault in either just leaves that line out. The camera refused or missing: *The camera couldn't be opened. Choose a photo, or share it with no photo.* The photo never leaves the phone.
+- src/programs/LogSession.jsx: WorkoutSummary has **Share my workout** (quiet, above **Done**) when `s.self` (a client on /me, or a trainer's own training) and something was done; its Escape and Enter stand aside while the sheet is open. Both summaries give each exercise its `ex` (the exercise done, a swap's own) and `work` (its sets, no warm-ups); a past session gives its `logId`.
+- server/index.js: `GET /api/me/bests?ids=&before=&except=` (a client's route): the heaviest set with a rep in it for each exercise, in Coach's logs and Studio's session numbers, on or before the day, leaving out the session itself. A workout just ended has no id on the page (saving answers with the whole /me), so `latest=1` leaves out that day's newest log instead.
+
+What turned out differently: the pad's **Best** only looks at the last three sessions, so it couldn't say "ever"; hence the route.
+
+Checks: test/share-picture.test.mjs (new, 5 tests: each set's text, the facts, New best, the goal line, the shapes); test/goals.test.mjs (the bests route: a missed rep doesn't count, nothing before it, `latest=1`, a trainer refused). In the running app, with Chromium's stand-in camera and a drawn face (no real person): the summary's button, the live camera, a photo from the file, Story and Square, No photo, Save picture (no share on a desktop). Sharing itself, to Instagram and the rest, needs a real phone: not tried. Build, check-ui, check-docs, npm test.
+
+Files: src/lib/share-picture.js, src/programs/ShareWorkout.jsx, src/programs/LogSession.jsx, server/index.js, test/share-picture.test.mjs, test/goals.test.mjs, MANUAL.md (5.7, Share my workout), CHANGELOG.md, package.json, package-lock.json.
+
 **The log is dimmed more behind the number pad** (2 Jan 2027; Glenn, with a screenshot of the pad over Decline push-up circled: "Let's also dim everything behind the numeric pad a bit more so that it shows more clearly")
 
 Build 1.0.379.
@@ -6458,6 +6478,33 @@ or **Close**.
 **Cancel** at the foot asks **Cancel the workout?** (*Nothing of it is
 saved, and the clock stops.*): tap **Cancel the workout**, or **Keep
 going**.
+
+**Share my workout.** On your own page (your own training, or a client
+logging on theirs, 5.8), **Workout done** has **Share my workout** above
+**Done**, with something done. The summary of a past session has it too.
+It makes a picture for Instagram, Facebook and the rest: a selfie with the
+workout written over it.
+
+1. Tap **Share my workout**. **Share my workout** opens with the front
+   camera on, and the picture already over it, so you can line yourself
+   up. The first time, the phone asks to use the camera: tap **Allow**.
+2. Choose the shape at the top: **Story** (tall, for a story) or
+   **Square** (for a post).
+3. Tap the round button to take the photo, or **From my photos** to use
+   one you have, or **No photo** for Coach's blue behind it. The button at
+   the top right of the picture turns the camera round.
+4. The picture shows the day and date, the minutes, the sets and the
+   weight lifted (or the reps), each exercise with its heaviest set (such
+   as *175 × 1*), and, when one went heavier than ever before, **★ New
+   best** with it. A Story also shows your goal with a bar (4.13). A
+   Square lists the exercises by name only.
+5. Tap **Share**, then the app to post it in. On a computer, or a phone
+   that can't share a picture, the button says **Save picture**, and it
+   goes to your downloads. **Retake** goes back to the camera.
+
+If the camera can't be opened, it says *The camera couldn't be opened.
+Choose a photo, or share it with no photo.* The photo stays on your phone:
+nothing is sent to Coach or kept.
 
 **A session on another day.** From **It was on another day**, or when
 changing a session already saved (4.3), the box has no clock and no rest
