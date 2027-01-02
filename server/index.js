@@ -69,6 +69,31 @@ import * as sessionNumbers from "../src/lib/session-numbers.js";
 import { chooseStorage, refreshStorage, storageState, filesDir } from "./durable-home.js";
 import * as health from "./health.js";
 import * as equipmentPhotos from "./equipment-photos.js";
+
+/* Photo reads in progress, by ticket: each its trainer's, answered once, gone after 10 minutes. */
+const photoReads = (() => {
+  const all = new Map();
+  const sweep = () => { const old = Date.now() - 10 * 60 * 1000; for (const [k, v] of all) if (v.at < old) all.delete(k); };
+  return {
+    start(owner, work) {
+      sweep();
+      const ticket = crypto.randomBytes(12).toString("hex");
+      const read = { owner, at: Date.now(), done: false };
+      all.set(ticket, read);
+      work().then(result => { read.result = result; }, err => {
+        console.warn("Equipment from photos failed:", err.status || "", err.message);
+        read.error = true;
+      }).finally(() => { read.done = true; });
+      return ticket;
+    },
+    take(owner, ticket) {
+      const read = all.get(String(ticket));
+      if (!read || read.owner !== owner) return null;
+      if (read.done) all.delete(String(ticket));
+      return read;
+    },
+  };
+})();
 import * as oura from "./oura.js";
 import * as trackers from "./trackers.js";
 import * as garmin from "./garmin.js";
@@ -3225,13 +3250,22 @@ app.post("/api/equipment/from-photos", asSignedIn("POST /equipment/from-photos",
   if (!billy.configured()) return res.status(503).json({ error: "Reading photos isn't set up on this copy of Coach.", code: "photos_off" });
   const checked = equipmentPhotos.checkPhotos(req.body?.photos);
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
-  try {
-    res.set("Cache-Control", "no-store");
-    res.json(await equipmentPhotos.recognise(checked.photos));
-  } catch (err) {
-    console.warn("Equipment from photos failed:", err.status || "", err.message);
-    res.status(502).json({ error: "The photos couldn't be read just now. Try again in a minute.", code: "photos_failed" });
-  }
+  /* Answered at once with a ticket, and the page asks again (GET below) until Claude is done (2 Jan 2027: the host
+     answered its own 502 while five photos were being looked at, the request held open too long). The ticket is kept
+     in memory, the photos only until Claude has them. */
+  const ticket = photoReads.start(user.id, () => equipmentPhotos.recognise(checked.photos));
+  res.set("Cache-Control", "no-store");
+  res.status(202).json({ ticket });
+}));
+
+app.get("/api/equipment/from-photos/:ticket", asSignedIn("GET /equipment/from-photos", async (req, res, user) => {
+  if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
+  res.set("Cache-Control", "no-store");
+  const read = photoReads.take(user.id, req.params.ticket);
+  if (!read) return res.status(404).json({ error: "Those photos aren't being read any more. Try again.", code: "not_found" });
+  if (!read.done) return res.json({ done: false });
+  if (read.error) return res.status(502).json({ error: "The photos couldn't be read just now. Try again in a minute.", code: "photos_failed" });
+  res.json({ done: true, ...read.result });
 }));
 
 app.put("/api/places/:place/categories/:key", asSignedIn("PUT /places/categories", async (req, res, user) => {

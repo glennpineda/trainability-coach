@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Equipment from photos: "Request failed (502)" with five photos** (2 Jan 2027; Glenn, with a screenshot of *Equipment from photos* for Potrero Hill, five photos in, *Request failed (502)* over **Find the equipment**: "I get this error when I try to upload pictures")
+
+Build 1.0.419.
+
+Why: Coach's own failure here says *The photos couldn't be read just now. Try again in a minute.*; a bare *Request failed (502)* is src/lib/api.js's words when the answer isn't Coach's JSON, so the host answered, not Coach. Not the size: unsigned POSTs of 1, 3 and 6 MB to the live route all reached Coach and got its 401 (in 3 to 9 s). So most likely the host gave up waiting while Claude looked at five photos of up to 1600 px with the request held open. The host's logs weren't read, so that stays the likely cause, not a seen one.
+
+How: POST /api/equipment/from-photos checks the photos as before, then answers at once, 202 `{ ticket }`, and Claude is asked in the background (`photoReads` in server/index.js: in memory, each ticket its trainer's, gone once answered or after 10 minutes; the photos are held only until Claude has them). GET /api/equipment/from-photos/:ticket answers `{ done: false }`, then `{ done: true, kinds, pieces }`, or Coach's own 502 *The photos couldn't be read just now…* (`photos_failed`); an unknown, someone else's or already answered ticket is 404 *Those photos aren't being read any more. Try again.* The page (src/tabs/EquipmentFromPhotos.jsx) asks every 2 seconds for up to 3 minutes, then says *The photos took too long to read. Try again with fewer.* Nothing on screen changed (**Find the equipment** keeps its spinner while it waits).
+
+Checks: test/equipment-photos.test.mjs now takes the ticket, asks until done, finds it gone after, gets 404 for a made-up ticket, and a failing stand-in Claude gives 502 `photos_failed`; the photo still isn't in the database, the files or the log. npm test 278 passed; check-ui; build. Not checked: the live host with real photos; Glenn to try the same five again once deployed.
+
+Files: server/index.js, src/tabs/EquipmentFromPhotos.jsx, test/equipment-photos.test.mjs, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Garmin offered** (2 Jan 2027; Glenn: "offer garmin now")
 
 Build 1.0.418.

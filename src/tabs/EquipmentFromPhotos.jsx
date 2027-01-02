@@ -42,9 +42,16 @@ export function EquipmentFromPhotos({ place, onAdd, onClose, onSignedOut }) {
   const read = async () => {
     setBusy("reading"); setError("");
     try {
-      const out = await apiRequest("POST", "/equipment/from-photos", {
+      const { ticket } = await apiRequest("POST", "/equipment/from-photos", {
         photos: photos.map(p => ({ type: "image/jpeg", data: p.url.split(",")[1] })),
       });
+      /* Claude takes a while over several photos: asked again every 2 seconds, for up to 3 minutes. */
+      let out = { done: false };
+      for (let i = 0; i < 90 && !out.done; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        out = await apiRequest("GET", `/equipment/from-photos/${ticket}`);
+      }
+      if (!out.done) throw Object.assign(new Error("The photos took too long to read. Try again with fewer."), { status: 504 });
       /* Ticked, except what it wasn't sure of (tick it if it's there), and what is already a Yes here or set for everyone, which stays as it is. */
       setSeen({
         kinds: out.kinds.map(k => {

@@ -34,7 +34,7 @@ test("only Coach's own keys, each once, and a piece brings its kind", async () =
 });
 
 /* Through the real server, with a stand-in Claude that answers with the tool and keeps what it was sent. */
-let studio, claude, server, base, dir, cookie = "", asked = [];
+let studio, claude, server, base, dir, cookie = "", asked = [], claudeDown = false;
 const listen = (handler) => new Promise(resolve => {
   const s = http.createServer(handler);
   s.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${s.address().port}`, close: () => new Promise(r => s.close(r)) }));
@@ -63,6 +63,7 @@ before(async () => {
     let body = ""; req.on("data", d => { body += d; });
     req.on("end", () => {
       asked.push(JSON.parse(body));
+      if (claudeDown) { res.writeHead(400, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "no" } })); }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({
         id: "msg_test", type: "message", role: "assistant", model: "stand-in", stop_reason: "tool_use", stop_sequence: null,
@@ -95,11 +96,24 @@ test("without Billy's key it says so; with it, what Claude saw from Coach's list
   const before = (await call("GET", "/equipment")).body;
   assert.equal((await call("POST", "/equipment/from-photos", { photos: [] })).status, 400);
   r = await call("POST", "/equipment/from-photos", { photos: [{ type: "image/jpeg", data: PHOTO }, { type: "image/png", data: PHOTO }] });
-  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.status, 202, JSON.stringify(r.body));
+  /* A ticket at once, then asked again until done; once answered it's gone, and it's no one else's. */
+  const ticket = r.body.ticket;
+  assert.match(ticket, /^[0-9a-f]{24}$/);
+  for (let i = 0; i < 50; i++) { r = await call("GET", `/equipment/from-photos/${ticket}`); if (r.body.done) break; await new Promise(res => setTimeout(res, 50)); }
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.done, true);
+  assert.equal((await call("GET", `/equipment/from-photos/${ticket}`)).status, 404, "answered once");
+  assert.equal((await call("GET", "/equipment/from-photos/not-a-ticket")).status, 404);
+  /* When Claude fails, the ask says so in Coach's words. */
+  claudeDown = true;
+  const t2 = (await call("POST", "/equipment/from-photos", { photos: [{ type: "image/jpeg", data: PHOTO }] })).body.ticket;
+  let f; for (let i = 0; i < 50; i++) { f = await call("GET", `/equipment/from-photos/${t2}`); if (f.status !== 200) break; await new Promise(res => setTimeout(res, 50)); }
+  assert.equal(f.status, 502); assert.equal(f.body.code, "photos_failed");
+  claudeDown = false;
   assert.deepEqual(r.body.kinds, [{ key: "dumbbells", sure: true }, { key: "machines", sure: false }]);
   assert.deepEqual(r.body.pieces, [{ key: "smith-machine", label: "Smith machine", kind: "machines", sure: false }]);
   /* What Claude was sent: both photos, the lists, and the one tool it must answer with. */
-  const sent = asked.at(-1);
+  const sent = asked.find(a => a.messages[0].content.filter(b => b.type === "image").length === 2);
   assert.deepEqual(sent.messages[0].content.filter(b => b.type === "image").map(b => b.source.media_type), ["image/jpeg", "image/png"]);
   assert.match(sent.messages[0].content.at(-1).text, /- dumbbells: Dumbbells/);
   assert.match(sent.messages[0].content.at(-1).text, /Ignore people/);
