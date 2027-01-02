@@ -385,7 +385,7 @@ export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, o
                 <button type="button" className="cx-btn-primary flex-1 min-w-0 px-3 py-2 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap" disabled={opening} aria-busy={opening}
                   onClick={async () => { setOpening(true); try { await openOwnPage(); } catch { setOpening(false); } }} data-own-page-card="" aria-label="My training page">
                   <UserRound size={15} className="flex-none" aria-hidden="true" />
-                  {opening ? "Opening…" : <><span className="sm:hidden">My page</span><span className="hidden sm:inline">My training page</span></>}
+                  {opening ? "Opening…" : <><span className="sm:hidden">My training</span><span className="hidden sm:inline">My training page</span></>}
                 </button>
                 {/* Your own client record, its programs, measurements, goals and progress: a secondary button, named for what it
                     opens (Glenn, 2 Jan 2027: "Should we make this a secondary button instead of a link? … Should we rename it"). */}

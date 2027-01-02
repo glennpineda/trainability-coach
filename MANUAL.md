@@ -592,7 +592,7 @@ putting you on your Clients list. The card shows:
 - When you were last measured, such as *Measured 3 weeks ago*, in red with
   *: due* once your **Measurements every** (3.5) says so, or *Never
   measured*.
-- **My training page** (on a phone, **My page**): opens your own page, the one your clients see (/me),
+- **My training page** (on a phone, **My training**): opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
   client does. The top says *COACH • Training*, so you know it's your own

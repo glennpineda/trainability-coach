@@ -22,6 +22,10 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Your training's first button says My training on a phone** (2 Jan 2027; Glenn: "Call it "my training" rather than "my page"")
+
+Build 1.0.389. The short label under 640px (1.0.388) was **My page**; it is **My training** now, beside **My record**. Both still fit one row at 390 wide. Files: src/tabs/HomeTab.jsx, MANUAL.md (3.4), NEURALBRAIN.md, package.json, package-lock.json.
+
 **Personal accounts: for someone who trains themselves** (2 Jan 2027; Glenn: "i just noticed that the signup process is leaning towards trainers. Are regular people also able to create profiles and access their workout programs that they purchase from the store? Or should we let them build their own workouts (without Coach IQ — unless is a paid subscription)?", then "Yes, trainers and personal accounts", then "Trainers too, then build it")
 
 Build 1.0.388. Part two of the plan Glenn approved: "Sign-up starts with **I'm a trainer** or **I train myself**… A personal account gets no Clients, Templates or Studio link. It opens on their own training: programs, logging, progress, goals and Store programs." Coach IQ stays on for now: which parts become the paid Personal Trainer Assistant was noted in 1.0.385 and isn't built.
@@ -3986,7 +3990,7 @@ putting you on your Clients list. The card shows:
 - When you were last measured, such as *Measured 3 weeks ago*, in red with
   *: due* once your **Measurements every** (3.5) says so, or *Never
   measured*.
-- **My training page** (on a phone, **My page**): opens your own page, the one your clients see (/me),
+- **My training page** (on a phone, **My training**): opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
   client does. The top says *COACH • Training*, so you know it's your own
