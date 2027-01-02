@@ -147,3 +147,36 @@ export function nightLine(r, sleepWords) {
   return [r.hrv != null ? `HRV ${r.hrv} ms` : "", r.restingHr != null ? `resting ${r.restingHr}` : "", r.sleepSeconds ? `slept ${sleepWords(r.sleepSeconds)}` : ""].filter(Boolean).join(" · ")
     .replace(/^(.)/, c => c.toUpperCase());
 }
+
+/*
+ * A workout the tracker recorded, matched to the session it was (Glenn, 2 Jan 2027: "can we match a workout we set on
+ * Oura with a session made here?"): the session it overlaps most, or, overlapping none, one starting within 20
+ * minutes of it. Each session takes one workout at most. The session carries it (`workout`: what the tracker called
+ * it, its minutes, intensity and calories), and the workout its `sessionKey`, so the page lists it only once.
+ */
+export function matchWorkouts(sessions, workouts) {
+  const near = 20 * 60000;
+  const taken = new Map();
+  const ranked = [];
+  for (const w of workouts) {
+    if (!w.start || !w.end) continue;
+    const ws = Date.parse(w.start), we = Date.parse(w.end);
+    for (const s of sessions) {
+      const ss = Date.parse(s.start), se = Date.parse(s.end);
+      const overlap = Math.min(we, se) - Math.max(ws, ss);
+      const gap = Math.abs(ws - ss);
+      if (overlap > 0 || gap <= near) ranked.push({ w, s, score: overlap > 0 ? overlap : -gap });
+    }
+  }
+  ranked.sort((a, b) => b.score - a.score);
+  const used = new Set();
+  for (const r of ranked) {
+    if (used.has(r.w.id) || taken.has(r.s.key)) continue;
+    used.add(r.w.id); taken.set(r.s.key, r.w);
+  }
+  const brief = (w) => ({ id: w.id, activity: w.activity, minutes: w.minutes, intensity: w.intensity, calories: w.calories });
+  return {
+    sessions: sessions.map(s => (taken.has(s.key) ? { ...s, workout: brief(taken.get(s.key)) } : s)),
+    workouts: workouts.map(w => { const s = [...taken].find(([, x]) => x === w); return s ? { ...w, sessionKey: s[0] } : w; }),
+  };
+}

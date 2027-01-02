@@ -29,6 +29,7 @@ import { timeWords } from "../lib/client-next";
 import { greeting } from "../tabs/HomeTab";
 import { canPasskey, mePasskeyHere, offerAfterCode, signInMeWithPasskey } from "../lib/passkeys";
 import { MeOura } from "../oura/MeOura";
+import { localMinutes } from "../lib/oura";
 import { MeNutrition } from "./MeNutrition";
 import { StoreBrowse } from "../store/StoreBrowse";
 import { YourStorePrograms } from "../store/StoreBuy";
@@ -552,6 +553,7 @@ export function MePage() {
   const [me, setMe] = useState(undefined); // undefined loading, null signed out
   const [down, setDown] = useState(false);  // the server couldn't be reached: not the same as signed out (review phase 6)
   const [logging, setLogging] = useState(null);
+  const [loggedCount, setLoggedCount] = useState(0);
   const [toast, setToast] = useState(null);
   const [view, setView] = useState(() => (/^#messages$/.test(window.location.hash) || /[?&]open=messages\b/.test(window.location.search) ? "messages" : "page"));
   const [welcomeGone, setWelcomeGone] = useState(false);
@@ -750,7 +752,10 @@ export function MePage() {
               </div>
             )}
             {/* Their Oura ring (Glenn, 28 Dec 2026: "From their /me page"). */}
-            <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} backKind={ouraKind} />
+            {/* Log it as a session: a tracker's workout logged on their current program, with its day and times
+                (Glenn, 2 Jan 2027); the day of the program is asked first. */}
+            <MeOura me={me} onSignedOut={signedOut} back={ouraBack} said={ouraSaid} backKind={ouraKind} logged={loggedCount}
+              onLogIt={(() => { const cur = me.programs.find(p => p.current && !p.earlier) || me.programs.find(p => !p.earlier); return cur ? (w) => setLogging({ program: program(cur), day: null, date: w.day, start: localMinutes(w.start), duration: w.minutes, past: true }) : null; })()} />
           </>
         ) : tab === "food" ? (
           /* Their habits and daily targets (MeNutrition.jsx; 29 Dec 2026), when their trainer has set any. */
@@ -865,8 +870,9 @@ export function MePage() {
       {/* Tapped from Messages or the store, a tab brings the page back. */}
       <BottomNav tabs={ME_TABS} activeTab={view === "page" || view === "program" ? tab : null} onChange={(t) => { setView("page"); setTab(t); toTop(); }} />
       {logging && (
-        <LogSession self program={logging.program} day={logging.day} units={me.units} onClose={() => setLogging(null)} onSignedOut={signedOut}
-          onSaved={(out) => { setMe(out); setLogging(null); setToast({ message: `${logging.day.name} logged.`, id: Date.now() }); }} />
+        <LogSession self program={logging.program} day={logging.day} date={logging.date || null} start={logging.start ?? null} duration={logging.duration || null} past={!!logging.past}
+          units={me.units} onClose={() => setLogging(null)} onSignedOut={signedOut}
+          onSaved={(out, d) => { setMe(out); setLogging(null); setLoggedCount(n => n + 1); setToast({ message: `${(d || logging.day)?.name || "Session"} logged.`, id: Date.now() }); }} />
       )}
       {/* Their workout on-going, back from anywhere on the page (Glenn, 30 Dec 2026). */}
       <LiveWorkout self units={me.units} onSignedOut={signedOut} bottom="calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)) + 72px)"

@@ -22,6 +22,20 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A tracker's workouts matched to sessions, and Log it as a session** (2 Jan 2027; Glenn, on a screenshot of *Your own workouts, by the ring*: "On Oura, can we tell it that we did a workout? If not, can we match a workout we set on Oura with a session made here?", then "Build it, with Log it as a session")
+
+Build 1.0.390. Oura's API v2 is read-only (readiness, sleep, heart rate, workouts): no app can add a workout to the ring, so the two are matched instead. Studio has nothing like it (no trackers).
+
+How it works:
+- Matching (`matchWorkouts`, src/lib/trackers.js, used by server/trackers.js `overview`): each tracker workout against the sessions shown (the ten newest): the one it overlaps most, or, overlapping none, one starting within 20 minutes; best pairs first, one workout a session and one session a workout. The session carries `workout` (the tracker's activity, minutes, intensity, calories) and the workout `sessionKey`. Same for Oura, WHOOP and Fitbit, and for Studio's scheduled sessions as for logged ones.
+- A logged session's time (server/index.js `loggedSessions`): the log's own **Started** and **Finished** (details.start/end, since the log redo), in the person's time zone (`utcOf`); a log without them falls back to the tracker's workout that day, as before. Logs with times now count with no workout that day too (the ring's heart rate still reads them).
+- Screen (src/oura/OuraParts.jsx): under a session, *Oura: Strength training · 60 min · hard · 300 cal*; *Their/Your own workouts* lists only the unmatched, each with **Log it as a session** (cx-link, NotebookPen). On /me (MePage → MeOura): their current program, *Which day was it?*, then the log in its past form with the day and times filled (`LogSession` `date`, `start`, `duration`, and a new `past`, so a workout earlier today opens without the clock); saved, the card is read again and the workout has moved onto the session. On the client record (OuraSection): the client's newest program (GET /programs, then the program); none, *No program to log it on* (NoticeDialog). `localMinutes` (src/lib/oura.js) turns the workout's start into this device's clock time.
+- Found on the way: Oura sends some activities in camelCase ("strengthTraining" showed as *StrengthTraining* in Glenn's screenshot); `activityWords` now reads both. A first version read the clock time straight off the string and put a 6:05 AM ride at 2:05 PM; it converts now.
+
+Checks: test/workout-match.test.mjs (new, 4): overlap first, one each way, the 20-minute rule, two sessions two workouts, camelCase, the clock time. test/oura.test.mjs: the day-matched session carries the ring's workout and the workout its session; a session logged 6:00 to 7:00 in Los Angeles matches the 6:05 ride, for the trainer and on /me, leaving only the dog walk as their own. Screenshots against the stand-in Oura (test/fake-oura.mjs): the client record with the matched session and Log it as a session, the form filled 6:05 to 6:52, /me's Progress. check-ui, check-docs, the build, npm test.
+
+Files: src/lib/trackers.js, src/lib/oura.js, server/trackers.js, server/index.js, src/oura/OuraParts.jsx, src/oura/OuraSection.jsx, src/oura/MeOura.jsx, src/me/MePage.jsx, src/programs/LogSession.jsx, test/workout-match.test.mjs (new), test/oura.test.mjs, MANUAL.md (4.11, /me), CHANGELOG.md, package.json, package-lock.json.
+
 **Your training's first button says My training on a phone** (2 Jan 2027; Glenn: "Call it "my training" rather than "my page"")
 
 Build 1.0.389. The short label under 640px (1.0.388) was **My page**; it is **My training** now, beside **My record**. Both still fit one row at 390 wide. Files: src/tabs/HomeTab.jsx, MANUAL.md (3.4), NEURALBRAIN.md, package.json, package-lock.json.
@@ -5545,11 +5559,22 @@ data: their Oura membership has ended.*
   it, and their readiness that morning. Hard is 80% of 220 less their age,
   so it needs a birthday on their details (4.6). For a client of your
   Trainability account, the sessions are their sessions on the schedule;
-  for a client kept in Coach, a session logged on a day the ring recorded
-  a workout. Oura keeps a heart rate about every five minutes.
+  for a client kept in Coach, their logged sessions, at the **Started** and
+  **Finished** times on the log (or, a log without them, on a day the ring
+  recorded a workout). Oura keeps a heart rate about every five minutes.
+  When the ring recorded a workout at the same time as a session, it shows
+  on that session: *Oura: Strength training · 60 min · hard · 300 cal*.
+  Coach matches them by time: the workout that overlaps the session most,
+  or one that started within 20 minutes of it. Oura doesn't let other apps
+  add a workout to the ring, so this is how the two meet.
 - **Their own workouts, by the ring**: each workout the ring recorded in
-  the last 30 days, with how long, how hard, how far and the calories.
-  **All 9 in the last 30 days** shows the rest.
+  the last 30 days that isn't one of their sessions, with how long, how
+  hard, how far and the calories. **All 9 in the last 30 days** shows the
+  rest. Under each, **Log it as a session** logs it on their newest
+  program: choose the day of the program (*Which day was it?*), and the log
+  opens with the workout's day, **Started** and **Finished** filled in.
+  Once saved, the workout moves onto that session. With no program, it says
+  *No program to log it on*: give them one first.
 
 On the Clients list (4.2), a client who connected a ring shows
 *Readiness 58* under their name, in Oura's colour for it. Billy doesn't
@@ -7181,7 +7206,9 @@ exercises have none yet.
 **Their Oura ring.** On **Progress**, **Your Oura ring**: what Coach will read
 and who sees it, then **Connect Oura**, which takes them to Oura to sign in
 and agree, and back. Once it is connected they see their own readiness and
-workouts, and **Disconnect Oura**. See 4.11.
+workouts, and **Disconnect Oura**. A workout the ring recorded that isn't
+one of their sessions has **Log it as a session**, to log it on their
+program with its day and times. See 4.11.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,

@@ -2781,14 +2781,23 @@ async function trackerSessions(req, user, client, tz) {
   }
   return [];
 }
-async function loggedSessions(client, workouts, kind) {
+/* A logged session's own start and end (the log's Started and Ended, 1.0 log redo), in their time zone; else the
+   tracker's workout that day, as before the log kept its times. Matched to the tracker's workout by time after
+   (trackers.matchWorkouts; Glenn, 2 Jan 2027: "can we match a workout we set on Oura with a session made here?"). */
+const minutesOf = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+async function loggedSessions(client, workouts, kind, tz) {
   const logs = await workoutLogs.logsOf(client.id, null);
   const out = [];
   for (const l of logs.slice(0, 20)) {
+    const from = minutesOf(l.details?.start), to = minutesOf(l.details?.end);
+    if (from != null && to != null && to > from) {
+      out.push({ key: l.id, day: l.doneOn, startMs: ouraWords.utcOf(l.doneOn, from, tz), endMs: ouraWords.utcOf(l.doneOn, to, tz), label: l.dayName || "Session", logged: true });
+      continue;
+    }
     const w = workouts.find(x => x.day === l.doneOn && x.start && x.end);
-    if (w) out.push({ key: l.id, day: l.doneOn, startMs: Date.parse(w.start), endMs: Date.parse(w.end), label: `${l.dayName || "Session"} · ${w.activity.toLowerCase()} on ${TRACKERS[kind].by}` });
+    if (w) out.push({ key: l.id, day: l.doneOn, startMs: Date.parse(w.start), endMs: Date.parse(w.end), label: `${l.dayName || "Session"} · ${w.activity.toLowerCase()} on ${TRACKERS[kind].by}`, logged: true });
   }
-  return out;
+  return out.filter(s => s.endMs <= Date.now() + 60000).sort((a, b) => b.startMs - a.startMs);
 }
 /*
  * Everything read from their tracker, whichever it is (trackers.js): `tracker` names it ("oura", "whoop", "fitbit"),
@@ -2805,7 +2814,7 @@ const trackerAnswer = async (clientId, { tz, client, sessions, studioClient }) =
   if (!got) return { ...base, connected: false, tracker: null, connectedAt: null, via: null, dropped: trackers.droppedOf(clientId) };
   /* A client kept in Coach: their logged sessions, matched to the tracker's workouts that day. */
   if (!sessions.length) {
-    const logged = await loggedSessions(client, got.workouts, status.kind);
+    const logged = await loggedSessions(client, got.workouts, status.kind, tz);
     if (logged.length) got = await trackers.overview(status.kind, clientId, { tz, dateOfBirth: client.dateOfBirth, sessions: logged });
   }
   return { ...base, ...got };

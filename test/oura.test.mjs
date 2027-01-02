@@ -214,6 +214,23 @@ test("a session logged on a day the ring recorded a workout gets its heart rate"
   assert.ok(s.points.length >= 12, "a sample every five minutes across the hour");
   const hr = ouraSvc.seen.filter(x => x.path === "/v2/usercollection/heartrate").at(-1);
   assert.equal(hr.query.start_datetime, `${day(5)}T16:55:00.000Z`, "from five minutes before");
+  /* The ring's workout matched to it (Glenn, 2 Jan 2027), shown on it and not again under their own workouts. */
+  assert.deepEqual(s.workout, { id: "w3", activity: "Strength training", minutes: 60, intensity: "hard", calories: 300 });
+  assert.equal(r.body.workouts.find(w => w.id === "w3").sessionKey, s.key);
+  /* A session logged with its own times (the log's Started and Ended, their time zone) matches by them: the ride
+     at 6:05 in Los Angeles, logged 6:00 to 7:00 (Log it as a session fills these in). */
+  const ride = await call("client", "POST", "/me/sessions", { programId: program.id, dayId: d.id, doneOn: day(1), units: "imperial", details: { start: "06:00", end: "07:00" }, entries: [{ peId: d.exercises[0].id, done: true }] });
+  assert.equal(ride.status, 200, JSON.stringify(ride.body));
+  const again = await call("trainer", "GET", `/clients/${clientId}/oura?${tz}`);
+  const mine = await call("client", "GET", `/me/tracker?${tz}`);
+  for (const got of [again.body, mine.body]) {
+    assert.equal(got.sessions.length, 2, JSON.stringify(got.sessions));
+    const one = got.sessions.find(x => x.day === day(1));
+    assert.equal(one.start, `${day(1)}T14:00:00.000Z`);
+    assert.equal(one.workout.id, "w1");
+    assert.equal(one.label, d.name);
+    assert.deepEqual(got.workouts.filter(w => !w.sessionKey).map(w => w.id), ["w2"], "only the dog walk left as their own");
+  }
 });
 
 test("another trainer can't read it; a key that ran out is refreshed; a lapsed membership is said", async () => {

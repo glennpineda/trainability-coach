@@ -29,14 +29,15 @@ export const backWords = (back, kind = "oura") => {
 };
 export const BACK_WORDS = { connected: backWords("connected"), denied: backWords("denied"), scopes: backWords("scopes"), expired: backWords("expired"), oura: backWords("down") };
 
-export function MeOura({ me, onSignedOut, back, said = "", backKind = "oura" }) {
+export function MeOura({ me, onSignedOut, back, said = "", backKind = "oura", onLogIt = null, logged = 0 }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
   const load = () => apiRequest("GET", `/me/tracker?tz=${encodeURIComponent(zone())}`).then(setData)
     .catch(err => { if (err.status === 401) onSignedOut?.(); else setData({ configured: false }); });
-  useEffect(() => { load(); }, [me.client.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  /* Again after a session is logged here, so its workout moves onto it. */
+  useEffect(() => { load(); }, [me.client.id, logged]);  // eslint-disable-line react-hooks/exhaustive-deps
   if (!data || !data.configured) return null;
   const trainer = me.self ? "you" : (me.trainerName ? me.trainerName.split(" ")[0] : "your trainer");
   const kinds = data.kinds || ["oura"];
@@ -64,7 +65,7 @@ export function MeOura({ me, onSignedOut, back, said = "", backKind = "oura" }) 
       {error && <p className="text-sm mb-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {data.connected ? (
         <>
-          <OuraView data={data} who="you" />
+          <OuraView data={data} who="you" onLogIt={onLogIt} />
           <button type="button" className="cx-btn-quiet px-3 py-2 text-sm mt-3" onClick={() => setAsking(true)} data-oura-disconnect="">Disconnect {t.name}</button>
         </>
       ) : only ? (

@@ -3,8 +3,11 @@ import { Check, Copy, Link2, Moon, Share2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { LoadingLine } from "../chrome/LoadingLine";
 import { ConfirmDialog } from "../chrome/ConfirmDialog";
+import { NoticeDialog } from "../chrome/NoticeDialog";
 import { DialogShell } from "../chrome/DialogShell";
 import { OuraView } from "./OuraParts";
+import { localMinutes } from "../lib/oura";
+import { LogSession } from "../programs/LogSession";
 import { trackerOf } from "../lib/trackers";
 
 /**
@@ -24,6 +27,19 @@ export function OuraSection({ client: c, onSignedOut }) {
   const [busy, setBusy] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [copied, setCopied] = useState(false);
+  /* Log it as a session (Glenn, 2 Jan 2027): a tracker's workout logged on their newest program, day and times filled. */
+  const [logging, setLogging] = useState(null);
+  const [noProgram, setNoProgram] = useState(false);
+  const logIt = async (w) => {
+    setError("");
+    try {
+      const { programs = [] } = await apiRequest("GET", "/programs");
+      const mine = programs.filter(p => p.clientId === c.id && !p.template).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+      if (!mine.length) { setNoProgram(true); return; }
+      const program = await apiRequest("GET", `/programs/${mine[0].id}`);
+      setLogging({ program: { clientName: `${c.firstName || ""} ${c.lastName || ""}`.trim(), clientId: c.id, ...program }, date: w.day, start: localMinutes(w.start), duration: w.minutes });
+    } catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.message || "That didn't work. Try again."); }
+  };
   const first = c.firstName || "them";
   const kinds = data?.kinds || ["oura"];
   const t = trackerOf(data?.tracker);
@@ -53,7 +69,16 @@ export function OuraSection({ client: c, onSignedOut }) {
       {error && <p className="text-sm mb-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {!data ? (!error && <LoadingLine />) : data.connected ? (
         <>
-          <OuraView data={data} />
+          <OuraView data={data} onLogIt={logIt} />
+          {logging && (
+            <LogSession program={logging.program} day={null} date={logging.date} start={logging.start} duration={logging.duration} past units={data.units}
+              onClose={() => setLogging(null)} onSignedOut={onSignedOut} onSaved={() => { setLogging(null); load(); }} />
+          )}
+          {noProgram && (
+            <NoticeDialog title="No program to log it on" onClose={() => setNoProgram(false)}>
+              <p>A session is logged on a day of a program. Give {c.self ? "yourself" : first} a program first, on Programs.</p>
+            </NoticeDialog>
+          )}
           <button type="button" className="cx-btn-quiet px-3 py-2 text-sm mt-3" onClick={() => setStopping(true)} data-oura-stop="">Stop reading {t.name}</button>
         </>
       ) : (

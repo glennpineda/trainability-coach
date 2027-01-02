@@ -107,10 +107,12 @@ export async function overview(kind, clientId, { tz, dateOfBirth = "", sessions 
   const heart = [];
   for (const s of sessions.slice(0, 10)) {
     const h = await heartOf(kind, clientId, s, maxHr, workouts);
-    heart.push({ key: s.key, day: s.day, start: iso(s.startMs), end: iso(s.endMs), label: s.label, heart: h ? { ...h, points: undefined } : null, points: h?.points || [] });
+    heart.push({ key: s.key, day: s.day, start: iso(s.startMs), end: iso(s.endMs), label: s.label, ...(s.logged ? { logged: true } : {}), heart: h ? { ...h, points: undefined } : null, points: h?.points || [] });
   }
-  return { today, readiness, sessions: heart, workouts, maxHr };
+  const matched = words.matchWorkouts(heart, workouts);
+  return { today, readiness, sessions: matched.sessions, workouts: matched.workouts, maxHr };
 }
+
 
 /** This morning's, for the Clients list: Oura's readiness day, or null. */
 export async function morningOf(kind, clientId, tz) {

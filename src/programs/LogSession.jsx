@@ -790,7 +790,7 @@ function StartAsk({ day, who, plannedMins, sets, busy, error, morning, readiness
 /* A small heading inside the form. */
 /* Studio's GroupHead: sentence case, 15px semibold, in ink. */
 
-function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, self = false, onClose, onSaved, onSignedOut }) {
+function LogForm({ program, day, existing = null, units = "imperial", appointmentId = null, date = null, start = null, duration = null, past = false, self = false, onClose, onSaved, onSignedOut }) {
   const first = (program.clientName || "").split(" ")[0] || "the client";
   /* The client logging their own session on /me (phase 3): the same form, said to them, through /me's routes. */
   const base = self ? "/me" : "";
@@ -803,7 +803,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const kept = live?.key === keyOf ? readDraft(keyOf) : null;
     return live?.key === keyOf ? { live, data: kept?.data || null } : null;
   });
-  const [mode, setMode] = useState(existing ? "past" : resumed ? "live" : date && date !== todayIso() ? "past" : "start");
+  /* `past`: a workout already done, as one a tracker recorded (Log it as a session; 2 Jan 2027): its times, no clock. */
+  const [mode, setMode] = useState(existing ? "past" : resumed ? "live" : past || (date && date !== todayIso()) ? "past" : "start");
   const [since, setSince] = useState(resumed?.live.since || null);
   const k0 = resumed?.data || null;
   const [doneOn, setDoneOn] = useState(k0?.doneOn || existing?.doneOn || date || todayIso());

@@ -2147,11 +2147,22 @@ data: their Oura membership has ended.*
   it, and their readiness that morning. Hard is 80% of 220 less their age,
   so it needs a birthday on their details (4.6). For a client of your
   Trainability account, the sessions are their sessions on the schedule;
-  for a client kept in Coach, a session logged on a day the ring recorded
-  a workout. Oura keeps a heart rate about every five minutes.
+  for a client kept in Coach, their logged sessions, at the **Started** and
+  **Finished** times on the log (or, a log without them, on a day the ring
+  recorded a workout). Oura keeps a heart rate about every five minutes.
+  When the ring recorded a workout at the same time as a session, it shows
+  on that session: *Oura: Strength training · 60 min · hard · 300 cal*.
+  Coach matches them by time: the workout that overlaps the session most,
+  or one that started within 20 minutes of it. Oura doesn't let other apps
+  add a workout to the ring, so this is how the two meet.
 - **Their own workouts, by the ring**: each workout the ring recorded in
-  the last 30 days, with how long, how hard, how far and the calories.
-  **All 9 in the last 30 days** shows the rest.
+  the last 30 days that isn't one of their sessions, with how long, how
+  hard, how far and the calories. **All 9 in the last 30 days** shows the
+  rest. Under each, **Log it as a session** logs it on their newest
+  program: choose the day of the program (*Which day was it?*), and the log
+  opens with the workout's day, **Started** and **Finished** filled in.
+  Once saved, the workout moves onto that session. With no program, it says
+  *No program to log it on*: give them one first.
 
 On the Clients list (4.2), a client who connected a ring shows
 *Readiness 58* under their name, in Oura's colour for it. Billy doesn't
@@ -3783,7 +3794,9 @@ exercises have none yet.
 **Their Oura ring.** On **Progress**, **Your Oura ring**: what Coach will read
 and who sees it, then **Connect Oura**, which takes them to Oura to sign in
 and agree, and back. Once it is connected they see their own readiness and
-workouts, and **Disconnect Oura**. See 4.11.
+workouts, and **Disconnect Oura**. A workout the ring recorded that isn't
+one of their sessions has **Log it as a session**, to log it on their
+program with its day and times. See 4.11.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,

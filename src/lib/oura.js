@@ -122,7 +122,9 @@ export function utcOf(day, minutes, timeZone = "America/Los_Angeles") {
 }
 
 const ACTIVITY = { strength_training: "Strength training", weight_training: "Strength training", hiit: "HIIT", cycling: "Cycling", running: "Running", walking: "Walking", swimming: "Swimming", yoga: "Yoga" };
-export const activityWords = (a) => ACTIVITY[a] || String(a || "Workout").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+/* Oura also sends camelCase ("strengthTraining", shown as "StrengthTraining" before 2 Jan 2027). */
+const snake = (a) => String(a || "").replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase();
+export const activityWords = (a) => ACTIVITY[a] || ACTIVITY[snake(a)] || (snake(a) || "workout").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 /** Their workouts, newest first, as Coach shows them. */
 export function workoutsOf(list = []) {
@@ -131,4 +133,14 @@ export function workoutsOf(list = []) {
     intensity: w.intensity || "", calories: w.calories != null ? Math.round(w.calories) : null, distanceM: w.distance || null, source: w.source || "",
     minutes: w.start_datetime && w.end_datetime ? Math.round((Date.parse(w.end_datetime) - Date.parse(w.start_datetime)) / 60000) : null,
   })).sort((a, b) => String(b.start || b.day).localeCompare(String(a.start || a.day)));
+}
+
+/* A workout's local start as minutes after midnight: the wall time Oura and Fitbit send with their offset, or this
+   device's for a time in UTC (WHOOP's). */
+export function localMinutes(iso) {
+  if (!iso) return null;
+  const m = /T(\d{2}):(\d{2})/.exec(iso);
+  if (m && !/(Z|[+-]\d{2}:?\d{2})$/i.test(iso)) return Number(m[1]) * 60 + Number(m[2]);   // no zone: as written
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.getHours() * 60 + d.getMinutes();
 }

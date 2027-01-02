@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Activity, HeartPulse, Moon } from "lucide-react";
+import { Activity, HeartPulse, Moon, NotebookPen } from "lucide-react";
 import { sleepWords, heartLine, readinessLine } from "../lib/oura";
 import { trackerOf, nightLine } from "../lib/trackers";
 
@@ -144,6 +144,8 @@ function Sessions({ sessions, readiness, maxHr, who, kind }) {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{dayWords(s.day)}, {timeOf(s.start)}</span>
                 {s.label !== "Session" && <span className="block text-xs" style={muted}>{s.label}</span>}
+                {/* The tracker's workout matched to it by time (Glenn, 2 Jan 2027). */}
+                {s.workout && <span className="block text-xs" style={muted} data-session-workout="">{t.name}: {workoutLine(s.workout)}</span>}
                 <span className="block text-sm tabular-nums">{s.heart ? `${heartLine(s.heart)}${s.heart.strain != null ? ` · strain ${s.heart.strain}` : ""}` : <span style={muted}>{kind === "whoop" ? "WHOOP didn't record it as a workout." : `The ${t.device} hasn't sent heart rate for it.`}</span>}</span>
                 {r && r.score != null && <span className="block text-xs" style={{ color: toneOf(r.label) }}>{scoreWords(kind, r.score)} that morning</span>}
               </span>
@@ -161,8 +163,14 @@ function Sessions({ sessions, readiness, maxHr, who, kind }) {
   );
 }
 
-function Workouts({ workouts, units, who, kind }) {
+/* "Strength training · 53 min · moderate · 286 cal". */
+const workoutLine = (w, extra = []) => [w.activity, w.minutes ? `${w.minutes} min` : "", w.intensity, ...extra, w.calories ? `${w.calories} cal` : ""].filter(Boolean).join(" · ");
+
+
+function Workouts({ workouts: every, units, who, kind, onLogIt }) {
   const [all, setAll] = useState(false);
+  /* One matched to a session shows on it, not here (Glenn, 2 Jan 2027). */
+  const workouts = every.filter(w => !w.sessionKey);
   if (!workouts.length) return null;
   const shown = all ? workouts : workouts.slice(0, 5);
   const dist = (m) => (units === "metric" ? (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`) : (m >= 1609 ? `${(m / 1609.34).toFixed(1)} mi` : `${Math.round(m * 1.0936)} yd`));
@@ -176,6 +184,12 @@ function Workouts({ workouts, units, who, kind }) {
             <span className="block text-xs" style={muted}>
               {[dayWords(w.day), w.minutes ? `${w.minutes} min` : "", w.intensity, w.distanceM ? dist(w.distanceM) : "", w.calories ? `${w.calories} cal` : ""].filter(Boolean).join(" · ")}
             </span>
+            {/* Logged in Coach with its day and times (Glenn, 2 Jan 2027: "Build it, with Log it as a session"). */}
+            {onLogIt && w.start && w.end && (
+              <button type="button" className="cx-link text-xs mt-0.5" onClick={() => onLogIt(w)} data-log-it="">
+                <NotebookPen size={13} aria-hidden="true" /> Log it as a session
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -185,7 +199,7 @@ function Workouts({ workouts, units, who, kind }) {
 }
 
 /** Everything read from their tracker. `who` is "you" on /me. */
-export function OuraView({ data, who = "them" }) {
+export function OuraView({ data, who = "them", onLogIt = null }) {
   const kind = data.tracker || "oura";
   const name = trackerOf(kind).name;
   if (data.membership === false) return <p className="text-sm" style={{ color: "var(--amber)" }}>{name} won&apos;t share the data: {who === "you" ? "your" : "their"} {name} membership has ended. It comes back once it is renewed.</p>;
@@ -194,7 +208,7 @@ export function OuraView({ data, who = "them" }) {
     <div className="grid gap-4">
       <Readiness days={data.readiness || []} who={who} kind={kind} />
       <Sessions sessions={data.sessions || []} readiness={data.readiness || []} maxHr={data.maxHr} who={who} kind={kind} />
-      <Workouts workouts={data.workouts || []} units={data.units} who={who} kind={kind} />
+      <Workouts workouts={data.workouts || []} units={data.units} who={who} kind={kind} onLogIt={onLogIt} />
     </div>
   );
 }
