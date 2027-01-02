@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.422: Equipment photos are sent at full detail again (1600 px).
+
 - 1.0.421: Equipment from photos, lift check, a program from a file and a credential's proof work again with the host's Claude model; Claude's failures are said in Coach's words.
 
 - 1.0.420: Equipment from photos sends smaller photos, so the server doesn't stop while Claude reads them.

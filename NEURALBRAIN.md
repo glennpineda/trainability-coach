@@ -22,6 +22,14 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Equipment photos back to 1600 px** (2 Jan 2027; Glenn: "maybe we should enlarge the pictures just in case for better detection")
+
+Build 1.0.422.
+
+1.0.420 sent them at 1024 px on the wrong guess that the 502 was the host running out of memory; 1.0.421 found the real cause (the model refusing a forced tool). src/tabs/EquipmentFromPhotos.jsx calls `shrinkPhoto(f)` again: 1600 px at 0.85, the most Claude looks at (it makes anything larger smaller itself, about 1568 px on the long side), so more room for small kit such as a landmine or bands on a hook. About 0.5 to 0.9 MB a photo, well within what the host took (6 MB reached Coach in tests). `shrinkPhoto`'s options stay for any later use. Build checked.
+
+Files: src/tabs/EquipmentFromPhotos.jsx, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **The real cause: the host's model refuses a forced tool, and the host hid Coach's words** (2 Jan 2027; Glenn, from Airo's log: `Equipment from photos failed: 400 400 {"type":"error","error":{"type":"invalid_request_error","message":"tool_choice: type \"tool\" and \"any\" are not supported for this model."}…}`; then "maybe we should upgrade the Claude model for Coach?")
 
 Build 1.0.421.

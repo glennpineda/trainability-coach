@@ -32,9 +32,10 @@ export function EquipmentFromPhotos({ place, onAdd, onClose, onSignedOut }) {
     const chosen = [...files].filter(f => f.type.startsWith("image/")).slice(0, room);
     if (files.length > room) setError(`Up to ${MAX} photos at a time.`);
     try {
-      /* 1024 px is plenty to tell a rack from a bench, and five of them stay small on the host (2 Jan 2027: at 1600 px the
-         server stopped while sending them to Claude). */
-      const made = await Promise.all(chosen.map(f => shrinkPhoto(f, { side: 1024, quality: 0.8 })));
+      /* 1600 px, the most Claude looks at (it makes anything bigger smaller itself), for the best chance at small kit
+         (Glenn, 2 Jan 2027: "enlarge the pictures just in case for better detection"; 1024 px in 1.0.420 was a wrong
+         guess at the host's 502). */
+      const made = await Promise.all(chosen.map(f => shrinkPhoto(f)));
       setPhotos(p => [...p, ...made.map(url => ({ url }))]);
     } catch (err) {
       setError(err.message || "That photo couldn't be opened.");
