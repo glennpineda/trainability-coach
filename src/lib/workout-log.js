@@ -58,6 +58,11 @@ export const CHANGES = [
   ["tempo", "Different tempo"],
   ["equipment", "Different equipment"],
 ];
+/** The kinds offered when logging. Different equipment is no longer one (Glenn, 2 Jan 2027: "using a different
+    equipment changes the exercise though? Maybe remove that and just have it under the swap instead"): other equipment
+    is another exercise, so it is a swap, with Equipment busy or Not at this place as why. It stays in CHANGES so the
+    logs that have it still read, and can be saved again. */
+export const CHANGE_CHOICES = CHANGES.filter(([k]) => k !== "equipment");
 /** The kinds that name the exercise that was done. */
 export const CHANGED_TO = new Set(["swapped", "easier", "harder"]);
 export const REASONS = [

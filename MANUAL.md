@@ -3109,7 +3109,7 @@ it.
 7. The **⋯** beside each exercise's **⌄** opens its menu:
    - **Change something** opens a box of its own. Tap **What was
      changed?** (**Swapped for another**, **Made easier**, **Made harder**,
-     **Less range**, **Different tempo** or **Different equipment**) and
+     **Less range** or **Different tempo**) and
      **Why?** (**Pain**, **Too hard**, **Too easy**, **Equipment busy**,
      **Not at this place** or **Short on time**). For a swap, an easier or
      a harder version, choose the exercise that was done: the library's
@@ -3118,7 +3118,7 @@ it.
    - Tick **Make this a permanent change** to keep it beyond today. When
      you log it, Avery's program changes as you save the log: a swap, an
      easier or a harder version becomes the program's exercise, and a
-     different range, tempo or equipment is added to the exercise's note.
+     different range or tempo is added to the exercise's note.
      When Avery logs it on their own page, it is sent to you to decide
      (below).
    - Tap **Save**. The change shows under the exercise, such as *Swapped
@@ -3129,8 +3129,10 @@ it.
      struck through with the one done after it, such as ~~Barbell front
      squat~~ **Box squat**, on the exercise and at the top of the number
      pad. Its sets count for the exercise done, not the one planned. A
-     different range, tempo or equipment keeps the same exercise, so its
-     name stays and its sets count for it.
+     different range or tempo keeps the same exercise, so its name stays
+     and its sets count for it. Other equipment is another exercise: log
+     it as **Swapped for another**, with **Equipment busy** or **Not at
+     this place** as why.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.

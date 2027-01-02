@@ -91,3 +91,10 @@ test("a session marked as done says so in the lists", () => {
   assert.equal(doneLine({ details: { marked: true }, entries: [{ done: false }] }), "marked as done");
   assert.equal(doneLine({ details: {}, entries: [{ done: true }, { done: false }] }), "1 of 2 done");
 });
+
+test("Different equipment is no longer offered, but old logs with it still read", async () => {
+  const { CHANGES, CHANGE_CHOICES, changeText: said } = await import("../src/lib/workout-log.js");
+  assert.deepEqual(CHANGE_CHOICES.map(([k]) => k), ["swapped", "easier", "harder", "range", "tempo"]);
+  assert.ok(CHANGES.some(([k]) => k === "equipment"), "still known, so a log that has it can be saved again");
+  assert.equal(said({ change: { kind: "equipment", reason: "time" } }), "Different equipment (short on time)");
+});

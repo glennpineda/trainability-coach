@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Different equipment taken off; other equipment is a swap** (2 Jan 2027; Glenn, after being told his *Different equipment* kept Dumbbell fly's sets on Dumbbell fly: "But using a different equipment changes the exercise though? Maybe remove that and just have it under the swap instead?")
+
+Build 1.0.383.
+
+How it was done: src/lib/workout-log.js has `CHANGE_CHOICES`, `CHANGES` without "equipment", and **Change something**'s **What was changed?** offers those: **Swapped for another**, **Made easier**, **Made harder**, **Less range**, **Different tempo**. Other equipment is now logged as **Swapped for another** with the exercise done, and **Equipment busy** or **Not at this place** as why, so its sets count for that exercise and its name shows struck through (build 1.0.382). "equipment" stays in `CHANGES`, so a log that has it still reads *Different equipment (…)*, the server still accepts it when that log is saved again (server/workout-logs.js checks `CHANGES`), and opening such a change shows the old choice lit among the others.
+
+Checks: test/workout-log.test.mjs (the choices; an old log's words). Screenshot of the box in the running app. Build, check-ui, check-docs, npm test.
+
+Files: src/lib/workout-log.js, src/programs/LogSession.jsx, test/workout-log.test.mjs, MANUAL.md (5.7, Change something, the permanent change, the struck-through name), CHANGELOG.md, package.json, package-lock.json.
+
 **A swapped exercise's name struck through, with the one done after it** (2 Jan 2027; Glenn, with screenshots of 3a Dumbbell fly and its number pad: "As you can see, i swapped the 3a exercise, but when i input values it still says the original exercise, can we strike thay out and have the replaced exercise? Follow up question, the values input here reflect the new exercise correct? I just don't want to save these values to the original exercise")
 
 Build 1.0.382.
@@ -6392,7 +6402,7 @@ it.
 7. The **⋯** beside each exercise's **⌄** opens its menu:
    - **Change something** opens a box of its own. Tap **What was
      changed?** (**Swapped for another**, **Made easier**, **Made harder**,
-     **Less range**, **Different tempo** or **Different equipment**) and
+     **Less range** or **Different tempo**) and
      **Why?** (**Pain**, **Too hard**, **Too easy**, **Equipment busy**,
      **Not at this place** or **Short on time**). For a swap, an easier or
      a harder version, choose the exercise that was done: the library's
@@ -6401,7 +6411,7 @@ it.
    - Tick **Make this a permanent change** to keep it beyond today. When
      you log it, Avery's program changes as you save the log: a swap, an
      easier or a harder version becomes the program's exercise, and a
-     different range, tempo or equipment is added to the exercise's note.
+     different range or tempo is added to the exercise's note.
      When Avery logs it on their own page, it is sent to you to decide
      (below).
    - Tap **Save**. The change shows under the exercise, such as *Swapped
@@ -6412,8 +6422,10 @@ it.
      struck through with the one done after it, such as ~~Barbell front
      squat~~ **Box squat**, on the exercise and at the top of the number
      pad. Its sets count for the exercise done, not the one planned. A
-     different range, tempo or equipment keeps the same exercise, so its
-     name stays and its sets count for it.
+     different range or tempo keeps the same exercise, so its name stays
+     and its sets count for it. Other equipment is another exercise: log
+     it as **Swapped for another**, with **Equipment busy** or **Not at
+     this place** as why.
    - **Pain**: tap **Where did it hurt?** (one or more, such as **Knees**)
      and **How bad, 1 to 10?**. **No pain** takes it off.
    - **Add a note** for anything worth remembering, such as how a knee felt.

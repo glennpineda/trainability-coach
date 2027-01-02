@@ -9,7 +9,7 @@ import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
 import { BusyWords } from "../chrome/BusyWords";
 import {
   plannedOf, setsToFill, kgFrom, shownWeight, entryText, changeText, painText, minutesBetween, MAX_SETS,
-  CHANGES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount, doneExerciseId,
+  CHANGES, CHANGE_CHOICES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount, doneExerciseId,
 } from "../lib/workout-log";
 import { SegRow } from "../chrome/SegRow";
 import { MoreMenu } from "../chrome/MoreMenu";
@@ -121,8 +121,8 @@ const offStyle = { background: "var(--chalk)", color: "var(--ink)", boxShadow: "
 /* The exercise done in place of the planned one (Swapped for another, Made easier, Made harder, with one picked), or
    "". Its sets count for it (doneExerciseId), so the card and the pad say so: the planned name struck through, the one
    done after it (Glenn, 2 Jan 2027: "i swapped the 3a exercise, but when i input values it still says the original
-   exercise, can we strike thay out and have the replaced exercise?"). Different equipment, tempo or range keep the
-   exercise, so its name stays. */
+   exercise, can we strike thay out and have the replaced exercise?"). Different tempo or range keep the exercise
+   (and Different equipment, on older logs), so its name stays. */
 const swappedTo = (r) => (CHANGED_TO.has(r.change?.kind) && r.change?.exerciseId && r.change?.exerciseName ? r.change.exerciseName : "");
 function DoneName({ r }) {
   const to = swappedTo(r);
@@ -587,7 +587,7 @@ function ChangeDialog({ r, label, base, self, who, onSave, onClose }) {
             <p className="text-sm">{label} {r.e.name}</p>
           </div>
           <span className="font-medium" style={{ color: "var(--ink)" }}>What was changed?</span>
-          <Chips label={`${r.e.name}: what was changed`} options={CHANGES} value={c?.kind || null}
+          <Chips label={`${r.e.name}: what was changed`} options={c?.kind === "equipment" ? CHANGES : CHANGE_CHOICES} value={c?.kind || null}
             onChange={(kind) => setC(kind ? { kind, reason: c?.reason || "", ...(c?.permanent ? { permanent: true } : {}) } : null)} />
           {c && CHANGED_TO.has(c.kind) && (
             <PickExercise base={base} kind={c.kind} exerciseId={r.e.exerciseId}

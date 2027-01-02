@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Different equipment is no longer a change to choose: other equipment is logged as a swap to the exercise done.
+
 - A swapped exercise shows its planned name struck through, with the one done after it, on the log and the number pad.
 
 - With the side rail, the on-going workout's card sits at the foot of the screen, level with the rail.
