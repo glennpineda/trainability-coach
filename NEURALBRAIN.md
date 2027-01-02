@@ -22,6 +22,46 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Coach IQ's paid subscription, sold as the Personal Trainer Assistant: what's in it (decided, not built)** (2 Jan 2027; Glenn, asked for a numbered list of every Coach IQ rule: "I think some rules may be part of what makes Coach great but also something that needs to get paid for the convenience. If you can list every rules (numbered) so I can tell you what needs to be added to the paid subscription with the AI part.", then "Let's note these as a paid feature: 1, 2, 4, 5, 7, 10, 11, 12, 18, 20, all of AI"; then "I want to "sell" these features as your "Personal Trainer Assistant""; then, asked whether trainers pay too: "Trainers pay too, unless they have a membership on Studio that gives free Coach subscription (we may need to extend memberships on studio for that)")
+
+Build 1.0.385. A decision, written down; nothing in the app changes yet. It came out of the talk about personal accounts (people who train themselves, not trainers): Glenn asked whether regular people can sign up and use Store programs, or build their own workouts "without Coach IQ — unless is a paid subscription". A trainer's clients are covered by their trainer (the subscription is for personal accounts). Still open: trainer and personal accounts chosen at sign-up, invitations to create an account, the master switch on new accounts (planned: Installation, Primary Master only), the price and billing (Studio's Stripe subscriptions to copy).
+
+**The name.** The subscription is sold as your **Personal Trainer Assistant**. Coach IQ stays the name of what does the thinking on screen.
+
+**Who pays.** People who train themselves, and trainers (11 and 12 are theirs). A trainer whose Studio membership includes it gets it free: Studio would need a membership to be able to carry the Coach subscription as a perk, and Coach would read it through the trainer's Studio link. That is a Studio change, to be asked about before it is made. A trainer's clients are covered by their trainer.
+
+**Paid** (the Personal Trainer Assistant):
+- 1. Build it with Coach IQ: the whole program from the questions (server/programs.js build).
+- 2. Next exercise: suggestions for a muscle while designing.
+- 4. Limitations: keeping away from exercises that clash with an injury or condition (server/limitations.js).
+- 5. Coach IQ's check while building.
+- 7. Coach IQ's swap: easier, harder or similar.
+- 10. The next block's reps and name when a program ends (src/lib/progress.js nextScheme, nextBlockName).
+- 11. Learning a trainer's habits (server/taste.js).
+- 12. Templates kept in step.
+- 18. Time check with Take off sets (src/lib/time-fit.js).
+- 20. Goal nudge in the log (src/lib/goals.js nudgeOf).
+- All AI (Claude): Billy; Lift check's written feedback; equipment from photos (server/equipment-photos.js); filling in a new exercise from the web (server/library.js fillPrivate).
+
+**Free** (not named):
+- 3. Equipment fit (only what can be done there).
+- 6. Session length.
+- 8. Weights from a 1RM.
+- 9. "Coach IQ found one like it".
+- 13. Where the first set starts (src/lib/next-time.js startSet).
+- 14. How was set 1?
+- 15. Next time (nextTime).
+- 16. A lighter week.
+- 17. Steady swap.
+- 19. Plates.
+- 21. Compared with earlier sessions.
+- 22–29. Progress to the goal, sets per muscle, weekly workload, lifting numbers, fitness test results, goal on track, nutrition targets (Mifflin-St Jeor, server/nutrition.js suggest), gone quiet.
+- Staff-only AI (books into Coach IQ, Store profile and credential checks) is outside the subscription.
+
+Corrected in the talk: the program from the questions and the nutrition targets had been called AI; both are rules in code (only billy.js, books.js, equipment-photos.js, library.js, lift-checks.js, store-credentials.js and store-profile.js call Claude).
+
+Files: NEURALBRAIN.md, package.json, package-lock.json.
+
 **How was set 1? Three one-tap answers before the next set, and Coach IQ's next set from them** (2 Jan 2027; Glenn: "When adding another set, after the first set, lets have a dialog pop up with a quick "how was last set?" (or something similar), and have three one tap buttons "need to go down", "just enough", "can go up" buttons (change the wording or icon if you need to). This will help the trainer, and coach iq recommended the next set weight/rep etc", then "If it's just right, maybe we can have an option to fill next set with the same values without going to the numeric pad?", then "Build it" to the plan)
 
 Build 1.0.384.
