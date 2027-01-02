@@ -209,7 +209,7 @@ export async function morningOf(set, clientId, tz) {
 }
 
 /**
- * Around one session, for Studio (index.js /api/client-link/oura/session): `{ before, after }`, or null when not
+ * Around one session (the summary, and Studio through sessionAnswer): `{ before, after }`, or null when not
  * connected. `after` is null until the session has ended; `waiting` while nothing has come yet (the ring or watch
  * sends when their phone syncs; WHOOP scores a workout a little after it). `before` and `nextMorning` are marked with
  * the tracker they came from, and `after.heartFrom` names the one whose heart rate it is.

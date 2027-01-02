@@ -106,7 +106,7 @@ const codeFor = async (email) => {
   }
   throw new Error("no code in the log");
 };
-const link = (o) => fetch(`${base}/api/client-link/oura/session?${new URLSearchParams(o)}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(async r => ({ status: r.status, body: await r.json() }));
+const link = (o) => fetch(`${base}/api/client-link/tracker/session?${new URLSearchParams(o)}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(async r => ({ status: r.status, body: await r.json() }));
 let clientId;
 const tz = "tz=America%2FLos_Angeles";
 
@@ -152,9 +152,8 @@ test("a client connects WHOOP from /me: recovery, a session's strain and zones, 
   /* Studio, around that session: recovery before, WHOOP's workout after, no 15-minute drop. */
   const s = await link({ clientId, date: day(5), start: 1020, duration: 60, tz: "UTC" });
   assert.equal(s.status, 200, JSON.stringify(s.body));
-  assert.deepEqual([s.body.tracker, s.body.scoreName, s.body.before.score > 0], ["whoop", "Recovery", true]);
-  assert.deepEqual([s.body.after.heart.avg, s.body.after.heart.strain, s.body.after.heart.samples, s.body.after.recovery, s.body.after.waiting], [128, 12.4, null, null, false]);
-  assert.equal(s.body.after.heart.zones.length, 6);
+  assert.deepEqual([s.body.device.kind, s.body.before.ready.source, s.body.before.ready.score > 0], ["whoop", "Recovery", true]);
+  assert.deepEqual([s.body.after.heart.avg, s.body.after.recovery, s.body.after.waiting], [128, null, false]);
 });
 
 test("WHOOP's renewal key used once: two at once share one renewal", async () => {
@@ -201,7 +200,7 @@ test("a Fitbit beside WHOOP, then WHOOP disconnected on its own; no score, the n
   const today = await call("trainer", "GET", `/trackers/today?clients=${clientId}&${tz}`);
   assert.deepEqual([today.body.readiness[clientId].score, today.body.readiness[clientId].hrv, today.body.readiness[clientId].tracker], [null, 41, "fitbit"]);
   const s = await link({ clientId, date: day(5), start: 1020, duration: 60, tz: "UTC", dateOfBirth: "1990-03-15" });
-  assert.deepEqual([s.body.tracker, s.body.scoreName, s.body.before.score, s.body.before.hrv], ["fitbit", null, null, 41 + 5]);
+  assert.deepEqual([s.body.device.kind, s.body.before.ready, s.body.before.hrv], ["fitbit", null, 41 + 5]);
   assert.ok(s.body.after.recovery.drop > 0, JSON.stringify(s.body.after));
 });
 

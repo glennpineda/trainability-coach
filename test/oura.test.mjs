@@ -363,7 +363,7 @@ test("Oura's list of scopes read in any form it may come", async () => {
 });
 
 test("Studio asks about one session: readiness before, heart rate and recovery after (client link)", async () => {
-  const link = (q, secret = "oura-test-secret-0123456789abcdef") => fetch(`${base}/api/client-link/oura/session?${q}`, { headers: secret ? { Authorization: `Bearer ${secret}` } : {} })
+  const link = (q, secret = "oura-test-secret-0123456789abcdef") => fetch(`${base}/api/client-link/tracker/session?${q}`, { headers: secret ? { Authorization: `Bearer ${secret}` } : {} })
     .then(async r => ({ status: r.status, body: await r.json().catch(() => ({})) }));
   const q = (o) => new URLSearchParams(o).toString();
   assert.equal((await link(q({ clientId, date: day(5), start: 1020, duration: 60 }), "")).status, 401, "only with the link's secret");
@@ -375,30 +375,29 @@ test("Studio asks about one session: readiness before, heart rate and recovery a
   const r = await link(q({ clientId, date: day(5), start: 1020, duration: 60, tz: "UTC", dateOfBirth: "1990-03-15" }));
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.connected, true);
-  assert.equal(r.body.before.day, day(5)); assert.ok(r.body.before.score > 0);
-  for (const k of ["label", "low", "sleepSeconds", "sleepScore", "hrv", "restingHr"]) assert.ok(k in r.body.before, `before.${k}, as prompt 12 says`);
-  assert.equal(r.body.after.ended, `${day(5)}T18:00:00.000Z`);
+  assert.ok(r.body.before.ready.score > 0 && r.body.before.ready.label);
+  for (const k of ["low", "sleepSeconds", "hrv", "restingHr"]) assert.ok(k in r.body.before, `before.${k}`);
   assert.ok(r.body.after.heart.avg > 100 && r.body.after.heart.peak > 150 && r.body.after.heart.hardMinutes > 0, JSON.stringify(r.body.after.heart));
-  assert.equal(r.body.after.heart.points, undefined, "no line of readings: only the summary");
+  assert.equal(r.body.after.heart.points, undefined, "no line of readings after: only the summary");
   assert.equal(r.body.after.recovery.minutes, 15);
-  assert.ok(r.body.after.recovery.drop > 0 && r.body.after.recovery.bpm < r.body.after.heart.peak, JSON.stringify(r.body.after.recovery));
-  assert.equal(r.body.after.nextMorning.day, day(4));
+  assert.ok(r.body.after.recovery.drop > 0, JSON.stringify(r.body.after.recovery));
+  assert.equal(r.body.after.nextMorning.source, "Readiness");
   assert.equal(r.body.after.waiting, false);
   const hr = ouraSvc.seen.filter(x => x.path === "/v2/usercollection/heartrate").at(-1);
   assert.equal(hr.query.start_datetime, `${day(5)}T16:55:00.000Z`); assert.equal(hr.query.end_datetime, `${day(5)}T18:20:00.000Z`);
   /* Not yet happened: before only (none yet for tomorrow), no after. */
   const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
   const f = await link(q({ clientId, date: tomorrow, start: 540, duration: 60, tz: "UTC" }));
-  assert.deepEqual([f.body.connected, f.body.before, f.body.after], [true, null, null]);
+  assert.deepEqual([f.body.connected, f.body.before, f.body.after], [true, null, undefined]);
   /* A membership that ended. */
   ouraSvc.set({ status: 403 });
   const m = await link(q({ clientId, date: day(3), start: 600, duration: 45, tz: "UTC" }));
   ouraSvc.set({ status: 0 });
-  assert.deepEqual(m.body, { connected: true, tracker: "oura", scoreName: "Readiness", membership: false });
+  assert.deepEqual(m.body, { connected: true, device: { kind: "oura", name: "Oura ring" }, notSharing: true, providerDown: false });
 });
 
 test("Studio's At a glance: many sessions at once, one renewal, one read of readiness, no heart rate before (Studio 3.2.2600)", async () => {
-  const link = (q) => fetch(`${base}/api/client-link/oura/session?${new URLSearchParams(q)}`, { headers: { Authorization: "Bearer oura-test-secret-0123456789abcdef" } })
+  const link = (q) => fetch(`${base}/api/client-link/tracker/session?${new URLSearchParams(q)}`, { headers: { Authorization: "Bearer oura-test-secret-0123456789abcdef" } })
     .then(async r => ({ status: r.status, body: await r.json() }));
   /* Connected with a key that has already run out, so every call at once needs it renewed. */
   await call("client", "DELETE", "/me/oura");
@@ -412,7 +411,7 @@ test("Studio's At a glance: many sessions at once, one renewal, one read of read
   for (const a of answers) {
     assert.equal(a.status, 200, JSON.stringify(a.body));
     assert.equal(a.body.connected, true, "still connected: one renewal, not six");
-    assert.equal(a.body.after, null);
+    assert.equal(a.body.after, undefined);
   }
   const asked = ouraSvc.seen.slice(from);
   assert.equal(asked.filter(x => x.path === "/oauth/token").length, 1, "the key renewed once");
@@ -459,9 +458,8 @@ test("Studio's one answer for a session, any device: before, during and after, i
   const lapsed = await link({ clientId, date: day(2), start: 610, duration: 45, tz: "UTC" });
   assert.deepEqual([lapsed.body.connected, lapsed.body.notSharing, lapsed.body.providerDown, lapsed.body.device.kind], [true, true, false, "oura"]);
   ouraSvc.set({ status: 0 });
-  /* The old address answers as it did. */
-  const old = await fetch(`${base}/api/client-link/oura/session?${new URLSearchParams({ clientId, date: day(3), start: 600, duration: 45, tz: "UTC" })}`, { headers: { Authorization: "Bearer oura-test-secret-0123456789abcdef" } }).then(r => r.json());
-  assert.deepEqual([old.connected, old.tracker, old.scoreName, typeof old.before.score], [true, "oura", "Readiness", "number"]);
+  /* The old Oura-only address is retired (Glenn, 2 Jan 2027: "Coach can retire its old Oura-only address"). */
+  assert.equal((await fetch(`${base}/api/client-link/oura/session?${new URLSearchParams({ clientId, date: day(3), start: 600, duration: 45, tz: "UTC" })}`, { headers: { Authorization: "Bearer oura-test-secret-0123456789abcdef" } })).status, 404);
   /* No tracker, a bad session, no secret. */
   assert.deepEqual((await link({ clientId: "cl-no-ring", date: day(1), start: 600, duration: 45 })).body, { connected: false });
   assert.equal((await link({ clientId, date: "soon", start: 600 })).status, 400);

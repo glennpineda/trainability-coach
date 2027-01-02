@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The old Oura-only address for Studio retired** (2 Jan 2027; Glenn: "Coach can retire its old Oura-only address")
+
+Build 1.0.417.
+
+Checked first (read only, on Glenn's Mac, `git grep` on Studio's origin/main): Studio's server/tracker.js and its regression p1332 ask only `/api/client-link/tracker/session`; nothing asks `/api/client-link/oura/session`.
+
+How: the route and its long comment are gone from server/index.js (a short note says when and why), so it answers 404 like any unknown address. The comments that named it (index.js sessionTracker, trackers.js around) now name the one that replaced it. README: the old paragraph's still-true points (nothing kept, no heart rate read for a session to come, the ten-minute morning, calls together going out once with one renewal, no service asked for a client without a tracker) moved under the new address. docs/STUDIO-PROMPTS.md prompts 12 and 13 each carry a line saying their address was retired for the new one.
+
+Tests moved to the new address and its shape: oura.test.mjs's prompt-12 test (`before.ready`, `after.heart`, `after.recovery` drop and 15 minutes, `nextMorning.source`, no `after` for tomorrow, a lapsed membership as `notSharing`), its At a glance test (no `after` for sessions to come, the same one renewal and one readiness read, the cache, no call for clients without a ring), and the new test now checks the old address answers 404; trackers.test.mjs (WHOOP: `device` whoop, `ready.source` Recovery, avg 128, no recovery; Fitbit: `ready` null, HRV 46, a recovery drop); garmin.test.mjs keeps only the new address. WHOOP's strain and zones, a sample count, `ended`, the morning's `day` and the recovery's bpm aren't in Studio's shape, so those assertions went with the old answer. npm test 278 passed.
+
+Files: server/index.js, server/trackers.js, test/oura.test.mjs, test/trackers.test.mjs, test/garmin.test.mjs, README.md, docs/STUDIO-PROMPTS.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **One tracker answer for a session, any device, with readings so far, for Studio** (2 Jan 2027; Glenn, pasting Studio's prompt: "Can we make this non device specific, since we are about to connect with Garmin as well, and other devices to follow", then "Yes, all four"; Studio's mock-up is docs/oura-during-session-mock.html in the Studio repo)
 
 Build 1.0.416.

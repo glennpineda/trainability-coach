@@ -134,7 +134,7 @@ const codeFor = async (email) => {
   }
   throw new Error("no code in the log");
 };
-const link = (o) => fetch(`${base}/api/client-link/oura/session?${new URLSearchParams(o)}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(async r => ({ status: r.status, body: await r.json() }));
+const link = (o) => fetch(`${base}/api/client-link/tracker/session?${new URLSearchParams(o)}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(async r => ({ status: r.status, body: await r.json() }));
 let clientId;
 const push = (token, body) => fetch(`${base}/api/garmin/push/${token}`, { method: "POST", headers: { "Content-Type": "application/json", "garmin-client-id": "garmin-id" }, body: JSON.stringify(body) });
 const settle = () => new Promise(r => setTimeout(r, 300));
@@ -190,9 +190,6 @@ test("a client connects Garmin with PKCE; pushes come in; a trainer and Studio s
   assert.deepEqual([m.score, m.label, m.sleepSeconds, m.sleepScore, m.hrv, m.restingHr], [81, "High", 25000, 79, 49, 52]);
   assert.deepEqual(t.body.workouts.map(w => [w.activity, w.label, w.minutes, w.avgHr]), [["Running", "Evening run", 30, 148]]);
   /* Studio, around a session that day from 5 PM for an hour: its heart rate from the readings every 15 seconds. */
-  const s = await fetch(`${base}/api/client-link/oura/session?${new URLSearchParams({ clientId, date: day(1), start: 1020, duration: 60, tz: "UTC" })}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(x => x.json());
-  assert.deepEqual([s.tracker, s.scoreName, s.before.score], ["garmin", "Body Battery", 81]);
-  assert.deepEqual([s.after.heart.samples, s.after.heart.avg, s.after.heart.peak], [240, 123, 145], "an hour at one reading every 15 seconds");
 
   /* The one answer for any device (Studio, 2 Jan 2027): the same shape as for Oura, the morning's score as Body Battery. */
   const one = await fetch(`${base}/api/client-link/tracker/session?${new URLSearchParams({ clientId, date: day(1), start: 1020, duration: 60, tz: "UTC" })}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(x => x.json());

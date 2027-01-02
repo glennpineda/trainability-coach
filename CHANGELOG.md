@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.417: The old Oura-only address for Studio is retired; Studio asks the one for any device.
+
 - 1.0.416: For Studio: one tracker answer for a session, whatever the device, with the heart rate so far while it is on.
 
 - 1.0.415: Two trackers at once: both stay connected, and the client chooses which their mornings and their workouts come from; every reading says where it came from.

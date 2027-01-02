@@ -323,20 +323,14 @@ is on (every reading since its start: `latest` with the time it was taken,
 `avg`, `peak`, and `points`, one a minute or wider, at most 120; read afresh
 each minute), and `after` once it has ended. A field the device doesn't
 give is null. Past 4.5 seconds it answers `providerDown` (Studio waits 5)
-and lets the read finish for the next ask. The Oura address below keeps
-answering until Studio has moved over.
+and lets the read finish for the next ask.
 
-`GET /api/client-link/oura/session?clientId&date&start&duration&tz&dateOfBirth`
-answers a client's Oura ring around one Studio session: readiness that
-morning (`before`), and once it has ended, heart rate and how far it came
-down in the 15 minutes after, and the next morning's readiness (`after`,
-`waiting` until the ring syncs). Coach keeps none of it. Studio decides who
-sees it (prompt 12 in `docs/STUDIO-PROMPTS.md`). Studio (3.2.2600) asks it
-when a session is opened, and on At a glance for each of today's sessions
-still to come (up to 30 at once). A session still to come reads no heart
-rate; readiness is kept 10 minutes by client and day; calls arriving
-together for one client go to Oura once, and the key is renewed once; a
-client with no ring is answered without asking Oura.
+The Oura-only `GET /api/client-link/oura/session` it replaced was retired on
+2 Jan 2027. As it did, the answer keeps none of it (Studio decides who sees
+it), a session still to come reads no heart rate, a morning is kept 10
+minutes by client and day, calls arriving together for one client go to the
+service once with the key renewed once, and a client with no tracker is
+answered without asking anyone.
 
 `/me/studio?ticket=…` is the other page Studio sends a member to: its
 **Open your program** (Studio's Coach prompt 8). The same ticket as

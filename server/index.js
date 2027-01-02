@@ -2480,54 +2480,14 @@ for (const kind of ["oura", "garmin", "whoop", "fitbit"]) {
   });
 }
 
-/*
- * A client's Oura ring around one of their Studio sessions, for Studio (Glenn, 28 Dec 2026: "Are we able to sync with
- * Studio about the clients Oura information just before, during, right after their workout?", then "Yes build it,
- * right before and after is probably enough so drop during"). Server to server with the client link's secret, as the
- * other /api/client-link routes; Studio decides who may see it (the client's own trainers and admins: Studio prompt 12).
- * Coach reads Oura as it does for its own screens and keeps nothing.
- *
- * GET /api/client-link/oura/session?clientId&date=YYYY-MM-DD&start=<minutes after midnight>&duration=<minutes>
- *   [&tz=<IANA zone>][&dateOfBirth=YYYY-MM-DD]
- * → { connected: false }
- * → { connected: true, membership: false } (the service says their membership ended) | { connected: true, ouraDown: true }
- *   Since 29 Dec 2026 any tracker (trackers.js): `tracker` is "oura", "whoop" or "fitbit" and `scoreName` the morning's
- *   score ("Readiness", WHOOP's "Recovery", a percentage, or null: a Fitbit has none, so `before.score` is null and
- *   `before.hrv`, `restingHr` and `sleepSeconds` say the night). WHOOP sends no heart-rate readings: its `after.heart`
- *   is the workout it recorded over the session (`samples` null, with `strain` and `zones`, milliseconds in its six
- *   zones), `recovery` is null, and `waiting` only for a day after the session.
- * → { connected: true, before: <readiness that morning> | null,
- *     after: { ended, heart: { samples, avg, peak, hardMinutes } | null, recovery: { minutes, bpm, drop } | null,
- *              nextMorning: <readiness> | null, waiting } | null }
- *   `after` is null until the session has ended; `waiting` while it has ended and the ring hasn't sent its heart rate
- *   yet (it comes when their phone syncs with the Oura app).
- */
-app.get("/api/client-link/oura/session", linkRoute("client-link oura session", async (req, res) => {
-  const clientId = linked(req, res);
-  if (!clientId) return;
-  const date = String(req.query.date || ""), start = Number(req.query.start), duration = Number(req.query.duration) || 60;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(start) || start < 0 || start >= 1440 || duration <= 0 || duration > 600) {
-    return res.status(400).json({ error: "Which session? date, start (minutes) and duration.", code: "invalid" });
-  }
-  const status = await trackers.statusOf(clientId);
-  if (!status) return res.json({ connected: false });
-  const tz = tzOf(req);
-  const startMs = ouraWords.utcOf(date, start, tz), endMs = startMs + duration * 60000;
-  const tracker = { tracker: status.kind, scoreName: TRACKERS[status.kind].score };
-  try {
-    const got = await trackers.around(status, clientId, { date, startMs, endMs, dateOfBirth: String(req.query.dateOfBirth || "") });
-    if (!got) return res.json({ connected: false, dropped: trackers.droppedOf(clientId) });
-    /* With two connected, the morning may have come from the other: named for the one it came from. */
-    const by = got.before?.tracker || status.kind;
-    res.json({ connected: true, tracker: by, scoreName: TRACKERS[by].score, ...got });
-  } catch (err) { console.warn(`A tracker couldn't be read for Studio: ${err.message}`); trackerDown(res, err, tracker); }
-}));
+/* The Oura-only /api/client-link/oura/session (28 Dec 2026, Studio prompt 12) was retired on 2 Jan 2027 (Glenn:
+   "Coach can retire its old Oura-only address"), once Studio asked only the one below for any device. */
+
 
 /*
  * The same for any device, in one shape (Studio, Glenn, 2 Jan 2027: "Can we make this non device specific, since we are
  * about to connect with Garmin as well, and other devices to follow", then "Yes, all four"): Studio's In session bar,
- * its In session dialog and the online training video. Same Bearer and query as /oura/session, which keeps answering
- * as it did until Studio has moved over.
+ * its In session dialog and the online training video. It replaced the Oura-only /oura/session.
  *
  * GET /api/client-link/tracker/session?clientId&date&start&duration[&tz][&dateOfBirth]
  * → { connected: false }
@@ -3073,7 +3033,7 @@ const clientTracker = asSignedIn("GET /clients/tracker", async (req, res, user) 
 });
 /* Around a workout just ended, for its summary (Glenn, 31 Dec 2026: "when you end a workout, it would be nice to have
    a summary of the workout (including data from the connected device if possible)"): the tracker's heart rate over
-   it, the recovery after and the readiness that morning (trackers.around, as Studio's /client-link/oura/session).
+   it, the recovery after and the readiness that morning (trackers.around, as Studio's /client-link/tracker/session).
    ?start=&end= in ms. `{ connected: false }` without a tracker. */
 const MAX_SESSION_MS = 10 * 3600000;
 const sessionTracker = async (req, res, clientId, dateOfBirth) => {

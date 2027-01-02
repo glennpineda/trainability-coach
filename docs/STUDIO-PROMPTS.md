@@ -420,6 +420,8 @@ as it was written.
 
 ## 12. A client's Oura ring on their Studio sessions
 
+*Its address, `/api/client-link/oura/session`, was retired on 2 Jan 2027: Studio asks `/api/client-link/tracker/session` for any device (README, Studio's own prompt of that day).*
+
 *Written 28 Dec 2026, with Coach's build 1.0.230 (Glenn: "Are we able to sync with Studio about the clients Oura information just before, during, right after their workout?", then "Yes build it, right before and after is probably enough so drop during"). Coach's route is built and tested; this is Studio's half.*
 
 > **Studio: show a client's Oura readiness before a session and their heart rate after it, read from Coach.**
@@ -447,6 +449,8 @@ as it was written.
 > **After.** Tell Glenn the Studio build. On the live sites, he checks it with his own ring on a session of his (with himself as client), not a member's.
 
 ## 13. WHOOP and Fitbit on Studio sessions, beside Oura
+
+*Its address, `/api/client-link/oura/session`, was retired on 2 Jan 2027: Studio asks `/api/client-link/tracker/session` for any device (README, Studio's own prompt of that day).*
 
 *Written 29 Dec 2026, with Coach's build 1.0.236 (Glenn: "Can we add Fitbit and Whoop to the functionalities we added for Oura?", then "Build both"). Coach's side is built and tested; this is Studio's small half of it, after prompt 12. **Held:** since build 1.0.237 Coach offers only Oura ("just show Oura.. not Whoop"), so this waits until WHOOP or Fitbit is offered. Not sent: ask Glenn first.*
 
