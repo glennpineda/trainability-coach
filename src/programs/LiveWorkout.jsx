@@ -18,8 +18,33 @@ import { chime } from "./RestBar";
  *   onSaved     after it is ended from here: (out, day)
  *   bottom      how far up from the foot of the screen it sits (clear of the bottom bar)
  */
+/* Where the bar is (Studio's useNavBox, InSession.jsx; Glenn, 2 Jan 2027: the on-going card at the bottom, never over
+   the bar): along the bottom, the card sits just above it and as wide; as the rail at the bottom right, beside it,
+   its foot level with the rail's. Null where there is none: the card keeps its own place. */
+function useNavBox() {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    let ro = null, wrap = null;
+    const read = () => {
+      const w = document.querySelector(".cx-navslot .cx-navwrap");
+      if (w !== wrap) { ro?.disconnect(); wrap = w; if (w && typeof ResizeObserver !== "undefined") { ro = new ResizeObserver(read); ro.observe(w); } }
+      const r = w?.getBoundingClientRect();
+      const next = !w || !r.width ? null
+        : r.width < r.height ? { rail: true, right: Math.round(window.innerWidth - r.left + 8), bottom: Math.round(window.innerHeight - r.bottom) }
+        : { left: Math.round(r.left), width: Math.round(r.width), bottom: Math.round(window.innerHeight - r.top + 8) };
+      setBox(b => (JSON.stringify(b) === JSON.stringify(next) ? b : next));
+    };
+    read();
+    window.addEventListener("resize", read);
+    const t = setInterval(read, 2000);
+    return () => { window.removeEventListener("resize", read); clearInterval(t); ro?.disconnect(); };
+  }, []);
+  return box;
+}
+
 export function LiveWorkout({ self = false, load, units = "imperial", onSaved, onSignedOut, bottom = "1rem" }) {
   const [live, setLive] = useState(() => readLive());
+  const nav = useNavBox();
   const [now, setNow] = useState(() => Date.now());
   const [opened, setOpened] = useState(null);       // { program, day }
   const [toast, setToast] = useState(null);
@@ -75,8 +100,8 @@ export function LiveWorkout({ self = false, load, units = "imperial", onSaved, o
       {mine && !mine.open && !opened && (
         <button type="button" onClick={open} data-live-card=""
           aria-label={`Workout on-going: ${mine.dayName}${mine.clientName && !mine.self ? `, ${mine.clientName}` : ""}, ${elapsedText(now - mine.since)}. Resume workout`}
-          className="cx-live-card fixed left-0 right-0 mx-auto w-[calc(100%-20px)] max-w-md flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left"
-          style={{ bottom, zIndex: 31, background: "var(--fill-cerulean)", color: "#fff", boxShadow: "0 10px 28px -8px rgba(0,0,0,.45)" }}>
+          className={`cx-live-card fixed flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left${nav ? "" : " left-0 right-0 mx-auto w-[calc(100%-20px)] max-w-md"}`}
+          style={{ ...(nav?.rail ? { left: 10, right: nav.right, bottom: nav.bottom } : nav ? { left: nav.left, width: nav.width, bottom: nav.bottom } : { bottom }), zIndex: 31, background: "var(--fill-cerulean)", color: "#fff", boxShadow: "0 10px 28px -8px rgba(0,0,0,.45)" }}>
           <span className="cx-live-dot" style={{ background: "#B8F0B2" }} aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-xs" style={{ opacity: 0.9 }}>Workout on-going</span>

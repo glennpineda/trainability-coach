@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- The Workout on-going card sits just above the bottom bar and as wide, or beside the bar when it stands up at the right, never over it.
+
 - Studio 2 programs brought in before they were dated are dated once, from their descriptions. The import's summary line counts sessions and measurements too.
 
 - A 1RM now: after time without a lift the 1RM is taken down (90% from 3 weeks, 85% from 3 months, 80% from 6, too old past a year), their last 8 weeks of sets raise it, and percentages, Next time, the level and Billy use it. Fitness tests and the Load box say so.

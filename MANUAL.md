@@ -3388,8 +3388,8 @@ program* lists each one, such as *Push-up · Push, Swapped for Wall push-up
 
 **Going to another page while it goes on.** Tap the **⌄** at the top right
 of the box. The box goes, and the workout keeps going: a blue card sits
-above the bottom bar on every page (at the foot of the screen, beside it,
-where the bar stands up at the right), with a green dot, *Workout on-going*,
+just above the bottom bar on every page, as wide as it (at the foot of the
+screen, beside it, where the bar stands up at the right), never over it, with a green dot, *Workout on-going*,
 the day and the client (such as *Day A · Avery*), how far along it is (such
 as *2 of 4 exercises done*) and the clock. Tap the card to go back to the
 log, just as you left it. A rest that runs out while you're on another page

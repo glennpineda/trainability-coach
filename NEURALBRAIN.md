@@ -22,6 +22,16 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The Workout on-going card never over the bar: just above it and as wide, or beside the rail** (2 Jan 2027; Glenn, with a Studio screenshot of its In session bar over the side rail: "I just made sure the ongoing session on Studio card is aligned at the bottom and not covering the nav bar. The ongoing workout logging card here doesn't block the nav bar when it's both at the bottom and on the right side does it?")
+
+Build 1.0.402.
+
+It did, on the rail: the card was centred, full width up to 28rem, 72px up from the foot, so with the bar standing up at the bottom right (a phone on its side) it ran over the rail. The manual already said "beside it, where the bar stands up at the right". Copied from Studio's `useNavBox` (src/components/InSession.jsx, commit 629fd3d4b, "The In session bar sits just above the tab bar, as wide as it"): `useNavBox` in `src/programs/LiveWorkout.jsx` reads where `.cx-navslot .cx-navwrap` is (on resize, a ResizeObserver, and every 2 s). Along the bottom, the card sits 8px above the bar with its left and width; as the rail (taller than wide), it runs from 10px at the left to 8px short of the rail, its foot level with the rail's; with no bar, its own place as before. Studio's own version gives up on the rail (null there), so its bar still covers the rail as in Glenn's screenshot: said to Glenn, Studio not changed.
+
+Checks: screenshots with a made-up workout going, upright (card 10–380 at y 689–764, bar at 772: no overlap) and on its side (card to x 760, rail from 772: no overlap); vite build, check-ui, check-docs, npm test.
+
+Files: src/programs/LiveWorkout.jsx, MANUAL.md, CHANGELOG.md.
+
 **Studio 2: programs brought in before 1.0.399 dated once at start; the import's "So far" line says sessions and measurements too** (2 Jan 2027; Glenn sent a screenshot of Installation on live, 1.0.400: "29 programs brought in on Jan 2, 2027 … So far, 131 programs for 50 people have been brought in.")
 
 Build 1.0.401.
@@ -6968,8 +6978,8 @@ program* lists each one, such as *Push-up · Push, Swapped for Wall push-up
 
 **Going to another page while it goes on.** Tap the **⌄** at the top right
 of the box. The box goes, and the workout keeps going: a blue card sits
-above the bottom bar on every page (at the foot of the screen, beside it,
-where the bar stands up at the right), with a green dot, *Workout on-going*,
+just above the bottom bar on every page, as wide as it (at the foot of the
+screen, beside it, where the bar stands up at the right), never over it, with a green dot, *Workout on-going*,
 the day and the client (such as *Day A · Avery*), how far along it is (such
 as *2 of 4 exercises done*) and the clock. Tap the card to go back to the
 log, just as you left it. A rest that runs out while you're on another page
