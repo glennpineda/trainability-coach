@@ -857,6 +857,22 @@ const SCHEMA = [
     created_at VARCHAR(32) NOT NULL,
     updated_at VARCHAR(32) NOT NULL
   )`,
+  /* Invitations to make a Coach account (invitations.js; Glenn, 2 Jan 2027, the tag "inv"). */
+  `CREATE TABLE IF NOT EXISTS coach_invitations (
+    id VARCHAR(40) PRIMARY KEY,
+    email VARCHAR(190) NOT NULL,
+    name VARCHAR(120) NOT NULL DEFAULT '',
+    kind VARCHAR(12) NOT NULL DEFAULT 'trainer',
+    token VARCHAR(100) NOT NULL,
+    invited_by VARCHAR(64) NOT NULL,
+    invited_by_name VARCHAR(120) NOT NULL DEFAULT '',
+    sent_at VARCHAR(32) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    used_at VARCHAR(32) NULL,
+    used_by VARCHAR(64) NULL,
+    cancelled_at VARCHAR(32) NULL,
+    created_at VARCHAR(32) NOT NULL
+  )`,
 ];
 
 /*
@@ -977,6 +993,9 @@ const COLUMNS = [
   ["coach_accounts", "text_size", "VARCHAR(8) NOT NULL DEFAULT 'medium'"],
   /* Wide screen, as Studio's users.wide_screen (Glenn, 19 Oct 2026). */
   ["coach_accounts", "wide_screen", "INTEGER NOT NULL DEFAULT 0"],
+  /* A trainer's account or a personal one, for someone who trains themselves (Glenn, 2 Jan 2027: "Yes, trainers and
+     personal accounts"). Every account before it is a trainer's. */
+  ["coach_accounts", "kind", "VARCHAR(12) NOT NULL DEFAULT 'trainer'"],
   /* Whose a program, measurements, a test or photos on an attachment are, so
      it can only be sent to that client (Run 1, A-1); empty on a picture or a
      video, which may go to anybody. */
@@ -1072,6 +1091,9 @@ const INDEXES = [
   ["coach_push_subscriptions", ["user_id"]],
   ["coach_goals", ["client_id", "trainer_id"]],
   ["coach_goals", ["trainer_id"]],
+  ["coach_invitations", ["email"]],
+  ["coach_invitations", ["token"]],
+  ["coach_invitations", ["invited_by"]],
 ];
 const indexName = (table, cols) => `ix_${table.replace(/^coach_/, "")}_${cols.join("_")}`;
 

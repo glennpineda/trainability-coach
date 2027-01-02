@@ -83,12 +83,12 @@ async function usedAsTrainer(id) {
   return false;
 }
 
-export async function createAccount({ name, email, password, country }) {
+export async function createAccount({ name, email, password, country, kind = "trainer" }) {
   const hash = await hashPassword(password);
   return insertWithNewId("account", async (id) => {
     if (await usedAsTrainer(id)) throw Object.assign(new Error("id in use"), { code: "ER_DUP_ENTRY" });
-    await run(`INSERT INTO coach_accounts (id, email, name, password_hash, country, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-      [id, emailKey(email), String(name).trim().slice(0, 120), hash, String(country || "").toUpperCase(), now()]);
+    await run(`INSERT INTO coach_accounts (id, email, name, password_hash, country, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [id, emailKey(email), String(name).trim().slice(0, 120), hash, String(country || "").toUpperCase(), kind === "personal" ? "personal" : "trainer", now()]);
   });
 }
 
@@ -194,6 +194,7 @@ export const endSession = (token) => token ? run(`DELETE FROM coach_sessions WHE
  * again; what they made keeps the Studio id.
  */
 export const asUser = (a) => ({ id: a.studio_user_id || a.id, name: a.name, email: a.email, phone: a.phone || "", country: a.country || "",
+  kind: a.kind === "personal" && !a.studio_key ? "personal" : "trainer",
   ...(a.studio_key ? { role: a.studio_role || "trainer", studioLinked: true, ...(Number(a.studio_primary) ? { isPrimary: true } : {}) }
     : { role: "trainer", coachAccount: true, ...(a.studio_user_id ? { needsLink: true } : {}) }),
   ...(Number(a.must_change_password) ? { mustChangePassword: true } : {}),

@@ -65,6 +65,19 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
   const [resetResult, setResetResult] = useState(null);
   /* Face ID or a fingerprint (lib/passkeys.js; Glenn, 25 Dec 2026), Studio's way: beside the email box only on a
      device it was set up on, since a device with none would only be told so; on the password step for whoever has one. */
+  /* Whether the sign-in page may make new accounts (Installation's switch; the door says), and an invitation's link,
+     `/?invite=` (server/invitations.js): who it is for, from whom, and the kind; it opens straight on Create account. */
+  const [signupOpen, setSignupOpen] = useState(true);
+  const [invite, setInvite] = useState(null);
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("invite");
+    if (!token) return;
+    let live = true;
+    apiRequest("GET", `/auth/invite/${encodeURIComponent(token)}`)
+      .then(got => { if (!live) return; setInvite({ ...got, token }); setEmail(got.email); setName(got.name || ""); setMode("signup"); })
+      .catch(err => { if (live) setError(err.status === 410 ? err.message : "Couldn't open your invitation. Check your connection and try again."); });
+    return () => { live = false; };
+  }, []);
   const [device, setDevice] = useState(false);      // this device can
   const [theirs, setTheirs] = useState(false);      // the account typed has one
   const [checking, setChecking] = useState(false);
@@ -98,6 +111,7 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
       setAlso(out.door === "move" && out.also === true);
       setCoachAccount(out.door === "coach");
       setTheirs(out.passkey === true);
+      setSignupOpen(out.signupOpen !== false);
       setMode(out.door === "move" || out.door === "coach" ? "password" : "client");
     } catch (err) {
       setError(err.status >= 500 || !err.status ? "Couldn't reach Trainability. Check your connection and try again." : err.message || "That didn't work. Try again.");
@@ -137,7 +151,7 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
     if (!country) { setError("Choose your country of residence."); return; }
     setBusy(true);
     try {
-      await onSignup(name.trim(), email, password, remember, country);
+      await onSignup(name.trim(), email, password, remember, country, invite?.token || null);
     } catch (err) {
       setError(err.status >= 500 || err.status === undefined ? "Couldn't reach Trainability. Check your connection and try again." : err.message || "Your account couldn't be made. Try again.");
       setBusy(false);
@@ -157,7 +171,9 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
     } finally { setBusy(false); }
   }
 
-  function backToEmail() { setMode("email"); setPassword(""); setName(""); setError(""); setMoved(false); setMoving(false); setAlso(false); }
+  function backToEmail() {
+    if (invite) { setInvite(null); try { window.history.replaceState(null, "", "/"); } catch { /* left */ } }
+    setMode("email"); setPassword(""); setName(""); setError(""); setMoved(false); setMoving(false); setAlso(false); }
   function backToLogin() { setMode("password"); setResetResult(null); setError(""); }
 
   /* Studio's sign-in, in Coach's colours (its auth/LoginScreen.jsx and
@@ -229,12 +245,20 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
               <p className="text-sm" style={{ color: "var(--ink-soft)" }}>
                 There&apos;s no trainer account for {email} yet.
               </p>
-              <p className="text-sm" style={{ color: "var(--iron)" }}>
-                If you&apos;re a trainer, make your Coach account now. It&apos;s free.
-              </p>
-              <button type="button" onClick={() => { setMode("signup"); setError(""); }} className="cx-btn-primary w-full py-2.5 text-base flex items-center justify-center gap-2">
-                <UserPlus size={18} aria-hidden="true" /> Create a Coach account
-              </button>
+              {signupOpen ? (
+                <>
+                  <p className="text-sm" style={{ color: "var(--iron)" }}>
+                    If you&apos;re a trainer, make your Coach account now. It&apos;s free.
+                  </p>
+                  <button type="button" onClick={() => { setMode("signup"); setError(""); }} className="cx-btn-primary w-full py-2.5 text-base flex items-center justify-center gap-2">
+                    <UserPlus size={18} aria-hidden="true" /> Create a Coach account
+                  </button>
+                </>
+              ) : (
+                <p className="text-sm" style={{ color: "var(--iron)" }} data-signup-closed="">
+                  New Coach accounts are by invitation only for now. If someone has invited you, open the link in their email.
+                </p>
+              )}
               {/* A client: their trainer's app decides which page is theirs,
                   and nothing here may say which (phase 3, Coach's own /me). */}
               <p className="text-sm pt-1" style={{ color: "var(--iron)" }}>
@@ -251,6 +275,11 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
           ) : mode === "signup" ? (
             <form onSubmit={handleSignup} className="space-y-4 pt-4" noValidate>
               <p className="text-sm font-semibold" style={{ color: "var(--accent)" }}>Create your Coach account</p>
+              {invite && (
+                <p className="text-sm -mt-2" style={{ color: "var(--ink-soft)" }} data-invited="">
+                  {invite.from || "A Trainability trainer"} invited you{invite.kind === "personal" ? " to train with Coach" : " as a trainer"}.
+                </p>
+              )}
               <Field label="Your name">
                 <input className="cx-input" value={name} onChange={e => setName(e.target.value)} autoFocus autoComplete="name" maxLength={120} />
               </Field>

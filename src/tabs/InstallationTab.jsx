@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { FolderOpen, Loader2 } from "lucide-react";
+import { FolderOpen, Loader2, UserPlus } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { TabHeading } from "./TabHeading";
 import { SystemHealth } from "../chrome/SystemHealth";
+import { ConfirmDialog } from "../chrome/ConfirmDialog";
 
 const muted = { color: "var(--iron)" };
 
@@ -54,6 +55,8 @@ export function InstallationTab({ onSignedOut }) {
     <div className="max-w-5xl mx-auto px-4">
       <TabHeading>Installation</TabHeading>
       <p className="text-sm -mt-2 mb-4" style={muted}>Settings for this copy of Coach on its server.</p>
+
+      <NewAccounts onSignedOut={onSignedOut} />
 
       <SystemHealth onSignedOut={onSignedOut} />
 
@@ -126,5 +129,73 @@ export function InstallationTab({ onSignedOut }) {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * New accounts (Glenn, 2 Jan 2027: "Can we put a master switch on account creation for Coach?", then "let's create a
+ * tick box where we have the master switch for account creation, to allow trainers that already have account to send
+ * invitations as well"): Studio's join page switch (its PlaceMemberships.jsx, "Open the join page", asked first), and
+ * the tick box under it. Off, the sign-in page offers no new account; an invitation still makes one
+ * (server/invitations.js).
+ */
+function NewAccounts({ onSignedOut }) {
+  const [rules, setRules] = useState(null);
+  const [asking, setAsking] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    apiRequest("GET", "/signup-rules").then(r => { if (alive) setRules(r); })
+      .catch(err => { if (!alive) return; if (err.status === 401) onSignedOut?.(); else setError(err.message); });
+    return () => { alive = false; };
+  }, [onSignedOut]);
+  const save = async (change) => {
+    setBusy(true); setError("");
+    try { setRules(await apiRequest("PUT", "/signup-rules", change)); }
+    catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.message); }
+    finally { setBusy(false); setAsking(null); }
+  };
+  return (
+    <section className="cx-card p-4 mb-4" data-new-accounts="">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-semibold flex items-center gap-2">
+          <UserPlus size={18} style={{ color: "var(--accent)" }} aria-hidden="true" /> New accounts
+        </h2>
+        {rules && (
+          <button type="button" role="switch" aria-checked={rules.open} aria-label="Anyone can make a Coach account" disabled={busy}
+            className="flex flex-none mt-0.5" onClick={() => setAsking(!rules.open)} data-signup-switch="">
+            <span className={`cx-switch${rules.open ? " cx-switch-on" : ""}`} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {!rules && !error && <p className="text-sm mt-1" style={muted}>Reading…</p>}
+      {rules && (
+        <>
+          <p className="text-sm mt-1" style={muted}>
+            {rules.open
+              ? "Anyone can make a Coach account from the sign-in page."
+              : "Only people with an invitation can make a Coach account. Signing in is the same as ever."}
+          </p>
+          <label className="flex items-start gap-2 text-sm mt-3 select-none">
+            <input type="checkbox" checked={rules.trainersInvite} disabled={busy} onChange={e => save({ trainersInvite: e.target.checked })}
+              className="w-4 h-4 mt-0.5 flex-none" style={{ accentColor: "var(--cerulean)" }} data-trainers-invite="" />
+            <span>
+              Trainers can send invitations too
+              <span className="block text-xs" style={muted}>Masters always can, from Settings › Invitations.</span>
+            </span>
+          </label>
+        </>
+      )}
+      {error && <p className="text-sm mt-2" style={{ color: "var(--ember)" }}>{error}</p>}
+      {asking !== null && (
+        <ConfirmDialog title={asking ? "Open new accounts?" : "Close new accounts?"} yes={asking ? "Open" : "Close"} no="Dismiss"
+          danger={!asking} busy={busy} onYes={() => save({ open: asking })} onNo={() => setAsking(null)}>
+          {asking
+            ? "Anyone will be able to make a Coach account from the sign-in page."
+            : "The sign-in page will say new accounts are by invitation only. Everyone who has an account keeps signing in, and invitations still work."}
+        </ConfirmDialog>
+      )}
+    </section>
   );
 }

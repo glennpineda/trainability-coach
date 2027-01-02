@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- New accounts: the Primary Master can close sign-up on Installation. Invitations by email (Settings › Invitations) still make an account, a trainer's or a personal one; masters send them, and trainers too when Installation allows it.
+
 - Share my workout: the Square picture is square on an iPad, no longer stretched tall.
 
 - How was set 1?: before the next set, Too heavy, Just right or Could do more. Just right fills the set with no number pad; the others fill in Coach IQ's step down or up. The trainer sees each answer, and next time's weight follows them.

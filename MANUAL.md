@@ -219,6 +219,25 @@ With no name it says *Type your name.*; with a password shorter than 8
 characters, *Your password needs at least 8 characters.*; with no country,
 *Choose your country of residence.*
 
+**When new accounts are closed.** The Primary Master can close new accounts
+(3.10). Then the box says *New Coach accounts are by invitation only for now.
+If someone has invited you, open the link in their email.* instead of
+**Create a Coach account**. Signing in is the same as ever.
+
+**With an invitation.** Someone may invite you by email (*… invited you to
+Trainability Coach*).
+
+1. Tap **Create your account** in the email. Coach opens on *Create your Coach
+   account*, with *… invited you as a trainer.* (or *… invited you to train
+   with Coach.*), your email filled in and your name if they typed it.
+2. Carry on from step 3 above.
+
+The link is only for the email it was sent to, works once, and lasts 14 days.
+A link that has expired, was cancelled or was already used says *This
+invitation has expired or was already used. Ask whoever sent it for a new
+one.* It works even when new accounts are closed. **Use a different email**
+leaves the invitation.
+
 Next time, type your email, tap **Continue**, and the password step opens as
 in steps 5–7 above. (If someone made a Coach account with the same email in
 the moment before you tapped **Create account**, it says *There's already a
@@ -686,10 +705,30 @@ to open it.
 | | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
 | | **Store profile** | Who you are on the Program Store, on every template you list (5.9). |
 | **Business** | **Program Store** | Masters only: the listings waiting for review, those on sale, the trainers who may list, and whether the store is open (5.9). The line says which, such as *1 waiting for review · closed*. |
+| **People** | **Invitations** | Inviting someone to make a Coach account (see *Invitations*, below). Masters only, and trainers too when the Primary Master allows it (3.10). The line says *3 waiting to join*, or *Invite someone to make a Coach account*. |
 | **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
 | **App** | **Accessibility** | Light or dark, the app's colors, contrast, motion and text size (3.6). The line says what you have chosen, such as *Light · Purple*. |
 
 On a computer the lines are two across.
+
+**Invitations.** Tap **Invitations**, and a box opens.
+
+1. Type **Their email**, and **Their name (optional)**.
+2. Under **Kind of account**, tap **Trainer** (*Designs programs for clients*)
+   or **Personal** (*Trains themselves*).
+3. Tap **Send invitation**. It says *Invitation sent to …*.
+
+They get an email with a **Create your account** button; the link works once,
+for 14 days (see *With an invitation*, in 2.1). An email that already has a
+Coach account is refused: *That email already has a Coach account.*
+
+Under **Sent** is every invitation you sent (a master sees everyone's, with
+*from …* on the ones others sent), with its kind and where it stands:
+*Waiting · until Jan 16*, *Joined Jan 5*, *Expired* or *Cancelled*.
+
+- **Send again** sends the same link again, and its 14 days start over. An
+  expired or cancelled one gets a new link.
+- **Cancel** stops a waiting link from working.
 
 **Account.** Tap **Account**, and a box opens:
 
@@ -1233,7 +1272,23 @@ library when you ask.
 Settings for this copy of Coach on its server, as in Studio's Installation.
 Nobody else sees this page.
 
-**System health.** At the top: everything Coach depends on, and whether it
+**New accounts.** At the top: whether anyone can make a Coach account from
+the sign-in page.
+
+1. Tap your photo or initials in the top right corner, then **Installation**.
+2. Under **New accounts**, tap the switch. To close, it asks *Close new
+   accounts?* — *The sign-in page will say new accounts are by invitation
+   only. Everyone who has an account keeps signing in, and invitations still
+   work.* Tap **Close**, or **Dismiss**. To open again it asks *Open new
+   accounts?*; tap **Open**.
+
+Under it the words say which it is: *Anyone can make a Coach account from the
+sign-in page.* or *Only people with an invitation can make a Coach account.
+Signing in is the same as ever.* Tick **Trainers can send invitations too** to
+let every trainer invite people from **Settings** › **Invitations** (3.5).
+Masters always can.
+
+**System health.** Next: everything Coach depends on, and whether it
 is working. It is judged from the last time each was used, so nothing is
 sent or charged to check it.
 
@@ -4679,6 +4734,7 @@ seen by every trainer of that client (4.7 to 4.10).
 | Suggest one of your own exercises for the library (3.8) | ✅ | ✅ | ✅ |
 | Review and edit Coach IQ, and read books into it (3.9, 3.11) | ❌ | ✅ | ❌ |
 | Installation: settings for this copy of Coach (3.10) | ❌ | ✅ | ❌ |
+| Send invitations to Coach (3.5) | Masters; trainers when allowed | ✅ | When allowed |
 | Ask Billy (chapter 6), when he is set up | ✅ | ✅ | ✅ |
 | Switch to Studio from the apps panel (3.2) | ✅ | ✅ | ❌ |
 | Link to a Trainability account (3.5) | ❌ | ❌ | ✅ |

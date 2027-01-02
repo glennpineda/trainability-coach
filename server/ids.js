@@ -51,6 +51,8 @@ export const PREFIX = {
   storeSale: "ord",      // a program got from the Program Store, free or paid
   /* Glenn's tag, 2 Jan 2027 ("gol"). */
   goal: "gol",           // a client's goal with a date: their words, the trainer's measure, met or not met
+  /* Glenn's tag, 2 Jan 2027 ("Inv"). */
+  invitation: "inv",     // an emailed invitation to make a Coach account, a trainer's or a personal one
 };
 
 const DIGITS = "0123456789";

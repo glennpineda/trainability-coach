@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Accessibility, Bell, BookOpen, Dumbbell, KeyRound, Landmark, Link2, Pencil, Ruler, Store } from "lucide-react";
+import { Accessibility, Bell, BookOpen, Dumbbell, KeyRound, Landmark, Link2, MailPlus, Pencil, Ruler, Store } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { formatPhone } from "../lib/people";
 import { lookOf, lookSummary } from "../lib/look";
@@ -18,6 +18,7 @@ import { LinkDialog } from "../auth/LinkDialog";
 import { TabHeading } from "./TabHeading";
 import { StoreProfileDialog } from "../programs/StoreProfile";
 import { StoreReviewDialog } from "../programs/StoreReview";
+import { InvitationsDialog } from "../chrome/Invitations";
 
 /*
  * Settings, Studio's page (its tabs/ProfileTab.jsx; Glenn, 27 Dec 2026: "Let's design the profile settings like Studio
@@ -58,6 +59,16 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
     apiRequest("GET", "/store/review").then(got => { if (live) setStore(got); }).catch(() => {});
     return () => { live = false; };
   }, [master, open]);
+
+  /* Invitations (chrome/Invitations.jsx): a master's, or a trainer's once Installation allows it; the server says. */
+  const [invites, setInvites] = useState(null);
+  useEffect(() => {
+    if (open) return;
+    let live = true;
+    apiRequest("GET", "/invitations").then(got => { if (live) setInvites(got); }).catch(() => {});
+    return () => { live = false; };
+  }, [open, user.id]);
+  const waiting = invites?.invitations?.filter(i => i.state === "waiting").length || 0;
 
   const role = user.isPrimary ? "Primary Master" : ROLE[user.role] || "Trainer";
   const contact = [user.email, user.phone && formatPhone(user.phone)].filter(Boolean);
@@ -130,6 +141,13 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
         </SettingsGroup>
       )}
 
+      {invites?.may && (
+        <SettingsGroup title="People">
+          <SettingsLine title="Invitations" icon={MailPlus} onClick={() => setOpen("invites")} data-settings-invites=""
+            status={waiting ? `${waiting} waiting to join` : "Invite someone to make a Coach account"} />
+        </SettingsGroup>
+      )}
+
       <SettingsGroup title="Messages">
         {push && <SettingsLine title="Notifications" icon={Bell} onClick={() => setOpen("notifications")}
           status={pushState.on ? "On on this device" : "Off on this device"} on={!!pushState.on} />}
@@ -147,6 +165,7 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
       {open === "notifications" && push && <NotificationsDialog info={push} state={pushState} setState={setPushState} onClose={shut} />}
       {open === "store-review" && master && <StoreReviewDialog onClose={shut} />}
       {open === "store" && <StoreProfileDialog onClose={shut} onSaved={() => { shut(); say("Store profile saved."); }} />}
+      {open === "invites" && invites?.may && <InvitationsDialog me={user} onClose={shut} onSent={say} />}
       {open === "look" && chooseLook && <AccessibilityDialog user={user} chooseLook={chooseLook} onClose={shut} />}
       {leaving && (
         <ConfirmDialog title="Log out?" yes="Log out" no="Dismiss" danger={false} onYes={() => { setLeaving(false); onLogout(); }} onNo={() => setLeaving(false)}>

@@ -65,6 +65,7 @@ import * as trackers from "./trackers.js";
 import { TRACKERS } from "../src/lib/trackers.js";
 import * as ouraWords from "../src/lib/oura.js";
 import * as liftChecks from "./lift-checks.js";
+import * as invitations from "./invitations.js";
 import { EMAIL_CONFIGURED, messagesOff } from "./email.js";
 import { SMS_CONFIGURED } from "./sms.js";
 import { FLAGS, JOINTS, LEVELS } from "./coach-iq.js";
@@ -3554,6 +3555,49 @@ app.get("/api/coach-iq/library/export", asPrimary("GET /coach-iq/library/export"
 /* Installation → Where files are saved (server/durable-home.js), the
    Primary Master's, as in Studio: the folder is tried before it is accepted,
    and files already saved are not moved. */
+/* ---- Who may make an account, and invitations (invitations.js; Glenn, 2 Jan 2027) ---- */
+
+/* The switch and the tick box, on Installation: the Primary Master's. */
+app.get("/api/signup-rules", asPrimary("GET /signup-rules", async (_req, res) => res.json(await invitations.rules())));
+app.put("/api/signup-rules", asPrimary("PUT /signup-rules", async (req, res) => {
+  const { open, trainersInvite } = req.body || {};
+  res.json(await invitations.saveRules({ open, trainersInvite }));
+}));
+
+/* An email that already has an account, Coach's or a Trainability login, isn't invited (as at sign-up). */
+const hasAccountFor = (req) => async (email) => !!(await accounts.accountByEmail(email)) || (await studioDoor(req, email))?.door === "password";
+const inviteAnswer = (res, out) => out.status ? res.status(out.status).json({ error: out.error, code: out.code, ...(out.field ? { field: out.field } : {}) }) : res.json(out);
+
+/* Whether this person may invite, and the invitations they may see. */
+app.get("/api/invitations", asSignedIn("GET /invitations", async (_req, res, user) => {
+  res.set("Cache-Control", "private, no-store");
+  if (!(await invitations.mayInvite(user))) return res.json({ may: false, invitations: [] });
+  res.json({ may: true, days: invitations.INVITE_DAYS, invitations: await invitations.list(user) });
+}));
+app.post("/api/invitations", asSignedIn("POST /invitations", async (req, res, user) => {
+  const { email, name, kind } = req.body || {};
+  inviteAnswer(res, await invitations.send({ email, name, kind }, user, { origin: coachOrigin(req), hasAccount: hasAccountFor(req) }));
+}));
+app.post("/api/invitations/:id/again", asSignedIn("POST /invitations/:id/again", async (req, res, user) => {
+  inviteAnswer(res, await invitations.again(req.params.id, user, { origin: coachOrigin(req), hasAccount: hasAccountFor(req) }));
+}));
+app.post("/api/invitations/:id/cancel", asSignedIn("POST /invitations/:id/cancel", async (req, res, user) => {
+  inviteAnswer(res, await invitations.cancel(req.params.id, user));
+}));
+
+/* The sign-in page, opened from an invitation's link: who it is for. Nobody signed in; the token is the authority. */
+app.get("/api/auth/invite/:token", async (req, res) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    const r = await invitations.byToken(req.params.token);
+    if (!r) return res.status(410).json(invitations.GONE);
+    res.json(invitations.forPage(r));
+  } catch (err) {
+    console.error(`Invitation lookup failed: ${err.message}`);
+    res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
+  }
+});
+
 app.get("/api/storage", asPrimary("GET /storage", async (_req, res) => {
   await refreshStorage({ force: true });
   res.json(storageState());
@@ -4672,7 +4716,8 @@ app.post("/api/auth/door", async (req, res) => {
     if (own) return res.json({ door: "coach", ...((await passkeys.listFor(own.id)).length ? { passkey: true } : {}) });
     const d = await studioDoor(req, accounts.emailKey(req.body?.email));
     if (!d) return res.status(502).json({ error: "Couldn't reach Trainability. Try again in a minute.", code: "studio_unreachable" });
-    res.json(d.door === "password" ? { door: "move", ...(d.also === true ? { also: true } : {}) } : d);
+    /* Whether anybody may make an account (invitations.js): the same for every address, so it says nothing of this one. */
+    res.json(d.door === "password" ? { door: "move", ...(d.also === true ? { also: true } : {}) } : { ...d, signupOpen: (await invitations.rules()).open });
   } catch (err) {
     console.error(`Door failed: ${err.message}`);
     res.status(500).json({ error: "That didn't work. Try again in a minute.", code: "failed" });
@@ -4892,16 +4937,22 @@ app.delete("/api/link", async (req, res) => {
    makes theirs from their Studio password. Signed in at once. */
 app.post("/api/auth/signup", async (req, res) => {
   try {
-    const { name, email, password, remember, country } = req.body || {};
+    const { name, email, password, remember, country, invite } = req.body || {};
     if (slowDown(req, res, email)) return;
     accounts.counted(`ip:${req.ip}`);
+    /* By invitation, for the email it was sent to; otherwise only while new accounts are open (invitations.js). */
+    const invited = invite ? await invitations.byToken(invite) : null;
+    if (invite && !invited) return res.status(410).json(invitations.GONE);
+    if (invited && invited.email !== accounts.emailKey(email)) return res.status(400).json({ error: `This invitation is for ${invited.email}.`, code: "invite_email" });
+    if (!invited && !(await invitations.rules()).open) return res.status(403).json(invitations.CLOSED);
     const wrong = accounts.checkSignup({ name, email, password, country });
     if (wrong) return res.status(400).json({ error: wrong, code: "invalid" });
     if (await accounts.accountByEmail(email)) return res.status(409).json({ error: "There's already a Coach account for that email. Log in instead.", code: "account_exists" });
     if ((await studioDoor(req, accounts.emailKey(email)))?.door === "password") {
       return res.status(409).json({ error: "That email already has a Trainability account. Log in with it instead.", code: "team_account" });
     }
-    const id = await accounts.createAccount({ name, email, password, country });
+    const id = await accounts.createAccount({ name, email, password, country, kind: invited?.kind || "trainer" });
+    if (invited) await invitations.used(invited, id);
     const { token, maxAge } = await accounts.startSession(id, !!remember);
     res.append("Set-Cookie", sessionCookie(req, token, maxAge));
     res.append("Set-Cookie", clearCookie(SESSION_COOKIE));

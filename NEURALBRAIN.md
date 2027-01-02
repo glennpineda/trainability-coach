@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**New accounts: the master switch, and invitations to make an account** (2 Jan 2027; Glenn: "Can we put a master switch on account creation for Coach?", then "Can we have a feature to send an "invitation to create an account" as well?", then "Yes, trainers and personal accounts. For now, masters can send invitations (but let's create a tick box where we have the master switch for account creation, to allow trainers that already have account to send invitations as well)", the tag "Inv", and "Trainers too, then build it")
+
+Build 1.0.387. Part one of two; personal accounts' own screens are part two.
+
+Studio first: its emailed sign-up link (server/signup-links.js, the front desk's) is the invitation's template: the link `?invite=<token>`, the token long, random and the whole of its authority; one email, once, `LINK_DAYS` 14; one open link an email, sent again the same link goes and its days start over; it works with the join page closed. Its join page switch (PlaceMemberships.jsx, "Open the join page", asked first with *Open the join page?* / *Close the join page?*) is the switch's. Coach's own: the kind of account an invitation makes, a master seeing every invitation, a trainer only theirs.
+
+How it works:
+- server/invitations.js (new): `rules()`/`saveRules()`, `signup_open` (on unless "0", as Coach always was) and `trainers_invite` (off unless "1") in coach_settings. `mayInvite(user)`: a master always; a trainer when ticked; a personal account never. `send` checks the email, the name (120), the kind (trainer or personal) and that the email has no account (Coach's, or a Trainability login by Studio's door), reuses the open invitation for the email (same token, days over, the latest name, kind and sender) or makes one (`inv`, Glenn's tag, in ids.js), and emails it (`inviteEmail`: *Glenn Pineda invited you to Trainability Coach*, the kind in words, **Create your account**, *The link is just for you and works for 14 days.*); when the email can't go, the link is logged, as a temporary password is. `again` from the list reuses the row: an expired or cancelled one gets a new token, so the list keeps one row a person. `cancel`, `byToken` (only a waiting one), `used`. The token never goes to the page.
+- coach_invitations (new table; indexes on email, token, invited_by); coach_accounts.kind (trainer by default); `createAccount` takes the kind; `asUser` carries `kind` (a linked account is always a trainer's).
+- server/index.js: `/api/signup-rules` GET/PUT (Primary Master); `/api/invitations` GET (`may`, `days`, the list) and POST, `/:id/again`, `/:id/cancel`; `/api/auth/invite/:token` (who it's for, from whom, the kind; 410 when gone). Sign-up: with `invite`, a waiting one for that email only (410 gone, 400 invite_email), the kind it says, then used; without, 403 signup_closed while closed. The door adds `signupOpen` to an answer for an address with no account (the same for every address).
+- Screens: Installation › **New accounts** (tabs/InstallationTab.jsx `NewAccounts`), above System health: the switch, asked first (*Close new accounts?* / *Open new accounts?*, Close in ember, Open in the main button, Dismiss), the words for each state, and the tick box **Trainers can send invitations too**. Settings › People › **Invitations** (chrome/Invitations.jsx, new), when the server says they may: Their email, Their name (optional), Kind of account (the Designer's cards, `KindChoice`), **Send invitation**, then **Sent** with each one's kind and state (*Waiting · until Jan 16*, *Joined Jan 5*, *Expired*, *Cancelled*), *from …* on others', **Send again**, **Cancel**; the line says *3 waiting to join*. The sign-in page: closed, *New Coach accounts are by invitation only for now. If someone has invited you, open the link in their email.* in place of Create a Coach account; `/?invite=` opens straight on *Create your Coach account* with *… invited you as a trainer.* / *… to train with Coach.*, the email fixed and the name filled; a dead link says so on the email step; **Use a different email** leaves the invitation; after sign-up the link is taken off the address bar.
+- Found on screen: the switch's span needs a flex parent to have its width (as in Templates); it sat off the card's edge at first.
+
+Checks: test/invitations.test.mjs (new, 2 tests): the email's words; through the server, the switch and tick box for the Primary Master only, the closed door and a refused sign-up, signing in still working, each check, the id's shape, no token to the page, sent again (same link, days over, one row), the page's answer, a wrong email, used once with the kind it made, cancelled (dead link, then a new link on the same row), a trainer ticked in (only their own, not another's), a personal account never, open again. Screenshots at phone width, light and dark: New accounts open, asked, closed with the box ticked; Settings' People line; the dialog, sent, the list; the closed sign-in page; an invitation's sign-up. check-ui, check-docs, the build, npm test.
+
+Files: server/invitations.js (new), server/db.js, server/ids.js, server/accounts.js, server/index.js, src/chrome/Invitations.jsx (new), src/tabs/InstallationTab.jsx, src/tabs/SettingsTab.jsx, src/auth/LoginScreen.jsx, src/hooks/useAuth.js, test/invitations.test.mjs (new), MANUAL.md (2.1, 3.5, 3.10, chapter 10), CHANGELOG.md, package.json, package-lock.json.
+
 **Share my workout: the square frame no longer stretched on an iPad** (2 Jan 2027; Glenn, with an iPad screenshot of the Square picture drawn tall: "The frame and picture seems to be being stretched for the square version here.")
 
 Build 1.0.386.
@@ -3578,6 +3595,25 @@ With no name it says *Type your name.*; with a password shorter than 8
 characters, *Your password needs at least 8 characters.*; with no country,
 *Choose your country of residence.*
 
+**When new accounts are closed.** The Primary Master can close new accounts
+(3.10). Then the box says *New Coach accounts are by invitation only for now.
+If someone has invited you, open the link in their email.* instead of
+**Create a Coach account**. Signing in is the same as ever.
+
+**With an invitation.** Someone may invite you by email (*… invited you to
+Trainability Coach*).
+
+1. Tap **Create your account** in the email. Coach opens on *Create your Coach
+   account*, with *… invited you as a trainer.* (or *… invited you to train
+   with Coach.*), your email filled in and your name if they typed it.
+2. Carry on from step 3 above.
+
+The link is only for the email it was sent to, works once, and lasts 14 days.
+A link that has expired, was cancelled or was already used says *This
+invitation has expired or was already used. Ask whoever sent it for a new
+one.* It works even when new accounts are closed. **Use a different email**
+leaves the invitation.
+
 Next time, type your email, tap **Continue**, and the password step opens as
 in steps 5–7 above. (If someone made a Coach account with the same email in
 the moment before you tapped **Create account**, it says *There's already a
@@ -4045,10 +4081,30 @@ to open it.
 | | **My exercises** | What you call your exercises, and exercises of your own (3.8). |
 | | **Store profile** | Who you are on the Program Store, on every template you list (5.9). |
 | **Business** | **Program Store** | Masters only: the listings waiting for review, those on sale, the trainers who may list, and whether the store is open (5.9). The line says which, such as *1 waiting for review · closed*. |
+| **People** | **Invitations** | Inviting someone to make a Coach account (see *Invitations*, below). Masters only, and trainers too when the Primary Master allows it (3.10). The line says *3 waiting to join*, or *Invite someone to make a Coach account*. |
 | **Messages** | **Notifications** | Notifications on this phone or computer (see *Notifications*, below): **On on this device** or **Off on this device**. Not there while Coach's server isn't set up for them. |
 | **App** | **Accessibility** | Light or dark, the app's colors, contrast, motion and text size (3.6). The line says what you have chosen, such as *Light · Purple*. |
 
 On a computer the lines are two across.
+
+**Invitations.** Tap **Invitations**, and a box opens.
+
+1. Type **Their email**, and **Their name (optional)**.
+2. Under **Kind of account**, tap **Trainer** (*Designs programs for clients*)
+   or **Personal** (*Trains themselves*).
+3. Tap **Send invitation**. It says *Invitation sent to …*.
+
+They get an email with a **Create your account** button; the link works once,
+for 14 days (see *With an invitation*, in 2.1). An email that already has a
+Coach account is refused: *That email already has a Coach account.*
+
+Under **Sent** is every invitation you sent (a master sees everyone's, with
+*from …* on the ones others sent), with its kind and where it stands:
+*Waiting · until Jan 16*, *Joined Jan 5*, *Expired* or *Cancelled*.
+
+- **Send again** sends the same link again, and its 14 days start over. An
+  expired or cancelled one gets a new link.
+- **Cancel** stops a waiting link from working.
 
 **Account.** Tap **Account**, and a box opens:
 
@@ -4592,7 +4648,23 @@ library when you ask.
 Settings for this copy of Coach on its server, as in Studio's Installation.
 Nobody else sees this page.
 
-**System health.** At the top: everything Coach depends on, and whether it
+**New accounts.** At the top: whether anyone can make a Coach account from
+the sign-in page.
+
+1. Tap your photo or initials in the top right corner, then **Installation**.
+2. Under **New accounts**, tap the switch. To close, it asks *Close new
+   accounts?* — *The sign-in page will say new accounts are by invitation
+   only. Everyone who has an account keeps signing in, and invitations still
+   work.* Tap **Close**, or **Dismiss**. To open again it asks *Open new
+   accounts?*; tap **Open**.
+
+Under it the words say which it is: *Anyone can make a Coach account from the
+sign-in page.* or *Only people with an invitation can make a Coach account.
+Signing in is the same as ever.* Tick **Trainers can send invitations too** to
+let every trainer invite people from **Settings** › **Invitations** (3.5).
+Masters always can.
+
+**System health.** Next: everything Coach depends on, and whether it
 is working. It is judged from the last time each was used, so nothing is
 sent or charged to check it.
 
@@ -8038,6 +8110,7 @@ seen by every trainer of that client (4.7 to 4.10).
 | Suggest one of your own exercises for the library (3.8) | ✅ | ✅ | ✅ |
 | Review and edit Coach IQ, and read books into it (3.9, 3.11) | ❌ | ✅ | ❌ |
 | Installation: settings for this copy of Coach (3.10) | ❌ | ✅ | ❌ |
+| Send invitations to Coach (3.5) | Masters; trainers when allowed | ✅ | When allowed |
 | Ask Billy (chapter 6), when he is set up | ✅ | ✅ | ✅ |
 | Switch to Studio from the apps panel (3.2) | ✅ | ✅ | ❌ |
 | Link to a Trainability account (3.5) | ❌ | ❌ | ✅ |
