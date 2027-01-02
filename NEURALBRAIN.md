@@ -22,6 +22,21 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The real cause: the host's model refuses a forced tool, and the host hid Coach's words** (2 Jan 2027; Glenn, from Airo's log: `Equipment from photos failed: 400 400 {"type":"error","error":{"type":"invalid_request_error","message":"tool_choice: type \"tool\" and \"any\" are not supported for this model."}…}`; then "maybe we should upgrade the Claude model for Coach?")
+
+Build 1.0.421.
+
+What it showed: no crash and no memory trouble (1.0.420's smaller photos weren't the fix, though they stay: smaller and plenty). Claude refused the request because the model the host runs won't take `tool_choice` of type "tool"; Coach caught it and answered its own 502 *The photos couldn't be read just now…*, and Airo's front door (Cloudflare) swapped any 502 for its own *Bad gateway* page, so the page only had *Request failed (502)*. The Network tab's "502 in 0.4 s" was that swap, not Coach down. Four features force a tool the same way and were all failing on live: equipment from photos, lift check, bring in a program from a file, and reading a credential's proof.
+
+How:
+- **server/billy.js `withTool(client, params)`**: asks as before; if Claude answers 400 about `tool_choice`, asks again with `tool_choice: { type: "auto" }` and a system line *Answer only by calling the <tool> tool, once.* (added to any system prompt). Used by server/equipment-photos.js, server/lift-checks.js, server/program-import.js and server/store-credentials.js. Works whichever model is set, so a model change isn't needed for the fix (Glenn asked; which model the host runs is `ASSISTANT_MODEL` on Airo, else `claude-sonnet-5-5`; a separate decision).
+- **server/index.js `BILLY_FAILED = 424`**: Claude's failures (draft_failed, check_failed, photos_failed, assistant_failed, no_answer, import_failed) no longer answer 502, so the host passes Coach's words through. Studio's and Stripe's 502s are left as they were.
+- **src/lib/api.js**: a 502, 503 or 504 with no words of Coach's (the host's page) now says *Coach couldn't answer just now. Try again in a minute.* instead of *Request failed (502)*.
+
+Checks: test/equipment-photos.test.mjs: a stand-in Claude that refuses a forced tool with the host's exact words gets asked again (`tool_choice` auto, the system line) and the answer comes back the same; a failing Claude is 424 `photos_failed`. npm test 278 passed; lint; build; check-ui. Not checked: the live model itself; Glenn to try the photos again once deployed (the lift check, a program from a file and a credential's proof should work again too).
+
+Files: server/billy.js, server/equipment-photos.js, server/lift-checks.js, server/program-import.js, server/store-credentials.js, server/index.js, src/lib/api.js, test/equipment-photos.test.mjs, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Equipment from photos: the server stopped while sending five photos to Claude; photos now 1024 px** (2 Jan 2027; Glenn, after 1.0.419: "request failed 502 still happens", "I closed and reloaded and still get it", then Hosting *Up 8 min · 116 MB in use*, then two screenshots of Safari's Network tab)
 
 Build 1.0.420.

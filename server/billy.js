@@ -54,6 +54,24 @@ const heardFetch = async (url, init) => {
 };
 export const anthropic = () => (client ||= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: baseURL(), fetch: heardFetch }));
 
+/**
+ * Asked to answer with one tool (`tool_choice` of type "tool"), as equipment-photos, lift-checks, program-import and
+ * store-credentials do. Some models refuse that ("tool_choice: type "tool" and "any" are not supported for this
+ * model", the live host's log, 2 Jan 2027, Glenn): then it is asked again with the choice left to the model and told
+ * to answer only with the tool, which is what it would have done.
+ */
+export async function withTool(client, params) {
+  try {
+    return await client.messages.create(params);
+  } catch (err) {
+    const name = params.tool_choice?.name;
+    if (!name || err?.status !== 400 || !/tool_choice/.test(String(err?.message))) throw err;
+    const told = `Answer only by calling the ${name} tool, once.`;
+    const system = params.system ? (Array.isArray(params.system) ? [...params.system, { type: "text", text: told }] : `${params.system}\n\n${told}`) : told;
+    return client.messages.create({ ...params, tool_choice: { type: "auto" }, system });
+  }
+}
+
 /* What a trainer may hand him, as Claude takes them. */
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 export const PDF_TYPE = "application/pdf";

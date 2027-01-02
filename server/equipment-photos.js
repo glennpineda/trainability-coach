@@ -98,7 +98,7 @@ function prompt(count) {
  * Coach knows. A piece's kind is added (sure as the piece) when Claude didn't list it.
  */
 export async function recognise(photos, { client = billy.anthropic(), model = billy.model() } = {}) {
-  const reply = await client.messages.create({
+  const reply = await billy.withTool(client, {
     model,
     max_tokens: 2000,
     tools: [TOOL],

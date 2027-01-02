@@ -159,7 +159,7 @@ export async function read(input, { client = billy.anthropic(), model = billy.mo
   const content = input.kind === "photos" ? input.photos.map(p => ({ type: "image", source: { type: "base64", media_type: p.type, data: p.data } }))
     : input.kind === "pdf" ? [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: input.pdf } }]
     : [{ type: "text", text: `The spreadsheet, one row a line, cells separated by tabs:\n\n${input.text}` }];
-  const reply = await client.messages.create({
+  const reply = await billy.withTool(client, {
     model, max_tokens: 8000, tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
     messages: [{ role: "user", content: [...content, { type: "text", text: PROMPT }] }],
   });

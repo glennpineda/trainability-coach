@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { all, get, run } from "./db.js";
 import { filePath } from "./durable-home.js";
-import { anthropic, model as billyModel, configured as billyHere } from "./billy.js";
+import { anthropic, withTool, model as billyModel, configured as billyHere } from "./billy.js";
 import { sendEmail } from "./email.js";
 import { alertBusiness } from "./alerts.js";
 import { emailShell, para, panel, rows, cta, esc, signedBy } from "./email-template.js";
@@ -141,7 +141,7 @@ export async function readExpiry({ name, mime, bytes }) {
     else if (IMAGE_TYPES.has(type) && bytes.length <= IMAGE_MAX_BYTES) source = { type: "image", source: { type: "base64", media_type: type, data: bytes.toString("base64") } };
     else return { read: false, why: "type" };
     const what = String(name || "").trim() ? `certification (${String(name).trim().slice(0, NAME_MAX)})` : "certification";
-    const reply = await anthropic().messages.create({
+    const reply = await withTool(anthropic(), {
       model: billyModel(), max_tokens: 300,
       tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
       messages: [{ role: "user", content: [source, { type: "text", text: [

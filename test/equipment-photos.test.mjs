@@ -34,7 +34,7 @@ test("only Coach's own keys, each once, and a piece brings its kind", async () =
 });
 
 /* Through the real server, with a stand-in Claude that answers with the tool and keeps what it was sent. */
-let studio, claude, server, base, dir, cookie = "", asked = [], claudeDown = false;
+let studio, claude, server, base, dir, cookie = "", asked = [], claudeDown = false, refuseForced = false;
 const listen = (handler) => new Promise(resolve => {
   const s = http.createServer(handler);
   s.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${s.address().port}`, close: () => new Promise(r => s.close(r)) }));
@@ -63,6 +63,7 @@ before(async () => {
     let body = ""; req.on("data", d => { body += d; });
     req.on("end", () => {
       asked.push(JSON.parse(body));
+      if (refuseForced && asked.at(-1).tool_choice?.type === "tool") { res.writeHead(400, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: 'tool_choice: type "tool" and "any" are not supported for this model.' } })); }
       if (claudeDown) { res.writeHead(400, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "no" } })); }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({
@@ -104,11 +105,21 @@ test("without Billy's key it says so; with it, what Claude saw from Coach's list
   assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.done, true);
   assert.equal((await call("GET", `/equipment/from-photos/${ticket}`)).status, 404, "answered once");
   assert.equal((await call("GET", "/equipment/from-photos/not-a-ticket")).status, 404);
+  /* A model that won't be told which tool (the live host's log, 2 Jan 2027): asked again, left to choose and told to
+     use the tool, and the answer comes back the same. */
+  refuseForced = true;
+  const t3 = (await call("POST", "/equipment/from-photos", { photos: [{ type: "image/jpeg", data: PHOTO }] })).body.ticket;
+  let g; for (let i = 0; i < 50; i++) { g = await call("GET", `/equipment/from-photos/${t3}`); if (g.body.done) break; await new Promise(res => setTimeout(res, 50)); }
+  assert.equal(g.status, 200, JSON.stringify(g.body));
+  assert.deepEqual(g.body.kinds, [{ key: "dumbbells", sure: true }, { key: "machines", sure: false }]);
+  assert.deepEqual(asked.slice(-2).map(a => a.tool_choice), [{ type: "tool", name: "report_equipment" }, { type: "auto" }]);
+  assert.match(String(asked.at(-1).system), /Answer only by calling the report_equipment tool/);
+  refuseForced = false;
   /* When Claude fails, the ask says so in Coach's words. */
   claudeDown = true;
   const t2 = (await call("POST", "/equipment/from-photos", { photos: [{ type: "image/jpeg", data: PHOTO }] })).body.ticket;
   let f; for (let i = 0; i < 50; i++) { f = await call("GET", `/equipment/from-photos/${t2}`); if (f.status !== 200) break; await new Promise(res => setTimeout(res, 50)); }
-  assert.equal(f.status, 502); assert.equal(f.body.code, "photos_failed");
+  assert.equal(f.status, 424); assert.equal(f.body.code, "photos_failed");
   claudeDown = false;
   assert.deepEqual(r.body.kinds, [{ key: "dumbbells", sure: true }, { key: "machines", sure: false }]);
   assert.deepEqual(r.body.pieces, [{ key: "smith-machine", label: "Smith machine", kind: "machines", sure: false }]);

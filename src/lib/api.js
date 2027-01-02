@@ -15,7 +15,9 @@ export async function apiRequest(method, path, body) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
+    /* A 502, 503 or 504 with no words of Coach's is the host's own page (Cloudflare, on Airo). */
+    const hosts = !data.error && [502, 503, 504].includes(res.status);
+    const err = new Error(data.error || (hosts ? "Coach couldn't answer just now. Try again in a minute." : `Request failed (${res.status})`));
     err.code = data.code;
     err.status = res.status;
     err.data = data;

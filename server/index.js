@@ -278,6 +278,10 @@ async function studio(req, route, { method = "GET", body } = {}) {
   return r;
 }
 
+/* Claude's failures, said in Coach's words. Not 502: the host's front door (Cloudflare, on Airo) swaps a 502 for its own
+   page, so the trainer saw only "Request failed (502)" (2 Jan 2027). 424: what it needed didn't answer. */
+const BILLY_FAILED = 424;
+
 const unreachable = (res, what, err) => {
   console.error(`Studio relay failed for ${what}: ${err.message}`);
   res.status(502).json({ error: "Couldn't reach Trainability. Try again in a minute.", code: "studio_unreachable" });
@@ -993,7 +997,7 @@ app.post("/api/messages/:client/draft", asSignedIn("POST /messages/draft", async
     res.json({ text, from });
   } catch (err) {
     console.warn("Message draft failed:", err.status || "", err.message);
-    res.status(502).json({ error: "Billy couldn't write it just now. Try again in a minute.", code: "draft_failed" });
+    res.status(BILLY_FAILED).json({ error: "Billy couldn't write it just now. Try again in a minute.", code: "draft_failed" });
   }
 }));
 
@@ -3167,7 +3171,7 @@ app.post("/api/clients/:client/lift-checks", asSignedIn("POST /clients/lift-chec
     asked = await liftChecks.ask(c, about);
   } catch (err) {
     console.warn("Lift check failed:", err.status || "", err.message);
-    return res.status(502).json({ error: "Billy couldn't check that just now. Try again in a minute.", code: "check_failed" });
+    return res.status(BILLY_FAILED).json({ error: "Billy couldn't check that just now. Try again in a minute.", code: "check_failed" });
   }
   const id = await liftChecks.save(req.params.client, user, c, asked);
   res.set("Cache-Control", "no-store");
@@ -3264,7 +3268,7 @@ app.get("/api/equipment/from-photos/:ticket", asSignedIn("GET /equipment/from-ph
   const read = photoReads.take(user.id, req.params.ticket);
   if (!read) return res.status(404).json({ error: "Those photos aren't being read any more. Try again.", code: "not_found" });
   if (!read.done) return res.json({ done: false });
-  if (read.error) return res.status(502).json({ error: "The photos couldn't be read just now. Try again in a minute.", code: "photos_failed" });
+  if (read.error) return res.status(BILLY_FAILED).json({ error: "The photos couldn't be read just now. Try again in a minute.", code: "photos_failed" });
   res.json({ done: true, ...read.result });
 }));
 
@@ -3401,9 +3405,9 @@ app.post("/api/my-exercises/fill", asSignedIn("POST /my-exercises/fill", async (
     res.json(await library.fillPrivate(name));
   } catch (err) {
     if (err.code === "not_configured") return res.status(503).json({ error: err.message, code: err.code });
-    if (err.code === "no_answer") return res.status(502).json({ error: err.message, code: err.code });
+    if (err.code === "no_answer") return res.status(BILLY_FAILED).json({ error: err.message, code: err.code });
     console.error("POST /my-exercises/fill:", err.message);
-    res.status(502).json({ error: "Billy couldn't look that up just now. Try again in a minute.", code: "assistant_failed" });
+    res.status(BILLY_FAILED).json({ error: "Billy couldn't look that up just now. Try again in a minute.", code: "assistant_failed" });
   }
 }));
 
@@ -4071,7 +4075,7 @@ app.post("/api/programs/read-file", asSignedIn("POST /programs/read-file", async
   let got;
   try { got = await programImport.read(checked.input); } catch (err) {
     console.warn("Program from a file failed:", err.status || "", err.message);
-    return res.status(502).json({ error: "The file couldn't be read just now. Try again in a minute.", code: "import_failed" });
+    return res.status(BILLY_FAILED).json({ error: "The file couldn't be read just now. Try again in a minute.", code: "import_failed" });
   }
   res.set("Cache-Control", "no-store");
   if (!got.days.length) return res.status(422).json({ error: "No program was found in that file: no days with exercises.", code: "no_program" });

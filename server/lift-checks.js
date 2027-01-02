@@ -198,7 +198,7 @@ export function tidyAnswer(x = {}, repCount = 0) {
 
 /** Billy's check: `{ answer, model }`. */
 export async function ask(c, about, { client = billy.anthropic(), model = billy.model() } = {}) {
-  const reply = await client.messages.create({
+  const reply = await billy.withTool(client, {
     model,
     max_tokens: 3000,
     tools: [TOOL],
