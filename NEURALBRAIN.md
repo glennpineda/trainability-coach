@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio 2 import: no doubles, and picking up after a break; settings column widened for MySQL** (2 Jan 2027; Glenn: "Do we have a checks so.that we doing upload duplicates. Able to resume if it breaks.")
+
+Build 1.0.398.
+
+What was already there: each client once (the person marker in studio2_client_programs), the others, own listings and own measurements once each, each client's step taking back what it made if it failed, and the Bring in button hidden while it runs. So a run that stops is carried on by choosing the same file again. Two gaps were found and closed:
+
+1. Your programs from Studio 2 (server/restore/studio2.js, the 29) took nothing back if it failed part way, and had no marker until the end, so a second try would have made doubles.
+2. If the server itself stopped mid-step (a redeploy or restart), no step took anything back, so a retry could double that one person.
+
+server/restore/pending.js: `step(key, recordId, fn, isDone)`. Before a step makes anything it writes a started mark {at, recordId} under its key in the setting `studio2_pending`; a failure takes back what it made (`takeBack`: the programs on that record since the mark with "Studio 2" in their notes, templates made since then from that record's programs with "Studio 2" in theirs, and measurements with "From Studio 2." in the note); the mark is cleared when it ends. A mark found at the next try means that try was cut off: its work is taken back first, unless `isDone` says the step had finished (cut off just after its marker was saved), so finished work is never cleared. One at a time per step (an in-process set). server/index.js runs all five through it: "own" (your programs, isDone from studio2.status), "person <oldId>" (on the client chosen), "others", "ownStore" and "ownMeasured" (on your own record).
+
+Found while doing it: coach_settings.value was VARCHAR(1000). Live Coach runs on MySQL, which keeps that limit (the tests' sqlite doesn't, so no test showed it); the record of who is brought in is about 90 characters a person, so after about ten people every client's step would have failed on saving its marker and been taken back. server/db.js now makes the column MEDIUMTEXT, and `migrate` widens it on MySQL when it is still a VARCHAR (WIDER list; ALTER TABLE … MODIFY). Every other column the import writes was checked against its limit: programs.create, addDay and doseFrom already cut names, notes and dose fields to their columns' sizes, and measurement notes are cut to 1000.
+
+Checks: test/studio2-clients.test.mjs acts out a cut-off client (their program made, the person marker removed, a started mark left): tried again, still one program, the mark cleared; a mark left by a finished client: refused as already brought in, their programs and measurements kept; your own programs cut off the same way: 29 again, not 58, with the other trainers' programs on the same record kept. check-docs, check-ui, build, npm test.
+
+Files: server/restore/pending.js (new), server/index.js, server/db.js, test/studio2-clients.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Studio 2 measurements in the client import, and Forearm in Coach's measurements** (2 Jan 2027; Glenn: "Maybe we can add this to this import tool, we also have old Measurements (Measurement_T) for my clients at Studio_2. Maybe we should add an import for those too", then "Should we add forearm as a measurement field as well here on Coach?")
 
 Build 1.0.397.
@@ -4901,6 +4918,10 @@ left out. Clients with only measurements are in the list too.
    superset, three or more as a giant set.
 8. Anybody skipped can be brought in later: choose the same file again. People
    already done are under **Already brought in**, and are never brought in twice.
+   If it stops part way (the page closed, the connection or the server dropped),
+   choose the same file again and tap the button: it carries on where it
+   stopped. Whatever the broken try had half made is cleared first, so nothing
+   comes in twice.
 
 Under **Also in the file**, both ticked to start with:
 

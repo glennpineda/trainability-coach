@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Installation: a Studio 2 import that stops part way carries on where it stopped when tried again, with nothing brought in twice. Settings are kept in a wider column, so the import's record of who is done fits on MySQL.
+
 - Measurements: Forearm, left and right. Installation: clients' body measurements from Studio 2 come in with their programs, and your own onto your record.
 
 - Installation: client and other trainers' programs from Studio 2 keep each exercise's weight, in pounds.

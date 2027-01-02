@@ -1384,6 +1384,10 @@ left out. Clients with only measurements are in the list too.
    superset, three or more as a giant set.
 8. Anybody skipped can be brought in later: choose the same file again. People
    already done are under **Already brought in**, and are never brought in twice.
+   If it stops part way (the page closed, the connection or the server dropped),
+   choose the same file again and tap the button: it carries on where it
+   stopped. Whatever the broken try had half made is cleared first, so nothing
+   comes in twice.
 
 Under **Also in the file**, both ticked to start with:
 

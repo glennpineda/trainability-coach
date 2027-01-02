@@ -2,6 +2,7 @@ import express from "express";
 import * as storeSales from "./store-sales.js";
 import * as studio2 from "./restore/studio2.js";
 import * as studio2Clients from "./restore/studio2-clients.js";
+import * as restoreStep from "./restore/pending.js";
 import { timeCheck, setsToCut } from "../src/lib/time-fit.js";
 import { minutesBetween as minutesApart } from "../src/lib/workout-log.js";
 import * as programHistory from "./program-history.js";
@@ -3347,7 +3348,7 @@ app.post("/api/restore/studio2", asPrimary("POST /restore/studio2", async (req, 
   req._clients = null;
   const client = (await myClients(req, user)).find(c => c.id === id) || { id, firstName: (user.name || "Me").split(" ")[0], lastName: (user.name || "").split(" ").slice(1).join(" ") };
   try {
-    const done = await studio2.bringIn(user, id, client);
+    const done = await restoreStep.step("own", id, () => studio2.bringIn(user, id, client), async () => !!(await studio2.status()).done);
     res.json({ ...(await studio2.status()), done, clientId: id });
   } catch (err) {
     if (err instanceof store.Refused) return refused(res, err, "That would break the library, so nothing was brought in.");
@@ -3382,7 +3383,8 @@ app.post("/api/restore/studio2-clients/others", asPrimary("POST /restore/studio2
   if (!Array.isArray(items) || !items.length || items.some(p => !Array.isArray(p) || typeof p[0] !== "string" || !Array.isArray(p[5])))
     return res.status(400).json({ error: "That isn't the other trainers' programs from the file.", code: "invalid" });
   try {
-    res.json(await studio2Clients.bringInOthers(user, await selfRecord(req, user), items));
+    const self = await selfRecord(req, user);
+    res.json(await restoreStep.step("others", self.id, () => studio2Clients.bringInOthers(user, self, items), async () => !!(await studio2Clients.done()).others));
   } catch (err) {
     if (err instanceof store.Refused) return refused(res, err, "That would break the library, so nothing was brought in.");
     res.status(400).json({ error: err.message, code: "invalid" });
@@ -3393,7 +3395,8 @@ app.post("/api/restore/studio2-clients/own-listings", asPrimary("POST /restore/s
   if (!Array.isArray(rows) || !rows.length || rows.some(r => !Array.isArray(r) || typeof r[0] !== "string" || !Array.isArray(r[2])))
     return res.status(400).json({ error: "That isn't your old store listings from the file.", code: "invalid" });
   try {
-    res.json(await studio2Clients.bringInOwnListings(user, (await selfRecord(req, user)).id, rows));
+    const selfId = (await selfRecord(req, user)).id;
+    res.json(await restoreStep.step("ownStore", selfId, () => studio2Clients.bringInOwnListings(user, selfId, rows), async () => !!(await studio2Clients.done()).ownStore));
   } catch (err) { res.status(400).json({ error: err.message, code: "invalid" }); }
 }));
 app.post("/api/restore/studio2-clients/own-measurements", asPrimary("POST /restore/studio2-clients/own-measurements", async (req, res, user) => {
@@ -3401,7 +3404,8 @@ app.post("/api/restore/studio2-clients/own-measurements", asPrimary("POST /resto
   if (!Array.isArray(rows) || !rows.length || rows.some(r => !Array.isArray(r)))
     return res.status(400).json({ error: "That isn't your own measurements from the file.", code: "invalid" });
   try {
-    res.json(await studio2Clients.bringInOwnMeasured(user, (await selfRecord(req, user)).id, rows));
+    const selfId = (await selfRecord(req, user)).id;
+    res.json(await restoreStep.step("ownMeasured", selfId, () => studio2Clients.bringInOwnMeasured(user, selfId, rows), async () => !!(await studio2Clients.done()).ownMeasured));
   } catch (err) { res.status(400).json({ error: err.message, code: "invalid" }); }
 }));
 app.post("/api/restore/studio2-clients/person", asPrimary("POST /restore/studio2-clients/person", async (req, res, user) => {
@@ -3412,7 +3416,8 @@ app.post("/api/restore/studio2-clients/person", asPrimary("POST /restore/studio2
   const client = (await theirClients(req, user)).find(c => c.id === clientId);
   if (!client) return res.status(400).json({ error: "Choose one of your clients for them.", code: "invalid" });
   try {
-    res.json(await studio2Clients.bringIn(user, oldId, client, items, measured));
+    res.json(await restoreStep.step(`person ${oldId}`, client.id, () => studio2Clients.bringIn(user, oldId, client, items, measured),
+      async () => !!(await studio2Clients.done()).people[oldId]));
   } catch (err) {
     if (err instanceof store.Refused) return refused(res, err, "That would break the library, so nothing was brought in.");
     res.status(400).json({ error: err.message, code: "invalid" });

@@ -200,6 +200,28 @@ test("matched by email, then name; each person once onto the client chosen", asy
   r = await call("GET", "/restore/studio2-clients");
   assert.deepEqual(r.body, { people: 2, programs: 3, measured: 2 });
 
+  /* A step cut off (the server stopped): its work made, its done marker never saved, its started mark left. The next
+     try clears what it left, then brings them in once. A mark left by a step that did finish clears nothing. */
+  const setting = (name) => JSON.parse(db.prepare(`SELECT value FROM coach_settings WHERE name = ?`).get(name)?.value || "{}");
+  const put = (name, v) => {
+    if (db.prepare(`SELECT 1 FROM coach_settings WHERE name = ?`).get(name)) db.prepare(`UPDATE coach_settings SET value = ? WHERE name = ?`).run(JSON.stringify(v), name);
+    else db.prepare(`INSERT INTO coach_settings (name, value, updated_at) VALUES (?, ?, ?)`).run(name, JSON.stringify(v), new Date().toISOString());
+  };
+  const onOld2 = () => db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ?`).get(by.old2.clientId).n;
+  const at2 = db.prepare(`SELECT MIN(created_at) AS at FROM coach_programs WHERE client_id = ?`).get(by.old2.clientId).at;
+  const had2 = setting("studio2_client_programs"); delete had2.people.old2; had2.programs -= 1; put("studio2_client_programs", had2);
+  put("studio2_pending", { "person old2": { at: at2, recordId: by.old2.clientId } });
+  r = await call("POST", "/restore/studio2-clients/person", { oldId: "old2", clientId: by.old2.clientId, programs: person("old2") });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(onOld2(), 1, "no doubles after a cut-off try");
+  assert.deepEqual(setting("studio2_pending"), {});
+  const onOld1 = db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ?`).get(by.old1.clientId).n;
+  put("studio2_pending", { "person old1": { at: "2000-01-01T00:00:00.000Z", recordId: by.old1.clientId } });
+  r = await call("POST", "/restore/studio2-clients/person", { oldId: "old1", clientId: by.old1.clientId, programs: person("old1") });
+  assert.equal(r.status, 400); assert.match(r.body.error, /already been brought in/);
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ?`).get(by.old1.clientId).n, onOld1, "finished work kept");
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_measurements WHERE client_id = ?`).get(by.old1.clientId).n, 2);
+  assert.deepEqual(setting("studio2_pending"), {});
+
   /* The other trainers' programs, on their own record, saying who made them; once. */
   assert.equal((await call("POST", "/restore/studio2-clients/others", { programs: [["x"]] })).status, 400);
   r = await call("POST", "/restore/studio2-clients/others", { programs: FILE.others });
@@ -232,6 +254,17 @@ test("matched by email, then name; each person once onto the client chosen", asy
   r = await call("POST", "/restore/studio2");
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 400));
   assert.equal(r.body.done.programs, 29); assert.equal(r.body.done.library.exercises, 0);
+  /* Their own, cut off the same way: 29 again, not 58, and the other trainers' programs on the same record kept. */
+  const ownCount = () => db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ? AND notes LIKE '%From Studio 2, made%'`).get(self).n;
+  const othersCount = () => db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ? AND notes LIKE '%Made by %'`).get(self).n;
+  assert.equal(ownCount(), 29); assert.equal(othersCount(), 2);
+  const atOwn = db.prepare(`SELECT MIN(created_at) AS at FROM coach_programs WHERE client_id = ? AND notes LIKE '%From Studio 2, made%'`).get(self).at;
+  db.prepare(`DELETE FROM coach_settings WHERE name = 'studio2_programs'`).run();
+  put("studio2_pending", { own: { at: atOwn, recordId: self } });
+  r = await call("POST", "/restore/studio2");
+  assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 400)); assert.equal(r.body.done.programs, 29);
+  assert.equal(ownCount(), 29, "no doubles"); assert.equal(othersCount(), 2, "the others' programs kept");
+  assert.deepEqual(setting("studio2_pending"), {});
   r = await call("POST", "/restore/studio2-clients/own-listings", { listings: FILE.ownStore });
   assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(r.body, { listings: 2, missing: 1 });
   const grim = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? AND name = 'The Grim' AND template = 0`).get(self);

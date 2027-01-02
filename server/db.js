@@ -353,7 +353,7 @@ const SCHEMA = [
      files are saved (durable-home.js). */
   `CREATE TABLE IF NOT EXISTS coach_settings (
     name VARCHAR(64) PRIMARY KEY,
-    value VARCHAR(1000) NOT NULL,
+    value MEDIUMTEXT NOT NULL,
     updated_at VARCHAR(32) NOT NULL
   )`,
   /* Coach's own accounts (accounts.js; Glenn, 18 Oct 2026: "anyone creating
@@ -1114,8 +1114,20 @@ async function hasColumn(table, column) {
   return (await all(`PRAGMA table_info(${table})`)).some(c => c.name === column);
 }
 
+/* Columns made wider after they were made (MySQL keeps a VARCHAR's limit; sqlite has none). coach_settings.value was
+   VARCHAR(1000): the Studio 2 import's record of who is brought in outgrows it after about ten people (2 Jan 2027). */
+const WIDER = [["coach_settings", "value", "MEDIUMTEXT NOT NULL"]];
+
+async function isVarchar(table, column) {
+  const c = await get(`SELECT DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`, [table, column]);
+  return String(c?.t || "").toLowerCase() === "varchar";
+}
+
 export async function migrate() {
   for (const sql of SCHEMA) await run(sql);
+  if (dialect() === "mysql") for (const [table, column, definition] of WIDER) {
+    if (await isVarchar(table, column)) await run(`ALTER TABLE ${table} MODIFY ${column} ${definition}`);
+  }
   for (const [table, column, definition] of COLUMNS) {
     if (!await hasColumn(table, column)) await run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
