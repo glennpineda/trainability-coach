@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The log scrolls to the exercise when the number pad opens** (2 Jan 2027; Glenn, with a screenshot of Incline barbell press, set 3, and a red line at the top of its card: "when i click to input values, i notice that it scrolls up on top to just about where the field is, If there is room, scroll up the top of the exercise (that i outlined in screenshot), otherwise just have enough scroll so you at least see the input field at the bottom with a little bit of room below it as well.")
+
+Build 1.0.378.
+
+Before: opening the pad scrolled the set's row to the top of the log (`scrollIntoView({ block: "start" })`), so the exercise's name and its earlier sets went out of sight above it.
+
+How it was done (src/programs/LogSession.jsx, the effect on `pad`): two frames after the pad opens, it measures the log's scroller (`bodyRef`), the pad's panel (`[data-set-pad] [role=dialog]`), the set's row and the exercise's card (`[data-log-card-at]`, the card with the group's line for exercises done together). What can be seen ends 16 px above the pad. If scrolling the card's top to 8 px under the log's top still leaves the row's foot in that space, it scrolls there. If not, it scrolls only enough to bring the row's foot to 16 px above the pad, never so far that the row's top goes under the tabs. A row already in view stays put. It moves with `scrollBy({ behavior: "smooth" })`. While the pad is open, the log gets padding at its foot as tall as the pad covers, plus 16, so the last exercise's set can come up above the pad too. The padding comes off when the pad closes.
+
+Checks: in the running app, three sets on Barbell front squat, then set 3's reps tapped. At 820 × 1180 (a tablet): the card at the top, set 3 above the pad. On the third exercise's first set: its card at the top. At 390 × 844 (a phone, where the pad is taller): set 3 and the third exercise's set each just above the pad, with room under them. Build, check-ui, check-docs, npm test.
+
+Files: src/programs/LogSession.jsx, MANUAL.md (5.7, the number pad), CHANGELOG.md, package.json, package-lock.json.
+
 **Plates remembers how each weight was loaded** (2 Jan 2027; Glenn, with a screenshot of Plates on Incline barbell press, set 3, at 175 lb: "Also is there a way to remember the plates we enter? The screenshot says 1x55 and 1x10 when it's actually 1x45 and 2x10")
 
 Build 1.0.377.
@@ -6244,7 +6256,9 @@ it.
    number pad on the new set's reps.
    - **The number pad.** Tapping a set's reps, time, distance or weight
      box opens a panel at the bottom of the screen, and the box being
-     filled is outlined above it. Nothing on the page moves.
+     filled is outlined above it. The log scrolls so the exercise's card is
+     at the top, when its set still shows above the panel; on a smaller
+     screen it scrolls only far enough to show the set just above the panel.
      1. At the top, in the exercise's own colour, is what you're filling
         in: its number and name, such as **2a Barbell deadlift**, and the
         set under it, such as *Set 2*. When the set has both, **Reps** and **Weight**

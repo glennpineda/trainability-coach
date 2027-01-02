@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Opening the number pad scrolls the exercise's card to the top when there is room, or just enough to show the set above the pad.
+
 - Plates remembers how you loaded each weight (such as 45 + 10 + 10 for 175 lb) and shows it the next time.
 
 - When the number pad closes, the set's boxes glow, so it is easy to see where the numbers went.

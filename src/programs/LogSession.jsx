@@ -808,14 +808,31 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     setTimeout(() => boxes.forEach(b => b.classList.remove("cx-pad-flash")), 1700);
   });
   const padDone = () => { const p = pad; setPad(null); if (p) flashSet(p.i, p.k); };
-  /* The box being filled is scrolled to just under the top, above the pad. */
+  /* Where the log scrolls to when the pad opens (Glenn, 2 Jan 2027: "If there is room, scroll up the top of the
+     exercise ... otherwise just have enough scroll so you at least see the input field at the bottom with a little bit
+     of room below it as well"): the exercise's card to the top of the log when its set still shows above the pad;
+     if not, only as far as puts the set just above the pad, 16 px clear. The log gets room at its foot the pad's
+     height while it is open, so the last exercise's set can come up above it too. */
   useEffect(() => {
-    if (!pad) return;
+    if (!pad) return undefined;
+    const body = bodyRef.current;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.querySelector(`[data-pad-box="${pad.i}:${pad.k}:${pad.f}"]`);
-      const at = el?.closest("[data-log-set-row]") || el;
-      if (at) { at.style.scrollMarginTop = "12px"; at.scrollIntoView({ block: "start", behavior: "smooth" }); }
+      const row = el?.closest("[data-log-set-row]") || el;
+      if (!row || !body) return;
+      const panel = document.querySelector("[data-set-pad] [role=dialog]");
+      const padTop = panel ? panel.getBoundingClientRect().top : window.innerHeight;
+      body.style.paddingBottom = panel ? `${Math.max(0, body.getBoundingClientRect().bottom - padTop) + 16}px` : "";
+      const b = body.getBoundingClientRect(), r = row.getBoundingClientRect();
+      const card = row.closest("[data-log-card-at]")?.getBoundingClientRect() || r;
+      const seen = Math.min(b.bottom, padTop) - 16;
+      const toCard = card.top - (b.top + 8);
+      const by = r.bottom - toCard <= seen ? toCard
+        : r.bottom > seen ? Math.min(r.bottom - seen, r.top - (b.top + 8))
+        : r.top < b.top + 8 ? r.top - (b.top + 8) : 0;
+      if (Math.abs(by) > 1) body.scrollBy({ top: by, behavior: "smooth" });
     }));
+    return () => { body.style.paddingBottom = ""; };
   }, [pad]);
   /* Check with Billy (billy/LiftCheck.jsx; Glenn, 28 Dec 2026: "Billy, and the session log"): trainers only, where
      Billy is set up. `checking` the row being checked. */

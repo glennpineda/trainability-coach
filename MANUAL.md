@@ -3029,7 +3029,9 @@ it.
    number pad on the new set's reps.
    - **The number pad.** Tapping a set's reps, time, distance or weight
      box opens a panel at the bottom of the screen, and the box being
-     filled is outlined above it. Nothing on the page moves.
+     filled is outlined above it. The log scrolls so the exercise's card is
+     at the top, when its set still shows above the panel; on a smaller
+     screen it scrolls only far enough to show the set just above the panel.
      1. At the top, in the exercise's own colour, is what you're filling
         in: its number and name, such as **2a Barbell deadlift**, and the
         set under it, such as *Set 2*. When the set has both, **Reps** and **Weight**
