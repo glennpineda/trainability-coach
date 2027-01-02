@@ -34,6 +34,9 @@ export const MEASURES = [
   { key: "thighR", label: "Thigh, right", kind: "length", min: 20, max: 150, pair: "Thigh", side: "Right" },
   { key: "calfL", label: "Calf, left", kind: "length", min: 15, max: 90, pair: "Calf", side: "Left" },
   { key: "calfR", label: "Calf, right", kind: "length", min: 15, max: 90, pair: "Calf", side: "Right" },
+  /* Forearm (Glenn, 2 Jan 2027: "Should we add forearm as a measurement field as well here on Coach?"; Studio 2 took it). */
+  { key: "forearmL", label: "Forearm, left", kind: "length", min: 10, max: 70, pair: "Forearm", side: "Left" },
+  { key: "forearmR", label: "Forearm, right", kind: "length", min: 10, max: 70, pair: "Forearm", side: "Right" },
   { key: "heartRate", label: "Resting heart rate", kind: "rate", min: 25, max: 220 },
   { key: "bpSys", label: "Blood pressure, top", kind: "pressure", min: 60, max: 260, pair: "Blood pressure", side: "Top (systolic)" },
   { key: "bpDia", label: "Blood pressure, bottom", kind: "pressure", min: 30, max: 160, pair: "Blood pressure", side: "Bottom (diastolic)" },

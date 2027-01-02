@@ -85,6 +85,14 @@ const FILE = {
     ["Pat Doe", 1, "Arm Day", "2017-04-04", "Pump.", [["Arms", "", [ex("Ez bar bicep curl", "", "3", "12", 0, "", 7.5), ex("Skullcrushers", "", "3", "12", 1)]]], null],
     ["Pat Doe", 0, "Burner", "2018-01-01", "Sweat it out.", [["Go", "", [ex(" Bosu burpee ", "", "3", "10"), ex("Goblet squts", "", "3", "12")]]], ["Fat loss", "Beginner", 0, 1]],
   ],
+  /* [day, weight lb, body fat, neck, shoulders, chest, waist, hips, arm L R, thigh L R, calf L R (in), heart rate, bp top,
+     bottom, forearm L R (in), notes] */
+  measurements: { old1: [
+    ["2016-02-01", 188, 20, 15, 46, 40, 36, 38, 14, 14.25, 22, 22, 15, 15, 62, 120, 80, 11.5, 11.75, "Felt good"],
+    ["2016-05-01", 185, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 130, 0, 0, 0, ""],
+    ["2016-06-01", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ""],
+  ] },
+  ownMeasurements: [["2019-01-01", 170, 12, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ""]],
   ownStore: [["The Grim", "2015-06-20", ["Increase strength", "Intermediate", 0, 1]], ["F19", "2019-07-10", ["Muscle building", "Advanced", 9, 1]], ["Not there", "2010-01-01", ["Other", "Beginner", 0, 0]]],
 };
 const person = (oldId) => FILE.programs.filter(p => p[0] === oldId);
@@ -124,14 +132,26 @@ test("matched by email, then name; each person once onto the client chosen", asy
   assert.deepEqual(r.body.unknown, []);
   assert.deepEqual(r.body.others, { programs: 2, trainers: 1, listed: 1, done: null });
   assert.deepEqual(r.body.listings, { own: 3, clients: 1, done: null });
+  assert.deepEqual(r.body.ownMeasured, { sets: 1, done: null });
+  assert.equal(by.old1.measured, 3); assert.equal(by.old2.measured, 0);
   assert.equal(r.body.clients.length, 4, "their own record left out");
   assert.equal(r.body.clients.find(c => c.name === "Alex Kim").archived, true);
 
   /* One person: the library first, once. */
   const before = db.prepare(`SELECT COUNT(*) AS n FROM coach_iq_docs WHERE kind = 'exercise'`).get().n;
-  r = await call("POST", "/restore/studio2-clients/person", { oldId: "old1", clientId: by.old1.clientId, programs: person("old1") });
+  r = await call("POST", "/restore/studio2-clients/person", { oldId: "old1", clientId: by.old1.clientId, programs: person("old1"), measurements: FILE.measurements.old1 });
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 600));
   assert.equal(r.body.made, 2);
+  /* Their measurements: pounds and inches kept in metric, forearm too; a waist of 3 in and a lone top number left out;
+     a set with no numbers skipped. */
+  assert.deepEqual(r.body.measured, { sets: 2, skipped: 1, dropped: 2 });
+  const sets = db.prepare(`SELECT * FROM coach_measurements WHERE client_id = ? ORDER BY taken_on`).all(by.old1.clientId);
+  assert.equal(sets.length, 2);
+  assert.equal(sets[0].taken_on, "2016-02-01"); assert.ok(Math.abs(sets[0].weight - 85.28) < 0.01, String(sets[0].weight));
+  assert.equal(sets[0].waist, 91.44); assert.equal(sets[0].forearm_l, 29.21); assert.equal(sets[0].forearm_r, 29.84);
+  assert.equal(sets[0].shoulders, 116.84); assert.equal(sets[0].heart_rate, 62); assert.equal(sets[0].bp_sys, 120); assert.equal(sets[0].bp_dia, 80);
+  assert.equal(sets[0].note, "Felt good · From Studio 2."); assert.equal(sets[1].note, "From Studio 2.");
+  assert.equal(sets[1].waist, null); assert.equal(sets[1].bp_sys, null); assert.ok(sets[1].weight > 83);
   assert.equal(r.body.library.exercises, 35, "the rounds: 30, 5 and none");
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_iq_docs WHERE kind = 'exercise'`).get().n, before + 35);
   const rows = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? ORDER BY created_at`).all(by.old1.clientId);
@@ -178,7 +198,7 @@ test("matched by email, then name; each person once onto the client chosen", asy
   const now = Object.fromEntries(r.body.people.map(p => [p.oldId, p]));
   assert.ok(now.old1.done && now.old2.done); assert.equal(now.old3.done, null);
   r = await call("GET", "/restore/studio2-clients");
-  assert.deepEqual(r.body, { people: 2, programs: 3 });
+  assert.deepEqual(r.body, { people: 2, programs: 3, measured: 2 });
 
   /* The other trainers' programs, on their own record, saying who made them; once. */
   assert.equal((await call("POST", "/restore/studio2-clients/others", { programs: [["x"]] })).status, 400);
@@ -195,6 +215,13 @@ test("matched by email, then name; each person once onto the client chosen", asy
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_program_exercises WHERE program_id = ?`).get(arm.id).n, 2);
   assert.equal(db.prepare(`SELECT load_text FROM coach_program_exercises WHERE program_id = ? AND load_text != ''`).get(arm.id).load_text, "7.5 lb");
   r = await call("POST", "/restore/studio2-clients/others", { programs: FILE.others });
+  assert.equal(r.status, 400); assert.match(r.body.error, /already been brought in/);
+
+  /* Their own measurements, on their own record; once. */
+  r = await call("POST", "/restore/studio2-clients/own-measurements", { measurements: FILE.ownMeasurements });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.sets, 1);
+  assert.equal(db.prepare(`SELECT waist FROM coach_measurements WHERE client_id = ?`).get(self).waist, 81.28);
+  r = await call("POST", "/restore/studio2-clients/own-measurements", { measurements: FILE.ownMeasurements });
   assert.equal(r.status, 400); assert.match(r.body.error, /already been brought in/);
 
   /* Their own listings need their own programs first. */

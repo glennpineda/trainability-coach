@@ -1357,6 +1357,10 @@ They come from a file made on your own computer, because they hold your
 clients' names and training: it is never kept in Coach or sent anywhere else.
 Each exercise keeps its sets, reps, tempo, rest and notes, and its weight in
 pounds (for example *60 lb*).
+Their body measurements from the old app come with them, on each client's
+**Measurements**: every set on the day it was taken, its note ending
+*From Studio 2.* A number that can't be right (such as a waist of 3 in) is
+left out. Clients with only measurements are in the list too.
 
 1. On your computer, in the Coach folder, run
    `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.
@@ -1387,6 +1391,7 @@ Under **Also in the file**, both ticked to start with:
   old app go on your own record. Each program's description ends with who made
   it, for example *Made by … in Studio 2 for a client, made Apr 4, 2017.*
   (it never says which client).
+- **Your own measurements**: your own old measurements, onto your own record.
 - **Your old store listings**: each of your programs that was in the old
   Program Store becomes a template on **Templates**, with its store listing
   filled in: the title, **About the program** from its description, the
@@ -1911,7 +1916,7 @@ nearest quarter, as a tape reads them.
 2. **Taken on** starts on today; change it if they were taken on another day.
 3. Fill in what you took, and leave the rest empty: **Height**, **Weight**, **Body fat**
    (%), **Neck**, **Shoulders**, **Chest**, **Waist**, **Hips**; **Arm**,
-   **Thigh** and **Calf**, each **Left** and **Right**; **Resting heart rate**
+   **Thigh**, **Calf** and **Forearm**, each **Left** and **Right**; **Resting heart rate**
    (bpm); and **Blood pressure**, its **Top (systolic)** and **Bottom
    (diastolic)** numbers (mmHg). Each box shows its unit. If they have been
    measured before, each box shows the last number faintly, and once you

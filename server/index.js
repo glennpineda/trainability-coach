@@ -149,7 +149,7 @@ app.use(/^\/api\/clients\/[^/]+\/lift-checks$/, express.json({ limit: "10mb" }))
 app.use(/^\/api\/equipment\/from-photos$/, express.json({ limit: "20mb" }));
 /* Glenn's client programs from Studio 2, the whole file to check (about 0.9 MB), one person's to bring in, the other
    trainers' programs and his own old store listings. */
-app.use(/^\/api\/restore\/studio2-clients(\/person|\/others|\/own-listings)?$/, express.json({ limit: "4mb" }));
+app.use(/^\/api\/restore\/studio2-clients(\/person|\/others|\/own-listings|\/own-measurements)?$/, express.json({ limit: "4mb" }));
 app.use("/api", express.json({ limit: "20kb" }));
 /* Big answers gzipped, as Studio's are (json-gzip.js; Run 1, O-7): the
    library's export, Review's principles and a conversation with pictures
@@ -1381,7 +1381,7 @@ app.get("/api/clients/:client/timeline", asSignedIn("GET /clients/timeline", asy
   for (const p of progs) items.push({ when: String(p.created_at).slice(0, 10), kind: "program", id: p.id, name: p.name, putAway: Number(p.archived) === 1,
     goalLabel: programs.GOALS[p.goal]?.label || "", days: Number(p.days) || 0 });
   for (const l of logs) items.push({ when: l.done_on, kind: "log", programName: l.program_name, dayName: l.day_name, by: l.logged_by === "client" ? "client" : l.trainer_name });
-  const SIZES = ["body_fat", "neck", "chest", "waist", "hips", "arm_l", "arm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"];
+  const SIZES = ["body_fat", "neck", "chest", "waist", "hips", "arm_l", "arm_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "forearm_l", "forearm_r"];
   for (const m of meas) items.push({ when: m.taken_on, kind: "measurements", weightKg: m.weight ?? null, others: SIZES.filter(k => m[k] != null).length, by: m.trainer_name });
   for (const p of photos) items.push({ when: p.taken_on, kind: "photos", count: String(p.angles || "").split(",").filter(Boolean).length, by: p.trainer_name });
   for (const t of tests) {
@@ -3364,7 +3364,7 @@ const theirClients = async (req, user) => {
 };
 app.get("/api/restore/studio2-clients", asPrimary("GET /restore/studio2-clients", async (req, res) => {
   const had = await studio2Clients.done();
-  res.json({ people: Object.keys(had.people).length, programs: had.programs || 0 });
+  res.json({ people: Object.keys(had.people).length, programs: had.programs || 0, measured: had.measured || 0 });
 }));
 app.post("/api/restore/studio2-clients", asPrimary("POST /restore/studio2-clients", async (req, res, user) => {
   const { file, error } = studio2Clients.readFile(req.body?.file);
@@ -3396,14 +3396,23 @@ app.post("/api/restore/studio2-clients/own-listings", asPrimary("POST /restore/s
     res.json(await studio2Clients.bringInOwnListings(user, (await selfRecord(req, user)).id, rows));
   } catch (err) { res.status(400).json({ error: err.message, code: "invalid" }); }
 }));
+app.post("/api/restore/studio2-clients/own-measurements", asPrimary("POST /restore/studio2-clients/own-measurements", async (req, res, user) => {
+  const rows = req.body?.measurements;
+  if (!Array.isArray(rows) || !rows.length || rows.some(r => !Array.isArray(r)))
+    return res.status(400).json({ error: "That isn't your own measurements from the file.", code: "invalid" });
+  try {
+    res.json(await studio2Clients.bringInOwnMeasured(user, (await selfRecord(req, user)).id, rows));
+  } catch (err) { res.status(400).json({ error: err.message, code: "invalid" }); }
+}));
 app.post("/api/restore/studio2-clients/person", asPrimary("POST /restore/studio2-clients/person", async (req, res, user) => {
-  const { oldId, clientId, programs: items } = req.body || {};
-  if (typeof oldId !== "string" || !Array.isArray(items) || items.some(p => !Array.isArray(p) || p[0] !== oldId || !Array.isArray(p[4])))
+  const { oldId, clientId, programs: items, measurements: measured = [] } = req.body || {};
+  if (typeof oldId !== "string" || !Array.isArray(items) || items.some(p => !Array.isArray(p) || p[0] !== oldId || !Array.isArray(p[4]))
+    || !Array.isArray(measured) || measured.some(m => !Array.isArray(m)))
     return res.status(400).json({ error: "That isn't one person's programs from the file.", code: "invalid" });
   const client = (await theirClients(req, user)).find(c => c.id === clientId);
   if (!client) return res.status(400).json({ error: "Choose one of your clients for them.", code: "invalid" });
   try {
-    res.json(await studio2Clients.bringIn(user, oldId, client, items));
+    res.json(await studio2Clients.bringIn(user, oldId, client, items, measured));
   } catch (err) {
     if (err instanceof store.Refused) return refused(res, err, "That would break the library, so nothing was brought in.");
     res.status(400).json({ error: err.message, code: "invalid" });

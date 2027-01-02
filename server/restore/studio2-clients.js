@@ -3,6 +3,9 @@ import * as store from "../iq-store.js";
 import * as programs from "../programs.js";
 import { all, get, run } from "../db.js";
 import { listingOf, saveListing } from "../store-listing.js";
+import * as measurements from "../measurements.js";
+import { MEASURES, MEASURE_KEYS, fromShown } from "../../src/lib/measures.js";
+import { isRealDay } from "../../src/lib/date.js";
 import { getSetting, setSetting } from "../settings.js";
 import { libraryChanges, DAY_KIND, day, doseOf } from "./studio2.js";
 
@@ -39,6 +42,10 @@ import { libraryChanges, DAY_KIND, day, doseOf } from "./studio2.js";
  *             description, the category and the program's goal from the old type, its level, and the price. Not put on
  *             sale: he adds a cover (the old photos are paths the dump doesn't hold) and sends it for review as any.
  *             His own listed programs are found on his record, brought in by Your programs from Studio 2 first.
+ *
+ * And the body measurements (Glenn, 2 Jan 2027: "we also have old Measurements (Measurement_T) for my clients at
+ * Studio_2. Maybe we should add an import for those too"): each set on the client with their programs, his own on his
+ * own record. Taken in pounds and inches; kept in metric as Coach keeps them. Forearm was added to Coach for them.
  */
 
 const DONE = "studio2_client_programs";
@@ -76,6 +83,51 @@ export function library(now = store.current()) {
   };
   return { changes, link, counts };
 }
+
+/* A measured row's numbers in the file's order, and the words put in its note. */
+const MEASURED = ["weight", "bodyFat", "neck", "shoulders", "chest", "waist", "hips", "armL", "armR", "thighL", "thighR",
+  "calfL", "calfR", "heartRate", "bpSys", "bpDia", "forearmL", "forearmR"];
+const BY_KEY = Object.fromEntries(MEASURES.map(m => [m.key, m]));
+
+/*
+ * One old set as Coach keeps it, or null when it has no numbers: [day, ...18 numbers in lb and inches, notes]. A number
+ * outside a person's range (a waist of 3 in) is left out and counted; blood pressure only as its two numbers, the top
+ * the higher.
+ */
+export function measuredOf(row) {
+  const takenOn = String(row[0] || "");
+  if (!isRealDay(takenOn)) return null;
+  const values = Object.fromEntries(MEASURE_KEYS.map(k => [k, null]));
+  let any = false, dropped = 0;
+  MEASURED.forEach((key, i) => {
+    const n = Number(row[i + 1]);
+    if (!(n > 0)) return;
+    const m = BY_KEY[key], metric = fromShown(m, n, "imperial");
+    if (metric < m.min || metric > m.max) { dropped++; return; }
+    values[key] = metric; any = true;
+  });
+  if (values.bpSys == null || values.bpDia == null || values.bpSys <= values.bpDia) {
+    if ((values.bpSys ?? values.bpDia) != null) dropped++;
+    values.bpSys = values.bpDia = null;
+    any = MEASURE_KEYS.some(k => values[k] != null);
+  }
+  if (!any) return null;
+  const note = [String(row[19] || "").trim().replace(/\s+/g, " "), "From Studio 2."].filter(Boolean).join(" · ").slice(0, 1000);
+  return { values, takenOn, note, dropped };
+}
+
+/* Their sets onto `clientId`; the ids made, and how many sets and numbers were left out. */
+async function measureIn(user, clientId, rows, made) {
+  let sets = 0, skipped = 0, dropped = 0;
+  for (const row of rows || []) {
+    const m = measuredOf(row);
+    if (!m) { skipped++; continue; }
+    made.push(await measurements.add(clientId, user, m));
+    sets++; dropped += m.dropped;
+  }
+  return { sets, skipped, dropped };
+}
+const takeBackMeasured = async (ids) => { for (const id of ids) await run(`DELETE FROM coach_measurements WHERE id = ?`, [id]); };
 
 /* The first Program Store's types, as Coach's goal and store category; Other keeps the goal read from the name. */
 const TYPES = {
@@ -151,13 +203,14 @@ export async function check(file, clients) {
   const unknown = new Set();
   const people = Object.entries(file.clients).map(([oldId, [first, last, email]]) => {
     const mine = file.programs.filter(p => p[0] === oldId);
+    const measured = (file.measurements?.[oldId] || []).length;
     for (const p of mine) for (const d of p[4]) for (const x of d[2]) if (!link(x[0])) unknown.add(x[0]);
     const e = (email || "").toLowerCase();
     let match = null, how = null;
     if (e && byEmail.get(e)?.length === 1) { match = byEmail.get(e)[0]; how = "email"; }
     else if (byName.get(key(`${first} ${last}`))?.length === 1) { match = byName.get(key(`${first} ${last}`))[0]; how = "name"; }
     return {
-      oldId, name: `${first || ""} ${last || ""}`.trim() || "No name", email: e, programs: mine.length,
+      oldId, name: `${first || ""} ${last || ""}`.trim() || "No name", email: e, programs: mine.length, measured,
       clientId: match?.id || "", how, done: had.people[oldId] || null,
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
@@ -165,6 +218,7 @@ export async function check(file, clients) {
   const others = file.others || [];
   return {
     others: { programs: others.length, trainers: new Set(others.map(o => o[0])).size, listed: others.filter(o => o[6]).length, done: had.others || null },
+    ownMeasured: { sets: (file.ownMeasurements || []).length, done: had.ownMeasured || null },
     listings: { own: (file.ownStore || []).length, clients: file.programs.filter(p => p[5]).length, done: had.ownStore || null },
     people, unknown: [...unknown],
     clients: clients.map(c => ({ id: c.id, name: fullName(c), email: c.email || "", archived: !!c.archived })).sort((a, b) => a.name.localeCompare(b.name)),
@@ -175,7 +229,7 @@ export async function check(file, clients) {
  * One person's programs onto `client`: `items` their programs from the file. Throws store.Refused if the library
  * would break (nothing saved then), or an Error with a message.
  */
-export async function bringIn(user, oldId, client, items) {
+export async function bringIn(user, oldId, client, items, measured = []) {
   const had = await done();
   if (had.people[oldId]) throw new Error("Their old programs have already been brought in.");
   if (!store.isLive()) throw new Error("The library's database isn't ready, so nothing was brought in. Try again in a minute.");
@@ -184,25 +238,27 @@ export async function bringIn(user, oldId, client, items) {
   if (missing.length) throw new Error(`Not in the library yet: ${missing.slice(0, 5).join(", ")}. Nothing was brought in.`);
   let history = null;
   if (changes.length) history = await store.change(changes, user, `From Studio 2, your client programs: ${counts.exercises} new exercises, new names on ${counts.named}`);
-  const made = [];
+  const made = [], madeSets = [];
+  let sizes;
   try {
     for (const program of items) {
       const id = await one(user, client, program, link, made);
       if (id && program[5]) made.push(await listIt(user, id, program[5], program[3]));
     }
+    sizes = await measureIn(user, client.id, measured, madeSets);
   } catch (err) {
     /* The ones made for them so far are taken back, so trying again makes no doubles. */
-    for (const id of made) for (const t of ["coach_program_exercises", "coach_program_days", "coach_program_history"]) await run(`DELETE FROM ${t} WHERE program_id = ?`, [id]);
-    for (const id of made) await run(`DELETE FROM coach_programs WHERE id = ?`, [id]);
+    await takeBack(made); await takeBackMeasured(madeSets);
     throw err;
   }
   const now = await done();
   const count = items.filter(p => p[4].some(d => d[2].length)).length;
-  now.people[oldId] = { at: new Date().toISOString(), clientId: client.id, programs: count };
+  now.people[oldId] = { at: new Date().toISOString(), clientId: client.id, programs: count, measured: sizes.sets };
   now.programs = (now.programs || 0) + count;
+  now.measured = (now.measured || 0) + sizes.sets;
   if (history) now.library = { at: new Date().toISOString(), counts, history };
   await setSetting(DONE, JSON.stringify(now));
-  return { made: count, library: changes.length ? counts : null };
+  return { made: count, measured: sizes, library: changes.length ? counts : null };
 }
 
 /* One program, with its days and exercises, its id put in `made` as soon as it is made; none when it has no exercise. */
@@ -267,6 +323,19 @@ export async function bringInOthers(user, self, items) {
   if (history) now.library = { at: new Date().toISOString(), counts, history };
   await setSetting(DONE, JSON.stringify(now));
   return { made: count, library: counts };
+}
+
+/** Their own old measurements onto `selfId`, their own record. Once. */
+export async function bringInOwnMeasured(user, selfId, rows) {
+  const had = await done();
+  if (had.ownMeasured) throw new Error("Your own measurements have already been brought in.");
+  const made = [];
+  let sizes;
+  try { sizes = await measureIn(user, selfId, rows, made); } catch (err) { await takeBackMeasured(made); throw err; }
+  const now = await done();
+  now.ownMeasured = { at: new Date().toISOString(), sets: sizes.sets };
+  await setSetting(DONE, JSON.stringify(now));
+  return sizes;
 }
 
 /**

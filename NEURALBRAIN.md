@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio 2 measurements in the client import, and Forearm in Coach's measurements** (2 Jan 2027; Glenn: "Maybe we can add this to this import tool, we also have old Measurements (Measurement_T) for my clients at Studio_2. Maybe we should add an import for those too", then "Should we add forearm as a measurement field as well here on Coach?")
+
+Build 1.0.397.
+
+Measurement_T (main dump): id, user_id_FK, weight, bloodPressureSystolic, bloodPressureDiastolic, bodyFat, restingHeartRate, circNeck, circShoulder, circChest, circWaist, circHips, circThighLeft/Right, circCalfLeft/Right, circBicepLeft/Right, circForearmLeft/Right, photoFront/Back/Side, notes, created. No trainer column: Glenn's clients are Client_T rows with his professional_user_id_FK, plus anyone he made a program for. 186 sets of 62 people in all; counts only were read, with the weight (115 to 320, median 188) and waist (median 36) showing pounds and inches. Filled: weight 170, body fat 153, girths about 159, shoulder 144, forearm 158, resting heart rate 34, blood pressure 15, notes 10, photos 71 (paths only, not brought). In the file: 174 sets for 52 of his clients (6 with no programs, now in the people list too) and 3 of his own; the 9 measured people who aren't his are left out; 9 sets have no numbers (photos only) and are skipped.
+
+Coach had every measure but forearm, so Forearm left and right was added (Glenn asked): src/lib/measures.js (after Calf, 10 to 70 cm, a pair like the others, so the form, the latest set, progress and the Timeline's count take it with no other change), server/db.js (forearm_l, forearm_r columns), server/index.js (Timeline SIZES), MANUAL.md.
+
+Export: "measurements" {oldId: [[day, weight lb, body fat, neck, shoulders, chest, waist, hips, arm L R, thigh L R, calf L R (in), heart rate, bp top, bottom, forearm L R, notes]]} and "ownMeasurements". Server (studio2-clients.js): `measuredOf` turns a row into Coach's metric through fromShown in imperial, as a trainer typing them would; a number outside a person's range (one waist of 3 in) is left out and counted, blood pressure only as both numbers with the top higher (one set had a lone top), a set with no numbers skipped. The note is the old note, then " · From Studio 2." (joined on one line, as the card shows notes). The person step takes `measurements` with the programs (taken back with them if anything fails; the marker counts `measured`); POST /api/restore/studio2-clients/own-measurements puts his own on his own record, once (`ownMeasured`). The check returns each person's `measured` and `ownMeasured`.
+
+Installation: each person's line shows "N programs · N measurements"; the intro says their measurements come with them; a third row under Also in the file, "Your own measurements"; the button reads "Bring in N measurements" when there are no programs; the question and the result say how many sets.
+
+Checks: test/studio2-clients.test.mjs (Sam's two sets: 188 lb as 85.28 kg, 36 in as 91.44 cm, forearm 29.21 and 29.84 cm (11.75 in reads back as 11.75), shoulders, heart rate, blood pressure, the note; the waist of 3 in and the lone top left out, the empty set skipped; his own set on his record, once; the summary's count). Screenshots with made-up people: the person line, Sam's measurements with Forearm and the form's Forearm boxes. check-docs, check-ui, build, npm test.
+
+Files: scripts/studio2-client-export.py, server/restore/studio2-clients.js, server/index.js, server/db.js, src/lib/measures.js, src/tabs/InstallationTab.jsx, test/studio2-clients.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Weights on the Studio 2 client and other trainers' programs** (2 Jan 2027; Glenn: "Before we deploy and import, is there anything else we missed with Program_T and ProgramStore_T?", then "Pounds, fix the weights")
 
 Build 1.0.396.
@@ -4858,6 +4874,10 @@ They come from a file made on your own computer, because they hold your
 clients' names and training: it is never kept in Coach or sent anywhere else.
 Each exercise keeps its sets, reps, tempo, rest and notes, and its weight in
 pounds (for example *60 lb*).
+Their body measurements from the old app come with them, on each client's
+**Measurements**: every set on the day it was taken, its note ending
+*From Studio 2.* A number that can't be right (such as a waist of 3 in) is
+left out. Clients with only measurements are in the list too.
 
 1. On your computer, in the Coach folder, run
    `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.
@@ -4888,6 +4908,7 @@ Under **Also in the file**, both ticked to start with:
   old app go on your own record. Each program's description ends with who made
   it, for example *Made by … in Studio 2 for a client, made Apr 4, 2017.*
   (it never says which client).
+- **Your own measurements**: your own old measurements, onto your own record.
 - **Your old store listings**: each of your programs that was in the old
   Program Store becomes a template on **Templates**, with its store listing
   filled in: the title, **About the program** from its description, the
@@ -5412,7 +5433,7 @@ nearest quarter, as a tape reads them.
 2. **Taken on** starts on today; change it if they were taken on another day.
 3. Fill in what you took, and leave the rest empty: **Height**, **Weight**, **Body fat**
    (%), **Neck**, **Shoulders**, **Chest**, **Waist**, **Hips**; **Arm**,
-   **Thigh** and **Calf**, each **Left** and **Right**; **Resting heart rate**
+   **Thigh**, **Calf** and **Forearm**, each **Left** and **Right**; **Resting heart rate**
    (bpm); and **Blood pressure**, its **Top (systolic)** and **Bottom
    (diastolic)** numbers (mmHg). Each box shows its unit. If they have been
    measured before, each box shows the last number faintly, and once you

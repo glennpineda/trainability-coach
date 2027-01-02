@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Measurements: Forearm, left and right. Installation: clients' body measurements from Studio 2 come in with their programs, and your own onto your record.
+
 - Installation: client and other trainers' programs from Studio 2 keep each exercise's weight, in pounds.
 
 - Installation: the other trainers' programs from Studio 2 come onto your own record, each saying who made it, and the old Program Store's listings become templates with their listing filled in (about, category, level, price), not on sale.

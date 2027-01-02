@@ -1016,6 +1016,9 @@ const COLUMNS = [
   ["coach_measurements", "bp_dia", "REAL NULL"],
   /* Height, for BMI and the US Navy body-fat estimate (Run 1, I-12). */
   ["coach_measurements", "height", "REAL NULL"],
+  /* Forearm, left and right (Glenn, 2 Jan 2027), in cm. */
+  ["coach_measurements", "forearm_l", "REAL NULL"],
+  ["coach_measurements", "forearm_r", "REAL NULL"],
   /* The Studio session a log was made from, on Today (Glenn, 19 Oct 2026: "Log from Today"). */
   ["coach_workout_logs", "appointment_id", "VARCHAR(64) NOT NULL DEFAULT ''"],
   /* A logged session's details (the fuller log, phase 1; Glenn, 3 Dec 2026):

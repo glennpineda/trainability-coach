@@ -277,7 +277,7 @@ function OldClientPrograms({ onSignedOut }) {
   const [file, setFile] = useState(null);
   const [check, setCheck] = useState(null);
   const [pick, setPick] = useState({});
-  const [extra, setExtra] = useState({ others: true, listings: true });
+  const [extra, setExtra] = useState({ others: true, listings: true, measured: true });
   const [asking, setAsking] = useState(false);
   const [going, setGoing] = useState(null);
   const [result, setResult] = useState(null);
@@ -298,7 +298,7 @@ function OldClientPrograms({ onSignedOut }) {
       const r = await apiRequest("POST", "/restore/studio2-clients", { file: parsed });
       setFile(parsed); setCheck(r);
       setPick(Object.fromEntries(r.people.filter(p => !p.done).map(p => [p.oldId, p.clientId])));
-      setExtra({ others: !!r.others?.programs && !r.others.done, listings: !!r.listings?.own && !r.listings.done });
+      setExtra({ others: !!r.others?.programs && !r.others.done, listings: !!r.listings?.own && !r.listings.done, measured: !!r.ownMeasured?.sets && !r.ownMeasured.done });
     } catch (err) { failed(err); }
   };
   if (!had) return null;
@@ -313,11 +313,13 @@ function OldClientPrograms({ onSignedOut }) {
   /* The other trainers' programs and their own old listings, when ticked and not done. */
   const others = check?.others?.programs && !check.others.done && extra.others ? check.others : null;
   const listings = check?.listings?.own && !check.listings.done && extra.listings ? check.listings : null;
+  const ownMeasured = check?.ownMeasured?.sets && !check.ownMeasured.done && extra.measured ? check.ownMeasured : null;
   const total = chosen.reduce((n, p) => n + p.programs, 0) + (others?.programs || 0);
-  const steps = chosen.length + (others ? 1 : 0) + (listings ? 1 : 0);
+  const sets = chosen.reduce((n, p) => n + (p.measured || 0), 0) + (ownMeasured?.sets || 0);
+  const steps = chosen.length + (others ? 1 : 0) + (listings ? 1 : 0) + (ownMeasured ? 1 : 0);
   const bring = async () => {
     setAsking(false); setError("");
-    let made = 0, done = 0, theirs = 0, listed = null;
+    let made = 0, done = 0, theirs = 0, listed = null, measured = 0;
     const missed = [];
     const step = async (at, label, fn) => {
       setGoing({ at, of: steps });
@@ -330,8 +332,9 @@ function OldClientPrograms({ onSignedOut }) {
       const p = chosen[i];
       setGoing({ at: i + 1, of: steps });
       try {
-        const r = await apiRequest("POST", "/restore/studio2-clients/person", { oldId: p.oldId, clientId: pick[p.oldId], programs: file.programs.filter(x => x[0] === p.oldId) });
-        made += r.made; done++;
+        const r = await apiRequest("POST", "/restore/studio2-clients/person", { oldId: p.oldId, clientId: pick[p.oldId], programs: file.programs.filter(x => x[0] === p.oldId),
+          measurements: file.measurements?.[p.oldId] || [] });
+        made += r.made; measured += r.measured?.sets || 0; done++;
       } catch (err) {
         if (err.status === 401) { onSignedOut?.(); return; }
         missed.push(`${p.name}: ${err.message}`);
@@ -339,10 +342,11 @@ function OldClientPrograms({ onSignedOut }) {
     }
     try {
       if (others) theirs = (await step(chosen.length + 1, "The other trainers' programs", () => apiRequest("POST", "/restore/studio2-clients/others", { programs: file.others })))?.made || 0;
+      if (ownMeasured) measured += (await step(chosen.length + (others ? 2 : 1), "Your own measurements", () => apiRequest("POST", "/restore/studio2-clients/own-measurements", { measurements: file.ownMeasurements })))?.sets || 0;
       if (listings) listed = await step(steps, "Your old store listings", () => apiRequest("POST", "/restore/studio2-clients/own-listings", { listings: file.ownStore }));
     } catch { return; }
     setGoing(null);
-    setResult({ made, done, missed, theirs, listed });
+    setResult({ made, done, missed, theirs, listed, measured });
     setHad(await apiRequest("GET", "/restore/studio2-clients").catch(() => had));
     setCheck(null); setFile(null); setName("");
   };
@@ -350,7 +354,7 @@ function OldClientPrograms({ onSignedOut }) {
     <li key={p.oldId} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-old-client={p.oldId}>
       <div className="min-w-0 flex-1 basis-40">
         <div className="text-sm font-medium truncate">{p.name}</div>
-        <div className="text-xs truncate" style={muted}>{[p.email, `${p.programs} program${p.programs === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</div>
+        <div className="text-xs truncate" style={muted}>{[p.email, p.programs > 0 && `${p.programs} program${p.programs === 1 ? "" : "s"}`, p.measured > 0 && `${p.measured} measurement${p.measured === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</div>
       </div>
       {p.done ? <span className="text-xs" style={muted}>Brought in</span> : (
         <div className="w-full sm:w-56">
@@ -369,7 +373,7 @@ function OldClientPrograms({ onSignedOut }) {
       <p className="text-sm mt-1 mb-3" style={muted}>
         The programs you made for your clients in the old app, each exercise linked to the library. Choose the file made
         on your computer (studio2-client-programs.json). Each program goes on the client it was for, archived clients too,
-        and none of them is made current.
+        and none of them is made current. Their body measurements from the old app come with them.
         {had.people > 0 && ` So far, ${had.programs} programs for ${had.people} ${had.people === 1 ? "person" : "people"} have been brought in.`}
       </p>
       {!going && (
@@ -405,7 +409,7 @@ function OldClientPrograms({ onSignedOut }) {
             <h3 className="text-sm font-semibold mt-3">Already brought in</h3>
             <ul className="divide-y" style={{ borderColor: "var(--line)" }}>{people.filter(p => p.done).map(row)}</ul>
           </>)}
-          {(check.others?.programs > 0 || check.listings?.own > 0) && (<>
+          {(check.others?.programs > 0 || check.listings?.own > 0 || check.ownMeasured?.sets > 0) && (<>
             <h3 className="text-sm font-semibold mt-3">Also in the file</h3>
             <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
               {check.others?.programs > 0 && (
@@ -419,6 +423,17 @@ function OldClientPrograms({ onSignedOut }) {
                       {`${check.others.programs} programs by ${check.others.trainers} trainers, on your own record. Each says who made it.`}
                       {check.others.listed > 0 && ` ${check.others.listed} had a store listing.`}
                     </div>
+                  </div>
+                </li>
+              )}
+              {check.ownMeasured?.sets > 0 && (
+                <li className="py-2.5 flex items-start gap-3" data-old-own-measured="">
+                  {check.ownMeasured.done ? <span className="text-xs mt-0.5 shrink-0 order-2 ml-auto" style={muted}>Brought in</span>
+                    : <input type="checkbox" className="mt-1 w-4 h-4 shrink-0" style={{ accentColor: "var(--accent)" }} checked={extra.measured}
+                      onChange={e => setExtra(was => ({ ...was, measured: e.target.checked }))} aria-label="Bring in your own measurements" />}
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">Your own measurements</div>
+                    <div className="text-xs" style={muted}>{`${check.ownMeasured.sets} ${check.ownMeasured.sets === 1 ? "set" : "sets"} of your own, onto your own record.`}</div>
                   </div>
                 </li>
               )}
@@ -437,9 +452,9 @@ function OldClientPrograms({ onSignedOut }) {
               )}
             </ul>
           </>)}
-          {(open.length > 0 || others || listings) && <button type="button" className="cx-btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-2 mt-3" disabled={!steps}
+          {(open.length > 0 || others || listings || ownMeasured) && <button type="button" className="cx-btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-2 mt-3" disabled={!steps}
             onClick={() => setAsking(true)} data-old-clients-bring="">
-            <Archive size={16} aria-hidden="true" /> {total ? `Bring in ${total} programs` : "Bring in the listings"}
+            <Archive size={16} aria-hidden="true" /> {total ? `Bring in ${total} programs` : sets ? `Bring in ${sets} measurements` : "Bring in the listings"}
           </button>}
         </div>
       )}
@@ -452,6 +467,7 @@ function OldClientPrograms({ onSignedOut }) {
         <div className="text-sm mt-3" data-old-clients-done="">
           {result.done > 0 && `${result.made} programs brought in for ${result.done} ${result.done === 1 ? "person" : "people"}. They are on each client's Programs. `}
           {result.theirs > 0 && `${result.theirs} programs by other trainers are on your own record. `}
+          {result.measured > 0 && `${result.measured} measurement sets are on each person's Measurements. `}
           {result.listed && `${result.listed.listings} of your old store listings are on Templates, not on sale.`}
           {result.missed.length > 0 && (<>
             <div className="mt-2" style={{ color: "var(--ember)" }}>Not brought in:</div>
@@ -463,6 +479,7 @@ function OldClientPrograms({ onSignedOut }) {
       {asking && (
         <ConfirmDialog title="Bring in their programs?" yes="Bring them in" no="Dismiss" danger={false} onYes={bring} onNo={() => setAsking(false)}>
           {[chosen.length > 0 && `${chosen.reduce((n, p) => n + p.programs, 0)} programs go on ${chosen.length} ${chosen.length === 1 ? "client" : "clients"}, none made current.`,
+            sets > 0 && `${sets} measurement sets come too.`,
             others && `${others.programs} programs by other trainers go on your own record.`,
             listings && `Your ${listings.own} old store listings become templates, not on sale.`,
             "The library gains the exercises and names you approved. Anybody skipped can be brought in later with the same file."].filter(Boolean).join(" ")}
