@@ -3054,6 +3054,9 @@ it.
         the next exercise done with it, such as **Next: 2b reps**. **Done**,
         the **X**, or a tap on the log above closes it. On a computer the
         number keys, Enter (Next) and Esc (Done) work too.
+     7. As it closes, the set's boxes glow twice in blue, so you can see
+        where what you typed went. With **Motion** set to **Reduced**, they
+        glow once. The same happens after **Plates**.
    - **One set open at a time.** The newest set is open; the ones before
      it fold to a line, such as *Set 1  10 × 135 lb*, or for exercises
      done together *Set 1  2a 10 × 175 lb · 2b 12 × 175 lb*. Tap a line to

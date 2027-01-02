@@ -242,3 +242,6 @@ html:root:root[data-hc][data-color="reduced"][data-scheme="dark"] {
 :root[data-still] .cx-billy * { animation: none !important; }
 :root[data-still] .cx-cycle { animation: none; }
 :root[data-still] { scroll-behavior: auto; }
+/* The set pad's flash (index.css): one soft glow, no pulse. */
+:root[data-still] .cx-pad-flash { animation: cx-pad-flash-soft 1.6s ease-out; }
+@keyframes cx-pad-flash-soft { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); background-color: var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }

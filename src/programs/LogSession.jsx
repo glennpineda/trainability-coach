@@ -797,6 +797,17 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
      everything ... a numeric pad we just tap"), in place of the phone's keyboard and the reps' quick picks: `{ i, k, f }`,
      the set and its box ("amount" or "weight") being filled, or null. */
   const [pad, setPad] = useState(null);
+  /* The set's boxes flash once the pad is put away, so the eye goes back to what was just typed (Glenn, 2 Jan 2027:
+     "When we press done here (or close this numeric pad), can you flash and glow the fields we just inputted in so our
+     eyes goes back to that area"): brought into view if the pad covered them, then cx-pad-flash's glow (index.css). */
+  const flashSet = (i, k) => requestAnimationFrame(() => {
+    const boxes = [...document.querySelectorAll(`[data-pad-box^="${i}:${k}:"]`)];
+    if (!boxes.length) return;
+    boxes[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
+    for (const b of boxes) { b.classList.remove("cx-pad-flash"); void b.offsetWidth; b.classList.add("cx-pad-flash"); }
+    setTimeout(() => boxes.forEach(b => b.classList.remove("cx-pad-flash")), 1700);
+  });
+  const padDone = () => { const p = pad; setPad(null); if (p) flashSet(p.i, p.k); };
   /* The box being filled is scrolled to just under the top, above the pad. */
   useEffect(() => {
     if (!pad) return;
@@ -1745,14 +1756,14 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
             onBw={(on) => setSet(i, k, { bw: on })}
             onPlates={() => { setPad(null); setPlating({ i, k }); }}
             onField={(to) => setPad({ i, k, f: to })}
-            next={next} onNext={() => next && setPad(next.to)} onDone={() => setPad(null)} />
+            next={next} onNext={() => next && setPad(next.to)} onDone={padDone} />
         );
       })()}
       {plating && rows[plating.i] && (
         <Plates units={units} start={rows[plating.i].sets[plating.k]?.weight || ""}
           label={`${rows[plating.i].e.name} · ${(() => { let m = 0; return rows[plating.i].sets.map(x => (x.warmup ? "warm-up" : `set ${++m}`))[plating.k]; })()}`}
           bw={!!rows[plating.i].sets[plating.k]?.bw} barbell={!!rows[plating.i].e.barbell} bodyKg={bodyKg} who={(program.clientName || "").split(" ")[0]}
-          onUse={(w, bw) => { setSet(plating.i, plating.k, { weight: w, bw: !!bw }); setPlating(null); }} onClose={() => setPlating(null)} />
+          onUse={(w, bw) => { setSet(plating.i, plating.k, { weight: w, bw: !!bw }); setPlating(null); flashSet(plating.i, plating.k); }} onClose={() => setPlating(null)} />
       )}
       {asking && (live
         ? <ConfirmDialog title="Cancel the workout?" yes="Cancel the workout" no="Keep going" onYes={() => { dropDraft(keyOf); clearLive(keyOf); setAsking(false); onClose(); }} onNo={() => setAsking(false)}>

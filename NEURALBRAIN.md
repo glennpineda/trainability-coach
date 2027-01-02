@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The set's boxes glow as the number pad closes** (2 Jan 2027; Glenn, with a screenshot of the pad over Incline barbell press, set 2: "When we press done here (or close this numeric pad), can you flash and glow the fields we just inputted in so our eyes goes back to that area?")
+
+Build 1.0.376.
+
+Studio's log has no number pad of its own to copy, so this is new.
+
+How it was done: LogForm (src/programs/LogSession.jsx) has `flashSet(i, k)`. On the next frame it finds the set's boxes by their `data-pad-box` ("i:k:amount", "i:k:weight"), scrolls the first into view (`block: "nearest"`, so the page only moves when the pad had covered it), and puts `cx-pad-flash` on each box, restarting the animation if it was already running. The class comes off after 1.7 s. `padDone` closes the pad and flashes the set it was on. SetPad's `onDone` is every way out: **Done**, the **X**, a tap on the log above, and Esc. Plates' **Use** flashes too. **Next** doesn't, since the pad stays open. The glow (src/index.css, `@keyframes cx-pad-flash`) is a 3 px ring in `--accent`, an outer glow mixed from it and an `--accent-soft` fill, pulsing twice over 1.6 s, so it follows every theme. For a device that asks for less motion (prefers-reduced-motion), or Coach's Motion set to Reduced (`:root[data-still]`, src/look.css), it glows once and fades.
+
+Checks: screenshots at 390 wide, light and dark, 180 ms after Done on Barbell front squat set 1 (10 reps typed): both boxes ringed and lit; sent to Glenn. Build, check-ui, check-docs, npm test.
+
+Files: src/programs/LogSession.jsx, src/index.css, src/look.css, MANUAL.md (5.7, the number pad, step 7), CHANGELOG.md, package.json, package-lock.json.
+
 **A goal with a date, in the client's words, measured by the trainer** (2 Jan 2027; Glenn, via Studio's prompt of 1 Jan 2027 on its branch coach-goal-prompt, docs/coach-prompts/COACH-GOAL-PROMPT.md, with its mock docs/goal-with-a-date-mock.html: "a client's goal to live in Coach, where the program, the logging and Progress already are. Studio only reads it"; asked the id tag for the new record: "gol")
 
 Build 1.0.375.
@@ -6245,6 +6257,9 @@ it.
         the next exercise done with it, such as **Next: 2b reps**. **Done**,
         the **X**, or a tap on the log above closes it. On a computer the
         number keys, Enter (Next) and Esc (Done) work too.
+     7. As it closes, the set's boxes glow twice in blue, so you can see
+        where what you typed went. With **Motion** set to **Reduced**, they
+        glow once. The same happens after **Plates**.
    - **One set open at a time.** The newest set is open; the ones before
      it fold to a line, such as *Set 1  10 × 135 lb*, or for exercises
      done together *Set 1  2a 10 × 175 lb · 2b 12 × 175 lb*. Tap a line to

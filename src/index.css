@@ -1124,3 +1124,15 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
   --grp-0: var(--iron); --grp-1: var(--iron); --grp-2: var(--iron); --grp-3: var(--iron);
   --grp-4: var(--iron); --grp-5: var(--iron); --grp-6: var(--iron); --grp-7: var(--iron);
 }
+
+/* A set's boxes just typed in, as the number pad goes away (LogSession padDone; Glenn, 2 Jan 2027): a glow in the
+   accent that pulses twice and fades, so the eye finds them again. Reduced motion: one soft glow that fades. */
+@keyframes cx-pad-flash {
+  0%, 44% { box-shadow: 0 0 0 0 transparent; background-color: inherit; }
+  12%, 56% { box-shadow: 0 0 0 3px var(--accent), 0 0 18px 4px color-mix(in srgb, var(--accent) 55%, transparent); background-color: var(--accent-soft); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.cx-pad-flash { animation: cx-pad-flash 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .cx-pad-flash { animation: cx-pad-flash-soft 1.6s ease-out; }
+}

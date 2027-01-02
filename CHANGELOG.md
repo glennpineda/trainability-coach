@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- When the number pad closes, the set's boxes glow, so it is easy to see where the numbers went.
+
 - A goal with a date for each client: in their own words, measured by you (a lift, a time or distance, body weight or sessions a week), with a bar, On track or Behind, a suggested weight when they log the lift, and Time to look back on the day. Studio's trainer summary reads it.
 
 - Studio's Coach card can show your own training: your program and week, workouts this week, the next one to log (opening it ready on your own page) and a few lines of progress.
