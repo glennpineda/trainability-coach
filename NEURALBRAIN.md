@@ -22,6 +22,17 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The sign-in drawings on Safari: the Coach IQ card stuck in the middle** (2 Jan 2027; Glenn, with a screenshot: "could you check the login screen animation? It looks like a layer is always on top and the animations are running behind it")
+
+Build 1.0.408. Glenn's screenshot (Safari, light): the fourth card, *Coach IQ · Oliver*, sat in the middle of the stage with none of its rows and the *Next week planned* pill half faded, while the other cards moved behind it. In Chromium the loop played as it should (filmed over 33 seconds: each card in, filled, and out), so it is Safari's: each card had two animations on the same properties (ls-in, filled both ways, and ls-out, filled forwards, on `.ls-view`), and Safari dropped one, so the last card, on top in the page's order, never left. Its rows, waiting on their own delays, stayed unseen. Studio's LoginStage uses the same two-animations way (its `.ls-visits`, `.ls-pay`, `.ls-juke`, `.ls-again .ls-v1`), so it may show the same on Safari; Studio was not changed.
+
+- **src/auth/LoginStage.jsx**: each view is now `View`: a frame the size of the stage (`.ls-view`, `inStyle`) that slides in, holding the card (`.ls-day.ls-leave`, `outStyle`) that slides out; each pill is `Note`: a frame (`.ls-note-at`) that goes out with its card, holding the pill that rises (`.ls-note`). One animation to an element; the times are as they were.
+- **src/index.css**: `.ls-view` (position absolute, inset 0, z-index 2, ls-in; the first view's first time ls-lift), `.ls-leave` (ls-out), `.ls-note-at` (inset 0, z-index 3, ls-out), `.ls-note` (ls-up only); motion reduced hides views 2 to 4 and their pills' frames, and stills view 1, its card and its pill.
+
+Checks: build; the loop filmed again in Chromium at 820 wide, frames at 1 to 33 seconds, the same as before the change; motion reduced: the first card, still, with *Sent to Oliver*. Not checked in Safari itself: this session has only Chromium. Glenn to look on his iPad or Mac after the next deploy.
+
+Files: src/auth/LoginStage.jsx, src/index.css, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **A new client's first questions, with Studio's PAR-Q** (2 Jan 2027; the ideas scout's batch of 2 Jan 2027, idea 4; Glenn, shown the mock-up: "Studio's PAR-Q only", then "Just build all except for 5")
 
 Build 1.0.407. Copied from Studio (read on Glenn's Mac, origin/main): the seven health questions, their opening words and the note after a yes, word for word (its server/waiver-document.js PARQ_INTRO, PARQ_QUESTIONS, PARQ_YES_NOTE); `yesOf` and `yesWords` ("Answered yes to N health question(s)") from its server/documents.js and src/components/HealthAnswers.jsx; and what a yes does there: the trainer told on their phone with who and never which questions (its `tellHealth`, "Talk with them before training"), an amber line with the questions until **Noted** (its `health_noted`, HealthNoted: "Takes it off your Today once you've talked"), the answers staying on the record. Coach's words for Today are At a glance.

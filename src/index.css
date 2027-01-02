@@ -908,8 +908,14 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 /* The four views (auth/LoginStage.jsx), as Studio's: each slides in from the right and out to the left, its own times
    inline; the first rises into place its first time round. "forwards" on the way out, never "both" (Studio: filled
    backwards, a slide-out holds a card where it starts and overrides its own entrance). */
-.ls-view { animation: ls-in .6s cubic-bezier(.2, .8, .2, 1) both, ls-out .6s cubic-bezier(.5, 0, .2, 1) forwards; }
-.ls-v1:not(.ls-again) { animation-name: ls-lift, ls-out; animation-duration: .5s, .6s; }
+/* One animation to an element (Glenn, 2 Jan 2027, a screenshot from Safari: the Coach IQ card sat in the middle, empty,
+   with the others moving behind it). Safari dropped one of the two animations given to the same card on the same
+   properties, so the last card never left the middle. Now the way in is on a frame the size of the stage (.ls-view),
+   and the way out on the card inside it (.ls-leave), and a pill's rise on the pill and its way out on its frame. */
+.ls-view { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: ls-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.ls-v1:not(.ls-again) { animation-name: ls-lift; animation-duration: .5s; }
+.ls-leave { animation: ls-out .6s cubic-bezier(.5, 0, .2, 1) forwards; }
+.ls-note-at { position: absolute; inset: 0; z-index: 3; pointer-events: none; animation: ls-out .6s cubic-bezier(.5, 0, .2, 1) forwards; }
 @keyframes ls-lift { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes ls-in { from { opacity: 0; transform: translateX(130%); } to { opacity: 1; transform: none; } }
 @keyframes ls-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-130%); } }
@@ -948,11 +954,11 @@ html.cx-duo-sb .cx-headbar { padding-top: calc(env(safe-area-inset-top, 0px) + 1
 /* Part of the drawing, not a message: the main button's Cerulean, under the fade at the foot of the stage like the
    rest; each view's comes up with its rows and goes with its card. */
 .ls-note { position: absolute; right: 30px; top: calc(214px + var(--ls-top, 0px)); z-index: 3; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600;
-  background: var(--fill-cerulean); color: #fff; animation: ls-up .4s ease-out both, ls-out .6s cubic-bezier(.5, 0, .2, 1) forwards; }
+  background: var(--fill-cerulean); color: #fff; animation: ls-up .4s ease-out both; }
 @keyframes ls-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* Motion reduced: the first view only, drawn, with its pill. */
-:root[data-still] .ls-view:not(.ls-v1), :root[data-still] .ls-views > .ls-note ~ .ls-note { display: none; }
-:root[data-still] .ls-v1, :root[data-still] .ls-views > .ls-note { animation: none !important; }
+:root[data-still] .ls-view:not(.ls-v1), :root[data-still] .ls-views > .ls-note-at ~ .ls-note-at { display: none; }
+:root[data-still] .ls-v1, :root[data-still] .ls-v1 .ls-leave, :root[data-still] .ls-views > .ls-note-at, :root[data-still] .ls-views > .ls-note-at > .ls-note { animation: none !important; }
 .ls-fade { position: absolute; left: 0; right: 0; bottom: -1px; height: 61px; z-index: 4; background: linear-gradient(transparent, var(--chalk)); }
 .ls-form { position: relative; z-index: 5; margin-top: -2px; background: var(--chalk); padding: 8px 24px 36px; }
 /* The email box, Continue and the other way in, as Studio's sign-in has them:
