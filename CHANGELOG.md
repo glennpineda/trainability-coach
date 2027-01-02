@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.409: Studio 2's other trainers' programs: old exercise names with a stray space no longer stop them being brought in.
+
 - 1.0.408: The sign-in screen's drawings: on Safari the Coach IQ card no longer stays in the middle, empty, over the others.
 
 - 1.0.407: A new client's first questions: their goal, week, where they train, injuries and Studio's health questions (PAR-Q), answered on their page, each answer with its own button on the record, and a yes on At a glance until Noted.

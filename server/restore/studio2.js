@@ -115,8 +115,11 @@ export function libraryChanges(now = store.current(), file = "studio2-library.js
   }
   for (const [id, row] of rows) changes.push({ kind: "exercise", id, after: row });
   for (const [id, x] of edited) changes.push({ kind: "exercise", id, after: x });
+  /* An old name however its spaces fall (Glenn, 2 Jan 2027: fifteen names in the third file kept a space at an end, and
+     the file from his computer has every name trimmed, so the other trainers' programs weren't brought in). */
+  const spaced = new Map(Object.entries(add.links).map(([k, v]) => [oldKey(k), v]));
   const link = (oldName) => {
-    const id = add.links[oldName];
+    const id = add.links[oldName] || spaced.get(oldKey(oldName));
     return remap.get(id) || id;
   };
   return { changes, link, counts: { families: Object.keys(families).length, exercises: rows.size, named: edited.size } };
@@ -124,6 +127,9 @@ export function libraryChanges(now = store.current(), file = "studio2-library.js
 
 /* One exercise's dose as Coach writes it: tempo 2/0/2 as 2-0-2, the old intensity (10RM, Moderate) as effort, the
    old weight (variableLoad, in pounds: Glenn, 2 Jan 2027) as the load, "60 lb". */
+/** An old exercise name as the lookups compare it: spaces at the ends gone and runs of them made one. */
+export const oldKey = (name) => String(name || "").replace(/\s+/g, " ").trim();
+
 export function doseOf([, writtenAs, sets, reps, tempo, intensity, rest, joined, note, load], shownName) {
   const slashed = /^\d+(\/\d+){2,3}$/.test(tempo) ? tempo.replace(/\//g, "-") : "";
   const effort = [intensity, !slashed && tempo ? `${tempo} tempo` : ""].filter(Boolean).join(", ");

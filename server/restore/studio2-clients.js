@@ -10,7 +10,7 @@ import { exerciseById } from "../library.js";
 import { MEASURES, MEASURE_KEYS, fromShown } from "../../src/lib/measures.js";
 import { isRealDay } from "../../src/lib/date.js";
 import { getSetting, setSetting } from "../settings.js";
-import { libraryChanges, DAY_KIND, day, doseOf, madeWhen } from "./studio2.js";
+import { libraryChanges, DAY_KIND, day, doseOf, madeWhen, oldKey } from "./studio2.js";
 
 /*
  * Glenn's client programs from Studio 2, the old app (Glenn, 2 Jan 2027: "What about the workout programs I've created
@@ -83,9 +83,10 @@ export function library(now = store.current()) {
   /* An exercise both change once: the second's, worked out with the first's edits in it. */
   const last = new Map(changes.map(c => [`${c.kind} ${c.id}`, c]));
   changes.splice(0, changes.length, ...last.values());
-  const names = FILES.map(f => JSON.parse(readFileSync(new URL(`./${f}`, import.meta.url), "utf8")).links);
+  /* Each file's old names, compared however their spaces fall (studio2.js oldKey). */
+  const names = FILES.map(f => new Set(Object.keys(JSON.parse(readFileSync(new URL(`./${f}`, import.meta.url), "utf8")).links).map(oldKey)));
   const link = (old) => {
-    for (let i = FILES.length - 1; i >= 0; i--) if (names[i][old]) return links[i].link(old);
+    for (let i = FILES.length - 1; i >= 0; i--) if (names[i].has(oldKey(old))) return links[i].link(old);
     return null;
   };
   return { changes, link, counts };

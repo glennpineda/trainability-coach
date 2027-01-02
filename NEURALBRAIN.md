@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio 2, the other trainers' programs: "Not in the library yet" for names with a stray space** (2 Jan 2027; Glenn, with a screenshot of Installation's *Your client programs from Studio 2*: "I retried uploading the old Studio 2 data again and got this error", *The other trainers' programs: Not in the library yet: Bosu burpee, Bosu mountain climber, T bar squat, Bosu scisor, Box step up to jump. Nothing was brought in.*)
+
+Build 1.0.409. The five names are all in server/restore/studio2-library-3.json (1.0.395), but as *" Bosu burpee "*, *"T bar squat "* and so on: fifteen of its 148 names kept a space at one end, copied as the old app held them, while scripts/studio2-client-export.py trims every name it writes (`.strip()`), and both lookups matched names exactly. The message shows only the first five; all fifteen would have missed (also *Hack squat*, *Wide leg press*, *Donkey calf raise*, *Front squat*, *Flutters*, *Rear deltoid fly*, *V crunch*, *Barb21's*, *Opposite arm/leg crunch.*, *Bosu russian*). Nothing had been saved: the check runs before the library changes and the programs, so the step can simply be run again.
+
+- **server/restore/studio2-library-3.json**: the fifteen keys trimmed (no clash with another name, nor with the first two files).
+- **server/restore/studio2.js**: `oldKey` (spaces at the ends gone, runs made one); `libraryChanges`' `link` falls back to it.
+- **server/restore/studio2-clients.js**: `library()` knows each file's names by `oldKey`, so a name is found however its spaces fall.
+
+Checks: test/studio2-names.test.mjs (new: `oldKey`, no key in the three files with a stray space, the five names found); test/studio2-clients.test.mjs and test/studio2.test.mjs pass; npm test, build, check-docs, check-ui. Glenn to choose the file again on Installation once this is deployed: the client programs already brought in are kept, and only the other trainers' programs (and any step not yet done) go in.
+
+Files: server/restore/studio2-library-3.json, server/restore/studio2.js, server/restore/studio2-clients.js, test/studio2-names.test.mjs, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **The sign-in drawings on Safari: the Coach IQ card stuck in the middle** (2 Jan 2027; Glenn, with a screenshot: "could you check the login screen animation? It looks like a layer is always on top and the animations are running behind it")
 
 Build 1.0.408. Glenn's screenshot (Safari, light): the fourth card, *Coach IQ · Oliver*, sat in the middle of the stage with none of its rows and the *Next week planned* pill half faded, while the other cards moved behind it. In Chromium the loop played as it should (filmed over 33 seconds: each card in, filled, and out), so it is Safari's: each card had two animations on the same properties (ls-in, filled both ways, and ls-out, filled forwards, on `.ls-view`), and Safari dropped one, so the last card, on top in the page's order, never left. Its rows, waiting on their own delays, stayed unseen. Studio's LoginStage uses the same two-animations way (its `.ls-visits`, `.ls-pay`, `.ls-juke`, `.ls-again .ls-v1`), so it may show the same on Safari; Studio was not changed.
