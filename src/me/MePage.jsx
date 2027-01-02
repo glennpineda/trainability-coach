@@ -23,6 +23,7 @@ import { labelsFor, SetsReps } from "../programs/Designer";
 import { convertText } from "../lib/units";
 import { Progress } from "../clients/Progress";
 import { MeGoal } from "../clients/Goal";
+import { FirstQuestions, FirstQuestionsCard } from "./MeFirstQuestions";
 import { weightText } from "../lib/one-rm";
 import { techniqueText } from "../lib/techniques";
 import { entryText, painText, changeText, doneLine } from "../lib/workout-log";
@@ -735,6 +736,10 @@ export function MePage() {
             </button>
             <Program key={seeingProgram} p={me.programs.find(p => p.id === seeingProgram)} units={me.units} full trainerFirst={null} onLog={() => {}} />
           </>
+        ) : view === "first" && me.firstQuestions ? (
+          /* Their first questions (MeFirstQuestions.jsx; ideas scout, 2 Jan 2027, idea 4). */
+          <FirstQuestions trainerName={me.firstQuestions.trainerName} onBack={() => setView("page")} onSignedOut={signedOut}
+            onSent={(out) => { setMe(out); setView("page"); toTop(); setToast({ message: `Sent to ${(me.firstQuestions.trainerName || "your trainer").split(/\s+/)[0]}.`, id: Date.now() }); }} />
         ) : view === "messages" ? (
           <MeMessages me={me} onBack={() => setView("page")} onSignedOut={signedOut} onRead={() => setMe(m => (m ? { ...m, unread: 0 } : m))} />
         ) : view === "store" && me.store ? (
@@ -866,6 +871,7 @@ export function MePage() {
                 </p>
               )}
             </div>
+            {me.firstQuestions && <FirstQuestionsCard trainerName={me.firstQuestions.trainerName} onOpen={() => { setView("first"); toTop(); }} />}
             <TodayCards me={me} onSignedOut={signedOut} onLog={(pp, d) => setLogging({ program: program(pp), day: d })} onFood={() => { setTab("food"); toTop(); }} onProgress={() => { setTab("progress"); toTop(); }} />
           </>
         )}

@@ -208,7 +208,7 @@ function Sessions({ client, data, setData, loadError, onSignedOut }) {
  * new-program steps with the client already chosen. Put-away ones are left
  * on the Programs page.
  */
-export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOut }) {
+export function ClientPrograms({ client, goalStart = null, onOpenProgram, onNewProgram, onSignedOut }) {
   const [list, setList] = useState(null);
   const [error, setError] = useState("");
   /* Their logged sessions and progress, read once for both (the Progress card and Logged sessions). */
@@ -232,7 +232,7 @@ export function ClientPrograms({ client, onOpenProgram, onNewProgram, onSignedOu
     <div>
       {error && <p className="text-sm" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {/* Their goal with a date, first (Studio's prompt of 1 Jan 2027, Goal.jsx): the trainer's editor and the look-back. */}
-      <ClientGoal client={client} onSignedOut={onSignedOut} />
+      <ClientGoal client={client} start={goalStart} onSignedOut={onSignedOut} />
       {/* Progress towards their goal, at the top (Glenn, 26 Dec 2026: "Progress card on client"). */}
       {sessions?.progress && <div className="mb-4"><Progress progress={sessions.progress} units={sessions.units} /></div>}
       {/* The last six months' lifting, as the client sees it on their page (Lifting.jsx). */}

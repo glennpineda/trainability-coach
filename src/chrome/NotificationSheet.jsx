@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { Bell, HeartPulse, Repeat, MessagesSquare } from "lucide-react";
+import { Bell, HeartPulse, Repeat, MessagesSquare, ClipboardList } from "lucide-react";
 
 /**
  * Notifications, slid down from the top like a phone's (Studio's components/NotificationSheet.jsx; Glenn, 25 Dec 2026,
@@ -14,7 +14,7 @@ import { Bell, HeartPulse, Repeat, MessagesSquare } from "lucide-react";
  * - Coach's one addition: **Settings for this device** at its foot, the push on and off that Notifications opened before.
  */
 const SLIDE_MS = 280;
-const ICON_OF = { client_message: MessagesSquare, client_pain: HeartPulse, client_change: Repeat };
+const ICON_OF = { client_message: MessagesSquare, client_pain: HeartPulse, client_change: Repeat, client_answers: ClipboardList };
 
 /* "9:41 AM" today, "Mon 9:41 AM" this week, "Nov 2" before. */
 const whenShort = (iso) => {

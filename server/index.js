@@ -45,6 +45,7 @@ import * as billyQuestions from "./billy-questions.js";
 import * as push from "./push.js";
 import * as measurements from "./measurements.js";
 import * as nutrition from "./nutrition.js";
+import * as firstQuestions from "./first-questions.js";
 import * as fitnessTests from "./fitness-tests.js";
 import * as workoutLogs from "./workout-logs.js";
 import * as progressOf from "./progress.js";
@@ -449,7 +450,10 @@ app.get("/api/clients", async (req, res) => {
     res.set("Cache-Control", "private, no-store");
     /* toMove: how many are a linked Coach account's, still kept here, for
        the Clients page to offer moving them into Studio. */
-    res.json({ clients: next ? clients.map(c => ({ ...c, next: next[c.id] || null })) : clients, schedule: !!next,
+    /* A yes on the first questions' health questions, not yet noted (first-questions.js), for At a glance. */
+    const yes = await firstQuestions.yesToNote(clients.map(c => c.id));
+    const shown = clients.map(c => ({ ...c, ...(next ? { next: next[c.id] || null } : {}), ...(yes.has(c.id) ? { healthYes: yes.get(c.id) } : {}) }));
+    res.json({ clients: shown, schedule: !!next,
       ...(user.coachAccount ? {} : { toMove: (await coachClients.rowsOf(user.id)).length }) });
   } catch (err) {
     if (err instanceof StudioRefused) return res.status(err.status).type("application/json").send(err.body);
@@ -940,7 +944,19 @@ app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req
   const bad = messages.checkMessage({ text: req.body?.text, attachments: attachmentIds });
   if (bad) return res.status(400).json({ error: bad, code: "invalid" });
   try {
-    const sent = await messages.sendFromTrainer(user, client, { text: req.body.text, attachmentIds });
+    await sendToClient(req, user, client, { text: req.body.text, attachmentIds });
+    const thread = await messages.trainerThread(user.id, client.id);
+    res.json({ ...thread, untold: messages.untoldOf(client, await messages.conversationById(thread.id)) });
+  } catch (err) {
+    if (err.status) return sendFailure(res, err);
+    throw err;
+  }
+}));
+
+/* A trainer's message to a client, and them told (by email at most every so often, and on their phone if kept here). */
+async function sendToClient(req, user, client, { text, attachmentIds = [] }) {
+  {
+    const sent = await messages.sendFromTrainer(user, client, { text, attachmentIds });
     if (sent.notify) {
       /* Not waited for: the trainer's message is sent whether or not the email goes. */
       messages.notifyClient(sent.conversationId, {
@@ -950,16 +966,43 @@ app.post("/api/messages/:client", asSignedIn("POST /messages/client", async (req
     }
     /* A client kept in Coach told on their phone too, if they turned it on on /me (review phase 6). */
     if (client.kept) {
-      const words = String(req.body.text || "").trim().replace(/\s+/g, " ") || "Sent you something.";
+      const words = String(text || "").trim().replace(/\s+/g, " ") || "Sent you something.";
       push.pushTo(client.id, "trainer_message", { title: user.name || "Your trainer", body: words.length > 140 ? `${words.slice(0, 139)}…` : words,
         url: "/me?open=messages", tag: `msg-${client.id}` }).catch(() => {});
     }
-    const thread = await messages.trainerThread(user.id, client.id);
-    res.json({ ...thread, untold: messages.untoldOf(client, await messages.conversationById(thread.id)) });
-  } catch (err) {
-    if (err.status) return sendFailure(res, err);
-    throw err;
+    return sent;
   }
+}
+
+/*
+ * A new client's first questions (first-questions.js; Ideas scout, 2 Jan 2027, idea 4): sent by their trainer with a
+ * message, answered on /me, a yes on the health questions noted (Studio's HealthAnswers).
+ */
+const FIRST_QUESTIONS_NOTE = "Before we start, I've sent you a few questions: your goal, your week, where you train and your health. They're at the top of your page and take a couple of minutes.";
+app.get("/api/clients/:client/first-questions", asSignedIn("GET /clients/first-questions", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  res.set("Cache-Control", "private, no-store");
+  res.json({ questions: await firstQuestions.questionsOf(req.params.client) });
+}));
+app.post("/api/clients/:client/first-questions", asSignedIn("POST /clients/first-questions", async (req, res, user) => {
+  const client = (await messageClientsOf(req, user)).find(c => c.id === req.params.client);
+  if (!client) return res.status(404).json({ error: "Not found", code: "not_found" });
+  if (await coachClients.isSelf(client.id)) return res.status(400).json({ error: "These are for your clients.", code: "self" });
+  const questions = await firstQuestions.ask(client.id, trainerOf(user));
+  /* Told in their messages, as any message from their trainer: the questions themselves wait on their page. */
+  try { await sendToClient(req, user, client, { text: FIRST_QUESTIONS_NOTE }); } catch (err) { console.warn("First questions message:", err.message); }
+  res.json({ questions });
+}));
+app.delete("/api/clients/:client/first-questions", asSignedIn("DELETE /clients/first-questions", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  const done = await firstQuestions.takeBack(req.params.client);
+  if (done === "answered") return res.status(409).json({ error: "They've already answered, so the answers stay.", code: "answered" });
+  res.json({ questions: null });
+}));
+app.post("/api/clients/:client/first-questions/noted", asSignedIn("POST /clients/first-questions/noted", async (req, res, user) => {
+  if (!await ownClient(req, res, user, req.params.client)) return;
+  if (await firstQuestions.note(req.params.client, user) === "not_found") return res.status(404).json({ error: "Not found", code: "not_found" });
+  res.json({ questions: await firstQuestions.questionsOf(req.params.client) });
 }));
 
 /* A picture or a video, sent in pieces as Studio's ad videos are, then kept
@@ -1862,6 +1905,8 @@ const meAnswer = async (me) => {
     ...(self ? { self: true } : {}),
     programs: shown, sessions: logs.map(sessionForClient), ...(progress ? { progress } : {}), ...(lifting ? { lifting } : {}),
     welcomed: !!c.welcomed_at, unread, look: await handover.lookOf(c.id),
+    /* Their first questions, while they wait to be answered (first-questions.js). */
+    ...(await firstWaiting(c) ? { firstQuestions: { trainerName: self ? null : await trainerNameOf(c.trainer_id) } } : {}),
     /* The Program Store's card (step 4), only while it is open. */
     ...(await storeOpen() ? { store: true } : {}),
     /* A member Studio handed over (studio-handover.js): back to Studio's own page, while this session came from there. */
@@ -1930,6 +1975,21 @@ const coachHere = async (req, me) => {
     return !!user && (same || (Number(me.client?.self) === 1 && me.client.trainer_id === user.id));
   } catch { return false; }
 };
+const firstWaiting = async (c) => { const q = await firstQuestions.questionsOf(c.id); return !!(q && !q.answeredAt); };
+
+app.post("/api/me/first-questions", asClient("POST /me/first-questions", async (req, res, me) => {
+  const c = me.client;
+  const out = await firstQuestions.answer(c.id, req.body || {});
+  if (out.error) return res.status(out.status).json({ error: out.error, code: out.status === 400 ? "invalid" : "not_waiting" });
+  /* Their trainer told: who, and that there's a yes, never which questions (a lock screen shows a notification). */
+  const name = `${c.first_name || ""} ${c.last_name || ""}`.trim() || "A client";
+  push.pushTo(out.trainerId, "client_answers", {
+    title: out.yes ? `${name} answered yes on the health questions` : `${name} answered your first questions`,
+    body: out.yes ? "Talk with them before training. Their answers are on their record." : "Their goal, week, where they train and health are on their record.",
+    url: "/", tag: `answers-${c.id}` }).catch(() => {});
+  res.json(await meAnswer(me));
+}));
+
 app.get("/api/me", asClient("GET /me", async (req, res, me) => {
   const out = await meAnswer(me);
   res.json(out.choose ? out : { ...out, ...(await coachHere(req, me) ? { coachHere: true } : {}) });

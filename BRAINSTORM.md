@@ -122,24 +122,7 @@ _Not thought through yet._
      and energy aren't asked when a session that week answered them (the trainer sees the sessions' answers instead);
      the week overall and Anything else are always asked; anything skipped or not logged is asked. Check-in answers
      never fill a session log.
-  4. *A new client's first questions* (trainers taking on a client). After Add
-     a client, a link to a few questions on /me: their goal, days a week, where
-     they train and with what, past injuries. The trainer confirms each answer
-     before it fills Goal, Limitations or a program's steps. Why: the same facts
-     are typed by the trainer today (a judgement on the time saved). Today: the
-     trainer writes limitations and sets the goal (src/clients/Limitations.jsx,
-     Goal.jsx). Consent: a line before the health question, which can be
-     skipped; any "yes" says to ask a doctor, never a verdict. Size M.
-     Studio has a PAR-Q, signed with its waiver (server/waiver-document.js PARQ_INTRO, PARQ_QUESTIONS, PARQ_YES_NOTE;
-     server/documents.js: an amber "Answered yes to N health questions" on the record and Today until **Noted**, and a
-     notice to the trainers). Mock-up: **Send the questions** after Add a client; **Before you start** on /me (goal,
-     days a week, where, injuries, then the PAR-Q, skippable, with Studio's note after a yes, **Send to Alex**); on the
-     record, each answer with its own button (**Set as goal**, **Add to limitations**, **Use in a program**, which
-     opens Build it with Coach IQ with them chosen) and Studio's amber line.
-     **Ruled** (Glenn: "Studio's PAR-Q only"): Studio's seven questions and its handling, copied as they are; not the
-     PAR-Q+. A Trainability Studio client has already answered Studio's with their waiver: reading that instead of
-     asking again would need a Studio route, to be asked about before touching Studio.
-  **Devices**
+  4. *A new client's first questions*: built at 1.0.407 (NEURALBRAIN).
   5. *Garmin* (clients with a Garmin watch and no ring). Workouts, heart rate
      and sleep, shown where Oura's are. Access: a web app can read it, no phone
      app needed. New applications reopened on 21 Oct 2026; a business applies

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- 1.0.407: A new client's first questions: their goal, week, where they train, injuries and Studio's health questions (PAR-Q), answered on their page, each answer with its own button on the record, and a yes on At a glance until Noted.
+
 - 1.0.406: A session saved with no signal is kept on the phone and sent by itself when the connection is back, once.
 
 - 1.0.405: The 30-second chair stand, in a new Everyday strength group of fitness tests, with CDC's below-average counts for ages 60 to 94.

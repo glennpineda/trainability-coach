@@ -50,6 +50,7 @@ own chapter here as it arrives.
    - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
    - [4.12 A client's nutrition](#412-a-clients-nutrition)
    - [4.13 A client's goal](#413-a-clients-goal)
+   - [4.14 A new client's first questions](#414-a-new-clients-first-questions)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -578,6 +579,9 @@ to it:
   opens Messages (chapter 7).
 - **Payouts**: *Stripe needs something from you before it can pay you*. It
   opens Payouts (3.5).
+- **A yes on the health questions**, such as *Sam answered yes to 1 health
+  question: talk with them before training*. It opens their record, where
+  **Noted** takes it off (4.14).
 
 With nothing in it, a green line says **Nothing needs you right now**.
 
@@ -2434,6 +2438,59 @@ back**, and so does **At a glance** (3.4).
 Trainability Studio shows the goal on the client's card, and reminds their
 trainer when it is time to look back. It can only show it: change it in
 Coach.
+
+### 4.14 A new client's first questions
+
+Before a new client starts, send them a few questions to answer on their own
+page: what they want from training, how many days a week, where they train
+and with what, injuries, and the health questions (the PAR-Q, the same seven
+as the Trainability waiver). You don't fill anything in from them by hand:
+each answer has its own button.
+
+**Sending them.**
+
+1. Open the client (4.3). On **Details**, above **Limitations**, is **First
+   questions**.
+2. Tap **Send the questions**.
+3. It says *Sent January 2, 2027. Waiting for Sam's answers: they're at the
+   top of their page, and a message told them.* The message in Messages says
+   *Before we start, I've sent you a few questions: your goal, your week,
+   where you train and your health. They're at the top of your page and take
+   a couple of minutes.*
+4. Sent by mistake? Tap **Take them back** while they are waiting.
+
+**What your client sees.** At the top of their page, a card, **Before you
+start**. They tap it, answer what they can, and tap **Send to Casey** (your
+first name). Each health question is answered **Yes** or **No**; they can tap
+**Skip the health questions**. A yes shows the waiver's own note under the
+questions: *Talk with your doctor or other appropriate healthcare
+professional before beginning or increasing your physical activity…*
+
+**Their answers.** You are told on your phone (*Sam answered your first
+questions*, or *Sam answered yes on the health questions* after a yes; turn it
+on or off under **A client's first answers**, 3.5). Under **First
+questions** on their Details:
+
+- **Their goal**, with **Set as goal**: it opens **Programs** with the goal
+  editor and their words in it, for you to give it a date (4.13).
+- **Their week**: days a week, where they train and what they have, with **Use
+  in a program**: it starts a new program for them (5.1), with a grey line at
+  the top, *From Sam's answers: …*, and their days a week ready as the
+  number of days.
+- **Injuries**, with **Add to limitations**: it adds their words as a
+  limitation (4.7). It says *Added to limitations.*
+- **Health questions**: *No to all 7*, *Yes to 1 of 7*, or *Skipped.*
+- **Send them again**, to ask afresh: their answers go.
+
+**A yes on the health questions.** As on the waiver in Trainability, a yes
+doesn't mean they can't train: it means talk with them, and they may need
+their doctor's clearance. A yellow box says *Answered yes to 1 health
+question*, with the question. It is also at the top of At a glance, under
+**Needs you now**. Once you've talked with them, tap **Noted**: it goes from
+At a glance and the box says *Noted by Casey Lane, January 2, 2027.* The
+answers stay on their record.
+
+Their answers are seen only by their trainers, never on their page.
 
 <div style="page-break-after: always;"></div>
 

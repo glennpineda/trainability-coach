@@ -22,6 +22,23 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A new client's first questions, with Studio's PAR-Q** (2 Jan 2027; the ideas scout's batch of 2 Jan 2027, idea 4; Glenn, shown the mock-up: "Studio's PAR-Q only", then "Just build all except for 5")
+
+Build 1.0.407. Copied from Studio (read on Glenn's Mac, origin/main): the seven health questions, their opening words and the note after a yes, word for word (its server/waiver-document.js PARQ_INTRO, PARQ_QUESTIONS, PARQ_YES_NOTE); `yesOf` and `yesWords` ("Answered yes to N health question(s)") from its server/documents.js and src/components/HealthAnswers.jsx; and what a yes does there: the trainer told on their phone with who and never which questions (its `tellHealth`, "Talk with them before training"), an amber line with the questions until **Noted** (its `health_noted`, HealthNoted: "Takes it off your Today once you've talked"), the answers staying on the record. Coach's words for Today are At a glance.
+
+- **src/lib/first-questions.js** (new, shared by page and server): the PAR-Q, `WHERE` (A gym, At home, Outdoors, Somewhere else), `checkAnswers` (goal, days 1 to 7, where, equipment, injuries, each at most 500 characters; `parq` null when skipped, else all seven yes or no; at least one answer), `yesOf`, `yesWords`, `whereWords` ("A gym, at home and outdoors").
+- **server/first-questions.js** (new) and the table **coach_first_questions**, one row a client (kept by client id as coach_nutrition is, so no new kind of id to ask Glenn for): `ask` (again starts afresh), `takeBack` (only before they answer), `answer` (only once), `note`, `yesToNote`.
+- **server/index.js**: GET/POST/DELETE /api/clients/:client/first-questions and POST …/noted (the trainer's own clients; not for their own record). Sending posts a message from the trainer, *Before we start, I've sent you a few questions: your goal, your week, where you train and your health. They're at the top of your page and take a couple of minutes.*, through the same path as any message (the route's body moved into `sendToClient`, so the email notice and the phone notice go as for any message). /api/me carries `firstQuestions` while they wait; POST /api/me/first-questions answers and tells the trainer (`client_answers`, a new notice kind, on by default as new kinds are: *A client's first answers*). /api/clients carries `healthYes` (how many yes, not yet noted) for At a glance.
+- **/me** (src/me/MeFirstQuestions.jsx): a **Before you start** card at the top of At a glance while they wait; the page of five numbered cards (goal, days a week, where and what they have, injuries, the health questions with Studio's intro and **Skip the health questions**), Studio's note in the amber note after any yes, **Send to Casey**, then *Sent to Casey.* No connection keeps what they typed on screen.
+- **The record** (src/clients/FirstAnswers.jsx, on Details above Limitations, for a client not archived): **Send the questions**; waiting, with **Take them back**; answered: the amber box after a yes with **Noted**, **Their goal** with **Set as goal** (opens Programs with the goal editor holding their words: ClientGoal's new `start`, GoalEditor's `startWords`), **Their week** with **Use in a program** (the answers kept in sessionStorage `coach-new-program-answers` for Build it, which shows *From Sam's answers: …* and takes their days a week as the number of days, at most 6, as Build it allows), **Injuries** with **Add to limitations** (their words as a limitation, Limitations redrawn), **Health questions** (*No to all 7*, *Yes to 1 of 7*, *Skipped.*), **Send them again**.
+- **At a glance** (HomeTab): under Needs you now, *Sam answered yes to 1 health question: talk with them before training*, opening their record.
+- Different from the mock-up: Send the questions is on the record's Details rather than straight after Add a client (the record is where a new client is worked on, and it stays there to send later). A Trainability Studio client who signed Studio's waiver is asked again if sent: reading Studio's answers would need a Studio route, not asked for.
+- **MANUAL.md** 4.14 (new), and the line in 3.4's Needs you now.
+
+Checks: test/me-flow.test.mjs's two lists of notice kinds gain client_answers; test/first-questions.test.mjs (2: the checks and Studio's yes; through the real server, sent with its message, taken back, sent again, answered on /me once, a bad answer refused, the trainer reads them, `healthYes` on the list until Noted, another trainer refused); build, check-ui, check-docs, npm test. In the session's Chromium on a scratch database, phone width, dark: Send the questions on Sam's Details, the card and the questions on Sam's /me with a yes on question 5 and Studio's note, Sent to Casey, Needs you now on Casey's At a glance, the answers with Add to limitations and Noted, and Use in a program opening Build it with *From Sam's answers*.
+
+Files: src/lib/first-questions.js, server/first-questions.js, server/db.js, server/push.js, src/chrome/NotificationSheet.jsx (its icon), server/index.js, src/me/MeFirstQuestions.jsx, src/me/MePage.jsx, src/clients/FirstAnswers.jsx, src/clients/Goal.jsx, src/clients/ClientPrograms.jsx, src/tabs/ClientsTab.jsx, src/tabs/HomeTab.jsx, src/programs/ProgramSteps.jsx, test/first-questions.test.mjs, test/me-flow.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, BRAINSTORM.md, package.json, package-lock.json. BRAINSTORM: idea 4 moved out of the 2 Jan 2027 batch.
+
 **A workout saved with no signal: kept on the phone, sent by itself, once** (2 Jan 2027; the ideas scout's batch of 2 Jan 2027, idea 6; Glenn, shown the mock-up: "Only the saving", then "Just build all except for 5")
 
 Build 1.0.406. Copied from Studio's check-in screen (server/kiosk-offline.js, AI-16): what is made offline is kept on the device with its own time and sent when it is back online, each taken by the server as it arrives. Glenn's ruling kept: Coach still doesn't open with no signal (public/push-sw.js keeps no pages, so updates are never held back); only saving works.
@@ -3691,6 +3708,7 @@ own chapter here as it arrives.
    - [4.11 A client's Oura ring](#411-a-clients-oura-ring)
    - [4.12 A client's nutrition](#412-a-clients-nutrition)
    - [4.13 A client's goal](#413-a-clients-goal)
+   - [4.14 A new client's first questions](#414-a-new-clients-first-questions)
 5. [Designing programs](#5-designing-programs)
    - [5.1 Starting a program](#51-starting-a-program)
    - [5.2 Adding exercises](#52-adding-exercises)
@@ -4219,6 +4237,9 @@ to it:
   opens Messages (chapter 7).
 - **Payouts**: *Stripe needs something from you before it can pay you*. It
   opens Payouts (3.5).
+- **A yes on the health questions**, such as *Sam answered yes to 1 health
+  question: talk with them before training*. It opens their record, where
+  **Noted** takes it off (4.14).
 
 With nothing in it, a green line says **Nothing needs you right now**.
 
@@ -6075,6 +6096,59 @@ back**, and so does **At a glance** (3.4).
 Trainability Studio shows the goal on the client's card, and reminds their
 trainer when it is time to look back. It can only show it: change it in
 Coach.
+
+#### 4.14 A new client's first questions
+
+Before a new client starts, send them a few questions to answer on their own
+page: what they want from training, how many days a week, where they train
+and with what, injuries, and the health questions (the PAR-Q, the same seven
+as the Trainability waiver). You don't fill anything in from them by hand:
+each answer has its own button.
+
+**Sending them.**
+
+1. Open the client (4.3). On **Details**, above **Limitations**, is **First
+   questions**.
+2. Tap **Send the questions**.
+3. It says *Sent January 2, 2027. Waiting for Sam's answers: they're at the
+   top of their page, and a message told them.* The message in Messages says
+   *Before we start, I've sent you a few questions: your goal, your week,
+   where you train and your health. They're at the top of your page and take
+   a couple of minutes.*
+4. Sent by mistake? Tap **Take them back** while they are waiting.
+
+**What your client sees.** At the top of their page, a card, **Before you
+start**. They tap it, answer what they can, and tap **Send to Casey** (your
+first name). Each health question is answered **Yes** or **No**; they can tap
+**Skip the health questions**. A yes shows the waiver's own note under the
+questions: *Talk with your doctor or other appropriate healthcare
+professional before beginning or increasing your physical activity…*
+
+**Their answers.** You are told on your phone (*Sam answered your first
+questions*, or *Sam answered yes on the health questions* after a yes; turn it
+on or off under **A client's first answers**, 3.5). Under **First
+questions** on their Details:
+
+- **Their goal**, with **Set as goal**: it opens **Programs** with the goal
+  editor and their words in it, for you to give it a date (4.13).
+- **Their week**: days a week, where they train and what they have, with **Use
+  in a program**: it starts a new program for them (5.1), with a grey line at
+  the top, *From Sam's answers: …*, and their days a week ready as the
+  number of days.
+- **Injuries**, with **Add to limitations**: it adds their words as a
+  limitation (4.7). It says *Added to limitations.*
+- **Health questions**: *No to all 7*, *Yes to 1 of 7*, or *Skipped.*
+- **Send them again**, to ask afresh: their answers go.
+
+**A yes on the health questions.** As on the waiver in Trainability, a yes
+doesn't mean they can't train: it means talk with them, and they may need
+their doctor's clearance. A yellow box says *Answered yes to 1 health
+question*, with the question. It is also at the top of At a glance, under
+**Needs you now**. Once you've talked with them, tap **Noted**: it goes from
+At a glance and the box says *Noted by Casey Lane, January 2, 2027.* The
+answers stay on their record.
+
+Their answers are seen only by their trainers, never on their page.
 
 <div style="page-break-after: always;"></div>
 

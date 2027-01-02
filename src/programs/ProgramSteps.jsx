@@ -6,6 +6,7 @@ import { clientInitials, personOptions } from "../clients/format";
 import { andList, plural } from "../lib/words";
 import { DiscardDialog } from "../chrome/ConfirmDialog";
 import { BusyWords } from "../chrome/BusyWords";
+import { whereWords } from "../lib/first-questions";
 
 /**
  * A new program, one question at a time (Glenn, 20 Oct 2026: "When creating a
@@ -129,6 +130,14 @@ const PART_CHOICES = [
 export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMade, onSignedOut, template = false, personal = false }) {
   /* A new template (Program Templates): the same questions, with no client to choose. */
   const first = template ? "" : forClient && clients.some(c => c.id === forClient) ? forClient : clients.length === 1 ? clients[0].id : "";
+  /* Use in a program, from their first answers (FirstAnswers.jsx): shown while building, days a week taken as the start. */
+  const [told] = useState(() => {
+    try {
+      const t = JSON.parse(sessionStorage.getItem("coach-new-program-answers") || "null");
+      sessionStorage.removeItem("coach-new-program-answers");
+      return t && t.clientId === first ? t : null;
+    } catch { return null; }
+  });
   const [a, setA] = useState(() => ({
     clientId: first, placeId: "", aim: "", focus: [], count: null,
     days: [], warmup: true, cooldown: true, stretching: true, level: "", name: "",
@@ -208,7 +217,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
   const next = () => {
     setError("");
     /* The days a week start at the focus's usual, and the days with them. */
-    if (step.key === "extras" && !a.count) setCount(DAYS_FOR[a.aim] || 3);
+    if (step.key === "extras" && !a.count) setCount((told?.days && told.days <= 6 ? told.days : null) || DAYS_FOR[a.aim] || 3);
     setAt(i => i + 1);
   };
   /* A new focus splits again the days not chosen by hand. */
@@ -362,6 +371,11 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
     <section ref={top} aria-label="A new program, step by step" style={{ scrollMarginTop: 72 }}>
       <StepBar at={step.part} template={template || (personal && !steps.some(s => s.key === "client"))} />
       {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+      {told && a.clientId === told.clientId && (
+        <p className="text-sm mb-3 rounded-lg px-3 py-2" style={{ background: "var(--ghost-fill)", color: "var(--ink-soft)" }} data-steps-told="">
+          From {clients.find(c => c.id === told.clientId)?.firstName || "their"}'s answers: {[told.goal && `"${told.goal}"`, told.days && `${told.days} ${told.days === 1 ? "day" : "days"} a week`, whereWords(told.where || []), told.equipment].filter(Boolean).join(" · ")}
+        </p>
+      )}
       {body}
       {/* Studio's step footer (its SessionsSetup; CONTRIBUTING, Glenn 15 Nov
           2026): Back is a step, not a way out, and stays first, Back · Next.

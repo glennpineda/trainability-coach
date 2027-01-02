@@ -4,6 +4,7 @@ import { scrollPageTo } from "../lib/scroll";
 import { Search, X, Info, ChevronRight, ChevronDown, Mail, Phone, Cake, CalendarCheck, CalendarClock, UserPlus, Users, RefreshCw, Plus, Archive, ArchiveRestore,
   UserRound, ClipboardList, Ruler, Camera, Timer, History, Siren, Apple } from "lucide-react";
 import { fullName, clientInitials, longDate, birthday, plural } from "../clients/format";
+import { FirstAnswers } from "../clients/FirstAnswers";
 import { Limitations } from "../clients/Limitations";
 import { Measurements } from "../clients/Measurements";
 import { Nutrition } from "../clients/Nutrition";
@@ -158,6 +159,9 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
      starts again after a measurement changes, for the latest weight it
      fills in; the Timeline each time it is opened. */
   const [seen, setSeen] = useState(() => new Set(["details", tab]));
+  /* From the first answers (FirstAnswers.jsx): a limitation added, or the goal editor opened with their words. */
+  const [limitsAt, setLimitsAt] = useState(0);
+  const [goalStart, setGoalStart] = useState(null);
   const [measured, setMeasured] = useState(0);
   const [photosNow, setPhotosNow] = useState(0);
   const [timelineAt, setTimelineAt] = useState(0);
@@ -233,7 +237,12 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
                 Also trains with {plural(c.sharedWith, "other trainer")}
               </Detail>
             )}
-            <Limitations clientId={c.id} onSignedOut={onSignedOut} />
+            {!c.self && !c.archived && (
+              <FirstAnswers client={c} onSignedOut={onSignedOut} onAddLimitation={() => setLimitsAt(n => n + 1)}
+                onSetGoal={(words) => { setGoalStart({ words, at: Date.now() }); pick("programs"); }}
+                onUseInProgram={(a) => { try { sessionStorage.setItem("coach-new-program-answers", JSON.stringify({ clientId: c.id, days: a.days || null, where: a.where, equipment: a.equipment || "", goal: a.goal || "" })); } catch { /* not kept */ } onNewProgram?.(c); }} />
+            )}
+            <Limitations key={limitsAt} clientId={c.id} onSignedOut={onSignedOut} />
             {!c.archived && <Reminders client={c} onChanged={onMeasured} onSignedOut={onSignedOut} />}
             {/* Archive at the foot, quiet, one tap and no question: nothing is
                 lost and it is one tap back (Studio's record, Glenn, 15 Nov
@@ -257,7 +266,7 @@ function ClientView({ client: c, onBack, onSignedOut, onEdit, onArchive, busy, o
           <SessionNumbers client={c} onSignedOut={onSignedOut} />
           {!c.archived && <OuraSection client={c} onSignedOut={onSignedOut} />}
         </>)}
-        {part("programs", <ClientPrograms client={c} onSignedOut={onSignedOut} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} />)}
+        {part("programs", <ClientPrograms client={c} goalStart={goalStart} onSignedOut={onSignedOut} onOpenProgram={onOpenProgram} onNewProgram={onNewProgram} />)}
         {part("nutrition", <Nutrition client={c} onSignedOut={onSignedOut} />)}
         {part("timeline", <Timeline key={timelineAt} client={c} onSignedOut={onSignedOut} me={me} />)}
       </div>

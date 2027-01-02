@@ -54,6 +54,8 @@ export const PUSH_KIND_WORDS = {
   /* A client's own, on /me (review phase 6; Glenn, 26 Dec 2026: "Notifications"; Studio's member `chat`). */
   trainer_message: { label: "Messages from your trainer", detail: "When your trainer writes to you: who, and the start of what they wrote." },
   new_program: { label: "A new program", detail: "When your trainer gives you a new program." },
+  /* A new client's first questions answered (first-questions.js; Ideas scout, 2 Jan 2027, idea 4). */
+  client_answers: { label: "A client's first answers", detail: "When a client answers the questions you sent before they start, and whether they answered yes to a health question." },
   /* A permanent change asked for in a client's own log (Glenn, 31 Dec 2026). */
   client_change: { label: "Program changes clients ask for", detail: "When a client ticks a change in their own log as permanent, for you to approve, change or dismiss." },
   /* A suggested exercise decided (Glenn, 30 Dec 2026). */
@@ -68,7 +70,7 @@ export const PUSH_KIND_WORDS = {
 
 /** What a device may carry: a trainer's, whose clients all can write since phase 6, or a client's on /me (`isClient`). */
 export const kindsFor = (user) => (user?.isClient ? ["trainer_message", "new_program"]
-  : ["client_message", "client_pain", "client_change", "library_answer", "store_review", "store_bought", ...(user?.role === "master" ? ["alerts"] : [])]);
+  : ["client_message", "client_pain", "client_change", "client_answers", "library_answer", "store_review", "store_bought", ...(user?.role === "master" ? ["alerts"] : [])]);
 export const kindChoices = (user) => kindsFor(user).map(kind => ({ kind, ...PUSH_KIND_WORDS[kind] }));
 
 export const pushConfigured = () =>

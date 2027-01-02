@@ -287,6 +287,9 @@ export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, o
   const needs = [
     ...(unread > 0 ? [{ key: "messages", icon: MessageCircle, words: <>{plural(unread, "new message")} from clients</>, go: () => onOpen("messages") }] : []),
     ...(payoutsOn && payout.status === "needs_info" ? [{ key: "payouts", icon: Landmark, words: <>Stripe needs something from you before it can pay you</>, go: () => setPaying(true) }] : []),
+    /* A yes on a client's health questions, not yet noted (Studio's amber line on Today; FirstAnswers.jsx). */
+    ...(clients || []).filter(c => c.healthYes > 0 && onOpenClient).map(c => ({ key: `health-${c.id}`, icon: HeartPulse,
+      words: <>{c.firstName || "A client"} answered yes to {plural(c.healthYes, "health question")}: talk with them before training</>, go: () => onOpenClient(c.id) })),
     /* A change a client asked for in their own log (Glenn, 31 Dec 2026), to approve, change or dismiss on the program. */
     ...(programs || []).filter(p => p.asks > 0 && onOpenProgram).map(p => ({ key: `asks-${p.id}`, icon: Repeat,
       words: <>{(p.clientName || "A client").split(" ")[0]} asks to change {p.name}{p.asks > 1 ? ` (${p.asks} changes)` : ""}</>, go: () => onOpenProgram(p.id) })),

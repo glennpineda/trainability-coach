@@ -76,11 +76,11 @@ const clock = (s) => (s == null ? "" : `${Math.floor(s / 60)}:${String(Math.roun
 const M_PER = { metric: { unit: "km", m: 1000 }, imperial: { unit: "mi", m: 1609.344 } };
 
 /** The trainer's editor (the mock's screen 1). `answer`: GET /clients/:id/goal. */
-export function GoalEditor({ client, answer, onSaved, onCancel, onSignedOut }) {
+export function GoalEditor({ client, answer, startWords = "", onSaved, onCancel, onSignedOut }) {
   const units = answer.units;
   const g = answer.goal;
   const first = client.firstName || "their";
-  const [words, setWords] = useState(g?.words || "");
+  const [words, setWords] = useState(startWords || g?.words || "");
   const [kind, setKind] = useState(g?.kind || "lift");
   const [exercise, setExercise] = useState(g?.exerciseId ? { id: g.exerciseId, name: g.exerciseName } : null);
   const [q, setQ] = useState("");
@@ -220,7 +220,7 @@ export function GoalEditor({ client, answer, onSaved, onCancel, onSignedOut }) {
 }
 
 /** On the client's Programs tab: the goal, changing it, the look-back, and the goals before it. */
-export function ClientGoal({ client, onSignedOut }) {
+export function ClientGoal({ client, start = null, onSignedOut }) {
   const [answer, setAnswer] = useState(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -231,6 +231,8 @@ export function ClientGoal({ client, onSignedOut }) {
       .catch(err => { if (alive && err.status === 401) onSignedOut?.(); });
     return () => { alive = false; };
   }, [client.id, onSignedOut]);
+  /* Set as goal, from their first answers (FirstAnswers.jsx): the editor opened with their words, to give it a date. */
+  useEffect(() => { if (start?.at) setEditing(true); }, [start?.at]);
   if (!answer) return null;
   const g = answer.goal;
   const first = client.firstName || "them";
@@ -246,7 +248,7 @@ export function ClientGoal({ client, onSignedOut }) {
   return (
     <div className="mb-4 grid gap-2" data-client-goal="">
       {editing || !g ? (
-        editing ? <GoalEditor client={client} answer={answer} onSaved={saved} onCancel={() => setEditing(false)} onSignedOut={onSignedOut} /> : (
+        editing ? <GoalEditor key={start?.at || 0} client={client} answer={answer} startWords={start?.words || ""} onSaved={saved} onCancel={() => setEditing(false)} onSignedOut={onSignedOut} /> : (
           <div className="cx-card p-4 flex items-center justify-between gap-3" data-goal-none="">
             <p className="text-sm" style={muted}>No goal with a date for {first} yet.</p>
             <button type="button" className="cx-btn-quiet px-4 py-2" onClick={() => setEditing(true)} data-goal-set="">{history.length ? "Set the next goal" : "Set a goal"}</button>

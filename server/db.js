@@ -759,6 +759,18 @@ const SCHEMA = [
     created_at VARCHAR(32) NOT NULL,
     updated_at VARCHAR(32) NOT NULL
   )`,
+  /* A client's first questions (first-questions.js; Ideas scout, 2 Jan 2027, idea 4): one row a client, as nutrition. */
+  `CREATE TABLE IF NOT EXISTS coach_first_questions (
+    client_id VARCHAR(64) PRIMARY KEY,
+    trainer_id VARCHAR(64) NOT NULL,
+    trainer_name VARCHAR(120) NOT NULL DEFAULT '',
+    asked_at VARCHAR(32) NOT NULL,
+    answers TEXT NULL,
+    answered_at VARCHAR(32) NULL,
+    noted_at VARCHAR(32) NULL,
+    noted_by VARCHAR(120) NOT NULL DEFAULT '',
+    updated_at VARCHAR(32) NOT NULL
+  )`,
   /* How a client's own page looks (/me's Accessibility; Studio's six, as a Coach account's): JSON, one row a client. */
   `CREATE TABLE IF NOT EXISTS coach_client_looks (
     client_id VARCHAR(64) PRIMARY KEY,
