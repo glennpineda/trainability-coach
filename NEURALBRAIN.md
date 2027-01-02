@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**One tracker answer for a session, any device, with readings so far, for Studio** (2 Jan 2027; Glenn, pasting Studio's prompt: "Can we make this non device specific, since we are about to connect with Garmin as well, and other devices to follow", then "Yes, all four"; Studio's mock-up is docs/oura-during-session-mock.html in the Studio repo)
+
+Build 1.0.416.
+
+How: `GET /api/client-link/tracker/session`, the same Bearer (the client link's secret, `linkRoute`/`linked`) and query as `/api/client-link/oura/session`, which is untouched and keeps answering until Studio says it has moved over. One shape whatever the device: `{ connected, device: { kind, name }, notSharing, providerDown, before, during?, after? }`.
+
+- `trackers.sessionAnswer(set, clientId, …)` (server/trackers.js) builds it on `around` (so several trackers at once apply: the morning from the mornings pick, another filling in; the heart rate from the workouts pick, another filling in). `before.ready` is `{ score, label, source }` with `source` the score's own name (Readiness, Body Battery, Recovery), or null for a Fitbit, which has none; `hrv`, `restingHr`, `sleepSeconds`, `low` as the device gives them, null otherwise (never a zero or a guess). `after` as the Oura answer has it (`heart` avg/peak/hardMinutes, `recovery` drop/minutes, `waiting`, `nextMorning` in the `ready` shape).
+- `during`, only while the session is on: the heart-rate samples from its start to now, from the workouts pick and then the others (WHOOP passed over: it gives other apps no readings), made into `duringOf` (src/lib/trackers.js): `latest` (bpm and `at`, when it was taken, not when it arrived), `avg`, `peak`, and `points` averaged into buckets one minute or wider so there are never more than 120. Garmin's are what its pushes brought (read from Coach's own table, no call to Garmin); Oura's are read with the end rounded up to the next minute, so the reads within one minute share one and the answer is never more than a minute old while outside the session the ten-minute cache stands. Because a new minute is a new cache key, both caches (oura.js, tracker-core.js) now let entries older than ten minutes go once they hold 2000.
+- `device`: the one whose heart rate it is (after, then during), else the workouts pick. `name` is the device word Coach already has ("Oura ring", "Garmin watch", "WHOOP", "Fitbit"): no model, since neither service's reads Coach makes carry one. Studio's "most recently synced" fallback is taken as the one the client chose for workouts, since Coach doesn't keep when each last synced.
+- `notSharing` for Oura's 403 (a lapsed membership) and a tracker's membership refusal; a Garmin permission taken back already disconnects it (garmin.js), so that one answers `connected: false`. `providerDown` for anything else, and when the read takes more than 4.5 seconds (Studio waits 5): the route answers then and lets the read finish, so the next ask is from the cache.
+- README documents it beside the Oura address.
+
+Checks: test/oura.test.mjs, a session on now (started 30 minutes ago: `during` with a latest reading from the last half hour, at most 120 points, no `after`), one ended (`before` keys exactly ready/hrv/restingHr/sleepSeconds/low, `source` Readiness, `after` with `waiting`), one to come (neither), a lapsed membership (`notSharing`), the old address unchanged, no tracker, a bad session (400), no secret (401). test/garmin.test.mjs: the same address for a Garmin client (`device` Garmin watch, `ready` 81 High Body Battery, after 123/145), and, pushed just now, readings during a session on now. test/trackers-several.test.mjs: `duringOf` (nothing since the start is null, the latest with its time, buckets, three hours every 15 seconds kept to 120). npm test 278 passed.
+
+Left for Glenn: deploy, then tell Studio the address is live; Studio builds its side (the chip on the In session bar and the video, "Tracker · so far" in the In session dialog, and moving the Oura card on a session and the readiness chip on At a glance to the new answer).
+
+Files: server/trackers.js, server/index.js, server/oura.js, server/tracker-core.js, src/lib/trackers.js, test/oura.test.mjs, test/garmin.test.mjs, test/trackers-several.test.mjs, README.md, NEURALBRAIN.md, CHANGELOG.md, package.json, package-lock.json.
+
 **Two trackers at once** (2 Jan 2027; Glenn: "What if the user decides to connect multiple devices (example oura and garmin) … One wins over the other? an average?", shown the mock-up: "Yes, add it to the Garmin idea", then "Build two trackers at once")
 
 Build 1.0.415.

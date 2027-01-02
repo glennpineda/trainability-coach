@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { picksOf, askOrder, mergeDays, mergeWorkouts, sourceChanges, namesOf } from "../src/lib/trackers.js";
+import { picksOf, askOrder, mergeDays, mergeWorkouts, sourceChanges, namesOf, duringOf } from "../src/lib/trackers.js";
 
 /* Several trackers at once (Glenn, 2 Jan 2027: "Build two trackers at once"): the rules, without a server. */
 
@@ -33,4 +33,16 @@ test("a workout both recorded shows once, with Also on; the chosen one's ids kep
   assert.deepEqual(all.map(x => [x.id, x.tracker, x.also]), [["oura-o2", "oura", []], ["g1", "garmin", ["oura"]], ["g2", "garmin", []]]);
   assert.equal(namesOf(["oura", "garmin"]), "Oura and Garmin");
   assert.equal(namesOf(["oura", "whoop", "garmin"]), "Oura, WHOOP and Garmin");
+});
+
+test("a session so far: every reading since its start, the latest with when it was taken, at most 120 points", () => {
+  const start = Date.parse("2027-01-02T18:00:00Z");
+  const at = (min, bpm) => ({ timestamp: new Date(start + min * 60000).toISOString(), bpm });
+  assert.equal(duringOf([at(-5, 90)], start, start + 600000), null, "nothing since the start");
+  const d = duringOf([at(-5, 90), at(0, 96), at(0.25, 100), at(5, 112), at(12, 151)], start, start + 13 * 60000);
+  assert.deepEqual(d.latest, { bpm: 151, at: "2027-01-02T18:12:00.000Z" });
+  assert.deepEqual([d.avg, d.peak], [115, 151]);
+  assert.deepEqual(d.points, [["2027-01-02T18:00:00.000Z", 98], ["2027-01-02T18:05:00.000Z", 112], ["2027-01-02T18:12:00.000Z", 151]]);
+  const many = Array.from({ length: 4 * 180 }, (_, i) => at(i / 4, 100 + (i % 30)));
+  assert.ok(duringOf(many, start, start + 180 * 60000).points.length <= 120, "three hours, every 15 seconds");
 });

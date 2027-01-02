@@ -2523,6 +2523,51 @@ app.get("/api/client-link/oura/session", linkRoute("client-link oura session", a
   } catch (err) { console.warn(`A tracker couldn't be read for Studio: ${err.message}`); trackerDown(res, err, tracker); }
 }));
 
+/*
+ * The same for any device, in one shape (Studio, Glenn, 2 Jan 2027: "Can we make this non device specific, since we are
+ * about to connect with Garmin as well, and other devices to follow", then "Yes, all four"): Studio's In session bar,
+ * its In session dialog and the online training video. Same Bearer and query as /oura/session, which keeps answering
+ * as it did until Studio has moved over.
+ *
+ * GET /api/client-link/tracker/session?clientId&date&start&duration[&tz][&dateOfBirth]
+ * → { connected: false }
+ * → { connected: true, device: { kind, name }, notSharing, providerDown,
+ *     before: { ready: { score, label, source } | null, hrv, restingHr, sleepSeconds, low } | null,
+ *     during?: { latest: { bpm, at }, avg, peak, points: [[iso, bpm]] },   only while the session is on
+ *     after?: { heart: { avg, peak, hardMinutes } | null, recovery: { drop, minutes } | null, waiting,
+ *               nextMorning: { score, label, source } | null } }          once it has ended
+ * Studio waits five seconds, so past four and a half this answers providerDown and lets the read finish, to be ready
+ * (kept) for the next ask.
+ */
+const TRACKER_ANSWER_MS = 4500;
+app.get("/api/client-link/tracker/session", linkRoute("client-link tracker session", async (req, res) => {
+  const clientId = linked(req, res);
+  if (!clientId) return;
+  const date = String(req.query.date || ""), start = Number(req.query.start), duration = Number(req.query.duration) || 60;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(start) || start < 0 || start >= 1440 || duration <= 0 || duration > 600) {
+    return res.status(400).json({ error: "Which session? date, start (minutes) and duration.", code: "invalid" });
+  }
+  res.set("Cache-Control", "private, no-store");
+  const status = await trackers.statusOf(clientId);
+  if (!status) return res.json({ connected: false });
+  const startMs = ouraWords.utcOf(date, start, tzOf(req)), endMs = startMs + duration * 60000;
+  const device = { kind: status.workouts || status.kind, name: TRACKERS[status.workouts || status.kind].device };
+  const reading = trackers.sessionAnswer(status, clientId, { date, startMs, endMs, dateOfBirth: String(req.query.dateOfBirth || "") });
+  reading.catch(() => {});
+  let late;
+  const slow = new Promise(resolve => { late = setTimeout(() => resolve("slow"), TRACKER_ANSWER_MS); });
+  try {
+    const got = await Promise.race([reading, slow]);
+    if (got === "slow") return res.json({ connected: true, device, notSharing: false, providerDown: true });
+    if (!got) return res.json({ connected: false });
+    res.json({ connected: true, notSharing: false, providerDown: false, ...got });
+  } catch (err) {
+    console.warn(`A tracker couldn't be read for Studio: ${err.message}`);
+    const notSharing = err.code === "oura_membership" || err.code === "tracker_membership";
+    res.json({ connected: true, device, notSharing, providerDown: !notSharing });
+  } finally { clearTimeout(late); }
+}));
+
 app.get("/api/me/messages", asClient("GET /me/messages", async (req, res, me) => {
   const c = me.client;
   const trainerName = await trainerNameOf(c.trainer_id);

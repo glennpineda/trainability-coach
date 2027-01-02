@@ -247,3 +247,44 @@ export async function around(set, clientId, { date, startMs, endMs, dateOfBirth 
     },
   };
 }
+
+/* A morning as Studio's one answer has it: the device's own score under its own name (0 to 100), or null. */
+const readyOf = (d) => (d && d.score != null ? { score: d.score, label: d.label || null, source: words.TRACKERS[d.tracker]?.score || null } : null);
+
+/**
+ * One answer for a session, whatever the device (Studio, Glenn, 2 Jan 2027: "Can we make this non device specific,
+ * since we are about to connect with Garmin as well, and other devices to follow", then "Yes, all four"):
+ * `{ device: { kind, name }, before, during?, after? }`, or null when none is connected. `during` only while the
+ * session is on: what has reached Coach since its start, read afresh each minute (the time asked for is rounded to the
+ * minute, so the reads in one minute share one). The device is the one whose heart rate it is, else the one chosen for
+ * workouts. Fields a device doesn't give are null: never a zero or a guess.
+ */
+export async function sessionAnswer(set, clientId, { date, startMs, endMs, dateOfBirth = "", now = Date.now() }) {
+  set = setFrom(set);
+  const got = await around(set, clientId, { date, startMs, endMs, dateOfBirth });
+  if (!got) return null;
+  let during = null, duringFrom = null;
+  if (now >= startMs && now < endMs) {
+    const to = Math.floor(now / 60000) * 60000 + 60000;
+    for (const kind of words.askOrder(set.kinds, set.workouts)) {
+      if (kind === "whoop") continue;  // WHOOP gives other apps no readings, only a workout once scored
+      during = words.duringOf(await samplesOf(kind, clientId, startMs, to), startMs, now);
+      if (during) { duringFrom = kind; break; }
+    }
+  }
+  const kind = got.after?.heartFrom || duringFrom || set.workouts || set.kind;
+  const b = got.before;
+  const a = got.after;
+  return {
+    device: { kind, name: words.TRACKERS[kind]?.device || kind },
+    before: b ? { ready: readyOf(b), hrv: b.hrv ?? null, restingHr: b.restingHr ?? null, sleepSeconds: b.sleepSeconds ?? null, low: Array.isArray(b.low) ? b.low : null } : null,
+    ...(during ? { during } : {}),
+    ...(a ? {
+      after: {
+        heart: a.heart ? { avg: a.heart.avg ?? null, peak: a.heart.peak ?? null, hardMinutes: a.heart.hardMinutes ?? null } : null,
+        recovery: a.recovery ? { drop: a.recovery.drop ?? null, minutes: a.recovery.minutes ?? null } : null,
+        waiting: !!a.waiting, nextMorning: readyOf(a.nextMorning),
+      },
+    } : {}),
+  };
+}

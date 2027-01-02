@@ -351,3 +351,29 @@ export function namesOf(kinds) {
   const n = kinds.map(k => TRACKERS[k]?.name || k);
   return n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
 }
+
+/**
+ * A session's heart rate so far, while it is on (Studio's In session bar, dialog and video; Glenn, 2 Jan 2027: "Can we
+ * make this non device specific"): every reading from its start until now, `{ latest: { bpm, at }, avg, peak,
+ * points: [[iso, bpm]] }` with the points one a minute or wider, at most 120. `at` is when the reading was taken, so
+ * Studio can say "2 min ago". Null when none has come yet.
+ */
+export function duringOf(samples, startMs, nowMs) {
+  const s = (samples || []).map(x => ({ t: Date.parse(x.timestamp), bpm: Number(x.bpm) }))
+    .filter(x => Number.isFinite(x.t) && x.bpm > 0 && x.t >= startMs && x.t <= nowMs).sort((a, b) => a.t - b.t);
+  if (!s.length) return null;
+  const bpms = s.map(x => x.bpm);
+  const step = Math.max(60000, Math.ceil((nowMs - startMs) / 120 / 60000) * 60000);
+  const buckets = new Map();
+  for (const x of s) {
+    const b = startMs + Math.floor((x.t - startMs) / step) * step;
+    const had = buckets.get(b) || [];
+    had.push(x.bpm); buckets.set(b, had);
+  }
+  const last = s.at(-1);
+  return {
+    latest: { bpm: last.bpm, at: new Date(last.t).toISOString() },
+    avg: Math.round(bpms.reduce((a, b) => a + b, 0) / bpms.length), peak: Math.max(...bpms),
+    points: [...buckets].slice(-120).map(([t, v]) => [new Date(t).toISOString(), Math.round(v.reduce((a, b) => a + b, 0) / v.length)]),
+  };
+}

@@ -314,6 +314,18 @@ Coach's, as the client it has signed in, through the **client link**:
 | `GET /api/client-link/nutrition?clientId=…&today=YYYY-MM-DD` | The client's daily targets and habits, for Studio's /me (prompt 14): `{ today, units, targets, habits, week }`, each habit with its last 7 days. |
 | `POST /api/client-link/habits/:key/tick` | A habit ticked or unticked: `{ clientId, day, on }`, from two days ago to tomorrow. Answers as the GET. |
 
+`GET /api/client-link/tracker/session` (same query and secret) answers the
+same for any device in one shape (Studio, 2 Jan 2027): `device` (`kind`,
+and `name` as a person would say it), `notSharing`, `providerDown`,
+`before` (`ready`: the device's own morning score and its name, `source`;
+`hrv`, `restingHr`, `sleepSeconds`, `low`), `during` only while the session
+is on (every reading since its start: `latest` with the time it was taken,
+`avg`, `peak`, and `points`, one a minute or wider, at most 120; read afresh
+each minute), and `after` once it has ended. A field the device doesn't
+give is null. Past 4.5 seconds it answers `providerDown` (Studio waits 5)
+and lets the read finish for the next ask. The Oura address below keeps
+answering until Studio has moved over.
+
 `GET /api/client-link/oura/session?clientId&date&start&duration&tz&dateOfBirth`
 answers a client's Oura ring around one Studio session: readiness that
 morning (`before`), and once it has ended, heart rate and how far it came

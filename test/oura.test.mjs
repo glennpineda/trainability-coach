@@ -428,3 +428,42 @@ test("Studio's At a glance: many sessions at once, one renewal, one read of read
   for (const a of none) assert.deepEqual(a.body, { connected: false });
   assert.equal(ouraSvc.seen.length, quiet, "no call to Oura");
 });
+
+test("Studio's one answer for a session, any device: before, during and after, in one shape", async () => {
+  const link = (q) => fetch(`${base}/api/client-link/tracker/session?${new URLSearchParams(q)}`, { headers: { Authorization: "Bearer oura-test-secret-0123456789abcdef" } })
+    .then(async r => ({ status: r.status, body: await r.json() }));
+  ouraSvc.set({ status: 0 });
+  /* On now: started 30 minutes ago, for an hour (yesterday's date when that was before midnight UTC). */
+  const now = new Date(), mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const on = mins >= 30 ? { date: now.toISOString().slice(0, 10), start: mins - 30 } : { date: new Date(Date.now() - 864e5).toISOString().slice(0, 10), start: mins + 1410 };
+  const live = await link({ clientId, ...on, duration: 60, tz: "UTC" });
+  assert.equal(live.status, 200, JSON.stringify(live.body));
+  assert.deepEqual([live.body.connected, live.body.device, live.body.notSharing, live.body.providerDown], [true, { kind: "oura", name: "Oura ring" }, false, false]);
+  assert.equal(live.body.after, undefined, "no after while it is on");
+  const d = live.body.during;
+  assert.ok(d && d.latest.bpm > 0 && d.avg > 0 && d.peak >= d.avg, JSON.stringify(d));
+  assert.ok(Date.parse(d.latest.at) <= Date.now() && Date.parse(d.latest.at) >= Date.now() - 31 * 60000, "when it was taken");
+  assert.ok(d.points.length > 0 && d.points.length <= 120);
+  /* Over: no during; after as the Oura answer has it, the morning's score under its own name. */
+  const over = await link({ clientId, date: day(3), start: 600, duration: 45, tz: "UTC" });
+  assert.equal(over.body.during, undefined);
+  assert.ok(over.body.after && "heart" in over.body.after && typeof over.body.after.waiting === "boolean", JSON.stringify(over.body.after));
+  assert.deepEqual(Object.keys(over.body.before).sort(), ["hrv", "low", "ready", "restingHr", "sleepSeconds"]);
+  assert.equal(over.body.before.ready.source, "Readiness");
+  assert.ok(over.body.before.ready.score >= 0 && over.body.before.ready.score <= 100);
+  /* Still to come: before only. */
+  const later = await link({ clientId, date: new Date(Date.now() + 864e5).toISOString().slice(0, 10), start: 600, duration: 45, tz: "UTC" });
+  assert.deepEqual([later.body.during, later.body.after], [undefined, undefined]);
+  /* Oura won't share (a lapsed membership): notSharing, in place of membership: false. */
+  ouraSvc.set({ status: 403 });
+  const lapsed = await link({ clientId, date: day(2), start: 610, duration: 45, tz: "UTC" });
+  assert.deepEqual([lapsed.body.connected, lapsed.body.notSharing, lapsed.body.providerDown, lapsed.body.device.kind], [true, true, false, "oura"]);
+  ouraSvc.set({ status: 0 });
+  /* The old address answers as it did. */
+  const old = await fetch(`${base}/api/client-link/oura/session?${new URLSearchParams({ clientId, date: day(3), start: 600, duration: 45, tz: "UTC" })}`, { headers: { Authorization: "Bearer oura-test-secret-0123456789abcdef" } }).then(r => r.json());
+  assert.deepEqual([old.connected, old.tracker, old.scoreName, typeof old.before.score], [true, "oura", "Readiness", "number"]);
+  /* No tracker, a bad session, no secret. */
+  assert.deepEqual((await link({ clientId: "cl-no-ring", date: day(1), start: 600, duration: 45 })).body, { connected: false });
+  assert.equal((await link({ clientId, date: "soon", start: 600 })).status, 400);
+  assert.equal((await fetch(`${base}/api/client-link/tracker/session?clientId=${clientId}&date=${day(1)}&start=600`)).status, 401);
+});

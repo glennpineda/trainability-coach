@@ -193,6 +193,25 @@ test("a client connects Garmin with PKCE; pushes come in; a trainer and Studio s
   const s = await fetch(`${base}/api/client-link/oura/session?${new URLSearchParams({ clientId, date: day(1), start: 1020, duration: 60, tz: "UTC" })}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(x => x.json());
   assert.deepEqual([s.tracker, s.scoreName, s.before.score], ["garmin", "Body Battery", 81]);
   assert.deepEqual([s.after.heart.samples, s.after.heart.avg, s.after.heart.peak], [240, 123, 145], "an hour at one reading every 15 seconds");
+
+  /* The one answer for any device (Studio, 2 Jan 2027): the same shape as for Oura, the morning's score as Body Battery. */
+  const one = await fetch(`${base}/api/client-link/tracker/session?${new URLSearchParams({ clientId, date: day(1), start: 1020, duration: 60, tz: "UTC" })}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(x => x.json());
+  assert.deepEqual(one.device, { kind: "garmin", name: "Garmin watch" });
+  assert.deepEqual(one.before.ready, { score: 81, label: "High", source: "Body Battery" });
+  assert.deepEqual([one.before.hrv, one.before.restingHr, one.before.sleepSeconds], [49, 52, 25000]);
+  assert.deepEqual([one.after.heart.avg, one.after.heart.peak, one.during], [123, 145, undefined]);
+  /* While it is on, what has been pushed so far: a reading taken now, pushed now. */
+  const nowS = Math.floor(Date.now() / 1000), midnight = Math.floor(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) / 1000);
+  const mins = Math.floor((nowS - midnight) / 60);
+  if (mins >= 10) {
+    const today = new Date().toISOString().slice(0, 10);
+    const hr = {}; for (let t = midnight + (mins - 8) * 60; t <= nowS - 30; t += 15) hr[t - midnight] = 110 + ((t / 15) % 20);
+    assert.equal((await push(PUSH, { dailies: [{ userId: "garmin-user-1", summaryId: "d-now", calendarDate: today, startTimeInSeconds: midnight, startTimeOffsetInSeconds: 0, timeOffsetHeartRateSamples: hr }] })).status, 200);
+    await new Promise(r => setTimeout(r, 300));
+    const on = await fetch(`${base}/api/client-link/tracker/session?${new URLSearchParams({ clientId, date: today, start: mins - 10, duration: 60, tz: "UTC" })}`, { headers: { Authorization: `Bearer ${SECRET}` } }).then(x => x.json());
+    assert.ok(on.during && on.during.latest.bpm >= 110 && on.during.points.length >= 7 && on.during.points.length <= 11, JSON.stringify(on.during));
+    assert.equal(on.after, undefined);
+  }
 });
 
 test("System health says Garmin's keys and push token are set, and when it last sent something", async () => {

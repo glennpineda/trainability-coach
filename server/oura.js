@@ -259,6 +259,8 @@ async function readNow(clientId, name, params, access, key) {
     if (!next) break;
   }
   cache.set(key, { at: Date.now(), data: out });
+  /* A session read while it is on asks a new minute each time (trackers.js sessionAnswer): the old ones are let go. */
+  if (cache.size > 2000) for (const [k, v] of cache) if (v.at <= Date.now() - CACHE_MS) cache.delete(k);
   return out;
 }
 

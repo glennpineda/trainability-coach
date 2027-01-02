@@ -196,7 +196,12 @@ export function tracker(p) {
   async function readNow(clientId, url, access, key) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const r = await fetch(url, { headers: { Authorization: `Bearer ${access}`, Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-      if (r.ok) { const data = await r.json(); cache.set(key, { at: Date.now(), data }); return data; }
+      if (r.ok) {
+        const data = await r.json();
+        cache.set(key, { at: Date.now(), data });
+        if (cache.size > 2000) for (const [k, v] of cache) if (v.at <= Date.now() - CACHE_MS) cache.delete(k);
+        return data;
+      }
       const detail = String(await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
       const said = p.refused?.(r.status, detail);
       if (said?.drop) { await drop(clientId, said.drop); return null; }
