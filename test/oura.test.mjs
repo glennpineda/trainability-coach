@@ -215,7 +215,7 @@ test("a session logged on a day the ring recorded a workout gets its heart rate"
   const hr = ouraSvc.seen.filter(x => x.path === "/v2/usercollection/heartrate").at(-1);
   assert.equal(hr.query.start_datetime, `${day(5)}T16:55:00.000Z`, "from five minutes before");
   /* The ring's workout matched to it (Glenn, 2 Jan 2027), shown on it and not again under their own workouts. */
-  assert.deepEqual(s.workout, { id: "w3", activity: "Strength training", minutes: 60, intensity: "hard", calories: 300 });
+  assert.deepEqual(s.workout, { id: "w3", activity: "Strength training", minutes: 60, intensity: "hard", calories: 300, tracker: "oura" });
   assert.equal(r.body.workouts.find(w => w.id === "w3").sessionKey, s.key);
   /* A session logged with its own times (the log's Started and Ended, their time zone) matches by them: the ride
      at 6:05 in Los Angeles, logged 6:00 to 7:00 (Log it as a session fills these in). */

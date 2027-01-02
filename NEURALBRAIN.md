@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Two trackers at once** (2 Jan 2027; Glenn: "What if the user decides to connect multiple devices (example oura and garmin) … One wins over the other? an average?", shown the mock-up: "Yes, add it to the Garmin idea", then "Build two trackers at once")
+
+Build 1.0.415.
+
+How it was done:
+
+- **Keys.** WHOOP, Fitbit and Garmin kept one row a client in `coach_trackers` (client_id primary key), so a second one replaced the first. New table `coach_tracker_keys` (primary key client_id + kind); `migrate()` moves every `coach_trackers` row across once and empties the old table. Oura keeps its own `coach_oura`. tracker-core.js no longer disconnects the other on connect (the `made` map that did it is gone), and the callback no longer calls `keepOnly` (removed).
+- **The choice.** New table `coach_tracker_use` (client_id, mornings, workouts; null is Coach's choice). `trackers.statusOf` now answers a "set": every one connected (first connected first), `kinds`, and the two picks from `picksOf` (src/lib/trackers.js): mornings from their choice, else the first connected (usually the ring worn at night); workouts from their choice, else a watch (Garmin, WHOOP, Fitbit before Oura, since a ring's heart rate while lifting is its weakest reading). A choice naming a tracker no longer connected is passed over, and disconnecting one clears a choice that named it. `kind` in the set is the mornings pick, so older callers that name one still work.
+- **The reads.** `overview`, `morningOf` and `around` take the set. Mornings: the chosen one's days, and only if it misses a day in the range are the others asked, filling those days (`mergeDays`; each day marked `tracker`). Never an average: each maker's score is its own sum. Workouts: every connected one's, merged (`mergeWorkouts`): the chosen one's all shown, another's too unless it recorded the same workout (overlapping by half the shorter, or starting within ten minutes), which then shows once with `also: ["oura"]`. The chosen one's workout ids are kept as the service gave them (the Oura test's `w3` still matches); another's get `kind-` in front. A session's heart rate from the workouts pick, another's when it has none (`heartFrom`). The Garmin-only filter for sessions from before it connected applies only when Garmin is the only one.
+- **Routes.** `/me/tracker` and `/clients/:client/tracker` add `trackers`, `morningsFrom` and `workoutsFrom` (not `mornings`/`workouts`: `workouts` is already their workout list, found when the first test came back with the list in its place). New `PUT /api/me/tracker/use` `{ mornings, workouts }`, the client's alone (a trainer gets 401), 400 for one not connected. `DELETE /me/tracker?kind=` and `DELETE /clients/:client/tracker?kind=` stop one; without a kind, all (as before). The summary's `/tracker/session` names the one whose heart rate it is, and the morning its own; Studio's `/api/client-link/oura/session` names the one the morning came from, so `scoreName` matches `before.score`.
+- **Their page (/me, MeOura.jsx).** One connected: as before, plus **Connect another tracker** when this copy offers more (which shows the consent and the choices for the rest: "Both stay connected…"). Two or more: **Your trackers**, each device with its own **Disconnect** (the dialog says the other stays connected), and **Which to use**: **Mornings from** and **Workouts from**, Coach's own Picker (never the phone's), with a line saying the other fills in and scores are never averaged.
+- **Both screens (OuraParts.jsx).** With several, a small *· from Oura* beside the morning's score line, each session's heart rate and each workout; *· also on Oura* for a workout both recorded (on the workout, or on the session it matched). Each morning chip is read in its own tracker's terms (its score or, a Fitbit, its HRV). Among the days before, a dashed mark where the source changed (*Garmin from Dec 28*, *Oura from Dec 31*: `sourceChanges`), so a jump there isn't read as progress. The trainer's section is headed *Health trackers, Garmin and Oura* (`namesOf`), and **Stop reading them** stops both.
+- Not offered yet: OFFERED is still only Oura, so on the live site nobody can have two until Garmin is offered (Glenn's call after release).
+
+Checks: new test/trackers-several.test.mjs (the picks, the fill-in, the marks, a workout recorded twice shown once); test/trackers.test.mjs now connects a Fitbit beside WHOOP (both kept, WHOOP's key not revoked), chooses mornings from the Fitbit, refuses a tracker not connected and a trainer, then disconnects WHOOP alone; test/oura.test.mjs expects `tracker: "oura"` on a matched workout. npm test 276 passed; check-docs consistent; check-ui passed; build 0 errors. Screenshots in the scratch copy: Sam with Garmin (made-up pushes) and the made-up Oura (test/fake-oura.mjs, with three nights taken out in front of it so Garmin filled them), on /me and on the record.
+
+Files: server/db.js, server/tracker-core.js, server/trackers.js, server/index.js, src/lib/trackers.js, src/oura/MeOura.jsx, src/oura/OuraParts.jsx, src/oura/OuraSection.jsx, test/trackers-several.test.mjs, test/trackers.test.mjs, test/oura.test.mjs, test/garmin.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, BRAINSTORM.md, package.json, package-lock.json.
+
 **Garmin on System health** (2 Jan 2027; Glenn: "OK, all the push settings done on Garmin, secrets saved on host, check it")
 
 Build 1.0.414.
@@ -6087,6 +6105,15 @@ Coach deletes the key Oura gave it, for every trainer of theirs. They can
 also disconnect on their own page, or remove Trainability Coach in the Oura
 app.
 
+**Two trackers.** A client may connect two (5.8, *Two trackers at once*).
+The section is then headed with both (*Health trackers, Oura and Garmin*),
+and every reading says where it came from: *from Oura* beside a morning, a
+session's heart rate and a workout. A workout both recorded shows once,
+with *also on Oura*, never counted twice. Among the days before, a dashed
+mark shows where the mornings' source changed (*Garmin from Dec 28*), so a
+jump there isn't read as progress. **Stop reading them** stops both; only
+the client chooses which each reading comes from.
+
 #### 4.12 A client's nutrition
 
 On a client's **Nutrition** tab you set their **Daily targets** (how much to
@@ -7889,6 +7916,17 @@ and agree, and back. Once it is connected they see their own readiness and
 workouts, and **Disconnect Oura**. A workout the ring recorded that isn't
 one of their sessions has **Log it as a session**, to log it on their
 program with its day and times. See 4.11.
+
+**Two trackers at once.** Where this copy of Coach offers more than one
+tracker, **Connect another tracker** under their first adds a second, and
+both stay connected. The card is then **Your trackers**: each one listed
+with its own **Disconnect**, and **Which to use** with **Mornings from**
+(readiness, sleep and resting heart rate; at first the one connected first)
+and **Workouts from** (their own workouts and their heart rate in a
+session; at first a watch, since a ring reads heart rate poorly while
+lifting). Where the chosen one has nothing for a day or a session, the
+other fills in. Scores are never averaged: each maker works its own out
+differently.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,

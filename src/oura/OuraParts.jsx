@@ -1,7 +1,10 @@
 import React, { useState } from "react";
 import { Activity, HeartPulse, Moon, NotebookPen } from "lucide-react";
 import { sleepWords, heartLine, readinessLine } from "../lib/oura";
-import { trackerOf, nightLine } from "../lib/trackers";
+import { trackerOf, nightLine, sourceChanges } from "../lib/trackers";
+
+/* With two or more connected (Glenn, 2 Jan 2027): where a reading came from, small, beside it. */
+const From = ({ kind }) => (kind ? <span className="text-xs font-normal" style={muted} data-from={kind}> · from {trackerOf(kind).name}</span> : null);
 
 /**
  * A client's health tracker as Coach shows it (server/oura.js; Glenn, 28 Dec 2026: "All three"; 29 Dec 2026, WHOOP
@@ -89,11 +92,15 @@ function HeartTrace({ points, maxHr }) {
   );
 }
 
-function Readiness({ days, who, kind }) {
+function Readiness({ days, who, kind: main, several = false }) {
   const [all, setAll] = useState(false);
-  const t = trackerOf(kind);
-  if (!days.length) return <p className="text-sm" style={muted}>Nothing yet: it comes once {who === "you" ? "your" : "their"} {t.device} has synced a night.</p>;
+  const mainT = trackerOf(main);
+  if (!days.length) return <p className="text-sm" style={muted}>Nothing yet: it comes once {who === "you" ? "your" : "their"} {mainT.device} has synced a night.</p>;
   const [first, ...rest] = days;
+  /* Each morning is its own tracker's (several at once: another fills a gap), so its score is read in that one's terms. */
+  const kind = first.tracker || main;
+  const t = trackerOf(kind);
+  const changes = several ? sourceChanges(days) : {};
   const shown = all ? rest : rest.slice(0, 6);
   /* A Fitbit has no score: the night's HRV leads, and the days before show theirs. */
   const scored = !!t.score;
@@ -104,7 +111,7 @@ function Readiness({ days, who, kind }) {
         <span className="text-3xl font-semibold tabular-nums leading-none" style={{ color: scored ? toneOf(first.label) : "var(--ink)" }}>{big ?? "—"}{scored && big != null ? t.unit : ""}</span>
         <span className="text-sm leading-tight">
           <span className="block font-medium" style={{ color: scored ? toneOf(first.label) : "var(--ink)" }}>{scored ? first.label || "No score" : "ms HRV"}</span>
-          <span className="block text-xs" style={muted}>{scored ? t.score : "Last night"}, {dayWords(first.day)}</span>
+          <span className="block text-xs" style={muted}>{scored ? t.score : "Last night"}, {dayWords(first.day)}{several && <From kind={kind} />}</span>
         </span>
       </div>
       <p className="text-sm mt-1.5">
@@ -116,13 +123,27 @@ function Readiness({ days, who, kind }) {
       {!scored && <p className="text-xs mt-1" style={muted}>A Fitbit gives no readiness score to other apps, so Coach shows the night: a lower HRV or a higher resting heart rate than usual can mean they need an easier day.</p>}
       {rest.length > 0 && (
         <ul className="flex flex-wrap gap-1.5 mt-2" aria-label="The days before">
-          {shown.map(d => (
-            <li key={d.day} className="text-xs px-2 py-1 rounded-lg tabular-nums" title={kind === "oura" ? readinessLine(d) : scored ? `${scoreWords(kind, d.score)} · ${d.label}` : nightLine(d, sleepWords)}
-              style={{ background: "var(--ghost-fill)", color: "var(--ink)" }}>
-              <span style={muted}>{new Date(`${d.day}T00:00:00`).toLocaleDateString("en-US", { weekday: "short" })} </span>
-              <span className="font-semibold" style={{ color: scored ? toneOf(d.label) : "var(--ink)" }}>{(scored ? d.score : d.hrv) ?? "—"}</span>
-            </li>
-          ))}
+          {shown.map((d, i) => {
+            const dk = d.tracker || main, dt = trackerOf(dk), ds = !!dt.score;
+            /* A dashed mark where the source changed, so a jump there isn't read as progress ("Garmin from Jan 3").
+               The first chip's own change is said by the one before it, so it is left out. */
+            const newer = i === 0 ? first : shown[i - 1];
+            const mark = changes[newer.day] && newer.day !== d.day ? changes[newer.day] : null;
+            return (
+              <React.Fragment key={d.day}>
+                {mark && (
+                  <li className="text-xs px-1.5 py-1 self-center" style={{ ...muted, borderLeft: "2px dashed var(--iron)" }} data-source-change={mark}>
+                    {trackerOf(mark).name} from {new Date(`${newer.day}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  </li>
+                )}
+                <li className="text-xs px-2 py-1 rounded-lg tabular-nums" title={`${dk === "oura" ? readinessLine(d) : ds ? `${scoreWords(dk, d.score)} · ${d.label}` : nightLine(d, sleepWords)}${several ? ` · from ${dt.name}` : ""}`}
+                  style={{ background: "var(--ghost-fill)", color: "var(--ink)" }}>
+                  <span style={muted}>{new Date(`${d.day}T00:00:00`).toLocaleDateString("en-US", { weekday: "short" })} </span>
+                  <span className="font-semibold" style={{ color: ds ? toneOf(d.label) : "var(--ink)" }}>{(ds ? d.score : d.hrv) ?? "—"}</span>
+                </li>
+              </React.Fragment>
+            );
+          })}
           {!all && rest.length > 6 && <li><button type="button" className="cx-link text-xs px-1 py-1" onClick={() => setAll(true)}>All {rest.length + 1} days</button></li>}
         </ul>
       )}
@@ -130,7 +151,7 @@ function Readiness({ days, who, kind }) {
   );
 }
 
-function Sessions({ sessions, readiness, maxHr, who, kind }) {
+function Sessions({ sessions, readiness, maxHr, who, kind, several = false }) {
   if (!sessions.length) return null;
   const t = trackerOf(kind);
   const byDay = new Map(readiness.map(r => [r.day, r]));
@@ -146,11 +167,11 @@ function Sessions({ sessions, readiness, maxHr, who, kind }) {
                 <span className="block text-sm font-medium">{dayWords(s.day)}, {timeOf(s.start)}</span>
                 {s.label !== "Session" && <span className="block text-xs" style={muted}>{s.label}</span>}
                 {/* The tracker's workout matched to it by time (Glenn, 2 Jan 2027). */}
-                {s.workout && <span className="block text-xs" style={muted} data-session-workout="">{t.name}: {workoutLine(s.workout)}</span>}
-                <span className="block text-sm tabular-nums">{s.heart ? `${heartLine(s.heart)}${s.heart.strain != null ? ` · strain ${s.heart.strain}` : ""}` : <span style={muted}>{kind === "whoop" ? "WHOOP didn't record it as a workout." : `The ${t.device} hasn't sent heart rate for it.`}</span>}</span>
-                {r && r.score != null && <span className="block text-xs" style={{ color: toneOf(r.label) }}>{scoreWords(kind, r.score)} that morning</span>}
+                {s.workout && <span className="block text-xs" style={muted} data-session-workout="">{trackerOf(s.workout.tracker || kind).name}: {workoutLine(s.workout)}{s.workout.also?.length ? ` · also on ${s.workout.also.map(k => trackerOf(k).name).join(" and ")}` : ""}</span>}
+                <span className="block text-sm tabular-nums">{s.heart ? <>{heartLine(s.heart)}{s.heart.strain != null ? ` · strain ${s.heart.strain}` : ""}{several && <From kind={s.heartFrom} />}</> : <span style={muted}>{kind === "whoop" ? "WHOOP didn't record it as a workout." : `The ${t.device} hasn't sent heart rate for it.`}</span>}</span>
+                {r && r.score != null && <span className="block text-xs" style={{ color: toneOf(r.label) }}>{scoreWords(r.tracker || kind, r.score)} that morning</span>}
               </span>
-              {kind === "whoop" ? <ZoneBar zones={s.heart?.zones} /> : <HeartTrace points={s.points} maxHr={maxHr} />}
+              {(s.heartFrom || kind) === "whoop" ? <ZoneBar zones={s.heart?.zones} /> : <HeartTrace points={s.points} maxHr={maxHr} />}
             </li>
           );
         })}
@@ -168,7 +189,7 @@ function Sessions({ sessions, readiness, maxHr, who, kind }) {
 const workoutLine = (w, extra = []) => [w.activity, w.minutes ? `${w.minutes} min` : "", w.intensity, ...extra, w.calories ? `${w.calories} cal` : ""].filter(Boolean).join(" · ");
 
 
-function Workouts({ workouts: every, units, who, kind, onLogIt }) {
+function Workouts({ workouts: every, units, who, kind, onLogIt, several = false }) {
   const [all, setAll] = useState(false);
   /* One matched to a session shows on it, not here (Glenn, 2 Jan 2027). */
   const workouts = every.filter(w => !w.sessionKey);
@@ -177,11 +198,14 @@ function Workouts({ workouts: every, units, who, kind, onLogIt }) {
   const dist = (m) => (units === "metric" ? (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`) : (m >= 1609 ? `${(m / 1609.34).toFixed(1)} mi` : `${Math.round(m * 1.0936)} yd`));
   return (
     <div data-oura-workouts="">
-      <h4 className="text-sm font-semibold flex items-center gap-1.5 mb-1"><Activity size={15} aria-hidden="true" style={{ color: "var(--accent)" }} /> {who === "you" ? "Your" : "Their"} own workouts, by {trackerOf(kind).by}</h4>
+      <h4 className="text-sm font-semibold flex items-center gap-1.5 mb-1"><Activity size={15} aria-hidden="true" style={{ color: "var(--accent)" }} /> {who === "you" ? "Your" : "Their"} own workouts{several ? "" : `, by ${trackerOf(kind).by}`}</h4>
       <ul>
         {shown.map(w => (
           <li key={w.id} className="py-1.5 border-t text-sm" style={{ borderColor: "var(--iron-line)" }}>
             <span className="font-medium">{w.activity}</span>{w.label ? <span style={muted}> · {w.label}</span> : null}
+            {several && <From kind={w.tracker} />}
+            {/* The same workout recorded by two: shown once (Glenn, 2 Jan 2027), never counted twice. */}
+            {w.also?.length > 0 && <span className="text-xs" style={muted} data-also=""> · also on {w.also.map(k => trackerOf(k).name).join(" and ")}</span>}
             <span className="block text-xs" style={muted}>
               {[dayWords(w.day), w.minutes ? `${w.minutes} min` : "", w.intensity, w.distanceM ? dist(w.distanceM) : "", w.calories ? `${w.calories} cal` : ""].filter(Boolean).join(" · ")}
             </span>
@@ -203,13 +227,15 @@ function Workouts({ workouts: every, units, who, kind, onLogIt }) {
 export function OuraView({ data, who = "them", onLogIt = null }) {
   const kind = data.tracker || "oura";
   const name = trackerOf(kind).name;
+  const several = (data.trackers || []).length > 1;
+  const work = data.workoutsFrom || kind;
   if (data.membership === false) return <p className="text-sm" style={{ color: "var(--amber)" }}>{name} won&apos;t share the data: {who === "you" ? "your" : "their"} {name} membership has ended. It comes back once it is renewed.</p>;
   if (data.ouraDown) return <p className="text-sm" style={muted}>{name} couldn&apos;t be asked just now. Try again in a minute.</p>;
   return (
     <div className="grid gap-4">
-      <Readiness days={data.readiness || []} who={who} kind={kind} />
-      <Sessions sessions={data.sessions || []} readiness={data.readiness || []} maxHr={data.maxHr} who={who} kind={kind} />
-      <Workouts workouts={data.workouts || []} units={data.units} who={who} kind={kind} onLogIt={onLogIt} />
+      <Readiness days={data.readiness || []} who={who} kind={data.morningsFrom || kind} several={several} />
+      <Sessions sessions={data.sessions || []} readiness={data.readiness || []} maxHr={data.maxHr} who={who} kind={work} several={several} />
+      <Workouts workouts={data.workouts || []} units={data.units} who={who} kind={work} onLogIt={onLogIt} several={several} />
     </div>
   );
 }

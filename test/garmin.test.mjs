@@ -212,7 +212,7 @@ test("Garmin taking consent back deletes what was kept; unticking both shares is
   opts.permissions = [];
   const start = await call("client", "POST", "/me/tracker/connect", { kind: "garmin" });
   assert.match(await through(start.body.url), /^\/me\?oura=scopes&kind=garmin/);
-  assert.equal(dbq("SELECT COUNT(*) n FROM coach_trackers")[0].n, 0);
+  assert.equal(dbq("SELECT COUNT(*) n FROM coach_tracker_keys")[0].n, 0);
   opts.permissions = ["HEALTH_EXPORT"];
 });
 
@@ -223,5 +223,5 @@ test("disconnecting tells Garmin (DELETE user/registration) and deletes everythi
   assert.equal(dbq("SELECT COUNT(*) n FROM coach_garmin_data")[0].n, 1);
   assert.equal((await call("client", "DELETE", "/me/tracker")).status, 200);
   assert.ok(svc.seen.some(x => x.method === "DELETE" && x.path === "/wellness-api/rest/user/registration" && x.auth === "Bearer g-access-1"));
-  assert.deepEqual([dbq("SELECT COUNT(*) n FROM coach_garmin_data")[0].n, dbq("SELECT COUNT(*) n FROM coach_garmin_users")[0].n, dbq("SELECT COUNT(*) n FROM coach_trackers")[0].n], [0, 0, 0]);
+  assert.deepEqual([dbq("SELECT COUNT(*) n FROM coach_garmin_data")[0].n, dbq("SELECT COUNT(*) n FROM coach_garmin_users")[0].n, dbq("SELECT COUNT(*) n FROM coach_tracker_keys")[0].n], [0, 0, 0]);
 });

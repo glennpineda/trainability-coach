@@ -264,9 +264,90 @@ export function matchWorkouts(sessions, workouts) {
     if (used.has(r.w.id) || taken.has(r.s.key)) continue;
     used.add(r.w.id); taken.set(r.s.key, r.w);
   }
-  const brief = (w) => ({ id: w.id, activity: w.activity, minutes: w.minutes, intensity: w.intensity, calories: w.calories });
+  const brief = (w) => ({ id: w.id, activity: w.activity, minutes: w.minutes, intensity: w.intensity, calories: w.calories,
+    ...(w.tracker ? { tracker: w.tracker } : {}), ...(w.also?.length ? { also: w.also } : {}) });
   return {
     sessions: sessions.map(s => (taken.has(s.key) ? { ...s, workout: brief(taken.get(s.key)) } : s)),
     workouts: workouts.map(w => { const s = [...taken].find(([, x]) => x === w); return s ? { ...w, sessionKey: s[0] } : w; }),
   };
+}
+
+/*
+ * Several trackers at once (Glenn, 2 Jan 2027: "What if the user decides to connect multiple devices (example oura and
+ * garmin) … One wins over the other? an average?", then "Build two trackers at once"). Never an average: each maker's
+ * score is its own sum, and even HRV is taken at different times of the night. Each kind of reading comes from one:
+ * **Mornings from** (readiness, sleep, resting heart rate) and **Workouts from** (their own workouts, a session's heart
+ * rate), chosen on /me; where the chosen one has nothing for a day or a session, another fills in, and says so.
+ */
+
+/** A watch or band before a ring for workouts: a ring's heart rate while lifting is its weakest reading. */
+const WORKOUT_ORDER = ["garmin", "whoop", "fitbit", "oura"];
+
+/**
+ * Which each reading comes from: `connected` is their kinds, first connected first; `use` what they chose
+ * (`{ mornings, workouts }`, either null). Mornings: their choice, else the first connected (usually the ring worn at
+ * night). Workouts: their choice, else a watch.
+ */
+export function picksOf(connected, use = {}) {
+  if (!connected.length) return { mornings: null, workouts: null };
+  const mornings = connected.includes(use?.mornings) ? use.mornings : connected[0];
+  const workouts = connected.includes(use?.workouts) ? use.workouts : WORKOUT_ORDER.find(k => connected.includes(k)) || connected[0];
+  return { mornings, workouts };
+}
+
+/** The chosen one first, then the others as they were connected: the order to ask in, to fill in. */
+export const askOrder = (connected, pick) => [pick, ...connected.filter(k => k !== pick)].filter(Boolean);
+
+/**
+ * Mornings from several, newest first: `lists` is `[[kind, days]]` in askOrder. A day comes from the first that has
+ * it, marked `tracker`; `null` lists (not connected, or the key refused) are passed over. Null when every one is.
+ */
+export function mergeDays(lists) {
+  const live = lists.filter(([, days]) => days !== null && days !== undefined);
+  if (!live.length) return null;
+  const out = new Map();
+  for (const [kind, days] of live) for (const d of days) if (!out.has(d.day)) out.set(d.day, { ...d, tracker: kind });
+  return [...out.values()].sort((a, b) => b.day.localeCompare(a.day));
+}
+
+/**
+ * Where a morning's source changes, for a trend (the days newest first): `{ [day]: kind }` on the first day from a new
+ * one, so a jump there isn't read as progress ("Garmin from Jan 3"). Nothing when they all came from one.
+ */
+export function sourceChanges(days) {
+  const out = {};
+  for (let i = days.length - 2; i >= 0; i--) if (days[i].tracker && days[i + 1].tracker && days[i].tracker !== days[i + 1].tracker) out[days[i].day] = days[i].tracker;
+  return out;
+}
+
+/* Two records of one workout: they overlap by at least half of the shorter, or start within ten minutes of each other. */
+function sameWorkout(a, b) {
+  if (!a.start || !a.end || !b.start || !b.end) return false;
+  const as = Date.parse(a.start), ae = Date.parse(a.end), bs = Date.parse(b.start), be = Date.parse(b.end);
+  const overlap = Math.min(ae, be) - Math.max(as, bs);
+  return overlap >= 0.5 * Math.min(ae - as, be - bs) || Math.abs(as - bs) <= 10 * 60000;
+}
+
+/**
+ * Their own workouts from several, newest first: `lists` is `[[kind, workouts]]` in askOrder. The chosen one's all
+ * come; another's come unless it recorded the same workout, which shows once with `also: ["oura"]`, never twice. Each
+ * is marked `tracker`, and its id made unique across them.
+ */
+export function mergeWorkouts(lists) {
+  const out = [];
+  lists.forEach(([kind, list], n) => {
+    for (const w of list || []) {
+      const twin = out.find(x => x.tracker !== kind && sameWorkout(x, w));
+      if (twin) { if (!twin.also.includes(kind)) twin.also.push(kind); continue; }
+      /* The chosen one's ids as the service gave them; another's made unique. */
+      out.push({ ...w, id: n === 0 ? w.id : `${kind}-${w.id}`, tracker: kind, also: [] });
+    }
+  });
+  return out.sort((a, b) => String(b.start || b.day).localeCompare(String(a.start || a.day)));
+}
+
+/** "Oura and Garmin", "Oura, WHOOP and Garmin". */
+export function namesOf(kinds) {
+  const n = kinds.map(k => TRACKERS[k]?.name || k);
+  return n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
 }

@@ -8,8 +8,8 @@ import { seal, open } from "./studio-link.js";
  * kept sealed (studio-link.js seal, as Oura's and Studio's), one renewal at a time per client, the same read asked for
  * at once going out once, ten minutes in memory, and a connection the service refuses dropped with the reason kept to
  * say. Oura (oura.js) keeps its own tables, built first and live; WHOOP (whoop.js) and Fitbit (fitbit.js, Google's
- * Health API) are made with `tracker()` here and share `coach_trackers`, one row a client: a client has one tracker
- * at a time (trackers.js keepOnly).
+ * Health API) are made with `tracker()` here and share `coach_tracker_keys`, one row a client and kind: since 2 Jan
+ * 2027 a client may have several at once (trackers.js).
  *
  * A provider gives: `kind`, `name` (as the screen says it), `scopes` (asked for) and `required` (without which there
  * is nothing to show), `authorizeUrl({ state, redirectUri, scope })`, `tokenUrl()`, `revoke(access, refresh)`, and
@@ -27,8 +27,6 @@ const token = () => crypto.randomBytes(24).toString("base64url");
 const START_TTL_MS = 15 * 60 * 1000;
 const CACHE_MS = 10 * 60 * 1000;
 
-/* Every tracker made here, by kind: connecting one tells the one it replaces to forget Coach's key (keep). */
-const made = new Map();
 
 export function tracker(p) {
   const keys = () => ({ id: String(process.env[`${p.env}_CLIENT_ID`] || "").trim(), secret: String(process.env[`${p.env}_CLIENT_SECRET`] || "").trim() });
@@ -41,12 +39,12 @@ export function tracker(p) {
   const forget = (clientId) => { for (const k of cache.keys()) if (k.startsWith(`${clientId}|`)) cache.delete(k); };
 
   async function statusOf(clientId) {
-    const r = await get(`SELECT connected_at, connected_via FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
+    const r = await get(`SELECT connected_at, connected_via FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     return r ? { connectedAt: r.connected_at, via: r.connected_via } : null;
   }
   async function connectedOf(clientIds) {
     if (!clientIds.length) return new Set();
-    const rows = await all(`SELECT client_id FROM coach_trackers WHERE kind = ? AND client_id IN (${clientIds.map(() => "?").join(",")})`, [p.kind, ...clientIds]);
+    const rows = await all(`SELECT client_id FROM coach_tracker_keys WHERE kind = ? AND client_id IN (${clientIds.map(() => "?").join(",")})`, [p.kind, ...clientIds]);
     return new Set(rows.map(r => r.client_id));
   }
 
@@ -79,18 +77,15 @@ export function tracker(p) {
   async function keep(clientId, got, via) {
     const stamp = now();
     const expires = new Date(Date.now() + Math.max(60, Number(got.expires_in) || 3600) * 1000).toISOString();
-    const had = await get(`SELECT refresh_token FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
+    const had = await get(`SELECT refresh_token FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     /* Google sends a renewal key only the first time; the one kept goes on. */
     const refresh = got.refresh_token || (had && p.keepRefresh ? open(had.refresh_token) : "") || "";
     if (had) {
-      await run(`UPDATE coach_trackers SET access_token = ?, refresh_token = ?, expires_at = ?, scopes = ?, updated_at = ? WHERE client_id = ? AND kind = ?`,
+      await run(`UPDATE coach_tracker_keys SET access_token = ?, refresh_token = ?, expires_at = ?, scopes = ?, updated_at = ? WHERE client_id = ? AND kind = ?`,
         [seal(got.access_token), seal(refresh), expires, String(got.scope || "").slice(0, 1000), stamp, clientId, p.kind]);
     } else {
-      /* One row a client: the tracker it replaces is disconnected first, its key revoked. */
-      const other = await get(`SELECT kind FROM coach_trackers WHERE client_id = ?`, [clientId]);
-      if (other && made.get(other.kind)) await made.get(other.kind).disconnect(clientId);
-      await run(`DELETE FROM coach_trackers WHERE client_id = ?`, [clientId]);
-      await run(`INSERT INTO coach_trackers (client_id, kind, access_token, refresh_token, expires_at, scopes, connected_via, connected_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      /* One row a client and kind: several trackers at once (trackers.js, 2 Jan 2027). */
+      await run(`INSERT INTO coach_tracker_keys (client_id, kind, access_token, refresh_token, expires_at, scopes, connected_via, connected_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [clientId, p.kind, seal(got.access_token), seal(refresh), expires, String(got.scope || "").slice(0, 1000), via || "me", stamp, stamp]);
     }
     forget(clientId);
@@ -128,17 +123,17 @@ export function tracker(p) {
   }
 
   async function disconnect(clientId) {
-    const r = await get(`SELECT access_token, refresh_token FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
+    const r = await get(`SELECT access_token, refresh_token FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     if (!r) return false;
     await revoke(open(r.access_token), open(r.refresh_token));
-    await run(`DELETE FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
+    await run(`DELETE FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     forget(clientId);
     await p.onGone?.(clientId);
     return true;
   }
 
   async function drop(clientId, reason) {
-    await run(`DELETE FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
+    await run(`DELETE FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     forget(clientId);
     await p.onGone?.(clientId);
     drops.set(clientId, { reason, at: now() });
@@ -153,7 +148,7 @@ export function tracker(p) {
     return accessNow(clientId, force);
   }
   async function accessNow(clientId, force) {
-    const r = await get(`SELECT access_token, expires_at FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
+    const r = await get(`SELECT access_token, expires_at FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     if (!r) return null;
     if (!force && r.expires_at > new Date(Date.now() + 60000).toISOString()) {
       const access = open(r.access_token);
@@ -167,7 +162,7 @@ export function tracker(p) {
     return pr;
   }
   async function renewNow(clientId) {
-    const r = await get(`SELECT refresh_token FROM coach_trackers WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
+    const r = await get(`SELECT refresh_token FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [clientId, p.kind]);
     if (!r) return null;
     const refresh = open(r.refresh_token);
     if (!refresh) { await drop(clientId, `${p.name} gave no key to renew with`); return null; }
@@ -219,6 +214,5 @@ export function tracker(p) {
   }
 
   const api = { kind: p.kind, name: p.name, configured, statusOf, connectedOf, startUrl, finish, disconnect, droppedOf, read, drop, accessFor };
-  made.set(p.kind, api);
   return api;
 }

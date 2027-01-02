@@ -2363,7 +2363,7 @@ app.get("/api/me/tracker/today", asClient("GET /me/tracker/today", async (req, r
   res.set("Cache-Control", "private, no-store");
   const status = await trackers.statusOf(me.client.id);
   if (!status) return res.json({ morning: null });
-  try { const day = await trackers.morningOf(status.kind, me.client.id, tzOf(req)); res.json({ morning: day ? { ...day, tracker: status.kind } : null }); }
+  try { const day = await trackers.morningOf(status, me.client.id, tzOf(req)); res.json({ morning: day ? { ...day, tracker: day.tracker || status.kind } : null }); }
   catch { res.json({ morning: null }); }
 }));
 app.get("/api/me/oura", meTracker);
@@ -2376,10 +2376,28 @@ const meConnect = asClient("POST /me/tracker/connect", async (req, res, me) => {
 });
 app.post("/api/me/oura/connect", meConnect);
 app.post("/api/me/tracker/connect", meConnect);
+/* One of them (?kind=garmin), or every one (no kind: the older screens, and Stop for a trainer). */
+const kindToStop = (req) => { const k = String(req.query.kind || ""); return k && trackers.mod(k) ? k : null; };
 const meDisconnect = asClient("DELETE /me/tracker", async (req, res, me) => {
-  await trackers.disconnectAll(me.client.id);
-  res.json({ connected: false });
+  const kind = kindToStop(req);
+  if (kind) await trackers.disconnect(me.client.id, kind); else await trackers.disconnectAll(me.client.id);
+  res.json({ connected: !!(await trackers.statusOf(me.client.id)) });
 });
+/* Which each kind of reading comes from, with two or more connected (Glenn, 2 Jan 2027: "Build two trackers at
+   once"): `{ mornings, workouts }`, each a kind they have connected, or null for Coach's choice. Theirs to choose. */
+app.put("/api/me/tracker/use", asClient("PUT /me/tracker/use", async (req, res, me) => {
+  const status = await trackers.statusOf(me.client.id);
+  const asked = {};
+  for (const k of ["mornings", "workouts"]) {
+    const v = req.body?.[k];
+    if (v === undefined) continue;
+    if (v !== null && !status?.kinds.includes(v)) return res.status(400).json({ error: "That tracker isn't connected.", code: "invalid" });
+    asked[k] = v;
+  }
+  await trackers.setUse(me.client.id, asked);
+  const now = await trackers.statusOf(me.client.id);
+  res.json({ morningsFrom: now?.mornings || null, workoutsFrom: now?.workouts || null });
+}));
 app.delete("/api/me/oura", meDisconnect);
 app.delete("/api/me/tracker", meDisconnect);
 /* The link a trainer sent (a client of Trainability Studio): who it is for, which trackers can be connected, and
@@ -2445,17 +2463,14 @@ app.get("/oura/studio", async (req, res) => {
   }
 });
 app.post("/api/tracker/link/start", linkStart);
-/* The service sends them back here: on to /me, or to the link's page, saying how it went. Connecting one stops any
-   other (one tracker at a time); a link they came by is spent once it worked. */
+/* The service sends them back here: on to /me, or to the link's page, saying how it went. Since 2 Jan 2027 the others
+   stay connected (trackers.js, several at once); a link they came by is spent once it worked. */
 for (const kind of ["oura", "garmin", "whoop", "fitbit"]) {
   app.get(`/api/${kind}/callback`, async (req, res) => {
     try {
       const r = await trackers.mod(kind).finish({ code: req.query.code, state: req.query.state, error: req.query.error }, coachOrigin(req));
       const studio = r.via === "link" && r.clientId && await oura.studioLink(r.clientId);
-      if (r.clientId) {
-        await trackers.keepOnly(r.clientId, kind);
-        if (r.via === "link") await oura.spendLink(r.clientId);
-      }
+      if (r.clientId && r.via === "link") await oura.spendLink(r.clientId);
       const to = r.via === "link" ? "/oura" : "/me";
       res.redirect(302, `${to}?oura=${r.error || "connected"}&kind=${kind}${studio ? "&from=studio" : ""}${r.said ? `&said=${encodeURIComponent(r.said)}` : ""}`);
     } catch (err) {
@@ -2500,9 +2515,11 @@ app.get("/api/client-link/oura/session", linkRoute("client-link oura session", a
   const startMs = ouraWords.utcOf(date, start, tz), endMs = startMs + duration * 60000;
   const tracker = { tracker: status.kind, scoreName: TRACKERS[status.kind].score };
   try {
-    const got = await trackers.around(status.kind, clientId, { date, startMs, endMs, dateOfBirth: String(req.query.dateOfBirth || "") });
+    const got = await trackers.around(status, clientId, { date, startMs, endMs, dateOfBirth: String(req.query.dateOfBirth || "") });
     if (!got) return res.json({ connected: false, dropped: trackers.droppedOf(clientId) });
-    res.json({ connected: true, ...tracker, ...got });
+    /* With two connected, the morning may have come from the other: named for the one it came from. */
+    const by = got.before?.tracker || status.kind;
+    res.json({ connected: true, tracker: by, scoreName: TRACKERS[by].score, ...got });
   } catch (err) { console.warn(`A tracker couldn't be read for Studio: ${err.message}`); trackerDown(res, err, tracker); }
 }));
 
@@ -2971,7 +2988,7 @@ async function loggedSessions(client, workouts, kind, tz) {
       continue;
     }
     const w = workouts.find(x => x.day === l.doneOn && x.start && x.end);
-    if (w) out.push({ key: l.id, day: l.doneOn, startMs: Date.parse(w.start), endMs: Date.parse(w.end), label: `${l.dayName || "Session"} · ${w.activity.toLowerCase()} on ${TRACKERS[kind].by}`, logged: true });
+    if (w) out.push({ key: l.id, day: l.doneOn, startMs: Date.parse(w.start), endMs: Date.parse(w.end), label: `${l.dayName || "Session"} · ${w.activity.toLowerCase()} on ${TRACKERS[w.tracker || kind].by}`, logged: true });
   }
   return out.filter(s => s.endMs <= Date.now() + 60000).sort((a, b) => b.startMs - a.startMs);
 }
@@ -2983,15 +3000,17 @@ const trackerAnswer = async (clientId, { tz, client, sessions, studioClient }) =
   const kinds = trackers.configuredKinds();
   const status = await trackers.statusOf(clientId);
   const base = { configured: kinds.length > 0, kinds, connected: !!status, tracker: status?.kind || null, connectedAt: status?.connectedAt || null,
-    via: status?.via || null, studioClient, dropped: status ? null : trackers.droppedOf(clientId) };
+    via: status?.via || null, studioClient, dropped: status ? null : trackers.droppedOf(clientId),
+    /* Several at once (trackers.js): every one connected, and which each kind of reading comes from. */
+    trackers: status?.trackers || [], morningsFrom: status?.mornings || null, workoutsFrom: status?.workouts || null };
   if (!status) return base;
-  let got = await trackers.overview(status.kind, clientId, { tz, dateOfBirth: client.dateOfBirth, sessions });
+  let got = await trackers.overview(status, clientId, { tz, dateOfBirth: client.dateOfBirth, sessions });
   /* The service refused the key: dropped, and why (tracker-core.js, oura.js drop). */
   if (!got) return { ...base, connected: false, tracker: null, connectedAt: null, via: null, dropped: trackers.droppedOf(clientId) };
   /* A client kept in Coach: their logged sessions, matched to the tracker's workouts that day. */
   if (!sessions.length) {
     const logged = await loggedSessions(client, got.workouts, status.kind, tz);
-    if (logged.length) got = await trackers.overview(status.kind, clientId, { tz, dateOfBirth: client.dateOfBirth, sessions: logged });
+    if (logged.length) got = await trackers.overview(status, clientId, { tz, dateOfBirth: client.dateOfBirth, sessions: logged });
   }
   return { ...base, ...got };
 };
@@ -3020,13 +3039,14 @@ const sessionTracker = async (req, res, clientId, dateOfBirth) => {
   }
   const status = await trackers.statusOf(clientId);
   if (!status) return res.json({ connected: false });
-  const tracker = { tracker: status.kind, scoreName: TRACKERS[status.kind].score };
+  const tracker = { tracker: status.workouts || status.kind, scoreName: TRACKERS[status.kind].score };
   let date;
   try { date = new Intl.DateTimeFormat("en-CA", { timeZone: tzOf(req) }).format(new Date(startMs)); } catch { date = new Date(startMs).toISOString().slice(0, 10); }
   try {
-    const got = await trackers.around(status.kind, clientId, { date, startMs, endMs, dateOfBirth });
+    const got = await trackers.around(status, clientId, { date, startMs, endMs, dateOfBirth });
     if (!got) return res.json({ connected: false });
-    res.json({ connected: true, ...tracker, ...got });
+    /* `tracker` is the one whose heart rate it is (or would be); the morning says its own (`before.tracker`). */
+    res.json({ connected: true, tracker: got.after?.heartFrom || tracker.tracker, scoreName: TRACKERS[got.before?.tracker || status.kind].score, several: status.kinds.length > 1, ...got });
   } catch (err) { console.warn(`A tracker couldn't be read for a summary: ${err.message}`); trackerDown(res, err, tracker); }
 };
 app.get("/api/clients/:client/tracker/session", asSignedIn("GET /clients/tracker/session", async (req, res, user) => {
@@ -3057,8 +3077,9 @@ app.post("/api/clients/:client/tracker/link", clientLink);
 const clientStop = asSignedIn("DELETE /clients/tracker", async (req, res, user) => {
   if (user.isClient) return res.status(404).json({ error: "Not found", code: "not_found" });
   if (!await ownClient(req, res, user, req.params.client)) return;
-  await trackers.disconnectAll(req.params.client);
-  res.json({ connected: false });
+  const kind = kindToStop(req);
+  if (kind) await trackers.disconnect(req.params.client, kind); else await trackers.disconnectAll(req.params.client);
+  res.json({ connected: !!(await trackers.statusOf(req.params.client)) });
 });
 app.delete("/api/clients/:client/oura", clientStop);
 app.delete("/api/clients/:client/tracker", clientStop);
@@ -3073,7 +3094,11 @@ const trackersToday = asSignedIn("GET /trackers/today", async (req, res, user) =
   const tz = tzOf(req), today = dayIn(tz);
   const out = {};
   await Promise.all([...kinds].map(async ([id, kind]) => {
-    try { const day = await trackers.morningOf(kind, id, tz); if (day) out[id] = { ...day, tracker: kind }; } catch { /* that one is left out */ }
+    try {
+      const set = await trackers.statusOf(id) || kind;
+      const day = await trackers.morningOf(set, id, tz);
+      if (day) out[id] = { ...day, tracker: day.tracker || kind };
+    } catch { /* that one is left out */ }
   }));
   res.json({ readiness: out, today });
 });

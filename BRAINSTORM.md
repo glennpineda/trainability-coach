@@ -66,21 +66,7 @@ _Not thought through yet._
   2. *Billy drafts the message*: built at 1.0.412 (NEURALBRAIN).
   3. *A weekly check-in*: built at 1.0.410 (NEURALBRAIN).
   4. *A new client's first questions*: built at 1.0.407 (NEURALBRAIN).
-  5. *Garmin*: built at 1.0.413, not offered until release (NEURALBRAIN). Left to do, with Garmin:
-     **Two trackers at once, built with Garmin** (Glenn, 2 Jan 2027: "What if the user decides to connect multiple
-     devices (example oura and garmin) … One wins over the other? an average?"; shown the mock-up: "Yes, add it to the
-     Garmin idea"). Today a client has one tracker at a time: connecting another forgets the first (server/trackers.js,
-     build 1.0.236); that stays until this is built. Never an average: each maker's score is its own sum (Readiness,
-     Recovery, Body Battery), and even HRV is taken at different times of the night, so a mean means nothing and moves
-     whenever one device misses a night. Instead, several stay connected and each kind of reading comes from one:
-     **Mornings from** (readiness, sleep, resting heart rate; by default the first connected, usually the ring worn at
-     night) and **Workouts from** (their own workouts and heart rate in a session; by default a watch, since a ring's
-     heart rate while lifting is its weakest reading), two of Coach's own pickers under **Which to use** in **Your
-     trackers** on /me, each device listed with **Disconnect**. If the chosen one has nothing for a day or a session,
-     the other fills in, labelled. Every reading says where it came from (a small **from Oura** / **from Garmin** tag on
-     the record, which is headed *Health trackers, Oura and Garmin*). A workout both recorded (the same times) shows
-     once, with *Also on Oura*, never counted twice. A trend gets a dashed mark where its source changed (*Garmin from
-     Jan 3*), so a jump there isn't read as progress. Studio has no trackers to copy.
+  5. *Garmin*: built at 1.0.413, not offered until release (NEURALBRAIN); *Two trackers at once* with it, built at 1.0.415.
   **Staying relevant**
   6. *A workout saved with no signal*: built at 1.0.406 (NEURALBRAIN).
   7. *Chair stand*: built at 1.0.405 (NEURALBRAIN).

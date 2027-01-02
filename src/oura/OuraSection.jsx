@@ -8,7 +8,7 @@ import { DialogShell } from "../chrome/DialogShell";
 import { OuraView } from "./OuraParts";
 import { localMinutes } from "../lib/oura";
 import { LogSession } from "../programs/LogSession";
-import { trackerOf } from "../lib/trackers";
+import { trackerOf, namesOf } from "../lib/trackers";
 
 /**
  * The client's health tracker on their record, under their Tests (Glenn, 28 Dec 2026: "All three", "All their
@@ -43,6 +43,10 @@ export function OuraSection({ client: c, onSignedOut }) {
   const first = c.firstName || "them";
   const kinds = data?.kinds || ["oura"];
   const t = trackerOf(data?.tracker);
+  /* Several at once (Glenn, 2 Jan 2027): "Health trackers, Oura and Garmin"; Stop reading stops them all. */
+  const theirs = (data?.trackers || []).map(x => x.kind);
+  const several = !!data?.connected && theirs.length > 1;
+  const stopName = several ? namesOf(theirs) : t.name;
   /* "an Oura ring, WHOOP or Fitbit", from those this copy of Coach can connect. */
   const choices = kinds.map(k => (k === "oura" ? "an Oura ring" : trackerOf(k).name));
   const which = choices.length > 1 ? `${choices.slice(0, -1).join(", ")} or ${choices.at(-1)}` : choices[0];
@@ -63,7 +67,7 @@ export function OuraSection({ client: c, onSignedOut }) {
     <section className="mt-4 pt-3 border-t" style={{ borderColor: "var(--iron-line)" }} data-oura="">
       <div className="flex items-center gap-2 mb-2">
         <Moon size={18} style={{ color: "var(--accent)" }} aria-hidden="true" />
-        <h3 className="text-sm font-semibold flex-1">{data?.connected ? t.device : kinds.length === 1 ? trackerOf(kinds[0]).device : "Health tracker"}</h3>
+        <h3 className="text-sm font-semibold flex-1">{several ? `Health trackers, ${namesOf(theirs)}` : data?.connected ? t.device : kinds.length === 1 ? trackerOf(kinds[0]).device : "Health tracker"}</h3>
         {data?.connected && <span className="text-xs inline-flex items-center gap-1" style={{ color: "var(--moss)" }}><Check size={13} aria-hidden="true" /> Connected</span>}
       </div>
       {error && <p className="text-sm mb-2" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
@@ -79,7 +83,7 @@ export function OuraSection({ client: c, onSignedOut }) {
               <p>A session is logged on a day of a program. Give {c.self ? "yourself" : first} a program first, on Programs.</p>
             </NoticeDialog>
           )}
-          <button type="button" className="cx-btn-quiet px-3 py-2 text-sm mt-3" onClick={() => setStopping(true)} data-oura-stop="">Stop reading {t.name}</button>
+          <button type="button" className="cx-btn-quiet px-3 py-2 text-sm mt-3" onClick={() => setStopping(true)} data-oura-stop="">Stop reading {several ? "them" : t.name}</button>
         </>
       ) : (
         <div className="grid gap-2" data-oura-off="">
@@ -120,14 +124,14 @@ export function OuraSection({ client: c, onSignedOut }) {
         </DialogShell>
       )}
       {stopping && (
-        <ConfirmDialog title={`Stop reading ${first}'s ${t.name}?`} yes="Stop reading it" no="Keep it" busy={busy} onNo={() => setStopping(false)}
+        <ConfirmDialog title={`Stop reading ${first}'s ${stopName}?`} yes="Stop reading it" no="Keep it" busy={busy} onNo={() => setStopping(false)}
           onYes={async () => {
             setBusy(true);
             try { setData(await apiRequest("DELETE", `/clients/${c.id}/tracker`).then(() => ({ ...data, connected: false }))); }
             catch (err) { if (err.status === 401) onSignedOut?.(); else setError(err.message); }
             finally { setBusy(false); setStopping(false); }
           }}>
-          Coach deletes the key {data.tracker === "fitbit" ? "Google" : t.name} gave it, for every trainer of {first}. To see it again, {first} connects it again.
+          Coach deletes the {several ? `keys ${stopName} gave it` : `key ${data.tracker === "fitbit" ? "Google" : t.name} gave it`}, for every trainer of {first}. To see it again, {first} connects it again.
         </ConfirmDialog>
       )}
     </section>

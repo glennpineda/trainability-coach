@@ -128,7 +128,7 @@ test("a client connects WHOOP from /me: recovery, a session's strain and zones, 
   assert.equal(await through(start.body.url), "/me?oura=connected&kind=whoop");
   assert.equal(svc.seen.find(x => x.path === "/oauth/oauth2/token").form.client_secret, "whoop-secret", "the secret only server to server");
   const db = new DatabaseSync(path.join(dir, "coach.sqlite"));
-  const row = db.prepare("SELECT * FROM coach_trackers WHERE client_id = ?").get(clientId);
+  const row = db.prepare("SELECT * FROM coach_tracker_keys WHERE client_id = ?").get(clientId);
   assert.equal(row.kind, "whoop"); assert.ok(row.access_token.startsWith("v1.") && !row.access_token.includes("w-access"), "kept sealed");
   db.close();
 
@@ -159,7 +159,7 @@ test("a client connects WHOOP from /me: recovery, a session's strain and zones, 
 
 test("WHOOP's renewal key used once: two at once share one renewal", async () => {
   const db = new DatabaseSync(path.join(dir, "coach.sqlite"));
-  db.prepare("UPDATE coach_trackers SET expires_at = ? WHERE client_id = ?").run("2000-01-01T00:00:00.000Z", clientId);
+  db.prepare("UPDATE coach_tracker_keys SET expires_at = ? WHERE client_id = ?").run("2000-01-01T00:00:00.000Z", clientId);
   db.close();
   const [a, b] = await Promise.all([call("trainer", "GET", `/clients/${clientId}/tracker?tz=UTC`), call("client", "GET", "/me/tracker?tz=Asia%2FManila")]);
   assert.deepEqual([a.body.connected, b.body.connected], [true, true], JSON.stringify([a.body.dropped, b.body.dropped]));
@@ -167,13 +167,27 @@ test("WHOOP's renewal key used once: two at once share one renewal", async () =>
   assert.equal(svc.seen.find(x => x.form.grant_type === "refresh_token").form.scope, "offline", "WHOOP asks for offline again");
 });
 
-test("connecting a Fitbit stops WHOOP: one tracker at a time; no score, the night instead; heart rate a second", async () => {
+test("a Fitbit beside WHOOP, then WHOOP disconnected on its own; no score, the night instead; heart rate a second", async () => {
   const start = await call("client", "POST", "/me/tracker/connect", { kind: "fitbit" });
   const u = new URL(start.body.url);
   assert.equal(u.origin + u.pathname, `${svc.url}/o/oauth2/v2/auth`);
   assert.deepEqual([u.searchParams.get("access_type"), u.searchParams.get("prompt"), u.searchParams.get("redirect_uri")], ["offline", "consent", `${base}/api/fitbit/callback`]);
   assert.match(u.searchParams.get("scope"), /googlehealth\.health_metrics_and_measurements\.readonly .*googlehealth\.sleep\.readonly/);
   assert.equal(await through(start.body.url), "/me?oura=connected&kind=fitbit");
+  /* Both kept since 2 Jan 2027 (several at once): WHOOP, connected first, gives the mornings. */
+  const both = await call("client", "GET", `/me/tracker?${tz}`);
+  assert.deepEqual([both.body.trackers.map(t => t.kind), both.body.morningsFrom, both.body.workoutsFrom], [["whoop", "fitbit"], "whoop", "whoop"]);
+  assert.ok(!svc.revoked.some(x => x.kind === "whoop"), "WHOOP kept");
+  /* Their choice: mornings from the Fitbit; a tracker not connected can't be chosen; null is Coach's choice again. */
+  const chose = await call("client", "PUT", "/me/tracker/use", { mornings: "fitbit" });
+  assert.deepEqual([chose.status, chose.body.morningsFrom, chose.body.workoutsFrom], [200, "fitbit", "whoop"]);
+  const mixed = await call("client", "GET", `/me/tracker?${tz}`);
+  assert.equal(mixed.body.readiness[0].tracker, "fitbit", "each morning says where it came from");
+  assert.equal((await call("client", "PUT", "/me/tracker/use", { workouts: "garmin" })).status, 400);
+  assert.equal((await call("trainer", "PUT", "/me/tracker/use", { mornings: null })).status, 401, "theirs to choose, not the trainer's");
+  assert.equal((await call("client", "PUT", "/me/tracker/use", { mornings: null })).body.morningsFrom, "whoop");
+  const off = await call("client", "DELETE", "/me/tracker?kind=whoop");
+  assert.deepEqual([off.status, off.body.connected], [200, true], "the Fitbit still connected");
   assert.ok(svc.revoked.some(x => x.kind === "whoop"), "WHOOP told to forget Coach's key");
   const r = await call("trainer", "GET", `/clients/${clientId}/tracker?${tz}`);
   assert.deepEqual([r.body.connected, r.body.tracker], [true, "fitbit"]);
@@ -193,11 +207,11 @@ test("connecting a Fitbit stops WHOOP: one tracker at a time; no score, the nigh
 
 test("Google keeps its renewal key: a renewal sends none and the one kept goes on", async () => {
   const db = new DatabaseSync(path.join(dir, "coach.sqlite"));
-  db.prepare("UPDATE coach_trackers SET expires_at = ? WHERE client_id = ?").run("2000-01-01T00:00:00.000Z", clientId);
+  db.prepare("UPDATE coach_tracker_keys SET expires_at = ? WHERE client_id = ?").run("2000-01-01T00:00:00.000Z", clientId);
   db.close();
   assert.equal((await call("trainer", "GET", `/clients/${clientId}/tracker?tz=Europe%2FLondon`)).body.connected, true);
   const db2 = new DatabaseSync(path.join(dir, "coach.sqlite"));
-  db2.prepare("UPDATE coach_trackers SET expires_at = ? WHERE client_id = ?").run("2000-01-01T00:00:00.000Z", clientId);
+  db2.prepare("UPDATE coach_tracker_keys SET expires_at = ? WHERE client_id = ?").run("2000-01-01T00:00:00.000Z", clientId);
   db2.close();
   assert.equal((await call("trainer", "GET", `/clients/${clientId}/tracker?tz=Asia%2FTokyo`)).body.connected, true, "renewed twice with the same key");
   assert.equal(svc.seen.filter(x => x.path === "/token" && x.form.refresh_token === "g-refresh-1").length, 2);

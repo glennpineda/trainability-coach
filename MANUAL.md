@@ -2316,6 +2316,15 @@ Coach deletes the key Oura gave it, for every trainer of theirs. They can
 also disconnect on their own page, or remove Trainability Coach in the Oura
 app.
 
+**Two trackers.** A client may connect two (5.8, *Two trackers at once*).
+The section is then headed with both (*Health trackers, Oura and Garmin*),
+and every reading says where it came from: *from Oura* beside a morning, a
+session's heart rate and a workout. A workout both recorded shows once,
+with *also on Oura*, never counted twice. Among the days before, a dashed
+mark shows where the mornings' source changed (*Garmin from Dec 28*), so a
+jump there isn't read as progress. **Stop reading them** stops both; only
+the client chooses which each reading comes from.
+
 ### 4.12 A client's nutrition
 
 On a client's **Nutrition** tab you set their **Daily targets** (how much to
@@ -4118,6 +4127,17 @@ and agree, and back. Once it is connected they see their own readiness and
 workouts, and **Disconnect Oura**. A workout the ring recorded that isn't
 one of their sessions has **Log it as a session**, to log it on their
 program with its day and times. See 4.11.
+
+**Two trackers at once.** Where this copy of Coach offers more than one
+tracker, **Connect another tracker** under their first adds a second, and
+both stay connected. The card is then **Your trackers**: each one listed
+with its own **Disconnect**, and **Which to use** with **Mornings from**
+(readiness, sleep and resting heart rate; at first the one connected first)
+and **Workouts from** (their own workouts and their heart rate in a
+session; at first a watch, since a ring reads heart rate poorly while
+lifting). Where the chosen one has nothing for a day or a session, the
+other fills in. Scores are never averaged: each maker works its own out
+differently.
 
 **The first time.** The first time they open it, a box says *Welcome to
 your page*: what each part is for (**Your program**, **Log this session**,

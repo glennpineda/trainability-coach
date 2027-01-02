@@ -715,6 +715,28 @@ const SCHEMA = [
     connected_at VARCHAR(32) NOT NULL,
     updated_at VARCHAR(32) NOT NULL
   )`,
+  /* Several trackers at once (Glenn, 2 Jan 2027: "What if the user decides to connect multiple devices (example oura
+     and garmin)", then "Build two trackers at once"): the keys of WHOOP, Fitbit and Garmin, one row a client and kind,
+     in place of coach_trackers (one row a client), whose rows migrate() moves here. Oura keeps its own, coach_oura. */
+  `CREATE TABLE IF NOT EXISTS coach_tracker_keys (
+    client_id VARCHAR(64) NOT NULL,
+    kind VARCHAR(10) NOT NULL,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    scopes TEXT NULL,
+    connected_via VARCHAR(10) NOT NULL DEFAULT 'me',
+    connected_at VARCHAR(32) NOT NULL,
+    updated_at VARCHAR(32) NOT NULL,
+    PRIMARY KEY (client_id, kind)
+  )`,
+  /* Which of them each kind of reading comes from (trackers.js): null is Coach's choice. */
+  `CREATE TABLE IF NOT EXISTS coach_tracker_use (
+    client_id VARCHAR(64) PRIMARY KEY,
+    mornings VARCHAR(10) NULL,
+    workouts VARCHAR(10) NULL,
+    updated_at VARCHAR(32) NOT NULL
+  )`,
   /* A client's nutrition (server/nutrition.js; Glenn, 29 Dec 2026: "Build it"): one row a client, its daily targets
      (kcal and grams, water in ml), what Coach IQ worked them out from (`basis`, JSON) and its habits (JSON, keys h1…);
      each habit's ticks, one row a day the client ticked it. */
@@ -1183,5 +1205,13 @@ export async function migrate() {
   for (const [table, cols] of INDEXES) {
     const name = indexName(table, cols);
     if (!await hasIndex(table, name)) await run(`CREATE INDEX ${name} ON ${table} (${cols.join(", ")})`);
+  }
+  /* One tracker a client (coach_trackers) to several (coach_tracker_keys): each row moved once, as it was. */
+  for (const r of await all(`SELECT * FROM coach_trackers`)) {
+    if (!await get(`SELECT 1 AS y FROM coach_tracker_keys WHERE client_id = ? AND kind = ?`, [r.client_id, r.kind])) {
+      await run(`INSERT INTO coach_tracker_keys (client_id, kind, access_token, refresh_token, expires_at, scopes, connected_via, connected_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [r.client_id, r.kind, r.access_token, r.refresh_token, r.expires_at, r.scopes, r.connected_via, r.connected_at, r.updated_at]);
+    }
+    await run(`DELETE FROM coach_trackers WHERE client_id = ?`, [r.client_id]);
   }
 }
