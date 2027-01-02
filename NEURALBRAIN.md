@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The ideas scout's batch of 2 Jan 2027, walked and ruled, into BRAINSTORM's Ideas** (2 Jan 2027; Glenn, pasting the batch, which the scout couldn't push: "Start with 1, then go in order, one at a time. For each: check the "Today" line against the code … check first whether Studio already has it to copy; show me a mock-up; then wait for my rulings", and at the end: "Yes, add the batch to BRAINSTORM")
+
+Build 1.0.403. Nothing built: the seven ideas are in BRAINSTORM.md, Ideas, directly under "_Not thought through yet._", each with its mock-up described and Glenn's ruling under **Ruled**, as the scout wrote them plus what the walk found. How each was walked: the "Today" line read against the code here; Studio's latest main read on Glenn's Mac (27cafc523) for anything to copy; a mock-up drawn as a page in Coach's own built CSS (dark look) and shot in the session's Chromium, sent to Glenn, then deleted from dist/.
+
+- **1, a program from a file**: Today right (two ways on New program; Billy reads PDFs, saves nothing; equipment-from-photos the steps to copy). Studio has no programs. Ruled paid (the Personal Trainer Assistant, build 1.0.385's "all of AI").
+- **2, Billy drafts the message**: Studio's **Write it for me** (PhoneMessages.jsx, Billy calls) is the one to copy. Ruled paid; Billy may read the last few messages; no label for clients (not ruled, the suggestion stands unless Glenn says).
+- **3, the weekly check-in**: Studio has nothing (its check-in is a visit; Weekly check a report). Ruled for every client now. Glenn added the week's sessions (one soreness question a logged session, Where? from the day's muscles, the example text from their own week) and "don't ask twice": found that Coach asks nothing the day after a session, but the log's How they came in asks sleep, energy, soreness and stress (src/lib/workout-log.js READINESS), so those answers stand in where given. The rule is written in full in BRAINSTORM.
+- **4, first questions**: Studio has a PAR-Q in its waiver (server/waiver-document.js, documents.js: the seven questions, intro, yes note, the amber line until Noted). Ruled Studio's PAR-Q only, not the PAR-Q+.
+- **5, Garmin**: ruled apply now. Garmin's overview page read (by a web-fetch agent): Personal is own data only, so Business Starter; its form, drawn by script, was read in the session's Chromium (nothing filled or sent) and every field answered for Glenn in /home/user/garmin-starter-application.md (not in the repo). Checking the privacy policy for it (Coach's /privacy goes to trnblt.com/privacy) found section 7 still saying Billy sends Oura readings to Anthropic, untrue since Billy lost tracker data. Section 7 was redrafted (Oura and Garmin, Studio named, Garmin data stored while connected and deleted on disconnect, no AI); Glenn published it and it was checked live, word for word, Effective Date 1/2/2027. Glenn's to do: send the form.
+- **6, saving with no signal**: Studio's offline kiosk check-ins (server/kiosk-offline.js) to copy. Ruled only the saving; Coach doesn't open offline.
+- **7, chair stand**: Studio has nothing. Ruled only "Below average for their age", no fall risk.
+
+Test run 4 (asked for before the batch, "Let's do a test run here like we do on Studio") was paused by Glenn before any agent started ("Pause this"); its start script is only in the session's scratchpad.
+
+Checks: check-docs. Files: BRAINSTORM.md, NEURALBRAIN.md, package.json, package-lock.json.
+
 **The Workout on-going card never over the bar: just above it and as wide, or beside the rail** (2 Jan 2027; Glenn, with a Studio screenshot of its In session bar over the side rail: "I just made sure the ongoing session on Studio card is aligned at the bottom and not covering the nav bar. The ongoing workout logging card here doesn't block the nav bar when it's both at the bottom and on the right side does it?")
 
 Build 1.0.402.

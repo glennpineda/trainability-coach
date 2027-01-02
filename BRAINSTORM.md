@@ -58,6 +58,148 @@ in that run's write-up._
 
 _Not thought through yet._
 
+- **Ideas scout, 2 Jan 2027** (weekly scheduled task; research and code reading only, nothing built or decided). Best
+  first. Walked with Glenn one by one on 2 Jan 2027: each "Today" line checked against the code, Studio looked at
+  first, a mock-up shown, and his ruling written under each as **Ruled**. None is built: each waits for "build it".
+  **Coaching**
+  1. *Bring in a program from a PDF, a photo or a spreadsheet* (trainers, above all
+     ones moving from another app). A third way to start on New program: Billy
+     reads the file, Coach IQ matches each exercise to the library, unsure ones
+     say "Check this", and nothing is made until the trainer taps Add. Why:
+     retyping old programs is the cost of switching (a judgement); Everfit
+     already turns text or PDF programs into a plan
+     (https://blog.everfit.io/everfit-vs-trainerize-vs-truecoach). Today: Billy
+     reads a PDF but changes nothing (server/billy.js); New program has two ways
+     to start (src/tabs/ProgramsTab.jsx). Equipment from photos has the same
+     steps to copy. Size M. Studio has nothing like it (no programs).
+     Mock-up: **Bring in a program** beside Build it with Coach IQ and Start from blank; choose the file (PDF, up to 6
+     photos, .xlsx or .csv) and who it is for, **Read the program**; each day's exercises matched with sets, reps and
+     weights, **Check this** on an unsure one (with what the file said), **Choose** on one not in the library, then
+     **Add the program**. The file is read, never kept.
+     **Ruled** (Glenn: "Part of the paid tier"): part of the paid Personal Trainer Assistant, as all AI is.
+  2. *Billy drafts the message* (trainers). "Draft with Billy" in a client's
+     conversation, and beside a name in Gone quiet on At a glance: a short
+     message from their sessions, goal and new bests, in the box to edit; the
+     trainer always sends. Why: trainers in Trainerize's 2026 survey name
+     admin and communication among their top uses of AI
+     (https://resources.trainerize.com/hubfs/2026%20State%20of%20the%20PT%20Industry%20Report%20by%20ABC%20Trainerize.pdf),
+     and Everfit offers AI replies. Today: Billy can't message a client
+     (server/billy.js, Hard rules), and Messages starts from an empty box
+     (src/tabs/MessagesTab.jsx). Tracker readings stay out, as settled. Size M.
+     Copy Studio's **Write it for me** (src/components/PhoneMessages.jsx, Billy calls: a pen beside the words, Billy
+     drafts them from the person's records, "Check it before he calls"). Mock-up: a pen beside the message button on
+     Gone quiet opens their conversation with the draft in the box; **Write it for me** above the box (**Write it
+     again** after), a line under it saying what Billy drafted it from and that it goes only when you tap Send.
+     **Ruled** (Glenn: "Yes, this is also part of the paid tier"): paid; Billy may read the last few messages of the
+     conversation to draft. No label for clients (the trainer edits and sends it as their own, as Studio's Billy calls
+     don't tell either), unless Glenn says otherwise.
+  3. *A weekly check-in* (clients who train between sessions, and their
+     trainer). A few taps on /me's Today on a day the trainer picks
+     (energy, sleep, how the week went, a line of their own), and
+     Check-ins to read on At a glance. Why: accountability, then check-ins and
+     progress tracking, rank third and fourth among the challenges in the same
+     Trainerize survey. Today: a client can send only sessions, habit ticks,
+     goal words and messages (server/trainer-summary.js says check-ins don't
+     exist). Consent: asked once on /me, saying what is kept and that the
+     trainer sees it; they can skip or stop. No score and no advice from it.
+     Size M. Studio has nothing like it (its "check in" is a visit; its Weekly check is a business report); "monthly
+     check-ins" were only named as a possible later add-on in docs/STUDIO-PROMPTS.md.
+     Mock-up: **Weekly check-in** on the client's Details (a switch, "Ask Sam how their week went", and the day);
+     **Your week** on /me's Today (**Send to Alex**, **Skip this week**, "Only Alex sees your answers"); **Check-ins this
+     week** on At a glance, with "Not yet" for those who haven't answered.
+     **Ruled** (Glenn: "Should be added for every client now"): for every client, now, not kept for the add-on. Then,
+     from his own idea ("if they are following a program, and we know what they did last week … we can focus the
+     sample text better like, 'legs felt very sore after legs day on Sunday'"): **Your sessions this week**, one card a
+     logged session named as in the program (*Day 1: Legs, Mon*), asking "The days after, were you sore?" (No, A
+     little, Very) and, after A little or Very, **Where?** from the muscles that day worked; a planned day not logged is
+     a line with **Log it now**; the week's single soreness question goes; the example in Anything else comes from
+     their own week (*e.g. Legs were very sore after Legs on Monday*); At a glance shows each session's answer and how
+     many planned sessions were logged. Kept in the weekly check-in, not asked the day after (Glenn: "Keep them in
+     weekly"). **Never ask twice** (Glenn: "Let's just be smart about it and get the answer when we can and don't ask
+     twice"; Coach asks nothing the day after a session, but the log's How they came in asks sleep, energy, soreness
+     and stress): soreness after a session is taken from the next session's How they came in when that was within
+     three days (that session left off the check-in's list; At a glance says *from how they came in on Thu*); sleep
+     and energy aren't asked when a session that week answered them (the trainer sees the sessions' answers instead);
+     the week overall and Anything else are always asked; anything skipped or not logged is asked. Check-in answers
+     never fill a session log.
+  4. *A new client's first questions* (trainers taking on a client). After Add
+     a client, a link to a few questions on /me: their goal, days a week, where
+     they train and with what, past injuries. The trainer confirms each answer
+     before it fills Goal, Limitations or a program's steps. Why: the same facts
+     are typed by the trainer today (a judgement on the time saved). Today: the
+     trainer writes limitations and sets the goal (src/clients/Limitations.jsx,
+     Goal.jsx). Consent: a line before the health question, which can be
+     skipped; any "yes" says to ask a doctor, never a verdict. Size M.
+     Studio has a PAR-Q, signed with its waiver (server/waiver-document.js PARQ_INTRO, PARQ_QUESTIONS, PARQ_YES_NOTE;
+     server/documents.js: an amber "Answered yes to N health questions" on the record and Today until **Noted**, and a
+     notice to the trainers). Mock-up: **Send the questions** after Add a client; **Before you start** on /me (goal,
+     days a week, where, injuries, then the PAR-Q, skippable, with Studio's note after a yes, **Send to Alex**); on the
+     record, each answer with its own button (**Set as goal**, **Add to limitations**, **Use in a program**, which
+     opens Build it with Coach IQ with them chosen) and Studio's amber line.
+     **Ruled** (Glenn: "Studio's PAR-Q only"): Studio's seven questions and its handling, copied as they are; not the
+     PAR-Q+. A Trainability Studio client has already answered Studio's with their waiver: reading that instead of
+     asking again would need a Studio route, to be asked about before touching Studio.
+  **Devices**
+  5. *Garmin* (clients with a Garmin watch and no ring). Workouts, heart rate
+     and sleep, shown where Oura's are. Access: a web app can read it, no phone
+     app needed. New applications reopened on 21 Oct 2026; a business applies
+     and Garmin approves. The Starter level only sends data as it arrives, with
+     no history, and is reported, not confirmed by Garmin, as free up to 1,000
+     users
+     (https://garminrumors.com/garmin-connect-developer-program-personal-starter-enterprise/,
+     https://openwearables.io/blog/garmin-connect-developer-program-reopened.md).
+     The form asks which AI services touch the data, and training AI on it is
+     barred, so it stays out of Billy. Consent: on Garmin's own page, as Oura's.
+     Today: three trackers in src/lib/trackers.js, only Oura offered;
+     server/tracker-core.js reads on demand, so data that is sent needs a new
+     way in and somewhere to keep it. Size L. Studio has no Garmin.
+     Mock-up: Garmin beside Oura under Connect a tracker on /me; on the record as Oura's (sleep, resting heart rate,
+     Body Battery, their own workouts), never given to Billy.
+     **Ruled** (Glenn: "Let's do it"): apply now; build once Garmin approves, and offer it after release (only Oura
+     until then). Garmin's own page (developer.garmin.com/gc-developer-program/overview): **Personal** is for one's own
+     data only, so Coach needs **Business, Starter** (push only, no history, "Limited" users), asked for on
+     garmin.com/en-US/forms/StarterGarminConnectDeveloperAccess; Enterprise (pull, a month or more of history,
+     unlimited users) is for later. Every field was answered for Glenn in the session (Coaching & Training Programs;
+     Personal Training & Coaching; Activity and Health APIs; 0-100 users; the overview, business model and third
+     parties: GoDaddy and Trainability Studio, no AI). The return address will be /api/garmin/callback, as every
+     tracker's. **Glenn's to do**: send the form (the company's details are his); tell Claude when Garmin answers.
+     The privacy policy (trnblt.com/privacy, where Coach's /privacy goes) was rewritten for it: section 7 now covers
+     Oura and Garmin, says Billy is never given tracker data (the old text still said Oura readings went to
+     Anthropic), names Studio, and says Garmin's data is stored while connected and deleted on disconnect. Glenn put
+     it live (Effective Date 1/2/2027), checked word for word. Optional, his: a line at the end of section 4's "AI and
+     voice providers", "Billy is never given health tracker data (see section 7)."
+  **Staying relevant**
+  6. *A workout saved with no signal* (/me and the session log). End workout in a
+     basement gym keeps the session on the phone, says "Saved on this phone,
+     sends when you're back", and sends it once by itself. Why: in 164 critical
+     reviews of ten coaching apps, crashes, freezes and lost work were the top
+     complaint, 35% (https://coachway.io/articles/what-clients-say-about-coaching-apps/,
+     by a competitor, so a pointer only). Today: the log is kept as typed for a
+     day, but saving shows an error until they try again
+     (src/programs/LogSession.jsx, src/lib/log-drafts.js), and the bar says it
+     "won't go through" (src/me/MeParts.jsx). Each log needs its own mark so it
+     is never saved twice. Size M. Copy Studio's offline check-in screen (server/kiosk-offline.js: kept on the kiosk
+     with its own time, sent when back online, each checked again as it arrives). Mock-up: **Saved on this phone** on
+     the summary; the bar says a logged session is kept on the phone and sent when the connection is back; a grey
+     **Waiting to send** card where the Workout on-going card sits, with **Try now**; "Day 1: Legs sent to Alex" when
+     it goes.
+     **Ruled** (Glenn: "Only the saving"): Coach doesn't open with no signal; public/push-sw.js keeps no pages, so
+     updates are never held back.
+  7. *Chair stand, for older clients* (the Tests tab, and Coach IQ). A new group,
+     Everyday strength, starting with the 30-second chair stand, with retest
+     reminders like the others; balance could follow. Why: ACSM authors wrote in
+     Oct 2026 that exercise for people on weight-loss medicines should aim at
+     function, such as stairs and getting off the floor
+     (https://acsm.org/hot-topic-three-years-later-obesity-medications-have-changed-has-the-exercise-profession/);
+     CDC's sheet gives below-average counts for ages 60 to 94
+     (https://www.nj.gov/humanservices/doas/forms/STEADI-Assessment-30Sec-508.pdf).
+     Today: eight tests, all heart and lungs or strength, none for everyday
+     movement (src/lib/fitness-tests.js), though Coach IQ already knows falls
+     risk. Size S. Studio has nothing like it. Mock-up: **Everyday strength** in Which test?, CDC's steps and the count
+     of full stands (needing their arms counts as 0), the result with **Below average for their age** and CDC's
+     figure for their age and sex; under 60, the count alone. CDC's figures to be checked against the sheet when built.
+     **Ruled** (Glenn: "Only below average for their age"): no word of fall risk, which is left to a doctor.
+
 - **The Program Store, and templates shared across the system.** (31 Dec 2026; Glenn: "In the future, we can submit
   the template as a system-wide template, let's make sure we keep the history of it (who made it)", then "We are not
   going to build this now, but we can have the setting for it, templates are the programs we can publish to the
