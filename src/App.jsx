@@ -8,6 +8,7 @@ import { PrintProgram } from "./programs/PrintProgram";
 import { ForcedPasswordScreen } from "./auth/ForcedPasswordScreen";
 import { SignInAgain } from "./auth/SignInAgain";
 import { LinkStudio } from "./auth/LinkStudio";
+import { OwnPageGo } from "./me/OwnPageGo";
 
 export default function App() {
   const { user, offline, expired, login, signedIn, signup, logout, signedOut, passwordChosen, chooseLook, chooseWide, profileSaved } = useAuth();
@@ -18,6 +19,9 @@ export default function App() {
   /* Linking started from Studio (auth/LinkStudio.jsx): after sign-in, before Coach itself. */
   const [linking, setLinking] = useState(() => /^\/link\/studio\/?$/.test(window.location.pathname));
   const linkedHome = useCallback(() => setLinking(false), []);
+  /* Their own training, from Studio's Coach card (me/OwnPageGo.jsx): after sign-in too. */
+  const [training, setTraining] = useState(() => /^\/training\/?$/.test(window.location.pathname));
+  const trainingDone = useCallback(() => setTraining(false), []);
   const look = lookOf(user);
   const lookKey = JSON.stringify(look);
   useEffect(() => {
@@ -39,6 +43,7 @@ export default function App() {
   /* Signed in with a temporary password: their own first, as Studio does. */
   if (user.mustChangePassword) return <ForcedPasswordScreen user={user} onDone={passwordChosen} onLogout={logout} />;
   if (linking) return <LinkStudio user={user} onHome={linkedHome} />;
+  if (training) return <OwnPageGo onCoach={trainingDone} />;
   /* A program printed for the client, in its own tab (programs/PrintProgram.jsx). */
   const print = /^\/print\/program\/([a-z0-9]+)$/.exec(window.location.pathname);
   if (print) return <PrintProgram id={print[1]} />;

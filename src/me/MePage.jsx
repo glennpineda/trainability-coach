@@ -623,6 +623,20 @@ export function MePage() {
     }, 200);
     return () => clearInterval(timer);
   }, [fromStudio, !!me?.client]);  // eslint-disable-line react-hooks/exhaustive-deps
+  /* A workout to log, from Studio's Coach card (/training?log=<day id>, me/OwnPageGo.jsx): opened at Start the workout?
+     once the page is in, on the program /me shows it on, and taken off the address. */
+  const [logFirst, setLogFirst] = useState(() => {
+    const d = new URLSearchParams(window.location.search).get("log");
+    if (d) { try { window.history.replaceState(null, "", "/me"); } catch { /* kept */ } }
+    return d;
+  });
+  useEffect(() => {
+    if (!logFirst || !me?.programs) return;
+    const p = me.programs.find(x => !x.earlier && x.days.some(d => d.id === logFirst));
+    const d = p?.days.find(x => x.id === logFirst);
+    if (p && d) { setTab("today"); setLogging({ program: { ...p, clientName: `${me.client.firstName} ${me.client.lastName}` }, day: d }); }
+    setLogFirst(null);
+  }, [logFirst, me]);
   const signedOut = () => { setLogging(null); setMe(null); };
   const signOut = async () => {
     try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ }

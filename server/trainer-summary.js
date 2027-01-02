@@ -2,6 +2,8 @@ import { all } from "./db.js";
 import { weeksOf, endOf } from "../src/lib/program-end.js";
 import { nutritionOf } from "./nutrition.js";
 import { asksOf } from "./workout-logs.js";
+import { oneRmText } from "../src/lib/one-rm.js";
+import { shownText, measureOf } from "../src/lib/measures.js";
 
 /*
  * What is waiting for a trainer in Coach, for Studio's Coach card (Glenn, 1 Jan 2027, Studio's server/coach-summary.js:
@@ -63,16 +65,8 @@ export async function summaryFor({ trainerId, clients, today, programEvery = nul
     const o = per.get(id);
     if (!p) { if (clients) o.noProgram = true; continue; }
     o.program = cut(p.name);
-    const shaped = { weeks: p.weeks == null ? null : Number(p.weeks), createdAt: p.created_at };
-    const weeks = weeksOf(shaped, programEvery);
-    const end = endOf(shaped, programEvery);
-    if (weeks) {
-      o.weeks = weeks;
-      const since = Math.floor((Date.parse(`${today}T12:00:00Z`) - Date.parse(p.created_at)) / DAY);
-      o.week = Math.min(weeks, Math.max(1, Math.floor(since / 7) + 1));
-    }
-    if (end) {
-      o.endsOn = end.toISOString().slice(0, 10);
+    Object.assign(o, lengthOf(p, programEvery, today));
+    if (o.endsOn) {
       if (o.endsOn <= today) ended.push(id);
       else if (o.endsOn < plus(today, 7)) ending.push(id);
     }
@@ -108,6 +102,61 @@ export async function summaryFor({ trainerId, clients, today, programEvery = nul
     ...list("habits", "Habits slipping", byName(slipping), "/clients?habits=slipping"),
   ];
   return { lists, clients: per };
+}
+
+/** A program row's length, the week it is in to `today`, and its end: `{ weeks, week, endsOn }`, each only when it ends. */
+export function lengthOf(p, programEvery, today) {
+  const shaped = { weeks: p.weeks == null ? null : Number(p.weeks), createdAt: p.created_at };
+  const weeks = weeksOf(shaped, programEvery);
+  const end = endOf(shaped, programEvery);
+  if (!weeks || !end) return {};
+  const since = Math.floor((Date.parse(`${today}T12:00:00Z`) - Date.parse(p.created_at)) / DAY);
+  return { weeks, week: Math.min(weeks, Math.max(1, Math.floor(since / 7) + 1)), endsOn: end.toISOString().slice(0, 10) };
+}
+
+/*
+ * The trainer's own training (Glenn, 1 Jan 2027: "a summary of the trainers own training here as well. What program,
+ * next workout to log, any progress info?"; Studio's docs/coach-card-self-mock.html), read from their own page
+ * (ensureSelf) as /me reads it. `programs`: what /me shows (with something to do), `rows` the same programs' rows (for
+ * their length), `logs` newest first. Week counted Monday to Sunday. The next workout is /me's Log next (MePage
+ * nextDayOf): the day after the last one logged on the current program, round to the first. Progress, up to three lines
+ * of at most 60 characters: the most improved lift's estimated 1RM and its gain (Your lifting's Most improved), habits
+ * kept of due this past week, and the last bodyweight change, `up` on good news (every habit kept; weight going the way
+ * the program's goal wants). The links go through /training, which signs them in to their own page first.
+ */
+export function selfOf({ programs, rows, logs, lifting, habits, weights, units, today, programEvery }) {
+  const p = programs.find(x => x.current && !x.earlier) || programs.find(x => !x.earlier);
+  if (!p) return { noProgram: true, url: "/training?start=1" };
+  const row = rows.find(r => r.id === p.id) || {};
+  const { weeks, week } = lengthOf(row, programEvery, today);
+  const days = p.days.filter(d => d.exercises.length);
+  const monday = plus(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7));
+  const last = logs.find(l => l.programId === p.id);
+  const at = last ? days.findIndex(d => d.id === last.dayId) : -1;
+  const next = days[at >= 0 ? (at + 1) % days.length : 0];
+  const progress = [];
+  const best = lifting?.improved?.[0];
+  if (best) {
+    const gain = units === "metric" ? `+${Math.round((best.toKg - best.fromKg) * 2) / 2} kg` : `+${Math.round((best.toKg - best.fromKg) * 2.20462262)} lb`;
+    const tail = ` ${oneRmText(best.toKg, units)} · ${gain}`;
+    progress.push({ text: `${String(best.name).slice(0, 60 - tail.length).trim()}${tail}`, up: true });
+  }
+  if (habits?.due) progress.push({ text: `Habits ${habits.kept} of ${habits.due}`, ...(habits.kept >= habits.due ? { up: true } : {}) });
+  if (weights?.length >= 2 && weights[0] !== weights[1]) {
+    const m = measureOf("weight");
+    const change = weights[0] - weights[1];
+    const by = shownText(m, Math.abs(change), units);
+    const good = (row.goal === "fat-loss" && change < 0) || ((row.goal === "muscle" || row.goal === "strength" || row.goal === "power") && change > 0);
+    progress.push({ text: `Bodyweight ${shownText(m, weights[0], units)} · ${change < 0 ? "−" : "+"}${by}`, ...(good ? { up: true } : {}) });
+  }
+  return {
+    program: cut(p.name), ...(weeks ? { week, weeks } : {}),
+    doneThisWeek: logs.filter(l => l.doneOn >= monday && l.doneOn <= today).length,
+    plannedThisWeek: days.length,
+    ...(next ? { next: { name: cut(next.name), exercises: next.exercises.length, url: `/training?log=${encodeURIComponent(next.id)}` } } : {}),
+    progress: progress.slice(0, 3),
+    url: "/training",
+  };
 }
 
 /** The keys Coach's Clients page can be filtered to, from a link's query (`?noprogram=1`, `?habits=slipping`). */

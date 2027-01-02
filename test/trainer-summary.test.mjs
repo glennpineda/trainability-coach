@@ -152,6 +152,43 @@ test("a linked trainer: only their clients, lists at 0 left out, names capped at
   assert.deepEqual(own.body.lists.find(l => l.key === "noprogram").ids.sort(), ["s3", "s4", "s5", "s8"]);
 });
 
+let logDay = "";
+test("self: left out with no own page; noProgram with none; program, week, next to log and progress", async () => {
+  assert.ok(!("self" in (await summary(A)).body), "no own page yet");
+  const as = await call("POST", "/me/as-self", null, trainerA);
+  const own = as.set.find(c => c.startsWith("cx_client="));
+  assert.ok(own, JSON.stringify(as.body));
+  assert.deepEqual((await summary(A)).body.self, { noProgram: true, url: "/training?start=1" });
+  const selfId = (await call("GET", "/self", null, trainerA)).body.client.id;
+  const r0 = await summary(A);
+  assert.ok(!(selfId in r0.body.clients) && !r0.body.lists.some(l => l.names.includes("Ria Dee")), "their own page is never one of their clients");
+  const b = await call("POST", "/programs/build", { clientId: selfId, aim: "muscle", days: [{ kind: "upper", minutes: 45 }, { kind: "lower", minutes: 45 }], level: "beginner", name: "Hypertrophy block" }, trainerA);
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  const me = (await call("GET", "/me", null, own)).body;
+  const [d1, d2] = me.programs[0].days;
+  const logged = await call("POST", "/me/sessions", { programId: me.programs[0].id, dayId: d1.id, doneOn: day(0), units: "imperial", entries: d1.exercises.map(e => ({ peId: e.id, done: true })), details: {} }, own);
+  assert.equal(logged.status, 200, JSON.stringify(logged.body));
+  for (const [n, w] of [[-9, 180], [-2, 178]]) {
+    const m = await call("POST", `/clients/${selfId}/measurements`, { units: "imperial", takenOn: day(n), values: { weight: w } }, trainerA);
+    assert.equal(m.status, 200, JSON.stringify(m.body));
+  }
+  const db = new DatabaseSync(path.join(dir, "coach.sqlite"));
+  db.prepare(`INSERT INTO coach_nutrition (client_id, trainer_id, trainer_name, mode, habits, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`)
+    .run(selfId, A, "Ria Dee", "full", JSON.stringify([{ key: "h1", name: "Sleep 8 hours", when: "daily", days: [], from: day(-10) }]), new Date().toISOString(), new Date().toISOString());
+  db.close();
+  const self = (await summary(A)).body.self;
+  assert.equal(self.program, "Hypertrophy block");
+  assert.equal(self.week, 1);
+  assert.ok(self.weeks >= 1);
+  assert.equal(self.doneThisWeek, 1);
+  assert.equal(self.plannedThisWeek, 2);
+  assert.deepEqual(self.next, { name: d2.name, exercises: d2.exercises.length, url: `/training?log=${d2.id}` }, "the day after the one logged");
+  assert.deepEqual(self.progress, [{ text: "Habits 0 of 7" }, { text: "Bodyweight 178 lb · −2 lb" }], "a muscle program losing weight isn't good news");
+  assert.equal(self.url, "/training");
+  assert.ok(self.progress.every(p => p.text.length <= 60));
+  logDay = d2.id;
+});
+
 /* /link/studio in a browser, where Chromium is installed (the cloud's, a Mac with Playwright) and the page is built. */
 let chromium = null;
 try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not here */ }
@@ -180,5 +217,23 @@ test("/link/studio: through sign-in to Studio's Link Coach; signed in, straight 
     await page.goto(`${base}/link/studio`);
     await page.waitForURL(`${base}/`, { timeout: 20000 });
     await page.getByText("At a glance").first().waitFor({ timeout: 20000 });
+  } finally { await browser.close(); }
+});
+
+test("/training: through sign-in to their own page at the workout to log; ?start=1 to Programs", { skip: !browserHere && "no Chromium or no dist/" }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto(`${base}/training?log=${logDay}`);
+    await page.fill("#login-email", "ria.summary@example.test");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.locator('input[type="password"]').fill("goodpassword");
+    await page.locator('input[type="password"]').press("Enter");
+    await page.waitForURL(`${base}/me`, { timeout: 20000 });
+    await page.getByText("Start the workout?").first().waitFor({ timeout: 20000 });
+    /* No program of their own: Programs, with a new one started for them. */
+    await page.goto(`${base}/training?start=1`);
+    await page.waitForURL(`${base}/`, { timeout: 20000 });
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("coach-tab")), "programs");
   } finally { await browser.close(); }
 });

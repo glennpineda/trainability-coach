@@ -1383,6 +1383,18 @@ opens Coach's **Clients** page showing only those clients:
 Studio's **Messages to answer** opens **Messages**, and a client's name on
 Studio opens that client's page in Coach.
 
+The card also shows **your own training** in Coach: your program and its
+week, how many workouts you have logged this week, the next one to log, and a
+few lines of progress, such as your most improved lift or your habits this
+week.
+
+- Tap the next workout to open your own page with it ready: *Start the
+  workout?* is on the screen. Tap **Start workout**.
+- With no program for yourself yet, Studio offers to start one. Tapping it
+  opens Coach's **Programs** page at **A new program**, for you.
+- If Coach asks you to sign in first, sign in. It goes on to the same place.
+- While it opens, the page says *Opening your training…*.
+
 ### 4.2 Reading the list
 
 ![Your clients](docs/images/05-clients.png)

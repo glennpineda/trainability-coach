@@ -22,6 +22,21 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**For Studio: the trainer's own training in the summary** (2 Jan 2027; Glenn, via Studio's prompt of 1 Jan 2027: "a summary of the trainers own training here as well. What program, next workout to log, any progress info?")
+
+Build 1.0.374.
+
+The rest of that prompt (the summary's lists and clients, /link/studio) was already built in 1.0.373; this adds `self` to `GET /api/client-link/trainer-summary`, in the shape Studio's `origin/coach-self` branch reads (`server/coach-summary.js` selfOf, `docs/coach-card-self-mock.html`): `{ program, week, weeks, doneThisWeek, plannedThisWeek, next: { name, exercises, url }, progress: [{ text, up }], noProgram, url }`. Studio keeps it only with a program or noProgram, cuts progress text at 60 characters and takes 3.
+
+How it was done:
+- `server/trainer-summary.js`: the program length maths moved into `lengthOf(p, programEvery, today)` (weeks, week, endsOn; the clients' part now uses it too). New `selfOf(...)`, pure: the program is the one /me shows as current (current and not earlier, else the first not earlier), from /me's own list (`myPrograms`, days with exercises only). No program: `{ noProgram: true, url: "/training?start=1" }`. Week counted Monday to Sunday: doneThisWeek is every log on the own page since Monday; plannedThisWeek the program's days with exercises. next is /me's Log next (MePage nextDayOf: the day after the last one logged on that program, round to the first), with its exercise count and url `/training?log=<day id>`. progress, in order: the most improved lift from Your lifting (`liftingFor` `improved[0]`), as "Bench Press 185 lb · +10 lb", up; "Habits N of M" from nutritionOf's week, up when all kept; "Bodyweight 178 lb · −2 lb" from the last two weights, up only when it goes the program goal's way (down for fat-loss; up for muscle, strength, power). Units are the trainer's.
+- `server/index.js` `selfSummary(trainerId, today)`: the self record (`coach_clients self = 1`, not archived) or nothing, so no own page yet leaves `self` out. Only on Studio's route, not on /api/summary.
+- The urls: Coach's /me is a client's page, signed in by cx_client, so a trainer coming from Studio has none. New path `/training` (`src/me/OwnPageGo.jsx`, in App.jsx after sign-in, so the sign-in page keeps the address as /link/studio does): `?start=1` sets coach-new-program to their own record and coach-tab to programs and opens Coach (At a glance's Your training does the same, Shell newProgramFor); otherwise POST /me/as-self (the account menu's My training page) and on to /me, with `?log=<day id>` carried. MePage reads `?log`, takes it off the address, and once the page is in opens Log session ("Start the workout?") on that day of the program /me shows it on, on Today. "Opening your training…" while it works; "Couldn't open it" with Back to Coach on an error.
+
+Checks: test/trainer-summary.test.mjs, 2 new tests (5 in all): self left out with no own page; noProgram once as-self has made it, and the own page never one of the clients; a built "Hypertrophy block" (2 days) with day 1 logged today, two weights (180 then 178) and a daily habit: program, week 1, doneThisWeek 1, plannedThisWeek 2, next day 2 with its url, progress ["Habits 0 of 7", "Bodyweight 178 lb · −2 lb" not up on a muscle program], url /training. In Chromium: /training?log= through sign-in lands on /me with Start the workout? on screen; /training?start=1 lands on Programs. Screenshots of both sent. check-docs, check-ui, build, npm test.
+
+Files: server/trainer-summary.js, server/index.js, src/me/OwnPageGo.jsx, src/App.jsx, src/me/MePage.jsx, test/trainer-summary.test.mjs, MANUAL.md, CHANGELOG.md, package.json, package-lock.json.
+
 **For Studio: a trainer's summary, and linking started from Studio** (1 Jan 2027; Glenn: "Coach: two things, both for Studio. 1. A trainer's summary, server to server. … 2. Start linking from Studio: /link/studio")
 
 Build 1.0.373. Studio's side, which Coach doesn't touch: its server/coach-summary.js asks for the summary with the client link's secret, keeps each trainer's answer a minute, and shows it on a Coach card (each list opening COACH_ORIGIN + its url) with a line on each client it names; a master turns the card on, and picks who sees it, under Business settings › Coach. Its Connect Coach button sends the trainer to COACH_ORIGIN/link/studio.
@@ -4539,6 +4554,18 @@ opens Coach's **Clients** page showing only those clients:
 
 Studio's **Messages to answer** opens **Messages**, and a client's name on
 Studio opens that client's page in Coach.
+
+The card also shows **your own training** in Coach: your program and its
+week, how many workouts you have logged this week, the next one to log, and a
+few lines of progress, such as your most improved lift or your habits this
+week.
+
+- Tap the next workout to open your own page with it ready: *Start the
+  workout?* is on the screen. Tap **Start workout**.
+- With no program for yourself yet, Studio offers to start one. Tapping it
+  opens Coach's **Programs** page at **A new program**, for you.
+- If Coach asks you to sign in first, sign in. It goes on to the same place.
+- While it opens, the page says *Opening your training…*.
 
 #### 4.2 Reading the list
 

@@ -2409,8 +2409,21 @@ app.get("/api/client-link/trainer-summary", linkRoute("client-link trainer summa
     if (keptIds.has(id) || (studioIds && !studioIds.has(id))) continue;
     perClient[id] = { ...o, url: `/clients/${encodeURIComponent(id)}` };
   }
-  res.json({ lists: out.lists.map(({ ids: _, ...l }) => l), clients: perClient });
+  const self = await selfSummary(trainerId, today);
+  res.json({ lists: out.lists.map(({ ids: _, ...l }) => l), clients: perClient, ...(self ? { self } : {}) });
 }));
+/* The trainer's own training (trainer-summary.js selfOf), from their own page as /me reads it; null with none yet. */
+async function selfSummary(trainerId, today) {
+  const c = await db.get(`SELECT * FROM coach_clients WHERE trainer_id = ? AND self = 1 AND archived = 0`, [trainerId]);
+  if (!c) return null;
+  const shown = (await myPrograms(c)).filter(p => p.days.some(d => d.exercises.length));
+  const rows = await db.all(`SELECT id, weeks, goal, created_at FROM coach_programs WHERE client_id = ? AND trainer_id = ? AND archived = 0`, [c.id, trainerId]);
+  const logs = await workoutLogs.logsOf(c.id, null);
+  const n = await nutrition.nutritionOf(c.id, today);
+  const weights = (await db.all(`SELECT weight FROM coach_measurements WHERE client_id = ? AND weight IS NOT NULL ORDER BY taken_on DESC, created_at DESC LIMIT 2`, [c.id])).map(r => Number(r.weight));
+  return trainerSummary.selfOf({ programs: shown, rows, logs, lifting: await progressOf.liftingFor({ logs, trainerId }),
+    habits: n.habits.length ? n.week : null, weights, units: await trainerSettings.unitsOf(trainerId), today, programEvery: await trainerSettings.programEveryOf(trainerId) });
+}
 /* The same lists for the signed-in trainer, for the Clients page a list's link opens (?noprogram=1 and the rest). */
 app.get("/api/summary", asSignedIn("GET /summary", async (req, res, user) => {
   const clients = (await myClients(req, user)).filter(c => !c.self && !c.archived);
