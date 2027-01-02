@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**The on-going workout's card at the foot of the screen beside the rail** (2 Jan 2027; Glenn, with a screenshot of his own page on the Duo, the card circled well above the foot: "Can we align this further down at the bottom of the screen?")
+
+Build 1.0.381.
+
+Why it was high: LiveWorkout's card sits `bottom` up from the foot, set by the page to clear the bottom bar (72px and the safe area on /me). Where the bar stands up as the rail at the bottom right (`SIDE_RAIL`: a phone on its side, the Duo's screens), there is no bar under it, so the gap was empty.
+
+How it was done: the card wears `cx-live-card`, and inside the rail's own media query in src/index.css (the same one that stands the bar up, so the two can't disagree) it goes to `bottom: max(12px, safe area)`, the rail's own foot, so the two line up, with `left: 10px` and `right` clear of the rail (72px plus `--rail-right`, as the page's own padding), width auto, still at most max-w-md and centred in that room. `!important` because the bottom is an inline style and the width a Tailwind class. The bottom bar's layout is untouched.
+
+Checks: screenshots in the running app with the log put away: 650 × 920 with touch (the Duo's rail), the card at the foot, level with the rail, clear of it; 390 × 844 (a phone), the card above the bar as before. Build, check-ui, check-docs, npm test.
+
+Files: src/programs/LiveWorkout.jsx, src/index.css, MANUAL.md (5.7, Going to another page while it goes on), CHANGELOG.md, package.json, package-lock.json.
+
 **Share my workout: a selfie with the workout written over it, for a Story or a post** (2 Jan 2027; Glenn: "When we are done with logging, on the end workout dialog (and also available on the workout session summary), are we able to have a button that can share a picture to their social media (square and story size). a sharing picture "frame" where we list what we did, workout summary facts etc, then we take a selfie and this frame goes on top of it? Does that make sense?", then "Can you mock it first?", then "Yes" to building it from the mock)
 
 Build 1.0.380.
@@ -6407,7 +6419,8 @@ program* lists each one, such as *Push-up · Push, Swapped for Wall push-up
 
 **Going to another page while it goes on.** Tap the **⌄** at the top right
 of the box. The box goes, and the workout keeps going: a blue card sits
-above the bottom bar on every page, with a green dot, *Workout on-going*,
+above the bottom bar on every page (at the foot of the screen, beside it,
+where the bar stands up at the right), with a green dot, *Workout on-going*,
 the day and the client (such as *Day A · Avery*), how far along it is (such
 as *2 of 4 exercises done*) and the clock. Tap the card to go back to the
 log, just as you left it. A rest that runs out while you're on another page

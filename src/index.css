@@ -573,6 +573,10 @@ select.cx-input { border-radius: 12px; }
     .cx-navwrap { flex-direction: column; width: 60px; max-width: none; padding: 10px 4px; border-radius: 30px; touch-action: pan-x; }
     .cx-navbtn { flex: none; width: 52px; height: 48px; min-width: 0; }
     .cx-app-scroll { padding-right: calc(72px + var(--rail-right)); }
+    /* The on-going workout's card (LiveWorkout.jsx), with no bar under it: down at the foot, level with the rail's
+       foot, in the room left of it (Glenn, 2 Jan 2027: "Can we align this further down at the bottom of the screen?"). */
+    .cx-live-card { bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important; left: 10px !important;
+      right: calc(72px + var(--rail-right)) !important; width: auto !important; }
   }
 
   /* Frost, Studio's (its theme.jsx, .iw-frost, .iw-frost-behind, .iw-soft;

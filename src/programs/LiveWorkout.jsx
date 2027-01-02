@@ -75,7 +75,7 @@ export function LiveWorkout({ self = false, load, units = "imperial", onSaved, o
       {mine && !mine.open && !opened && (
         <button type="button" onClick={open} data-live-card=""
           aria-label={`Workout on-going: ${mine.dayName}${mine.clientName && !mine.self ? `, ${mine.clientName}` : ""}, ${elapsedText(now - mine.since)}. Resume workout`}
-          className="fixed left-0 right-0 mx-auto w-[calc(100%-20px)] max-w-md flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left"
+          className="cx-live-card fixed left-0 right-0 mx-auto w-[calc(100%-20px)] max-w-md flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left"
           style={{ bottom, zIndex: 31, background: "var(--fill-cerulean)", color: "#fff", boxShadow: "0 10px 28px -8px rgba(0,0,0,.45)" }}>
           <span className="cx-live-dot" style={{ background: "#B8F0B2" }} aria-hidden="true" />
           <span className="min-w-0 flex-1">
