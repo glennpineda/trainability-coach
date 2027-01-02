@@ -57,3 +57,28 @@ export const sideWords = (counts) => Object.keys(counts).map(Number).sort((a, b)
 
 /** A weight as the boxes show it: 2 decimals at most, no trailing zeros. */
 export const weightShown = (v) => String(Math.round(v * 100) / 100);
+
+/* The plates last used for each total, on this phone (Glenn, 2 Jan 2027: "is there a way to remember the plates we
+   enter? The screenshot says 1x55 and 1x10 when it's actually 1x45 and 2x10"): the fewest plates is only a guess at
+   how a weight was loaded, so the way it was loaded last is kept, by unit and total ("lb|175" → the bar and counts), and
+   shown when the sheet opens on that weight again, for any set or exercise. The 40 newest are kept. */
+const LOADS_KEY = "coach-plates-loads";
+const store = () => (typeof localStorage === "undefined" ? null : localStorage);
+const loadsKept = () => { try { return JSON.parse(store()?.getItem(LOADS_KEY) || "{}") || {}; } catch { return {}; } };
+const loadKey = (unit, total) => `${unit}|${Math.round(Number(total) * 100) / 100}`;
+export function loadFor(unit, total) {
+  const k = loadsKept()[loadKey(unit, total)];
+  if (!k || !BARS[unit].includes(k.bar) || typeof k.counts !== "object") return null;
+  const counts = Object.fromEntries(Object.entries(k.counts).filter(([p, c]) => PLATES[unit].includes(Number(p)) && c > 0));
+  return Math.abs(totalOf(k.bar, counts) - Number(total)) < 0.01 ? { bar: k.bar, counts } : null;
+}
+export function keepLoad(unit, bar, counts) {
+  const total = totalOf(bar, counts);
+  if (!(total > 0)) return;
+  try {
+    const all = loadsKept(); const k = loadKey(unit, total);
+    delete all[k]; all[k] = { bar, counts };
+    const keys = Object.keys(all); for (const old of keys.slice(0, Math.max(0, keys.length - 40))) delete all[old];
+    store()?.setItem(LOADS_KEY, JSON.stringify(all));
+  } catch { /* not kept */ }
+}

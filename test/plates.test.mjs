@@ -38,3 +38,23 @@ test("totalOf counts both sides", () => {
   assert.equal(totalOf(45, { 45: 2, 2.5: 1 }), 230);
   assert.equal(totalOf(20, { 1.25: 1 }), 22.5);
 });
+
+test("the way a weight was loaded is remembered: 175 lb as 45 + 10 + 10, not the fewest plates (Glenn, 2 Jan 2027)", async () => {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)) };
+  const { loadFor, keepLoad } = await import("../src/lib/plates.js");
+  assert.deepEqual(platesFor(175, 45, "lb").counts, { 55: 1, 10: 1 }, "the fewest plates, with nothing kept");
+  assert.equal(loadFor("lb", 175), null);
+  keepLoad("lb", 45, { 45: 1, 10: 2 });
+  assert.deepEqual(loadFor("lb", 175), { bar: 45, counts: { 45: 1, 10: 2 } });
+  assert.deepEqual(loadFor("lb", "175"), { bar: 45, counts: { 45: 1, 10: 2 } }, "as the box gives it");
+  assert.equal(loadFor("kg", 175), null, "kept by unit");
+  assert.equal(loadFor("lb", 185), null, "only that total");
+  keepLoad("lb", 35, { 45: 1, 10: 2, 5: 1 });
+  assert.deepEqual(loadFor("lb", 175), { bar: 35, counts: { 45: 1, 10: 2, 5: 1 } }, "the last way wins");
+  for (let w = 100; w < 150; w += 1) keepLoad("lb", 0, { [w % 2 ? 1 : 2.5]: 1, 45: 1 }), 0;
+  assert.ok(Object.keys(JSON.parse(kept.get("coach-plates-loads"))).length <= 40, "40 at most");
+  kept.set("coach-plates-loads", "not json");
+  assert.equal(loadFor("lb", 175), null, "a spoilt store is nothing kept");
+  delete globalThis.localStorage;
+});

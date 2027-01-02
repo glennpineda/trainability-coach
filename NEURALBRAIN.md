@@ -22,6 +22,18 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Plates remembers how each weight was loaded** (2 Jan 2027; Glenn, with a screenshot of Plates on Incline barbell press, set 3, at 175 lb: "Also is there a way to remember the plates we enter? The screenshot says 1x55 and 1x10 when it's actually 1x45 and 2x10")
+
+Build 1.0.377.
+
+Why it happened: Plates opened on the set's weight and worked out its plates again with platesFor, fewest plates first. 175 lb on the 45 bar is 65 a side, and 55 + 10 is two plates where 45 + 10 + 10 is three, so what was loaded was lost.
+
+How it was done: src/lib/plates.js has `keepLoad(unit, bar, counts)` and `loadFor(unit, total)`. **Use** on a barbell keeps the bar and the plates in localStorage (`coach-plates-loads`), keyed by unit and total ("lb|175" → `{ bar: 45, counts: { 45: 1, 10: 2 } }`), the newest last, 40 at most. So it is remembered on that phone, for any set or exercise at that weight. It isn't kept per set because the way a gym's plates go on doesn't change with the exercise, and a per-set copy would have been lost when the log saved. Plates (src/programs/Plates.jsx) opens with the kept way when one matches the set's weight and unit (its bar too). Typing a weight with a kept way shows it, if the bar picked is the same. Switching lb/kg looks for a kept way in the other unit before working it out. A kept way is checked before use: its bar must be one of the unit's, its plates real, and its total the weight asked. A spoilt store counts as nothing kept.
+
+Checks: test/plates.test.mjs, new test (with a stand-in localStorage): fewest plates with nothing kept (55 + 10); kept 45 + 10 + 10 found for 175 and "175"; not for kg or 185; a later way wins; 40 at most; a spoilt store is nothing. In the running app (390 wide, dark): set 1 of Barbell front squat, 45 + 10 + 10 on the 45 bar, Use, then Plates opened again read *Each side: 45 + 10 + 10*; shown to Glenn. Build, check-ui, check-docs, npm test.
+
+Files: src/lib/plates.js, src/programs/Plates.jsx, test/plates.test.mjs, MANUAL.md (5.7, Plates, step 6), CHANGELOG.md, package.json, package-lock.json.
+
 **The set's boxes glow as the number pad closes** (2 Jan 2027; Glenn, with a screenshot of the pad over Incline barbell press, set 2: "When we press done here (or close this numeric pad), can you flash and glow the fields we just inputted in so our eyes goes back to that area?")
 
 Build 1.0.376.
@@ -6456,6 +6468,10 @@ weight of the plates you load:
    much is on each side. Tap **lb** or **kg** at the top right to work in
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
+6. The phone remembers how you loaded each weight. The next time **Plates**
+   opens on that weight, for any set or exercise, it shows the same bar and
+   plates, such as *Each side: 45 + 10 + 10* for 175 lb, instead of the
+   fewest plates (*55 + 10*). Typing that weight shows them too.
 
 **Weight.** On anything that isn't a barbell lift (dumbbells, a machine,
 a cable), the button opens **Weight**: one number to change.

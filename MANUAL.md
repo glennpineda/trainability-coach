@@ -3253,6 +3253,10 @@ weight of the plates you load:
    much is on each side. Tap **lb** or **kg** at the top right to work in
    the other.
 5. Tap **Use 185 lb for set 3** to put it in the set, or **Cancel**.
+6. The phone remembers how you loaded each weight. The next time **Plates**
+   opens on that weight, for any set or exercise, it shows the same bar and
+   plates, such as *Each side: 45 + 10 + 10* for 175 lb, instead of the
+   fewest plates (*55 + 10*). Typing that weight shows them too.
 
 **Weight.** On anything that isn't a barbell lift (dumbbells, a machine,
 a cable), the button opens **Weight**: one number to change.

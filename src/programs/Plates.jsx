@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { DialogShell } from "../chrome/DialogShell";
-import { PLATES, BARS, plateMatch, platesFor, totalOf, sideWords, weightShown } from "../lib/plates";
+import { PLATES, BARS, plateMatch, platesFor, totalOf, sideWords, weightShown, loadFor, keepLoad } from "../lib/plates";
 import { shownWeight } from "../lib/workout-log";
 
 /**
@@ -36,9 +36,11 @@ const offStyle = { background: "var(--chalk)", color: "var(--ink)", boxShadow: "
 export function Plates({ units, start, label, onUse, onClose, bw: bwAt = false, bodyKg = null, who = "", barbell = true }) {
   const logUnit = units === "metric" ? "kg" : "lb";
   const [unit, setUnit] = useState(logUnit);
-  const [bar, setBar] = useState(() => barKept(logUnit));
-  const fromTotal = (t, b, u) => platesFor(t, b, u)?.counts || {};
-  const [counts, setCounts] = useState(() => fromTotal(start, barKept(logUnit), logUnit));
+  /* The way this weight was loaded last, if it was; else the fewest plates on the bar kept. */
+  const [first] = useState(() => (Number(start) > 0 && loadFor(logUnit, start)) || null);
+  const [bar, setBar] = useState(() => first?.bar ?? barKept(logUnit));
+  const fromTotal = (t, b, u) => (Number(t) > 0 && loadFor(u, t)?.bar === b ? loadFor(u, t).counts : platesFor(t, b, u)?.counts || {});
+  const [counts, setCounts] = useState(() => first?.counts || fromTotal(start, barKept(logUnit), logUnit));
   const [typed, setTyped] = useState(String(start || ""));
   const [missed, setMissed] = useState(null);
   const [bw, setBw] = useState(!!bwAt);
@@ -65,6 +67,8 @@ export function Plates({ units, start, label, onUse, onClose, bw: bwAt = false, 
     const clean = v.replace(",", ".").replace(/[^\d.]/g, "").slice(0, 6);
     setTyped(clean);
     if (clean === "") { setCounts({}); setMissed(null); return; }
+    const k = loadFor(unit, clean);
+    if (k && k.bar === bar) { setCounts(k.counts); setMissed(null); return; }
     const r = platesFor(clean, bar, unit);
     if (!r) { setCounts({}); setMissed(`Less than the bar (${bar} ${unit}).`); return; }
     setCounts(r.counts);
@@ -73,8 +77,9 @@ export function Plates({ units, start, label, onUse, onClose, bw: bwAt = false, 
   const switchUnit = (u) => {
     if (u === unit) return;
     const t = u === "kg" ? total / LB_PER_KG : total * LB_PER_KG;
-    const b = barKept(u);
-    const r = platesFor(t, b, u);
+    const k = loadFor(u, Math.round(t * 100) / 100);
+    const b = k?.bar ?? barKept(u);
+    const r = k ? { counts: k.counts, total: totalOf(k.bar, k.counts) } : platesFor(t, b, u);
     setUnit(u); setBar(b);
     setCounts(r?.counts || {});
     setTyped(weightShown(r ? r.total : b));
@@ -113,7 +118,7 @@ export function Plates({ units, start, label, onUse, onClose, bw: bwAt = false, 
               Use BW{Number(added) > 0 ? ` + ${added} ${logUnit}` : ""}{label ? ` for ${label.split(" · ").pop()}` : ""}
             </button>
           ) : (
-            <button type="button" className="cx-btn-primary py-2.5 text-sm" onClick={() => onUse(barbell ? forLog : plainForLog, false)} data-plates-use="">
+            <button type="button" className="cx-btn-primary py-2.5 text-sm" onClick={() => { if (barbell) keepLoad(unit, bar, counts); onUse(barbell ? forLog : plainForLog, false); }} data-plates-use="">
               Use {barbell ? forLog : plainForLog || "0"} {logUnit}{label ? ` for ${label.split(" · ").pop()}` : ""}
             </button>
           )}
