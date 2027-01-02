@@ -41,7 +41,7 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
   const [{ units, measureEvery, programEvery, retestEvery, onlyCurrent }] = useMySettings();
   useEffect(() => {
     let live = true;
-    apiRequest("GET", "/payouts?quick=1").then(got => { if (live) setPayout(got); }).catch(() => {});
+    if (user.kind !== "personal") apiRequest("GET", "/payouts?quick=1").then(got => { if (live) setPayout(got); }).catch(() => {});
     return () => { live = false; };
   }, [user.id]);
   /* Payouts opened on arriving here from Stripe's form or after signing up (Shell's `start`). */
@@ -70,7 +70,9 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
   }, [open, user.id]);
   const waiting = invites?.invitations?.filter(i => i.state === "waiting").length || 0;
 
-  const role = user.isPrimary ? "Primary Master" : ROLE[user.role] || "Trainer";
+  /* A personal account (Glenn, 2 Jan 2027): no Payouts, Trainability link or Store profile, which are a trainer's. */
+  const personal = user.kind === "personal";
+  const role = user.isPrimary ? "Primary Master" : personal ? "Personal" : ROLE[user.role] || "Trainer";
   const contact = [user.email, user.phone && formatPhone(user.phone)].filter(Boolean);
   const pay = payout && STATUS_WORDS[payout.status];
 
@@ -112,25 +114,27 @@ export function SettingsTab({ user, onLogout, onUser, onOpen, chooseLook, push, 
 
       <SubjectRule />
 
-      <SettingsGroup title="Money">
-        <SettingsLine title="Payouts" icon={Landmark} onClick={() => setOpen("payouts")}
-          status={pay ? pay.label : "How you're paid for your work"}
-          on={payout && payout.status !== "not_started" ? payout.status === "payouts_on" : undefined}
-          problem={payout?.status === "needs_info"} />
-      </SettingsGroup>
+      {!personal && (
+        <SettingsGroup title="Money">
+          <SettingsLine title="Payouts" icon={Landmark} onClick={() => setOpen("payouts")}
+            status={pay ? pay.label : "How you're paid for your work"}
+            on={payout && payout.status !== "not_started" ? payout.status === "payouts_on" : undefined}
+            problem={payout?.status === "needs_info"} />
+        </SettingsGroup>
+      )}
 
       <SettingsGroup title="Sign in">
         <SettingsLine title="Account" icon={KeyRound} status="Password, Face ID or fingerprint" onClick={() => setOpen("account")} />
-        <SettingsLine title="Trainability account" icon={Link2} onClick={() => setOpen("link")}
-          status={user.studioLinked ? "Linked to Trainability Studio" : "Not linked"} on={!!user.studioLinked} />
+        {!personal && <SettingsLine title="Trainability account" icon={Link2} onClick={() => setOpen("link")}
+          status={user.studioLinked ? "Linked to Trainability Studio" : "Not linked"} on={!!user.studioLinked} />}
       </SettingsGroup>
 
-      <SettingsGroup title="Coaching">
+      <SettingsGroup title={personal ? "Training" : "Coaching"}>
         <SettingsLine title="Units and measurements" icon={Ruler} onClick={() => setOpen("units")}
           status={`${units === "metric" ? "Metric" : "Imperial"} · measurements ${measureEvery ? `every ${measureEvery} wk` : "off"} · new program ${programEvery ? `every ${programEvery} wk` : "off"} · retest ${retestEvery ? `every ${retestEvery} wk` : "off"}${onlyCurrent ? " · clients see only the current program" : ""}`} />
         {onOpen && <SettingsLine title="My equipment" icon={Dumbbell} status="Your places and what they have" onClick={() => onOpen("equipment")} />}
         {onOpen && <SettingsLine title="My exercises" icon={BookOpen} status="Your own exercises and the names you use" onClick={() => onOpen("exercises")} />}
-        <SettingsLine title="Store profile" icon={Store} status="Who you are on the Program Store" onClick={() => setOpen("store")} data-settings-store="" />
+        {!personal && <SettingsLine title="Store profile" icon={Store} status="Who you are on the Program Store" onClick={() => setOpen("store")} data-settings-store="" />}
       </SettingsGroup>
 
       {master && (

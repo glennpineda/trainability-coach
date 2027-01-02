@@ -126,7 +126,7 @@ const PART_CHOICES = [
   { key: "stretching", label: "Stretching", about: "Held stretches for the muscles the day worked." },
 ];
 
-export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMade, onSignedOut, template = false }) {
+export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMade, onSignedOut, template = false, personal = false }) {
   /* A new template (Program Templates): the same questions, with no client to choose. */
   const first = template ? "" : forClient && clients.some(c => c.id === forClient) ? forClient : clients.length === 1 ? clients[0].id : "";
   const [a, setA] = useState(() => ({
@@ -142,6 +142,8 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
   const [error, setError] = useState("");
   const client = clients.find(c => c.id === a.clientId);
   const firstName = client?.firstName || "them";
+  /* A personal account's own program (Glenn, 2 Jan 2027): asked of "you", not by their name. */
+  const me = personal && !!client?.self;
 
   /* Where they train starts at their gym in Studio, if they have one, else
      the trainer's first place; their level at what Coach IQ says (as the
@@ -162,7 +164,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
       setA(d => ({ ...d, level: o.level || o.fromTests?.level || d.level }));
     }).catch(() => { if (live) setKnown(null); });
     const c = clients.find(x => x.id === a.clientId);
-    setA(d => ({ ...d, name: !d.name || d.name.endsWith("'s program") ? `${c.firstName}'s program` : d.name }));
+    setA(d => ({ ...d, name: !d.name || d.name.endsWith("'s program") ? (personal && c.self ? "My program" : `${c.firstName}'s program`) : d.name }));
     return () => { live = false; };
   }, [a.clientId]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* The places can come after the client's gym was asked. */
@@ -181,7 +183,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
 
   /* The questions, in order: one a screen. */
   const steps = useMemo(() => [
-    ...(template ? [] : [{ key: "client", part: 0 }]), { key: "place", part: 0 },
+    ...(template || (personal && first) ? [] : [{ key: "client", part: 0 }]), { key: "place", part: 0 },
     { key: "aim", part: 1 }, { key: "extras", part: 1 },
     { key: "count", part: 2 },
     ...a.days.flatMap((_, i) => [{ key: "day", part: 2, day: i }, { key: "length", part: 2, day: i }]),
@@ -256,7 +258,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
   } else if (step.key === "place") {
     body = (
       <>
-        <Ask hint="Coach IQ only chooses what can be done there.">{template ? "Where will it be done?" : `Where does ${firstName} train?`}</Ask>
+        <Ask hint="Coach IQ only chooses what can be done there.">{template ? "Where will it be done?" : me ? "Where do you train?" : `Where does ${firstName} train?`}</Ask>
         <Cards label="Where they train" value={a.placeId} onPick={(id) => set("placeId", id)}
           options={[...placeList.map(p => ({ key: p.id, label: p.name, about: gym && p.id === gym.id ? `${firstName}'s gym in Studio.` : null })),
             { key: "", label: "Not chosen", about: "The equipment isn't checked." }]} />
@@ -319,7 +321,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
       </>
     );
   } else if (step.key === "level") {
-    const why = known && (known.level ? `Coach IQ: ${known.why}` : known.fromTests ? `Coach IQ: ${known.fromTests.why}` : `No programs for ${firstName} yet. What's their fitness level?`) || (template ? "Who is it for: a beginner, or someone further on?" : null);
+    const why = known && (known.level ? `Coach IQ: ${known.why}` : known.fromTests ? `Coach IQ: ${known.fromTests.why}` : me ? "No programs for you yet. What's your fitness level?" : `No programs for ${firstName} yet. What's their fitness level?`) || (template ? "Who is it for: a beginner, or someone further on?" : null);
     body = (
       <>
         <Ask hint={why}>How hard should it be?</Ask>
@@ -337,7 +339,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
     body = (
       <>
         <Ask hint={template ? `Coach IQ fills each day from these answers and ${place ? `the equipment at “${place.name}”` : "any equipment"}. You can change anything after, and fit it to each client when you use it.`
-          : `Coach IQ fills each day from these answers, ${firstName}'s earlier programs and 1RMs, and ${place ? `the equipment at “${place.name}”` : "any equipment"}. You can change anything after.`}>
+          : `Coach IQ fills each day from these answers, ${me ? "your" : `${firstName}'s`} earlier programs and 1RMs, and ${place ? `the equipment at “${place.name}”` : "any equipment"}. You can change anything after.`}>
           Ready to make it?
         </Ask>
         <label className="grid gap-1 text-xs mb-3" style={muted}>Name
@@ -358,7 +360,7 @@ export function ProgramSteps({ vocab, clients, places, forClient, onCancel, onMa
   const last = step.key === "review";
   return (
     <section ref={top} aria-label="A new program, step by step" style={{ scrollMarginTop: 72 }}>
-      <StepBar at={step.part} template={template} />
+      <StepBar at={step.part} template={template || (personal && !steps.some(s => s.key === "client"))} />
       {error && <p className="text-sm mb-3" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
       {body}
       {/* Studio's step footer (its SessionsSetup; CONTRIBUTING, Glenn 15 Nov

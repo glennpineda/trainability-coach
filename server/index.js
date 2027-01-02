@@ -521,9 +521,15 @@ async function studioAdd(req, user, f) {
  * text) and its refusals come back as they are. The answer is the trainer's
  * list again, with which client it was and what happened.
  */
+/* A personal account (someone who trains themselves; Glenn, 2 Jan 2027) has no clients, templates, payouts or
+   Trainability link: those are a trainer's, and it is told so. */
+const PERSONAL_NO = { error: "That's for trainer accounts. Yours is a personal account.", code: "personal_account" };
+const personalNo = (res, user) => (user?.kind === "personal" ? (res.status(403).json(PERSONAL_NO), true) : false);
+
 app.post("/api/clients", async (req, res) => {
   try {
     const user = await signedIn(req);
+    if (personalNo(res, user)) return;
     const b = req.body || {};
     /* A Coach account's client is kept in Coach (coach-clients.js). */
     if (user.coachAccount) {
@@ -689,6 +695,7 @@ app.post("/api/clients/lookup", asSignedIn("POST /clients/lookup", async (req, r
    rule for its payouts). A Coach account's country is the one it signed up
    with; a Trainability trainer says theirs when they start. */
 const payoutRoute = (what, fn) => asSignedIn(what, async (req, res, user) => {
+  if (personalNo(res, user)) return;
   try { await fn(req, res, user); } catch (err) {
     if (err.status && err.code) return res.status(err.status).json({ error: err.message, code: err.code });
     if (err?.type?.startsWith?.("Stripe")) {
@@ -3789,6 +3796,7 @@ const templateLists = async (user) => ({ templates: await programs.list(user.id,
 
 /* Save as a template (a client's program) or Save as a new template (a template): `{ name }`; answers the new one's id. */
 app.post("/api/programs/:id/template", asSignedIn("POST /programs/template", async (req, res, user) => {
+  if (personalNo(res, user)) return;
   const program = await programs.programOf(user.id, req.params.id);
   if (!program) return notFound(res);
   const name = String(req.body?.name || "").trim();
@@ -3816,6 +3824,7 @@ async function listingTemplate(req, res, user) {
   return program;
 }
 app.put("/api/programs/:id/store/listing", asSignedIn("PUT /programs/store/listing", async (req, res, user) => {
+  if (personalNo(res, user)) return;
   const program = await listingTemplate(req, res, user);
   if (!program) return;
   const out = storeListing.readListing(req.body || {}, program);
@@ -4879,6 +4888,7 @@ app.post("/api/link/start", async (req, res) => {
     const account = await coachAccount(req);
     if (!account) return res.status(401).json({ error: "Not signed in", code: "unauthenticated" });
     if (mustChoose(res, account)) return;
+    if (account.kind === "personal") return res.status(403).json(PERSONAL_NO);
     if (studioLink.open(account.studio_key)) return res.status(409).json({ error: "Your Trainability account is linked already.", code: "linked" });
     res.json({ url: await studioLink.start(account, STUDIO_PUBLIC) });
   } catch (err) {
@@ -4937,7 +4947,7 @@ app.delete("/api/link", async (req, res) => {
    makes theirs from their Studio password. Signed in at once. */
 app.post("/api/auth/signup", async (req, res) => {
   try {
-    const { name, email, password, remember, country, invite } = req.body || {};
+    const { name, email, password, remember, country, invite, kind } = req.body || {};
     if (slowDown(req, res, email)) return;
     accounts.counted(`ip:${req.ip}`);
     /* By invitation, for the email it was sent to; otherwise only while new accounts are open (invitations.js). */
@@ -4951,7 +4961,8 @@ app.post("/api/auth/signup", async (req, res) => {
     if ((await studioDoor(req, accounts.emailKey(email)))?.door === "password") {
       return res.status(409).json({ error: "That email already has a Trainability account. Log in with it instead.", code: "team_account" });
     }
-    const id = await accounts.createAccount({ name, email, password, country, kind: invited?.kind || "trainer" });
+    /* The kind: the invitation's, or what they chose (Glenn, 2 Jan 2027: "Yes, trainers and personal accounts"). */
+    const id = await accounts.createAccount({ name, email, password, country, kind: invited?.kind || (kind === "personal" ? "personal" : "trainer") });
     if (invited) await invitations.used(invited, id);
     const { token, maxAge } = await accounts.startSession(id, !!remember);
     res.append("Set-Cookie", sessionCookie(req, token, maxAge));

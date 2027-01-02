@@ -39,7 +39,7 @@ export function AccountMenu({ user, onLogout, onOpen, billy, push, pushState, se
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
   }, [open]);
 
-  const role = user.isPrimary ? "Primary Master" : ROLE[user.role];
+  const role = user.isPrimary ? "Primary Master" : user.kind === "personal" ? "Personal" : ROLE[user.role];
   const first = String(user.name || "").trim().split(/\s+/)[0];
   /* Notifications: the list of what you were sent lately (NotificationSheet; Studio's, Glenn, 25 Dec 2026, reviewing
      Getting around: "Notifications list"), its number on your picture and the row. The push on and off for this

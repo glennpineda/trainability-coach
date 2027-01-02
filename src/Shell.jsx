@@ -41,7 +41,9 @@ const TABS = [
 /* Messages is for a linked account's clients, and Billy's row is first in it (Glenn, 25 Dec 2026), so an account not
    linked has it too where Billy is here. */
 /* Messages for everybody since their clients kept in Coach read them on /me (review phase 6). */
-const tabsFor = () => TABS;
+/* A personal account (someone who trains themselves; Glenn, 2 Jan 2027: "Yes, trainers and personal accounts") has no
+   clients: At a glance, Programs and Messages (Billy's row). */
+const tabsFor = (user) => (user?.kind === "personal" ? TABS.filter(t => t.id !== "clients") : TABS);
 const PAGES = ["settings", "equipment", "exercises", "review", "installation"];
 const PRIMARY_PAGES = ["review", "installation"];
 const KEY = "coach-tab";
@@ -66,6 +68,12 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
   });
   useEffect(() => { try { sessionStorage.setItem(KEY, tab); } catch { /* not kept */ } }, [tab]);
   const clients = useClients(onSignedOut);
+  /* A personal account's programs are its own record's (the hidden "You", server/index.js /self): made on arrival, as
+     At a glance makes it, so Programs has it even opened first. */
+  useEffect(() => {
+    if (user.kind !== "personal") return;
+    apiRequest("GET", "/self").then(() => clients.refresh()).catch(() => {});
+  }, [user.kind, user.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const { refresh } = clients;
   /* When each was last asked for on a change of tab. */
   const asked = useRef({ clients: 0, unread: 0 });
@@ -212,10 +220,10 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
       <Header user={user} onLogout={onLogout} billy={billy} onOpen={open} push={pushing.push} pushState={pushing.pushState} setPushState={pushing.setPushState} />
       {/* Room at the end for the bar floating over it; over the hexagons. */}
       <main className="pb-32 relative z-[1]">
-        {tab === "home" && <HomeTab user={user} onOpen={open} clients={clients.clients} onClientsChanged={clients.refresh} unread={unread} onOpenProgram={openProgram} onOpenClient={openClient} onMessage={messageClient} onSignedOut={onSignedOut} />}
+        {tab === "home" && <HomeTab user={user} personal={user.kind === "personal"} onOpen={open} clients={clients.clients} onClientsChanged={clients.refresh} unread={unread} onOpenProgram={openProgram} onOpenClient={openClient} onMessage={messageClient} onSignedOut={onSignedOut} />}
         {tab === "clients" && <ClientsTab {...clients} onSignedOut={onSignedOut} onOpenProgram={openProgram} onNewProgram={newProgramFor}
           onMessage={messageClient} me={user.name} />}
-        {tab === "programs" && <ProgramsTab clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={sendProgram} />}
+        {tab === "programs" && <ProgramsTab personal={user.kind === "personal"} clients={clients.clients} billy={billy} onSignedOut={onSignedOut} onSend={sendProgram} />}
         {tab === "messages" && <MessagesTab key={opened} clients={clients.clients} onSignedOut={onSignedOut} onUnread={setUnread} billy={billy} />}
         {tab === "settings" && <SettingsTab user={user} onLogout={onLogout} onUser={onUser} onOpen={open} chooseLook={chooseLook} {...pushing}
           start={settingsStart} onStarted={() => setSettingsStart(null)} />}

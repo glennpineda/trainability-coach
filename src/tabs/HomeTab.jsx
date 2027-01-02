@@ -183,7 +183,7 @@ function Line({ icon: Icon, words, onClick, tone, first }) {
   );
 }
 
-export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpenProgram, onSignedOut, onClientsChanged, onMessage }) {
+export function HomeTab({ user, personal = false, onOpen, clients, unread = 0, onOpenClient, onOpenProgram, onSignedOut, onClientsChanged, onMessage }) {
   const [linked, setLinked] = useState(() => { try { const v = sessionStorage.getItem("cx-linked"); sessionStorage.removeItem("cx-linked"); return !!v; } catch { return false; } });
   const [asking, setAsking] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -214,7 +214,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
   useEffect(() => {
     let live = true;
     apiRequest("GET", "/programs").then(r => { if (live) setPrograms(r.programs || []); }).catch(err => { if (err.status === 401) onSignedOut?.(); });
-    apiRequest("GET", "/payouts?quick=1").then(r => { if (live) setPayout(r); }).catch(() => {});
+    if (!personal) apiRequest("GET", "/payouts?quick=1").then(r => { if (live) setPayout(r); }).catch(() => {});
     return () => { live = false; };
   }, [onSignedOut, paying]);
 
@@ -280,7 +280,8 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
     try { await apiRequest("PUT", `/clients/${client.id}/reminders`, { kind, muted: true }); onClientsChanged?.(); }
     catch (err) { if (err.status === 401) onSignedOut?.(); }
   };
-  const payoutsOn = payout?.configured;
+  /* A personal account is never paid (it has no clients): no Payouts lines. */
+  const payoutsOn = payout?.configured && !personal;
 
   /* Needs you now. */
   const needs = [
@@ -361,7 +362,7 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
                 {/* The program itself, not the record (Glenn, 30 Dec 2026: "if we click the program under your training that it
                     takes you directly to the program rather than your profile page"); with none yet, the record to make one. */}
                 <Line icon={Dumbbell} first onClick={() => (p && onOpenProgram ? onOpenProgram(p.id) : onOpenClient(meRec.id))}
-                  words={p ? <><strong className="font-medium">{p.name}</strong> <span style={{ color: "var(--iron)" }}>· {runsWords(p, programEvery)}</span></> : <span style={{ color: "var(--iron)" }}>No program yet: give yourself one, as for a client</span>} />
+                  words={p ? <><strong className="font-medium">{p.name}</strong> <span style={{ color: "var(--iron)" }}>· {runsWords(p, programEvery)}</span></> : <span style={{ color: "var(--iron)" }}>{personal ? "No program yet: make one on Programs" : "No program yet: give yourself one, as for a client"}</span>} />
                 <Line icon={Ruler} onClick={() => onOpenClient(meRec.id)}
                   words={<span style={{ color: due ? "var(--ember)" : "var(--iron)" }}>{meRec.lastMeasuredOn ? `Measured ${weeksWords(weeksSince(`${meRec.lastMeasuredOn}T00:00:00`))}${due ? ": due" : ""}` : "Never measured"}</span>} />
                 {lifting && (() => {
@@ -378,17 +379,25 @@ export function HomeTab({ user, onOpen, clients, unread = 0, onOpenClient, onOpe
                   );
                 })()}
               </div>
-              <div className="px-4 pb-3 pt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <button type="button" className="cx-btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5" disabled={opening} aria-busy={opening}
-                  onClick={async () => { setOpening(true); try { await openOwnPage(); } catch { setOpening(false); } }} data-own-page-card="">
-                  <UserRound size={15} aria-hidden="true" /> {opening ? "Opening…" : "My training page"}
+              {/* One row, sharing its width (Glenn, 2 Jan 2027: "Let's make those two buttons fit one row. Shorten the button
+                  texts if needed on smaller screens"): the short words on a phone. */}
+              <div className="px-4 pb-3 pt-1 flex items-center gap-2">
+                <button type="button" className="cx-btn-primary flex-1 min-w-0 px-3 py-2 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap" disabled={opening} aria-busy={opening}
+                  onClick={async () => { setOpening(true); try { await openOwnPage(); } catch { setOpening(false); } }} data-own-page-card="" aria-label="My training page">
+                  <UserRound size={15} className="flex-none" aria-hidden="true" />
+                  {opening ? "Opening…" : <><span className="sm:hidden">My page</span><span className="hidden sm:inline">My training page</span></>}
                 </button>
-                <button type="button" className="cx-link text-sm" onClick={() => onOpenClient(meRec.id)}>Programs and measurements</button>
+                {/* Your own client record, its programs, measurements, goals and progress: a secondary button, named for what it
+                    opens (Glenn, 2 Jan 2027: "Should we make this a secondary button instead of a link? … Should we rename it"). */}
+                <button type="button" className="cx-btn-row flex-1 min-w-0 px-3 py-2 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap" onClick={() => onOpenClient(meRec.id)} data-own-record="" aria-label="My client record">
+                  <ClipboardList size={15} className="flex-none" aria-hidden="true" />
+                  <span className="sm:hidden">My record</span><span className="hidden sm:inline">My client record</span>
+                </button>
               </div>
             </section>
           );
         })()}
-        {ready && (
+        {ready && !personal && (
           <section className="cx-card cx-panel cx-frost-behind" aria-label="Your clients" data-your-clients="">
             <div className="px-4 pt-3 flex items-center gap-2">
               <h2 className="text-lg font-semibold">Your clients</h2>

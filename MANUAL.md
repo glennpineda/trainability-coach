@@ -197,25 +197,30 @@ step:
 *or*, tap **Training with Trainability?** It opens your
 own page in Trainability Studio, where you sign in with a code.
 
-**A Coach account.** A trainer who isn't on Trainability's team can make a
-Coach account of their own. If the email has no trainer account, the box
-says *There's no trainer account for … yet.* and *If you're a trainer, make
-your Coach account now. It's free.*
+**A Coach account.** Anyone can make a Coach account of their own: a trainer
+who isn't on Trainability's team, or someone who trains themselves. If the
+email has no account, the box says *There's no Coach account for … yet.* and
+*Make your Coach account now, as a trainer or to train yourself. It's free.*
 
 1. Tap **Create a Coach account**. The box shows *Create your Coach account*.
-2. Type **Your name**. Your **Email** is there already (tap **Use a different
+2. Under **Which are you?**, tap **I'm a trainer** (*I design programs for
+   clients*) or **I train myself** (*I plan and log my own workouts*). The
+   second makes a **personal account** (see *A personal account*, below).
+   Type **Your name**. Your **Email** is there already (tap **Use a different
    email** to change it).
 3. Type a password in **Choose a password**: at least 8 characters.
 4. Choose your **Country of residence**: where you live and pay tax. It may
    already show the country your phone or computer is set to; change it if
    that isn't where you live. It decides how you are paid (see *Payouts*,
-   in 3.5).
+   in 3.5). For a personal account it says only *Where you live.*
 5. Tick **Keep me logged in** if this is your own phone or computer.
 6. Tap **Create account**. It says **One moment…**, then you are signed in,
    and a box opens: **Set up payouts**. Set them up now, or tap **Set up
-   later** (see *Payouts*, in 3.5).
+   later** (see *Payouts*, in 3.5). A personal account isn't paid, so it
+   opens straight on At a glance.
 
-With no name it says *Type your name.*; with a password shorter than 8
+With neither chosen it says *Choose which you are: a trainer, or training
+yourself.*; with no name it says *Type your name.*; with a password shorter than 8
 characters, *Your password needs at least 8 characters.*; with no country,
 *Choose your country of residence.*
 
@@ -229,7 +234,9 @@ Trainability Coach*).
 
 1. Tap **Create your account** in the email. Coach opens on *Create your Coach
    account*, with *… invited you as a trainer.* (or *… invited you to train
-   with Coach.*), your email filled in and your name if they typed it.
+   with Coach.*), your email filled in and your name if they typed it. The
+   invitation says which kind of account it makes, so **Which are you?**
+   isn't asked.
 2. Carry on from step 3 above.
 
 The link is only for the email it was sent to, works once, and lasts 14 days.
@@ -237,6 +244,23 @@ A link that has expired, was cancelled or was already used says *This
 invitation has expired or was already used. Ask whoever sent it for a new
 one.* It works even when new accounts are closed. **Use a different email**
 leaves the invitation.
+
+**A personal account.** For someone who trains themselves, with no clients.
+It has everything for your own training, and nothing that is a trainer's:
+
+- The bar at the bottom has **At a glance**, **Programs** and **Messages**
+  (Billy), with no **Clients**.
+- At a glance shows **Your training** (3.4) and **Follow up**, with no **Your
+  clients** and no Payouts lines.
+- **Programs** lists your own programs, with no **Templates** tab. **New
+  program** makes one for you: the questions start at *Where do you train?*
+  (no *Who is this program for?*), and a program's **More** menu has no
+  **Copies**.
+- Settings has no **Payouts**, **Trainability account**, **Store profile** or
+  **Invitations**; its group is called **Training**, and your account says
+  **Personal**.
+- Anything a trainer's account does that reaches a personal account says
+  *That's for trainer accounts. Yours is a personal account.*
 
 Next time, type your email, tap **Continue**, and the password step opens as
 in steps 5–7 above. (If someone made a Coach account with the same email in
@@ -568,7 +592,7 @@ putting you on your Clients list. The card shows:
 - When you were last measured, such as *Measured 3 weeks ago*, in red with
   *: due* once your **Measurements every** (3.5) says so, or *Never
   measured*.
-- **My training page**: opens your own page, the one your clients see (/me),
+- **My training page** (on a phone, **My page**): opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
   client does. The top says *COACH • Training*, so you know it's your own
@@ -576,7 +600,7 @@ putting you on your Clients list. The card shows:
   first row of the menu. The same row is there on any /me page opened in a
   browser that is signed in to Coach as you, such as your page as another
   trainer's client on the same email.
-- **Programs and measurements**: opens your own record, like a client's, with
+- **My client record** (on a phone, **My record**), beside it: opens your own record, like a client's, with
   its Programs, Measurements, Photos and other tabs. Under your name it says
   *Your own training. Only you see it; your details come from Settings.* It
   has no Archive and no Message, and your name, email and phone are changed
@@ -651,7 +675,7 @@ Clients, Programs and Messages are on the bar at the bottom (3.3).
 2. The menu shows, one line each:
    - **Your name**, and what kind of account you have:
      **Trainer**, **Admin**, **Master**, **Primary Master** or **Front desk** —
-     the same as in Studio. An Admin, Master or Primary Master account says
+     the same as in Studio — or **Personal** for a personal account (2.1). An Admin, Master or Primary Master account says
      so on a small shield badge: gold with a sparkle for the Primary Master,
      paler gold for a Master, blue for an Admin.
    - **Notifications** — the notifications Coach sent you lately (see
@@ -4738,6 +4762,11 @@ seen by every trainer of that client (4.7 to 4.10).
 | Ask Billy (chapter 6), when he is set up | ✅ | ✅ | ✅ |
 | Switch to Studio from the apps panel (3.2) | ✅ | ✅ | ❌ |
 | Link to a Trainability account (3.5) | ❌ | ❌ | ✅ |
+
+A **personal account** (2.1) has none of this table's trainer's parts: no
+clients, templates, Payouts, Store profile, invitations or Trainability
+link. It has its own programs, logging, measurements and goals (3.4, Your
+training), My equipment and My exercises, Billy, and Notifications.
 
 The Primary Master is the one Master account Studio names as such. Once a
 Coach account is linked to a Trainability account (2.1), it is that

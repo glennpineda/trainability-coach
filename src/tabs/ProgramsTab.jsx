@@ -98,7 +98,7 @@ function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive, onLog }) {
   );
 }
 
-export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
+export function ProgramsTab({ clients, billy, onSignedOut, onSend, personal = false }) {
   const [data, setData] = useState(null);
   const [openId, setOpenId] = useState(() => { try { return sessionStorage.getItem("coach-program") || null; } catch { return null; } });
   const [made, setMade] = useState("");
@@ -114,7 +114,8 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
   /* Programs, or Program Templates (Glenn, 30 Dec 2026: "From the "Program Templates" list, we can assign/copy the
      program to a client"), on a tab of their own, remembered for the session. */
   const [view, setView] = useState(() => { try { return forClient ? "programs" : sessionStorage.getItem("coach-programs-view") || "programs"; } catch { return "programs"; } });
-  const tpl = view === "templates";
+  /* A personal account: its own programs only, no templates (Glenn, 2 Jan 2027). */
+  const tpl = !personal && view === "templates";
   useEffect(() => { try { sessionStorage.setItem("coach-programs-view", view); } catch { /* not kept */ } }, [view]);
   /* The answers to the first step, what kind of program, until the second is saved. */
   const [kind, setKind] = useState(null);
@@ -267,7 +268,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
             {!data ? "Loading…" : tpl ? `${plural((data.templates || []).length, "template")}${awayCount ? ` · ${awayCount} archived` : ""}`
               : `${plural(data.programs.length, "program")}${(data.putAway || []).length ? ` · ${data.putAway.length} archived` : ""}`}
           </p>
-          {!making && data && (
+          {!making && data && !personal && (
             <div className="mt-3" data-programs-view="">
               {/* Grey, Studio's second tab look (Glenn, 1 Jan 2027: "the tab on this page should be the secondary
                   color"): the bottom bar is the one lit row. */}
@@ -278,7 +279,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
         </div>
       )}
       {openId && data ? (
-        <Designer key={openId} id={openId} goals={data.goals} vocab={data} billy={billy} clients={active} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); setFresh(null); load(); }}
+        <Designer key={openId} id={openId} personal={personal} goals={data.goals} vocab={data} billy={billy} clients={active} onSignedOut={onSignedOut} onSend={onSend} onBack={() => { setOpenId(null); setMade(""); setFresh(null); load(); }}
           startEditing={fresh === openId} notice={made}
           onOpen={(next, words, o) => { setMade(words); if (o && typeof o.template === "boolean") { setView(o.template ? "templates" : "programs"); setShowPutAway(false); } setOpenId(next); load(); }} />
       ) : browsing ? (
@@ -287,6 +288,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
         <>
           <p className="text-sm mb-4" style={muted}>
             {tpl ? "Programs you keep to use for any client. Use one for a client and Coach IQ fits it to them; kept in step, what you change in the template is offered to their program. Only you see your templates."
+              : personal ? "Your own programs, day by day. Coach IQ checks each one as you build it and suggests what could come next. Only you see them."
               : "Programs you design for your clients, day by day. Coach IQ checks each one as you build it and suggests what could come next. Only you see your programs."}
           </p>
           {tpl && !making && (
@@ -299,7 +301,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
             /* The frosted frame of the lists (calm look). */
             <section className="cx-card cx-panel cx-frost-behind p-4 mb-4">
               <h2 className="cx-display text-xl mb-3">{tpl ? "A new template" : "A new program"}</h2>
-              {active.length === 0 && !tpl ? (
+              {active.length === 0 && !tpl && !personal ? (
                 <div className="grid gap-3">
                   <p className="text-sm" style={muted}>You have no clients yet. Add them on the Clients page first.</p>
                   <button type="button" className="cx-quiet py-2 text-sm justify-self-start px-4" onClick={stopMaking}>Cancel</button>
@@ -323,14 +325,14 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
                     <button type="button" className="cx-quiet py-2 text-sm justify-self-center px-4" onClick={stopMaking}>Cancel</button>
                   </div>
                 ) : way === "iq" ? (
-                  <ProgramSteps vocab={data} clients={active} places={places} forClient={forClient} onSignedOut={onSignedOut} template={tpl}
+                  <ProgramSteps vocab={data} clients={active} places={places} forClient={personal ? selfId : forClient} onSignedOut={onSignedOut} template={tpl} personal={personal}
                     onCancel={stopMaking}
                     onMade={(p) => { stopMaking(); openNew(p.id); load(); }} />
                 ) : !kind ? (
                   <KindForm vocab={data} onCancel={stopMaking} onNext={setKind} />
                 ) : (
                   <DetailsForm key={kind.kind} clients={tpl ? undefined : active} goals={data.goals || []} places={places} busy={busy} word="Start designing"
-                    initial={{ goal: data.kinds.find(k => k.key === kind.kind)?.goal, ...(forClient && active.some(c => c.id === forClient) ? { clientId: forClient, name: `${active.find(c => c.id === forClient).firstName}'s program` } : {}) }}
+                    initial={{ goal: data.kinds.find(k => k.key === kind.kind)?.goal, ...(personal && selfId ? { clientId: selfId, name: "My program" } : forClient && active.some(c => c.id === forClient) ? { clientId: forClient, name: `${active.find(c => c.id === forClient).firstName}'s program` } : {}) }}
                     onBack={() => setKind(null)} onCancel={stopMaking} onSave={create} />
                 )}
             </section>
@@ -338,7 +340,7 @@ export function ProgramsTab({ clients, billy, onSignedOut, onSend }) {
           {/* While a new program is being made, only its questions. */}
           {!making && data && (
             <>
-              <SearchBox id="program-search" label={tpl ? "Search templates" : "Search programs"} value={query} onChange={setQuery} placeholder={tpl ? "Search by template" : "Search by program or client"} />
+              <SearchBox id="program-search" label={tpl ? "Search templates" : "Search programs"} value={query} onChange={setQuery} placeholder={tpl ? "Search by template" : personal ? "Search by program" : "Search by program or client"} />
               <div className="cx-card cx-panel cx-frost-behind overflow-hidden">
                 {/* Archived only once something is (Studio: a list with nobody in it gets no tab). */}
                 {(awayCount > 0 || showPutAway) && (

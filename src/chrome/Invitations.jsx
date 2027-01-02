@@ -20,10 +20,10 @@ const STATE = {
 };
 
 /** The choice of kind, the Designer's cards (its "What kind of program"). */
-export function KindChoice({ value, onChange, label = "Kind of account" }) {
+export function KindChoice({ value, onChange, label = "Kind of account", items = KINDS }) {
   return (
     <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={label}>
-      {KINDS.map(k => (
+      {items.map(k => (
         <button key={k.key} type="button" role="radio" aria-checked={value === k.key} onClick={() => onChange(k.key)} data-kind={k.key}
           className="text-left rounded-xl p-3 border"
           style={value === k.key ? { borderColor: "var(--cerulean)", background: "var(--accent-soft)" } : { borderColor: "var(--iron-line)" }}>

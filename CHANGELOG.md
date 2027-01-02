@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- Personal accounts, for someone who trains themselves: chosen at sign-up (I'm a trainer / I train myself) or by an invitation. Their own programs, logging and progress, with no clients, templates, Payouts, Store profile or Trainability link.
+
 - New accounts: the Primary Master can close sign-up on Installation. Invitations by email (Settings › Invitations) still make an account, a trainer's or a personal one; masters send them, and trainers too when Installation allows it.
 
 - Share my workout: the Square picture is square on an iPad, no longer stretched tall.

@@ -21,7 +21,9 @@ test("the account menu is Studio's short one; the rest are lines on Settings", (
   for (const t of ["Payouts", "Account", "Trainability account", "Units and measurements", "My equipment", "My exercises", "Notifications", "Accessibility"]) {
     assert.match(page, new RegExp(`title="${t}"`), `${t} is a line on Settings`);
   }
-  for (const g of ["Money", "Sign in", "Coaching", "Messages", "App"]) assert.match(page, new RegExp(`<SettingsGroup title="${g}">`));
+  for (const g of ["Money", "Sign in", "Messages", "App"]) assert.match(page, new RegExp(`<SettingsGroup title="${g}">`));
+  /* Training for a personal account (2 Jan 2027). */
+  assert.match(page, /<SettingsGroup title=\{personal \? "Training" : "Coaching"\}>/);
 });
 
 /* Through the real server: a Coach account saves it, and keeps its Light beside it. */

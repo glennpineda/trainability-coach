@@ -759,7 +759,7 @@ export function MePage() {
           <MeNutrition trainerName={me.self ? null : me.trainerName} onSignedOut={signedOut}
             empty={(
               <div className="cx-card p-4 sm:p-5" data-me-food-empty="">
-                <p className="text-sm" style={muted}>{me.self ? "You haven't set yourself any habits or daily targets yet. In Coach, open Programs and measurements, then Nutrition."
+                <p className="text-sm" style={muted}>{me.self ? "You haven't set yourself any habits or daily targets yet. In Coach, open My client record on At a glance, then Nutrition."
                   : `${me.trainerName || "Your trainer"} hasn't set you any habits or daily targets yet.`}</p>
               </div>
             )} />

@@ -22,6 +22,24 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Personal accounts: for someone who trains themselves** (2 Jan 2027; Glenn: "i just noticed that the signup process is leaning towards trainers. Are regular people also able to create profiles and access their workout programs that they purchase from the store? Or should we let them build their own workouts (without Coach IQ — unless is a paid subscription)?", then "Yes, trainers and personal accounts", then "Trainers too, then build it")
+
+Build 1.0.388. Part two of the plan Glenn approved: "Sign-up starts with **I'm a trainer** or **I train myself**… A personal account gets no Clients, Templates or Studio link. It opens on their own training: programs, logging, progress, goals and Store programs." Coach IQ stays on for now: which parts become the paid Personal Trainer Assistant was noted in 1.0.385 and isn't built.
+
+Studio first: it has no such account (its members sign in with a code and never make programs), so this is Coach's own, built on what Coach already had: the trainer's own hidden record ("You", `/self`, Your own training), which a personal account uses as its only client.
+
+How it works:
+- The kind is on the account (coach_accounts.kind, 1.0.387). Sign-up takes `kind`: "personal", or a trainer's for anything else; an invitation's kind wins. `asUser` carries it.
+- The server refuses a trainer's routes to a personal account with one message, *That's for trainer accounts. Yours is a personal account.* (403, `personal_account`; `personalNo` in server/index.js): adding a client, every Payouts route (in `payoutRoute`), saving a program as a template, a program's Store listing, and linking a Trainability account. Invitations were already refused (`mayInvite`).
+- Sign-in page (auth/LoginScreen.jsx): *There's no Coach account for … yet.* and *Make your Coach account now, as a trainer or to train yourself. It's free.*; the form starts with **Which are you?**, **I'm a trainer** (*I design programs for clients*) or **I train myself** (*I plan and log my own workouts*), the Designer's cards (`KindChoice`, now taking its items); not asked with an invitation; unchosen, *Choose which you are: a trainer, or training yourself.*; for a personal one the country note is *Where you live.* No Payouts box after a personal sign-up (hooks/useAuth.js).
+- The app (Shell.jsx): no Clients on the bar; their own record made on arrival (`/self`), so Programs has it opened first. At a glance: Your training and Follow up, no Your clients, no Payouts lines and Payouts not asked; *No program yet: make one on Programs*. Programs: no Templates tab, *Your own programs, day by day…*, *Search by program*; New program goes straight to its questions for them (no Who step; the bar's first part says Where), *Where do you train?*, *No programs for you yet. What's your fitness level?*, named *My program*; Start from blank fills them in too. A program's More has no Copies (Use for another client, Save as a template). Settings: no Payouts, Trainability account or Store profile; the group says Training; the account says **Personal** (also in the account menu).
+
+- Your training's buttons (Glenn, mid-build, on a screenshot: "Should we make this a secondary button instead of a link? Also, this link is for the trainers own client record right? Should we rename it like that properly?", then "Let's make those two buttons fit one row. Shorten the button texts if needed on smaller screens"): the link *Programs and measurements* is now the secondary button **My client record** (cx-btn-row, ClipboardList), beside **My training page**, both sharing one row; under 640px they say **My page** and **My record** (the full name kept as each one's label for screen readers). For every account, trainer or personal. /me's nutrition note and the manual (3.4) say the new name.
+
+Checks: test/invitations.test.mjs, a third test: a personal sign-up, `/auth/me` saying so, its own record and a program for it, each trainer's route refused with the message and code, invitations not allowed, and any other kind sent making a trainer's. Screenshots at phone width: the new sign-up question, a personal account's At a glance (dark and light), Programs, the program questions, Settings; no page errors (the Payouts 403 on At a glance was found this way and stopped). check-ui, check-docs, the build, npm test.
+
+Files: server/index.js, src/Shell.jsx, src/me/MePage.jsx, test/settings.test.mjs, src/auth/LoginScreen.jsx, src/hooks/useAuth.js, src/chrome/Invitations.jsx, src/chrome/AccountMenu.jsx, src/tabs/HomeTab.jsx, src/tabs/ProgramsTab.jsx, src/tabs/SettingsTab.jsx, src/programs/ProgramSteps.jsx, src/programs/Designer.jsx, test/invitations.test.mjs, MANUAL.md (2.1 A personal account, 3.5, chapter 10), CHANGELOG.md, package.json, package-lock.json.
+
 **New accounts: the master switch, and invitations to make an account** (2 Jan 2027; Glenn: "Can we put a master switch on account creation for Coach?", then "Can we have a feature to send an "invitation to create an account" as well?", then "Yes, trainers and personal accounts. For now, masters can send invitations (but let's create a tick box where we have the master switch for account creation, to allow trainers that already have account to send invitations as well)", the tag "Inv", and "Trainers too, then build it")
 
 Build 1.0.387. Part one of two; personal accounts' own screens are part two.
@@ -3573,25 +3591,30 @@ step:
 *or*, tap **Training with Trainability?** It opens your
 own page in Trainability Studio, where you sign in with a code.
 
-**A Coach account.** A trainer who isn't on Trainability's team can make a
-Coach account of their own. If the email has no trainer account, the box
-says *There's no trainer account for … yet.* and *If you're a trainer, make
-your Coach account now. It's free.*
+**A Coach account.** Anyone can make a Coach account of their own: a trainer
+who isn't on Trainability's team, or someone who trains themselves. If the
+email has no account, the box says *There's no Coach account for … yet.* and
+*Make your Coach account now, as a trainer or to train yourself. It's free.*
 
 1. Tap **Create a Coach account**. The box shows *Create your Coach account*.
-2. Type **Your name**. Your **Email** is there already (tap **Use a different
+2. Under **Which are you?**, tap **I'm a trainer** (*I design programs for
+   clients*) or **I train myself** (*I plan and log my own workouts*). The
+   second makes a **personal account** (see *A personal account*, below).
+   Type **Your name**. Your **Email** is there already (tap **Use a different
    email** to change it).
 3. Type a password in **Choose a password**: at least 8 characters.
 4. Choose your **Country of residence**: where you live and pay tax. It may
    already show the country your phone or computer is set to; change it if
    that isn't where you live. It decides how you are paid (see *Payouts*,
-   in 3.5).
+   in 3.5). For a personal account it says only *Where you live.*
 5. Tick **Keep me logged in** if this is your own phone or computer.
 6. Tap **Create account**. It says **One moment…**, then you are signed in,
    and a box opens: **Set up payouts**. Set them up now, or tap **Set up
-   later** (see *Payouts*, in 3.5).
+   later** (see *Payouts*, in 3.5). A personal account isn't paid, so it
+   opens straight on At a glance.
 
-With no name it says *Type your name.*; with a password shorter than 8
+With neither chosen it says *Choose which you are: a trainer, or training
+yourself.*; with no name it says *Type your name.*; with a password shorter than 8
 characters, *Your password needs at least 8 characters.*; with no country,
 *Choose your country of residence.*
 
@@ -3605,7 +3628,9 @@ Trainability Coach*).
 
 1. Tap **Create your account** in the email. Coach opens on *Create your Coach
    account*, with *… invited you as a trainer.* (or *… invited you to train
-   with Coach.*), your email filled in and your name if they typed it.
+   with Coach.*), your email filled in and your name if they typed it. The
+   invitation says which kind of account it makes, so **Which are you?**
+   isn't asked.
 2. Carry on from step 3 above.
 
 The link is only for the email it was sent to, works once, and lasts 14 days.
@@ -3613,6 +3638,23 @@ A link that has expired, was cancelled or was already used says *This
 invitation has expired or was already used. Ask whoever sent it for a new
 one.* It works even when new accounts are closed. **Use a different email**
 leaves the invitation.
+
+**A personal account.** For someone who trains themselves, with no clients.
+It has everything for your own training, and nothing that is a trainer's:
+
+- The bar at the bottom has **At a glance**, **Programs** and **Messages**
+  (Billy), with no **Clients**.
+- At a glance shows **Your training** (3.4) and **Follow up**, with no **Your
+  clients** and no Payouts lines.
+- **Programs** lists your own programs, with no **Templates** tab. **New
+  program** makes one for you: the questions start at *Where do you train?*
+  (no *Who is this program for?*), and a program's **More** menu has no
+  **Copies**.
+- Settings has no **Payouts**, **Trainability account**, **Store profile** or
+  **Invitations**; its group is called **Training**, and your account says
+  **Personal**.
+- Anything a trainer's account does that reaches a personal account says
+  *That's for trainer accounts. Yours is a personal account.*
 
 Next time, type your email, tap **Continue**, and the password step opens as
 in steps 5–7 above. (If someone made a Coach account with the same email in
@@ -3944,7 +3986,7 @@ putting you on your Clients list. The card shows:
 - When you were last measured, such as *Measured 3 weeks ago*, in red with
   *: due* once your **Measurements every** (3.5) says so, or *Never
   measured*.
-- **My training page**: opens your own page, the one your clients see (/me),
+- **My training page** (on a phone, **My page**): opens your own page, the one your clients see (/me),
   with no code, as you are signed in already. There you see your program a
   day at a time and tap **Log this session** when you train, exactly as a
   client does. The top says *COACH • Training*, so you know it's your own
@@ -3952,7 +3994,7 @@ putting you on your Clients list. The card shows:
   first row of the menu. The same row is there on any /me page opened in a
   browser that is signed in to Coach as you, such as your page as another
   trainer's client on the same email.
-- **Programs and measurements**: opens your own record, like a client's, with
+- **My client record** (on a phone, **My record**), beside it: opens your own record, like a client's, with
   its Programs, Measurements, Photos and other tabs. Under your name it says
   *Your own training. Only you see it; your details come from Settings.* It
   has no Archive and no Message, and your name, email and phone are changed
@@ -4027,7 +4069,7 @@ Clients, Programs and Messages are on the bar at the bottom (3.3).
 2. The menu shows, one line each:
    - **Your name**, and what kind of account you have:
      **Trainer**, **Admin**, **Master**, **Primary Master** or **Front desk** —
-     the same as in Studio. An Admin, Master or Primary Master account says
+     the same as in Studio — or **Personal** for a personal account (2.1). An Admin, Master or Primary Master account says
      so on a small shield badge: gold with a sparkle for the Primary Master,
      paler gold for a Master, blue for an Admin.
    - **Notifications** — the notifications Coach sent you lately (see
@@ -8114,6 +8156,11 @@ seen by every trainer of that client (4.7 to 4.10).
 | Ask Billy (chapter 6), when he is set up | ✅ | ✅ | ✅ |
 | Switch to Studio from the apps panel (3.2) | ✅ | ✅ | ❌ |
 | Link to a Trainability account (3.5) | ❌ | ❌ | ✅ |
+
+A **personal account** (2.1) has none of this table's trainer's parts: no
+clients, templates, Payouts, Store profile, invitations or Trainability
+link. It has its own programs, logging, measurements and goals (3.4, Your
+training), My equipment and My exercises, Billy, and Notifications.
 
 The Primary Master is the one Master account Studio names as such. Once a
 Coach account is linked to a Trainability account (2.1), it is that

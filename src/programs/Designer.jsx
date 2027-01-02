@@ -316,7 +316,7 @@ function sendIssues(p) {
 const putBy = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const putAside = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* not kept: shown again */ } };
 
-export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice, clients, startEditing = false }) {
+export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend, onOpen, notice, clients, startEditing = false, personal = false }) {
   /* Use for another client (CopyProgram.jsx; Ideas scout idea 1, 29 Dec 2026). */
   const [copying, setCopying] = useState(false);
   /* Program Templates (Templates.jsx): Save as a template, and the template's changes being looked at. */
@@ -522,10 +522,11 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
                     )}
                     {/* Every change kept, with why (ProgramHistory.jsx; Glenn, 1 Jan 2027). */}
                     <button type="button" className="cx-btn-row" data-program-history-open="" onClick={() => setHistory(true)}><HistoryIcon size={15} aria-hidden="true" /> History</button>
-                    {head("Copies")}
-                    {clients && <button type="button" className="cx-btn-row" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> {p.template ? "Use for a client" : "Use for another client"}</button>}
+                    {/* Not for a personal account, which has no clients or templates (Glenn, 2 Jan 2027). */}
+                    {!personal && head("Copies")}
+                    {clients && !personal && <button type="button" className="cx-btn-row" data-copy-program="" onClick={() => setCopying(true)}><Copy size={15} aria-hidden="true" /> {p.template ? "Use for a client" : "Use for another client"}</button>}
                     {/* Any program kept as a template; a template copied to a new one (Glenn, 30-31 Dec 2026). */}
-                    <button type="button" className="cx-btn-row" data-save-as-template="" onClick={() => setSaving(true)}><BookCopy size={15} aria-hidden="true" /> {p.template ? "Save as a new template" : "Save as a template"}</button>
+                    {!personal && <button type="button" className="cx-btn-row" data-save-as-template="" onClick={() => setSaving(true)}><BookCopy size={15} aria-hidden="true" /> {p.template ? "Save as a new template" : "Save as a template"}</button>}
                   </MoreMenu>
                   </div>
                 </div>

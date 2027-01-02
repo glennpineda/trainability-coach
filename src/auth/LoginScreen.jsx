@@ -9,6 +9,13 @@ import { CodeStep } from "./CodeStep";
 import { InstallBanner } from "./InstallBanner";
 import { countryList, guessCountry } from "../lib/countries";
 import { Select } from "../chrome/Picker";
+import { KindChoice } from "../chrome/Invitations";
+
+/* Which kind of account, asked first when making one (Glenn, 2 Jan 2027: "Yes, trainers and personal accounts"). */
+const SIGNUP_KINDS = [
+  { key: "trainer", label: "I'm a trainer", about: "I design programs for clients" },
+  { key: "personal", label: "I train myself", about: "I plan and log my own workouts" },
+];
 
 /* As on Studio's screen: a name typed without an @ is taken as a studio
    address, since on a phone the @ is a keyboard switch away. */
@@ -69,6 +76,8 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
      `/?invite=` (server/invitations.js): who it is for, from whom, and the kind; it opens straight on Create account. */
   const [signupOpen, setSignupOpen] = useState(true);
   const [invite, setInvite] = useState(null);
+  const [kind, setKind] = useState("");
+  const accountKind = invite?.kind || kind;
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get("invite");
     if (!token) return;
@@ -146,12 +155,13 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
     e.preventDefault();
     if (busy) return;
     setError("");
+    if (!accountKind) { setError("Choose which you are: a trainer, or training yourself."); return; }
     if (!name.trim()) { setError("Type your name."); return; }
     if (password.length < 8) { setError("Your password needs at least 8 characters."); return; }
     if (!country) { setError("Choose your country of residence."); return; }
     setBusy(true);
     try {
-      await onSignup(name.trim(), email, password, remember, country, invite?.token || null);
+      await onSignup(name.trim(), email, password, remember, country, invite?.token || null, accountKind);
     } catch (err) {
       setError(err.status >= 500 || err.status === undefined ? "Couldn't reach Trainability. Check your connection and try again." : err.message || "Your account couldn't be made. Try again.");
       setBusy(false);
@@ -243,12 +253,12 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
                   Studio answers those alike, and so does this: a trainer
                   makes a Coach account; a client goes to their own page. */}
               <p className="text-sm" style={{ color: "var(--ink-soft)" }}>
-                There&apos;s no trainer account for {email} yet.
+                There&apos;s no Coach account for {email} yet.
               </p>
               {signupOpen ? (
                 <>
                   <p className="text-sm" style={{ color: "var(--iron)" }}>
-                    If you&apos;re a trainer, make your Coach account now. It&apos;s free.
+                    Make your Coach account now, as a trainer or to train yourself. It&apos;s free.
                   </p>
                   <button type="button" onClick={() => { setMode("signup"); setError(""); }} className="cx-btn-primary w-full py-2.5 text-base flex items-center justify-center gap-2">
                     <UserPlus size={18} aria-hidden="true" /> Create a Coach account
@@ -280,8 +290,14 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
                   {invite.from || "A Trainability trainer"} invited you{invite.kind === "personal" ? " to train with Coach" : " as a trainer"}.
                 </p>
               )}
+              {!invite && (
+                <div className="block" data-signup-kind="">
+                  <span className="block text-sm font-medium mb-1" style={{ color: "var(--ink-soft)" }}>Which are you?</span>
+                  <KindChoice items={SIGNUP_KINDS} value={kind} onChange={(k) => { setKind(k); setError(""); }} label="Which are you?" />
+                </div>
+              )}
               <Field label="Your name">
-                <input className="cx-input" value={name} onChange={e => setName(e.target.value)} autoFocus autoComplete="name" maxLength={120} />
+                <input className="cx-input" value={name} onChange={e => setName(e.target.value)} autoFocus={!!invite} autoComplete="name" maxLength={120} />
               </Field>
               <Field label="Email">
                 <input type="email" className="cx-input" value={email} readOnly autoComplete="username" style={{ color: "var(--iron)" }} />
@@ -296,7 +312,7 @@ export function LoginScreen({ onLogin, onSignedIn, onSignup, offline }) {
                   {countryList().map(([c, n]) => <option key={c} value={c}>{n}</option>)}
                 </Select>
               </Field>
-              <p className="text-xs -mt-2" style={{ color: "var(--iron)" }}>Where you live and pay tax. It decides how you are paid.</p>
+              <p className="text-xs -mt-2" style={{ color: "var(--iron)" }}>{accountKind === "personal" ? "Where you live." : "Where you live and pay tax. It decides how you are paid."}</p>
               <label className="flex items-center gap-2 text-sm select-none" style={{ color: "var(--iron)" }}>
                 <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
                   className="w-4 h-4" style={{ accentColor: "var(--cerulean)" }} />

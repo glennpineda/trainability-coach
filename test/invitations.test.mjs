@@ -151,3 +151,31 @@ test("the switch, the tick box, and invitations through the server", async () =>
   r = await sign("anon", "new@example.test");
   assert.equal(r.status, 200); assert.equal(r.body.user.kind, "trainer");
 });
+
+/* Personal accounts (Glenn, 2 Jan 2027: "Yes, trainers and personal accounts"): chosen at sign-up, their own training
+   only; a trainer's routes are refused with one message. */
+test("a personal account: chosen at sign-up, its own training, no trainer's routes", async () => {
+  const me = await sign("solo", "solo@example.com", { kind: "personal" });
+  assert.equal(me.status, 200, JSON.stringify(me.body));
+  assert.equal(me.body.user.kind, "personal");
+  assert.equal((await call("solo", "GET", "/auth/me")).body.user?.kind, "personal");
+  /* Its own record, made on arrival, and a program for it. */
+  const self = await call("solo", "GET", "/self");
+  assert.equal(self.status, 200);
+  assert.ok(self.body.client?.id);
+  const p = await call("solo", "POST", "/programs", { clientId: self.body.client.id, name: "My program", goal: "general", level: "beginner" });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  const pid = p.body.program?.id || p.body.id;
+  /* A trainer's, refused. */
+  for (const [m, r, b] of [["POST", "/clients", { firstName: "Ann", lastName: "Lee", email: "ann@example.com" }], ["GET", "/payouts"], ["POST", "/payouts/start", {}],
+    ["POST", `/programs/${pid}/template`, {}], ["POST", "/link/start", {}]]) {
+    const out = await call("solo", m, r, b);
+    assert.equal(out.status, 403, `${m} ${r}: ${out.status}`);
+    assert.equal(out.body.code, "personal_account");
+    assert.equal(out.body.error, "That's for trainer accounts. Yours is a personal account.");
+  }
+  assert.equal((await call("solo", "GET", "/invitations")).body.may, false);
+  /* Anything else sent as a kind makes a trainer's. */
+  const odd = await sign("odd", "odd@example.com", { kind: "admin" });
+  assert.equal(odd.body.user.kind, "trainer");
+});

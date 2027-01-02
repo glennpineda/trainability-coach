@@ -57,12 +57,12 @@ export function useAuth() {
 
   /* A new Coach account (Coach's own, for a trainer not on Trainability's
      team), signed in at once. */
-  const signup = useCallback(async (name, email, password, remember, country, invite = null) => {
-    const { user } = await apiRequest("POST", "/auth/signup", { name, email, password, remember, country, ...(invite ? { invite } : {}) });
+  const signup = useCallback(async (name, email, password, remember, country, invite = null, kind = "trainer") => {
+    const { user } = await apiRequest("POST", "/auth/signup", { name, email, password, remember, country, kind, ...(invite ? { invite } : {}) });
     /* The invitation's link is used up: off the address bar, so a reload doesn't open it again. */
     if (invite) { try { window.history.replaceState(null, "", "/"); } catch { /* left */ } }
     /* Just joined: Payouts opens once, to set up now or later (PayoutsDialog). */
-    try { sessionStorage.setItem("coach-payouts-welcome", "1"); } catch { /* not kept: they find it in the menu */ }
+    if (user?.kind !== "personal") { try { sessionStorage.setItem("coach-payouts-welcome", "1"); } catch { /* not kept: they find it in the menu */ } }
     setOffline(false);
     setUser(user);
     return user;
