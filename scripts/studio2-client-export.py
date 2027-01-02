@@ -22,7 +22,13 @@ exercise, and for each of those clients only their first name, last name and ema
                     tempo, intensity, rest seconds, joined to the one before (0/1: the same superset group), note, weight in lb (0 for none)]]]]]]}
 
 Each client program ends with its store listing, or null: [type, level, price in dollars, on sale (0/1)] from the
-first Program Store (ProgramStore_T, ProgramType_T, LevelType_T).
+first Program Store (ProgramStore_T, ProgramType_T, LevelType_T), then its logged sessions (WorkoutLog_T, one row a set
+in WorkoutExerciseLog_T, exercises added on the day in ExerciseLog_T), oldest first:
+    [[day (its place in the program's days), done on, start "HH:MM" or "", end or "", logged by (0 Glenn, 1 the client,
+      or another trainer's name), [[exercise (its place in the day), [[reps, weight lb, seconds, rpe]], notes]],
+      [[exercise added on the day, [[reps, weight lb, seconds, rpe]], notes]]]]
+A session with no sets was only started (marked as done); one with none beside another of the same day with sets is
+left out.
 
     "others": [[made by, for a client (0/1), name, made on, description, days, store]]   other trainers' programs
     "ownStore": [[name, made on, store]]                                                   Glenn's own listed programs
@@ -39,7 +45,8 @@ import json, os, re, sys
 
 GLENN = "gln001pin002"
 TIMED = {"tva246lrj642", "tva468uyt864", "tva579qbg975"}  # Timed strength, Timed endurance, Cardio (VariableType_T)
-TABLES = ["Program_T", "Workout_T", "WorkoutExercise_T", "Exercise_T", "ProgramStore_T", "ProgramType_T", "LevelType_T", "Measurement_T", "Client_T", "User_T"]
+TABLES = ["Program_T", "Workout_T", "WorkoutExercise_T", "Exercise_T", "ProgramStore_T", "ProgramType_T", "LevelType_T", "Measurement_T", "Client_T",
+          "WorkoutLog_T", "WorkoutExerciseLog_T", "ExerciseLog_T", "User_T"]
 
 TOKEN = re.compile(r"\(|\)|'(?:[^'\\]|\\.|'')*'|NULL|-?[0-9][0-9.eE+-]*")
 
@@ -119,13 +126,54 @@ def program_of(p, workouts, items, exercises):
     return [(p.get("name") or "").strip(), (p.get("created") or "")[:10], (p.get("description") or "").strip(), days]
 
 
+def logs_of(p, client, workouts, items, exercises, logs, sets, extras, who):
+    """A program's logged sessions, in the file's shape (see above)."""
+    out = []
+    hhmm = lambda t: (t or "")[11:16] if t and not t.startswith("0000") else ""
+    for di, w in enumerate(sorted(workouts.get(p["id"], []), key=lambda w: (w.get("position") or "", w.get("created") or ""))):
+        rows = sorted(items.get(w["id"], []), key=lambda x: (x.get("position") or "", x.get("created") or ""))
+        at = {x["id"]: i for i, x in enumerate(rows)}
+        mine = []
+        for l in logs.get(w["id"], []):
+            started = l.get("started") or l.get("created") or ""
+            if not started or started.startswith("0000"):
+                continue
+            ended = l.get("ended") or ""
+            end = hhmm(ended) if ended[:10] == started[:10] and ended > started and not (l.get("autoended") or "").strip("0-: ") else ""
+            done = sorted(sets.get(l["id"], []), key=lambda s: (num(s.get("variableSet")), s.get("created") or ""))
+            makers = [s.get("created_user_id_FK") or "" for s in done] + [e.get("created_user_id_FK") or "" for e in extras.get(l["id"], [])]
+            maker = max(set(makers), key=makers.count) if makers else GLENN
+            by = 0 if maker == GLENN else 1 if maker == client else who(maker)
+            one = lambda s: [num(s.get("variableRepetition")), num(s.get("variableLoad")), num(s.get("variableDuration")), num(s.get("rpe"))]
+            entries = {}
+            for s in done:
+                if s["workoutExercise_id_FK"] in at:
+                    e = entries.setdefault(at[s["workoutExercise_id_FK"]], [[], []])
+                    e[0].append(one(s))
+                    if (s.get("notes") or "").strip():
+                        e[1].append(s["notes"].strip())
+            added = {}
+            for e in sorted(extras.get(l["id"], []), key=lambda e: (e.get("created") or "", num(e.get("variableSet")))):
+                name = (exercises.get(e["exercise_id_FK"]) or {}).get("name", "").strip()
+                a = added.setdefault(name, [[], []])
+                a[0].append(one(e))
+                if (e.get("notes") or "").strip():
+                    a[1].append(e["notes"].strip())
+            mine.append([di, started[:10], hhmm(started), end, by,
+                         [[i, v[0], " ".join(v[1])] for i, v in sorted(entries.items())],
+                         [[n, v[0], " ".join(v[1])] for n, v in added.items()]])
+        full = {m[1] for m in mine if m[5] or m[6]}
+        out += [m for m in mine if m[5] or m[6] or m[1] not in full]
+    return sorted(out, key=lambda m: (m[1], m[2]))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     mine = "--mine" in sys.argv
     if not args:
         sys.exit(__doc__)
     src = os.path.expanduser(args[0])
-    d = json.load(open(src)) if src.endswith(".json") else read_dump(src, TABLES[:9])
+    d = json.load(open(src)) if src.endswith(".json") else read_dump(src, TABLES[:12])
     if not mine:
         # The people are in the old app's other database (Studio's migration reads them from "users"): its own dump.
         if len(args) < 2:
@@ -147,6 +195,13 @@ def main():
         print(f"{len(out)} of your own programs written to {dest}")
         return
     theirs = [p for p in by_glenn if p.get("client_user_id_FK") not in (None, "", GLENN) and has_items(p)]
+    logs, sets, extras = {}, {}, {}
+    for l in d["WorkoutLog_T"]:
+        logs.setdefault(l["workout_id_FK"], []).append(l)
+    for s in d["WorkoutExerciseLog_T"]:
+        sets.setdefault(s["workoutLog_id_FK"], []).append(s)
+    for e in d["ExerciseLog_T"]:
+        extras.setdefault(e["workoutLog_id_FK"], []).append(e)
     # The first Program Store: each listed program's type, level, price in dollars and whether it was on sale.
     types = {t["id"]: t["name"] for t in d["ProgramType_T"]}
     levels = {t["id"]: t["name"] for t in d["LevelType_T"]}
@@ -178,14 +233,15 @@ def main():
             clients[uid] = [(u.get("firstname") or "").strip(), (u.get("lastname") or "").strip(), (u.get("email") or "").strip().lower()]
     listed = [p for p in by_glenn if p.get("client_user_id_FK") == GLENN and has_items(p) and p["id"] in store]
     out = {"kind": "studio2-client-programs", "version": 1, "clients": clients,
-           "programs": [[p["client_user_id_FK"], *program_of(p, workouts, items, exercises), store.get(p["id"])] for p in theirs],
+           "programs": [[p["client_user_id_FK"], *program_of(p, workouts, items, exercises), store.get(p["id"]),
+                         logs_of(p, p["client_user_id_FK"], workouts, items, exercises, logs, sets, extras, who)] for p in theirs],
            "others": [[who(maker(p)), 1 if p.get("client_user_id_FK") not in (None, "", maker(p), p.get("professional_user_id_FK")) else 0,
                        *program_of(p, workouts, items, exercises), store.get(p["id"])] for p in others],
            "ownStore": [[(p.get("name") or "").strip(), (p.get("created") or "")[:10], store[p["id"]]] for p in listed],
            "measurements": {uid: rows for uid, rows in measured.items() if uid != GLENN}, "ownMeasurements": measured.get(GLENN, [])}
     dest = os.path.join(os.path.dirname(src), "studio2-client-programs.json")
     json.dump(out, open(dest, "w"), ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(out['programs'])} programs for {len({p[0] for p in out['programs']})} clients, {len(out['others'])} by other trainers and "
+    print(f"{sum(len(p[6]) for p in out['programs'])} logged sessions, {len(out['programs'])} programs for {len({p[0] for p in out['programs']})} clients, {len(out['others'])} by other trainers and "
           f"{len(out['ownStore'])} of your own store listings, {sum(map(len, out['measurements'].values()))} measurements for "
           f"{len(out['measurements'])} clients and {len(out['ownMeasurements'])} of your own written to {dest}")
 

@@ -4,6 +4,7 @@ import * as store from "../iq-store.js";
 import * as programs from "../programs.js";
 import { nameKey } from "../coach-iq.js";
 import { getSetting, setSetting } from "../settings.js";
+import { isRealDay } from "../../src/lib/date.js";
 
 /*
  * Glenn's own programs from Studio 2, the old app (Glenn, 2 Jan 2027: "I have some older workout programs that i had
@@ -165,11 +166,21 @@ export async function bringIn(user, selfId, client) {
         await programs.addExercise(program, dayId, link(item[0]), dose);
       }
     }
-    made.push(id);
+    made.push([id, madeOn]);
   }
   const done = { at: new Date().toISOString(), by: user.name || "", programs: made.length, library: counts, history };
   await setSetting(DONE, JSON.stringify(done));
+  await madeWhen(made);
   return done;
+}
+
+/* Each program dated as made in the old app (Glenn, 2 Jan 2027: "There should be a created column on Program_T"), from
+   its created date in the file, so Timeline and "N programs with you" show when it was really made. Done only once the
+   step is marked done: a broken try's programs keep the time they were made, which is how the next try finds and clears
+   them (pending.js). Noon, so the day holds in every time zone. */
+export async function madeWhen(pairs) {
+  for (const [id, madeOn] of pairs) if (id && isRealDay(String(madeOn || "")))
+    await run(`UPDATE coach_programs SET created_at = ? WHERE id = ?`, [`${madeOn}T12:00:00.000Z`, id]);
 }
 
 /* For a test: the record it went on, to check against. */

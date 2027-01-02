@@ -4,10 +4,13 @@ import * as programs from "../programs.js";
 import { all, get, run } from "../db.js";
 import { listingOf, saveListing } from "../store-listing.js";
 import * as measurements from "../measurements.js";
+import * as workoutLogs from "../workout-logs.js";
+import { plannedOf, MAX_SETS } from "../../src/lib/workout-log.js";
+import { exerciseById } from "../library.js";
 import { MEASURES, MEASURE_KEYS, fromShown } from "../../src/lib/measures.js";
 import { isRealDay } from "../../src/lib/date.js";
 import { getSetting, setSetting } from "../settings.js";
-import { libraryChanges, DAY_KIND, day, doseOf } from "./studio2.js";
+import { libraryChanges, DAY_KIND, day, doseOf, madeWhen } from "./studio2.js";
 
 /*
  * Glenn's client programs from Studio 2, the old app (Glenn, 2 Jan 2027: "What about the workout programs I've created
@@ -46,6 +49,10 @@ import { libraryChanges, DAY_KIND, day, doseOf } from "./studio2.js";
  * And the body measurements (Glenn, 2 Jan 2027: "we also have old Measurements (Measurement_T) for my clients at
  * Studio_2. Maybe we should add an import for those too"): each set on the client with their programs, his own on his
  * own record. Taken in pounds and inches; kept in metric as Coach keeps them. Forearm was added to Coach for them.
+ *
+ * And the logged sessions (Glenn, 2 Jan 2027: "Let's just do 3 for now", the workout logs): each client program's logs
+ * ride with it in the file, and are saved as Coach's own logs on the program and day they were done on, oldest first,
+ * through workout-logs.add, so they count for Last time and the estimated 1RMs as any session does.
  */
 
 const DONE = "studio2_client_programs";
@@ -82,6 +89,13 @@ export function library(now = store.current()) {
     return null;
   };
   return { changes, link, counts };
+}
+
+/* A program's logged sessions and the estimated 1RMs they made, gone (taking an import back). */
+export async function dropLogs(programId) {
+  for (const l of await all(`SELECT id FROM coach_workout_logs WHERE program_id = ?`, [programId]))
+    await run(`DELETE FROM coach_fitness_tests WHERE kind = 'onerm' AND data LIKE ?`, [`%"fromSession":"${l.id}"%`]);
+  await run(`DELETE FROM coach_workout_logs WHERE program_id = ?`, [programId]);
 }
 
 /* A measured row's numbers in the file's order, and the words put in its note. */
@@ -127,6 +141,80 @@ async function measureIn(user, clientId, rows, made) {
   }
   return { sets, skipped, dropped };
 }
+/* ------------------------------------------------------------------ logged sessions */
+
+const LB = 0.45359237;
+const round2 = (n) => Math.round(n * 100) / 100;
+/* One old set, [reps, weight lb, seconds, rpe], as Coach keeps a set; what can't be right is left empty. */
+function setOf([reps, lb, seconds]) {
+  const kg = Number(lb) > 0 ? round2(Number(lb) * LB) : null;
+  return {
+    reps: Number(reps) > 0 && Number(reps) <= 200 ? Math.round(Number(reps)) : null,
+    weightKg: kg != null && kg <= 600 ? kg : null,
+    ...(Number(seconds) > 0 && Number(seconds) <= 7200 ? { seconds: Math.round(Number(seconds)) } : {}),
+  };
+}
+const rpeOf = (sets) => { const r = sets.map(s => Number(s[3])).filter(n => n > 0); return r.length ? `RPE ${r.join(", ")}` : ""; };
+/* An exercise added on the day, in words for the log's note: "Plank (60 s, 60 s)". */
+function addedText([name, sets, notes]) {
+  const each = sets.map(([r, lb, sec]) => [Number(r) > 0 ? String(r) : "", Number(lb) > 0 ? `${lb} lb` : "", Number(sec) > 0 ? `${sec} s` : ""]
+    .filter(Boolean).join(" × ")).filter(Boolean);
+  return `${name || "An exercise"}${each.length ? ` (${each.join(", ")})` : ""}${notes ? `: ${notes}` : ""}`;
+}
+const HHMM = /^\d{2}:\d{2}$/;
+
+/* A program's days as made, each with its exercises in order. */
+async function daysOf(programId) {
+  const days = await all(`SELECT id, name FROM coach_program_days WHERE program_id = ? ORDER BY pos, id`, [programId]);
+  const ex = await all(`SELECT * FROM coach_program_exercises WHERE program_id = ? ORDER BY pos, id`, [programId]);
+  return days.map(d => ({ ...d, exercises: ex.filter(e => e.day_id === d.id) }));
+}
+
+/**
+ * The logged sessions of the programs just made for `client` ([{ id, program }]), oldest first. Returns how many were
+ * saved and how many couldn't be placed (their day had no exercises).
+ */
+async function logsIn(user, client, made) {
+  const queue = made.flatMap(({ id, program }) => (Array.isArray(program[6]) ? program[6] : []).map(log => ({ id, program, log })))
+    .sort((a, b) => `${a.log[1]} ${a.log[2]}`.localeCompare(`${b.log[1]} ${b.log[2]}`));
+  if (!queue.length) return { saved: 0, skipped: 0 };
+  const bests = await workoutLogs.bestsOf(client.id);
+  const days = new Map();
+  let saved = 0, skipped = 0;
+  for (const { id, program, log } of queue) {
+    const [di, doneOn, start, end, by, entries, added] = log;
+    const oldDays = program[4];
+    if (!isRealDay(String(doneOn || "")) || !oldDays[di]?.[2]?.length) { skipped++; continue; }
+    if (!days.has(id)) days.set(id, await daysOf(id));
+    const day = days.get(id)[oldDays.slice(0, di).filter(d => d[2].length).length];
+    if (!day) { skipped++; continue; }
+    const entry = (pe) => ({ peId: pe.id, exerciseId: pe.exercise_id, name: pe.display_name || exerciseById(pe.exercise_id)?.name || "",
+      planned: plannedOf({ sets: pe.sets, reps: pe.reps, load: pe.load_text }) });
+    let rows = (entries || []).map(([ri, sets, notes]) => {
+      const pe = day.exercises[ri];
+      if (!pe || !Array.isArray(sets)) return null;
+      const more = sets.length > MAX_SETS ? `${sets.length - MAX_SETS} more sets in Studio 2` : "";
+      return { ...entry(pe), done: true, sets: sets.slice(0, MAX_SETS).map(setOf),
+        note: [String(notes || "").trim(), rpeOf(sets), more].filter(Boolean).join(" · ").slice(0, 300) };
+    }).filter(Boolean);
+    const details = {};
+    if (HHMM.test(start || "")) details.start = start;
+    if (HHMM.test(end || "") && end > start) details.end = end;
+    if (!rows.length) { rows = day.exercises.map(pe => ({ ...entry(pe), done: false, sets: null, note: "" })); details.marked = true; }
+    if (!rows.length) { skipped++; continue; }
+    const also = (added || []).filter(a => Array.isArray(a) && Array.isArray(a[1])).map(addedText);
+    const note = [also.length ? `Also done: ${also.join("; ")}` : "", "From Studio 2."].filter(Boolean).join(" · ").slice(0, 1000);
+    const byClient = by === 1;
+    const trainer = { id: user.id, name: by === 0 ? user.name : byClient ? fullName(client) : String(by || "").slice(0, 120) };
+    await workoutLogs.add(client.id, trainer, {
+      programId: id, programName: (await get(`SELECT name FROM coach_programs WHERE id = ?`, [id]))?.name || program[1],
+      dayId: day.id, dayName: day.name, doneOn, entries: rows, details, note, units: "imperial", appointmentId: "",
+    }, { byClient, bests });
+    saved++;
+  }
+  return { saved, skipped };
+}
+
 const takeBackMeasured = async (ids) => { for (const id of ids) await run(`DELETE FROM coach_measurements WHERE id = ?`, [id]); };
 
 /* The first Program Store's types, as Coach's goal and store category; Other keeps the goal read from the name. */
@@ -204,13 +292,14 @@ export async function check(file, clients) {
   const people = Object.entries(file.clients).map(([oldId, [first, last, email]]) => {
     const mine = file.programs.filter(p => p[0] === oldId);
     const measured = (file.measurements?.[oldId] || []).length;
+    const logs = mine.reduce((n, p) => n + (Array.isArray(p[6]) ? p[6].length : 0), 0);
     for (const p of mine) for (const d of p[4]) for (const x of d[2]) if (!link(x[0])) unknown.add(x[0]);
     const e = (email || "").toLowerCase();
     let match = null, how = null;
     if (e && byEmail.get(e)?.length === 1) { match = byEmail.get(e)[0]; how = "email"; }
     else if (byName.get(key(`${first} ${last}`))?.length === 1) { match = byName.get(key(`${first} ${last}`))[0]; how = "name"; }
     return {
-      oldId, name: `${first || ""} ${last || ""}`.trim() || "No name", email: e, programs: mine.length, measured,
+      oldId, name: `${first || ""} ${last || ""}`.trim() || "No name", email: e, programs: mine.length, measured, logs,
       clientId: match?.id || "", how, done: had.people[oldId] || null,
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
@@ -238,13 +327,15 @@ export async function bringIn(user, oldId, client, items, measured = []) {
   if (missing.length) throw new Error(`Not in the library yet: ${missing.slice(0, 5).join(", ")}. Nothing was brought in.`);
   let history = null;
   if (changes.length) history = await store.change(changes, user, `From Studio 2, your client programs: ${counts.exercises} new exercises, new names on ${counts.named}`);
-  const made = [], madeSets = [];
-  let sizes;
+  const made = [], madeSets = [], withLogs = [];
+  let sizes, sessions;
   try {
     for (const program of items) {
       const id = await one(user, client, program, link, made);
+      if (id) withLogs.push({ id, program });
       if (id && program[5]) made.push(await listIt(user, id, program[5], program[3]));
     }
+    sessions = await logsIn(user, client, withLogs);
     sizes = await measureIn(user, client.id, measured, madeSets);
   } catch (err) {
     /* The ones made for them so far are taken back, so trying again makes no doubles. */
@@ -253,12 +344,14 @@ export async function bringIn(user, oldId, client, items, measured = []) {
   }
   const now = await done();
   const count = items.filter(p => p[4].some(d => d[2].length)).length;
-  now.people[oldId] = { at: new Date().toISOString(), clientId: client.id, programs: count, measured: sizes.sets };
+  now.people[oldId] = { at: new Date().toISOString(), clientId: client.id, programs: count, measured: sizes.sets, logs: sessions.saved };
   now.programs = (now.programs || 0) + count;
+  now.logs = (now.logs || 0) + sessions.saved;
   now.measured = (now.measured || 0) + sizes.sets;
   if (history) now.library = { at: new Date().toISOString(), counts, history };
   await setSetting(DONE, JSON.stringify(now));
-  return { made: count, measured: sizes, library: changes.length ? counts : null };
+  await madeWhen(withLogs.map(({ id, program }) => [id, program[2]]));
+  return { made: count, measured: sizes, logs: sessions, library: changes.length ? counts : null };
 }
 
 /* One program, with its days and exercises, its id put in `made` as soon as it is made; none when it has no exercise. */
@@ -296,6 +389,7 @@ async function ready(user, programsList, at) {
   return { link, counts: changes.length ? counts : null, history };
 }
 const takeBack = async (made) => {
+  for (const id of made) await dropLogs(id);
   for (const id of made) for (const t of ["coach_program_exercises", "coach_program_days", "coach_program_history"]) await run(`DELETE FROM ${t} WHERE program_id = ?`, [id]);
   for (const id of made) await run(`DELETE FROM coach_programs WHERE id = ?`, [id]);
 };
@@ -308,13 +402,14 @@ export async function bringInOthers(user, self, items) {
   const had = await done();
   if (had.others) throw new Error("The other trainers' programs have already been brought in.");
   const { link, counts, history } = await ready(user, items, 5);
-  const made = [];
+  const made = [], dated = [];
   let count = 0;
   try {
     for (const [by, forClient, ...program] of items) {
       const id = await one(user, self, ["", ...program.slice(0, 4)], link, made, `Made by ${by} in Studio 2${Number(forClient) ? " for a client" : ""}`);
       if (!id) continue;
       count++;
+      dated.push([id, program[1]]);
       if (program[4]) made.push(await listIt(user, id, program[4], program[2]));
     }
   } catch (err) { await takeBack(made); throw err; }
@@ -322,6 +417,7 @@ export async function bringInOthers(user, self, items) {
   now.others = { at: new Date().toISOString(), programs: count };
   if (history) now.library = { at: new Date().toISOString(), counts, history };
   await setSetting(DONE, JSON.stringify(now));
+  await madeWhen(dated);
   return { made: count, library: counts };
 }
 

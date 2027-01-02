@@ -8,8 +8,8 @@ import { getSetting, setSetting } from "../settings.js";
  * Each step (your own programs, one client, the other trainers', your listings, your measurements) marks itself started
  * in `studio2_pending` before it makes anything, with the record it writes to, and clears the mark when it is done. A
  * step that fails takes back what it made; one cut off (the server restarted or was redeployed mid-way) is found by
- * its mark on the next try, which first takes back what the broken try made: programs and their templates, and
- * measurements, on that record since the mark, each carrying "Studio 2" in its notes. So trying again never makes
+ * its mark on the next try, which first takes back what the broken try made: programs with their logged sessions and
+ * templates, and measurements, on that record since the mark, each carrying "Studio 2" in its notes. So trying again never makes
  * doubles, and steps already done stay done (their own markers refuse them a second time).
  */
 
@@ -29,6 +29,10 @@ export async function takeBack({ at, recordId }) {
   const templates = (await all(`SELECT id, from_program_id, notes FROM coach_programs WHERE template = 1 AND created_at >= ?`, [at]))
     .filter(t => mine.has(t.from_program_id) && /Studio 2/.test(t.notes || "")).map(t => t.id);
   for (const id of [...made, ...templates]) {
+    /* Its logged sessions, and the estimated 1RMs they made. */
+    for (const l of await all(`SELECT id FROM coach_workout_logs WHERE program_id = ?`, [id]))
+      await run(`DELETE FROM coach_fitness_tests WHERE kind = 'onerm' AND data LIKE ?`, [`%"fromSession":"${l.id}"%`]);
+    await run(`DELETE FROM coach_workout_logs WHERE program_id = ?`, [id]);
     for (const t of ["coach_program_exercises", "coach_program_days", "coach_program_history"]) await run(`DELETE FROM ${t} WHERE program_id = ?`, [id]);
     await run(`DELETE FROM coach_programs WHERE id = ?`, [id]);
   }

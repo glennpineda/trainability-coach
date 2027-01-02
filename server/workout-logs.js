@@ -234,14 +234,14 @@ export function check(body = {}, program, names = new Map(), { was = new Map() }
  * shows as logged by. A client logging on /me (phase 3) passes their
  * program's trainer and their own name, with `byClient`.
  */
-export async function add(clientId, trainer, row, { byClient = false } = {}) {
+export async function add(clientId, trainer, row, { byClient = false, bests = null } = {}) {
   const at = now();
   const id = await insertWithNewId("workoutLog", (newId) => run(
     `INSERT INTO coach_workout_logs (id, client_id, trainer_id, trainer_name, program_id, program_name, day_id, day_name, done_on, entries, details, note, units, appointment_id, logged_by, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [newId, clientId, trainer.id, String(trainer.name || "").slice(0, 120), row.programId, row.programName.slice(0, 120), row.dayId, row.dayName.slice(0, 120),
       row.doneOn, JSON.stringify(row.entries), JSON.stringify(row.details || {}), row.note, row.units, row.appointmentId || "", byClient ? "client" : "", at, at]));
-  await newBests(id, clientId, trainer, row);
+  await newBests(id, clientId, trainer, row, bests);
   return id;
 }
 
@@ -278,7 +278,7 @@ export async function removeByClient(id, clientId, { selfOf = null } = {}) {
 }
 
 /* The client's best 1RM for each library lift, from their tests. */
-async function bestsOf(clientId) {
+export async function bestsOf(clientId) {
   const out = new Map();
   for (const r of await all(`SELECT data, result FROM coach_fitness_tests WHERE client_id = ? AND kind = 'onerm'`, [clientId])) {
     let d; try { d = JSON.parse(r.data || "{}"); } catch { d = {}; }
@@ -290,8 +290,10 @@ async function bestsOf(clientId) {
 /* Each library lift's best set of 10 reps or fewer, worked out as a 1RM
    (Brzycki, as Fitness tests does); kept when it beats every 1RM the client
    has for it, as an estimated 1RM saying it came from this session. */
-async function newBests(logId, clientId, trainer, row) {
-  const bests = await bestsOf(clientId);
+/* `known`: the client's bests so far, kept by a caller adding many logs at once (the Studio 2 import), so each
+   isn't read again. */
+async function newBests(logId, clientId, trainer, row, known = null) {
+  const bests = known || await bestsOf(clientId);
   for (const e of row.entries) {
     /* The lift the sets were done on: the one it was swapped for, if any. */
     const x = exerciseById(doneExerciseId(e));

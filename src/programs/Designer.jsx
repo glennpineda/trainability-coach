@@ -63,7 +63,7 @@ const FROM = {
 };
 
 /* "3 × 8–12 · 45 lb · RPE 7 · 3-1-1-0 · rest 75 s": what is filled in, in the reader's units. */
-const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(String(iso).slice(0, 4) !== String(new Date().getFullYear()) ? { year: "numeric" } : {}) }); /* the year when not this one (old Studio 2 sessions) */
 
 export function doseLine(e, units) {
   const parts = [];
@@ -542,7 +542,7 @@ export function Designer({ id, onBack, onSignedOut, billy, goals, vocab, onSend,
             {/* Moved here from the Programs list, whose row now says when it was last logged (Glenn, 29 Dec 2026). */}
             <div className="text-sm" style={muted} data-program-changed="">
               Changed {fmtDay(p.updatedAt)}
-              {p.template ? "" : p.lastLogged ? ` · last logged ${new Date(`${p.lastLogged.doneOn}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : " · not logged yet"}
+              {p.template ? "" : p.lastLogged ? ` · last logged ${shortDay(p.lastLogged.doneOn)}` : " · not logged yet"}
             </div>
             {p.fromTemplate && (
               <TemplateLink p={p} busy={busy} onSync={(on) => call("POST", `/programs/${p.id}/sync`, { on }, true)} onSee={() => setSeeing(true)}

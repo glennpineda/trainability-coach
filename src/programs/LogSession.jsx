@@ -1273,7 +1273,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const next = !touched ? "" : more ? `${label(more)}, set ${setNo + 1}` : nextRow ? `${label(nextRow)}, set 1` : "";
     return { planned, next };
   })();
-  const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(String(iso).slice(0, 4) !== String(new Date().getFullYear()) ? { year: "numeric" } : {}) }); /* the year when not this one (old Studio 2 sessions) */
 
   /* The boxes of one set: reps, a time or a distance, as the exercise is written, and the weight. Each is a button now:
      it opens the log's number pad (SetPad) for that box, so the phone's keyboard never comes up. What it shows is as

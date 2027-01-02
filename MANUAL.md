@@ -1349,7 +1349,8 @@ brought onto your own record once, each exercise linked to the library.
    **Programs**, for you, none of them current. Each keeps its old name, its
    days and their notes, and each exercise its name as you wrote it, its sets,
    reps, tempo, rest, intensity and note. Exercises done back to back are
-   joined as a superset. The description ends with the date it was made.
+   joined as a superset. Each is dated the day it was made in the old app, and
+   its description ends with that date.
 
 **Your client programs from Studio 2.** Next: the programs you made for your
 clients in the old app, each onto the client it was for, archived clients too.
@@ -1361,6 +1362,15 @@ Their body measurements from the old app come with them, on each client's
 **Measurements**: every set on the day it was taken, its note ending
 *From Studio 2.* A number that can't be right (such as a waist of 3 in) is
 left out. Clients with only measurements are in the list too.
+Their logged sessions come too, on the program and day they were done: each
+exercise's sets with their reps and weight, the start and end times, the
+notes, and who logged it (you, the client, or another trainer). A session
+only started in the old app, with nothing filled in, comes in as marked done.
+Exercises added on the day are in the session's note (*Also done: …*), and
+every note ends *From Studio 2.* They count like any session: **Last time**
+under each exercise, and a new best lift is kept as an estimated 1RM on the
+day it was done. A date from another year shows its year, for example
+*Last time (Apr 30, 2020)*.
 
 1. On your computer, in the Coach folder, run
    `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.
@@ -1372,14 +1382,17 @@ left out. Clients with only measurements are in the list too.
 4. It lists the people in the file. Each is matched to one of your clients by
    the same email, or else by the same name when only one of your clients has
    it; the line under the client says *Same email* or *Same name*. People it
-   couldn't match are under **Not found**, set to **Skip them**.
+   couldn't match are under **Not found**, set to **Skip them**. Under each
+   person's email is how many programs, sessions and measurements they have,
+   for example *12 programs · 140 sessions · 4 measurements*.
 5. To change who somebody is, tap the client under their name and choose
    another, or **Skip them**. Two clients with the same name show their email.
 6. Tap **Bring in** and the number of programs. It asks *Bring in their
    programs?* Tap **Bring them in**, or **Dismiss**.
 7. It says *Bringing in 3 of 118… Keep this page open.*, one person at a time,
    then how many programs were brought in for how many people. They are on each
-   client's **Programs**, none of them current, with their days, notes and
+   client's **Programs**, none of them current, each dated the day it was made
+   in the old app (so **Timeline** shows it then), with their days, notes and
    exercises as for your own. Exercises in one group are joined: two as a
    superset, three or more as a giant set.
 8. Anybody skipped can be brought in later: choose the same file again. People

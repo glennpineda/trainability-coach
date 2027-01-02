@@ -22,6 +22,28 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**Studio 2 logged sessions come with each client's programs, and every imported program dated as made in Studio 2** (2 Jan 2027; Glenn, asked what else from the old Fitbit link could come over, chose the old workout logs: "Let's just do 3 for now", then while it was being built: "There should be a created column on Program_T")
+
+Build 1.0.399.
+
+What was in the old app (counts only, read on Glenn's Mac): WorkoutLog_T 3,226 logs from 2015 to 2021 (3,098 on programs for clients, 100 on other trainers' programs, 2 on Glenn's own, 26 on no program); WorkoutExerciseLog_T 49,466 rows, one per set (variableSet is the set number; reps on 47,640, load in pounds on 38,417, duration on 1,470, rpe on 2,852, notes on 194); ExerciseLog_T 314 exercises added on the day across 157 logs; WorkoutLogData_T 10 rows, left out. 652 logs have no sets (started and never filled in), and 62 are the same workout twice on one day.
+
+The export (`scripts/studio2-client-export.py`) now reads the three log tables and puts each client program's logs on its row as a 7th element: `[day index (all the old days), done on, start HH:MM, end HH:MM, logged by, [[exercise row index, [[reps, lb, seconds, rpe]], notes]], [[added exercise, sets, notes]]]`. The day is the session's start (else its created); the end only when it is the same day, after the start and not autoended (362 were closed by the old app on its own). Logged by is whoever made most of its sets: 0 Glenn, 1 the client, or another trainer's name. A log with no sets is dropped when the same workout has a filled log that day. Only client programs carry logs: other trainers' logs were their own clients', Glenn's own are 2, and logs with no program can't be placed. Remade on the Mac: 3,046 sessions on 308 programs for 62 clients (608 only started, 132 with added exercises; 48,105 sets and 191 added sets; logged by Glenn 2,294, by the client 745, by another trainer 7). The most for one client is 536.
+
+On Coach (`server/restore/studio2-clients.js`, `logsIn`): after a person's programs are made, their logs are saved through `workoutLogs.add` oldest first, on the program and the day they were done (the old day index mapped to the kept days, days with no exercises having been dropped), each logged exercise matched by its row on that day. Sets: reps 1 to 200, weight converted lb to kg (0.45359237, two decimals) up to 600 kg, seconds 1 to 7,200; at most 12 sets (MAX_SETS), the rest counted in the note ("N more sets in Studio 2"). The exercise's note is the old notes plus "RPE 8, 9, 9". A log with nothing filled in is a marked log (every exercise of the day not done, `details.marked`), as Coach keeps one. Start and end go in details. The session's note: "Also done: Plank (60 s, 60 s)" for exercises added on the day, then "From Studio 2."; units imperial. Logged by the client is saved as by the client (their name); by another trainer under Glenn's id with that trainer's name. So each counts as any session does: Last time under each exercise, Next time, how long a day takes, and the estimated 1RMs (kept when a set beats the best; `workoutLogs.add` now takes the client's bests from the caller, `bests`, so 500 sessions don't each read them again). Sessions whose day can't be found are skipped and counted. Timed on the screenshot database: 24 programs with 528 sessions for one person (about the biggest real client) came in in under a second.
+
+Taking back (a failed person, and pending.js's resume): a program's logs and the 1RMs they made (`data` with `"fromSession":"<log id>"`) go with it (`dropLogs`). The done mark counts `logs` per person and in all; the summary route returns `logs`. The Installation page shows each person's "N sessions" between programs and measurements, "N logged sessions come with their programs." in the ask, and "N logged sessions are on their programs." when done.
+
+Program dates (Glenn's Program_T created): every imported program (a client's, another trainer's, his own 29) is now dated as made in the old app, from the file's created date, at noon UTC so the day holds everywhere (`madeWhen` in `server/restore/studio2.js`). Timeline showed all of them as started on the import day. It is done only after the step is marked done, because the resume finds a broken try's programs by the time they were made (`created_at >= mark`); dating them earlier in the step would hide them from the clean-up and bring them in twice. The test's fake cut-off sets the programs back to a fresh time, as a real broken try leaves them.
+
+Old dates show their year: "Last time (Apr 30, 2020)", "last logged …", Next time and the programs list left the year out (`shortDay` in Designer, LogSession, NextTime and ProgramsTab), now shown when it isn't this year.
+
+Seen on screen: the estimated 1RMs will be many. Worked out on the Mac from the real sets with the same formula: about 1,989 across 52 clients, up to 321 for one, each on Timeline and Fitness tests on the day it was set. Left as any logged session makes them. Asked whether to keep only each exercise's best instead, Glenn: "Let's keep every estimated 1rm".
+
+Checks: test/studio2-clients.test.mjs (four made-up sessions on Strength 101: one only started and logged by the client, marked; one with three deadlift sets, RPE, a start and end and an added plank; one by another trainer; one on a day not there, skipped; the lb to kg, the notes, the 1RMs on the right days, the summary's logs; the program's created date 2016-05-01; the own import's cut-off with the dated programs), npm test 249/249, check-docs, check-ui, vite build. Screenshots: a person's line with "24 programs · 528 sessions", Sam's Timeline in April 2020, Last time with the year. Untested: the real file on a real import (Glenn's, on live).
+
+Files: scripts/studio2-client-export.py, server/restore/studio2-clients.js, server/restore/studio2.js, server/restore/pending.js, server/workout-logs.js, server/index.js, src/tabs/InstallationTab.jsx, src/programs/Designer.jsx, src/programs/LogSession.jsx, src/programs/NextTime.jsx, src/tabs/ProgramsTab.jsx, test/studio2-clients.test.mjs, MANUAL.md, CHANGELOG.md.
+
 **Studio 2 import: no doubles, and picking up after a break; settings column widened for MySQL** (2 Jan 2027; Glenn: "Do we have a checks so.that we doing upload duplicates. Able to resume if it breaks.")
 
 Build 1.0.398.
@@ -4883,7 +4905,8 @@ brought onto your own record once, each exercise linked to the library.
    **Programs**, for you, none of them current. Each keeps its old name, its
    days and their notes, and each exercise its name as you wrote it, its sets,
    reps, tempo, rest, intensity and note. Exercises done back to back are
-   joined as a superset. The description ends with the date it was made.
+   joined as a superset. Each is dated the day it was made in the old app, and
+   its description ends with that date.
 
 **Your client programs from Studio 2.** Next: the programs you made for your
 clients in the old app, each onto the client it was for, archived clients too.
@@ -4895,6 +4918,15 @@ Their body measurements from the old app come with them, on each client's
 **Measurements**: every set on the day it was taken, its note ending
 *From Studio 2.* A number that can't be right (such as a waist of 3 in) is
 left out. Clients with only measurements are in the list too.
+Their logged sessions come too, on the program and day they were done: each
+exercise's sets with their reps and weight, the start and end times, the
+notes, and who logged it (you, the client, or another trainer). A session
+only started in the old app, with nothing filled in, comes in as marked done.
+Exercises added on the day are in the session's note (*Also done: …*), and
+every note ends *From Studio 2.* They count like any session: **Last time**
+under each exercise, and a new best lift is kept as an estimated 1RM on the
+day it was done. A date from another year shows its year, for example
+*Last time (Apr 30, 2020)*.
 
 1. On your computer, in the Coach folder, run
    `python3 scripts/studio2-client-export.py ~/Downloads/trainability-main-5.sql ~/Downloads/trainability-user-4.sql`.
@@ -4906,14 +4938,17 @@ left out. Clients with only measurements are in the list too.
 4. It lists the people in the file. Each is matched to one of your clients by
    the same email, or else by the same name when only one of your clients has
    it; the line under the client says *Same email* or *Same name*. People it
-   couldn't match are under **Not found**, set to **Skip them**.
+   couldn't match are under **Not found**, set to **Skip them**. Under each
+   person's email is how many programs, sessions and measurements they have,
+   for example *12 programs · 140 sessions · 4 measurements*.
 5. To change who somebody is, tap the client under their name and choose
    another, or **Skip them**. Two clients with the same name show their email.
 6. Tap **Bring in** and the number of programs. It asks *Bring in their
    programs?* Tap **Bring them in**, or **Dismiss**.
 7. It says *Bringing in 3 of 118… Keep this page open.*, one person at a time,
    then how many programs were brought in for how many people. They are on each
-   client's **Programs**, none of them current, with their days, notes and
+   client's **Programs**, none of them current, each dated the day it was made
+   in the old app (so **Timeline** shows it then), with their days, notes and
    exercises as for your own. Exercises in one group are joined: two as a
    superset, three or more as a giant set.
 8. Anybody skipped can be brought in later: choose the same file again. People

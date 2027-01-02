@@ -76,7 +76,13 @@ const FILE = {
       ]],
       ["Empty", "", []],
     ]],
-    ["old1", "Strength 101", "2016-05-01", "Five by five.", [["Full body", "", [ex("Barbell Deadlift", "", "5", "5", 0, "", 225)]]], ["Increase strength", "Intermediate", 9, 1]],
+    ["old1", "Strength 101", "2016-05-01", "Five by five.", [["Full body", "", [ex("Barbell Deadlift", "", "5", "5", 0, "", 225)]]], ["Increase strength", "Intermediate", 9, 1],
+      /* Its logged sessions: [day, done on, start, end, logged by (0 them, 1 the client, or a trainer's name),
+         [[exercise, [[reps, lb, seconds, rpe]], notes]], [[added on the day, sets, notes]]] */
+      [[0, "2016-05-03", "07:00", "", 1, [], []],
+       [0, "2016-05-10", "07:00", "07:45", 0, [[0, [[5, 225, 0, 8], [5, 235, 0, 9], [5, 245, 0, 9]], "Felt strong"]], [["Plank", [[0, 0, 60, 0]], ""]]],
+       [0, "2016-05-17", "", "", "Pat Doe", [[0, [[3, 265, 0, 0]], ""]], []],
+       [3, "2016-05-20", "", "", 0, [[0, [[5, 200, 0, 0]], ""]], []]]],
     ["old2", "Mobility", "2015-01-02", "Stretch and foam roll.", [["Day 1", "", [ex("Side Plank", "", "2", "30 s")]]]],
     ["old3", "Old", "2015-02-02", "", [["Day 1", "", [ex("Machine Pull-up", "", "3", "8")]]]],
     ["old4", "Lost", "2015-02-02", "", [["Day 1", "", [ex("Machine Pull-up", "", "3", "8")]]]],
@@ -133,7 +139,7 @@ test("matched by email, then name; each person once onto the client chosen", asy
   assert.deepEqual(r.body.others, { programs: 2, trainers: 1, listed: 1, done: null });
   assert.deepEqual(r.body.listings, { own: 3, clients: 1, done: null });
   assert.deepEqual(r.body.ownMeasured, { sets: 1, done: null });
-  assert.equal(by.old1.measured, 3); assert.equal(by.old2.measured, 0);
+  assert.equal(by.old1.measured, 3); assert.equal(by.old2.measured, 0); assert.equal(by.old1.logs, 4);
   assert.equal(r.body.clients.length, 4, "their own record left out");
   assert.equal(r.body.clients.find(c => c.name === "Alex Kim").archived, true);
 
@@ -152,6 +158,8 @@ test("matched by email, then name; each person once onto the client chosen", asy
   assert.equal(sets[0].shoulders, 116.84); assert.equal(sets[0].heart_rate, 62); assert.equal(sets[0].bp_sys, 120); assert.equal(sets[0].bp_dia, 80);
   assert.equal(sets[0].note, "Felt good · From Studio 2."); assert.equal(sets[1].note, "From Studio 2.");
   assert.equal(sets[1].waist, null); assert.equal(sets[1].bp_sys, null); assert.ok(sets[1].weight > 83);
+  /* Their logged sessions, on the program and day, oldest first; one whose day isn't there skipped. */
+  assert.deepEqual(r.body.logs, { saved: 3, skipped: 1 });
   assert.equal(r.body.library.exercises, 35, "the rounds: 30, 5 and none");
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_iq_docs WHERE kind = 'exercise'`).get().n, before + 35);
   const rows = db.prepare(`SELECT * FROM coach_programs WHERE client_id = ? ORDER BY created_at`).all(by.old1.clientId);
@@ -162,6 +170,7 @@ test("matched by email, then name; each person once onto the client chosen", asy
   /* Strength 101 was in the old store: its goal and level from there (not "beginner" from its name), and a template
      with the listing filled in, not on sale. */
   const s101 = rows.find(p => p.name === "Strength 101");
+  assert.equal(s101.created_at, "2016-05-01T12:00:00.000Z", "dated as made in Studio 2 (Program_T created)");
   assert.equal(s101.goal, "strength"); assert.equal(s101.level, "intermediate");
   /* The old weight, in pounds; none where there was none. */
   assert.equal(db.prepare(`SELECT load_text FROM coach_program_exercises WHERE program_id = ?`).get(s101.id).load_text, "225 lb");
@@ -169,6 +178,19 @@ test("matched by email, then name; each person once onto the client chosen", asy
   const tpl = db.prepare(`SELECT * FROM coach_programs WHERE template = 1 AND from_program_id = ?`).get(s101.id);
   assert.ok(tpl, "a template of it"); assert.equal(Number(tpl.store_on), 0, "not on sale");
   const listing = JSON.parse(tpl.store_listing);
+  const logs = db.prepare(`SELECT * FROM coach_workout_logs WHERE program_id = ? ORDER BY done_on`).all(s101.id).map(l => ({ ...l, entries: JSON.parse(l.entries), details: JSON.parse(l.details) }));
+  assert.deepEqual(logs.map(l => l.done_on), ["2016-05-03", "2016-05-10", "2016-05-17"]);
+  assert.equal(logs[0].logged_by, "client"); assert.equal(logs[0].trainer_name, "Sam Rivera"); assert.equal(logs[0].details.marked, true);
+  assert.equal(logs[0].entries[0].done, false); assert.equal(logs[0].details.start, "07:00");
+  const dl = logs[1].entries[0];
+  assert.equal(dl.done, true); assert.equal(dl.sets.length, 3); assert.equal(dl.sets[0].reps, 5); assert.equal(dl.sets[0].weightKg, 102.06);
+  assert.equal(dl.note, "Felt strong · RPE 8, 9, 9"); assert.equal(dl.planned.load, "225 lb");
+  assert.deepEqual(logs[1].details, { start: "07:00", end: "07:45" });
+  assert.equal(logs[1].note, "Also done: Plank (60 s) · From Studio 2."); assert.equal(logs[1].units, "imperial"); assert.equal(logs[1].logged_by, "");
+  assert.equal(logs[2].trainer_name, "Pat Doe"); assert.equal(logs[2].day_id, logs[1].day_id);
+  /* And their estimated 1RMs, as any logged session makes: 245 lb × 5, then beaten by 265 lb × 3. */
+  const rms = db.prepare(`SELECT taken_on FROM coach_fitness_tests WHERE client_id = ? AND kind = 'onerm' ORDER BY taken_on`).all(by.old1.clientId);
+  assert.deepEqual(rms.map(t => t.taken_on), ["2016-05-10", "2016-05-17"]);
   assert.equal(listing.title, "Strength 101"); assert.equal(listing.about, "Five by five."); assert.equal(listing.priceCents, 900); assert.equal(listing.category, "strength");
   assert.match(burner.notes, /Four weeks to lean out\.\s+From Studio 2, made Mar 4, 2016\./);
   const days = db.prepare(`SELECT * FROM coach_program_days WHERE program_id = ? ORDER BY pos`).all(burner.id);
@@ -198,7 +220,7 @@ test("matched by email, then name; each person once onto the client chosen", asy
   const now = Object.fromEntries(r.body.people.map(p => [p.oldId, p]));
   assert.ok(now.old1.done && now.old2.done); assert.equal(now.old3.done, null);
   r = await call("GET", "/restore/studio2-clients");
-  assert.deepEqual(r.body, { people: 2, programs: 3, measured: 2 });
+  assert.deepEqual(r.body, { people: 2, programs: 3, measured: 2, logs: 3 });
 
   /* A step cut off (the server stopped): its work made, its done marker never saved, its started mark left. The next
      try clears what it left, then brings them in once. A mark left by a step that did finish clears nothing. */
@@ -258,7 +280,11 @@ test("matched by email, then name; each person once onto the client chosen", asy
   const ownCount = () => db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ? AND notes LIKE '%From Studio 2, made%'`).get(self).n;
   const othersCount = () => db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ? AND notes LIKE '%Made by %'`).get(self).n;
   assert.equal(ownCount(), 29); assert.equal(othersCount(), 2);
-  const atOwn = db.prepare(`SELECT MIN(created_at) AS at FROM coach_programs WHERE client_id = ? AND notes LIKE '%From Studio 2, made%'`).get(self).at;
+  /* Dated as made in the old app once done (Program_T's created), the others' too. */
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM coach_programs WHERE client_id = ? AND created_at < '2027' AND notes LIKE '%Studio 2%' AND template = 0`).get(self).n, 31);
+  /* A broken try never gets to that: its programs keep the time they were made. */
+  const atOwn = new Date().toISOString();
+  db.prepare(`UPDATE coach_programs SET created_at = ? WHERE client_id = ? AND notes LIKE '%From Studio 2, made%'`).run(atOwn, self);
   db.prepare(`DELETE FROM coach_settings WHERE name = 'studio2_programs'`).run();
   put("studio2_pending", { own: { at: atOwn, recordId: self } });
   r = await call("POST", "/restore/studio2");

@@ -35,7 +35,7 @@ const muted = { color: "var(--iron)" };
    picking several, a tick box. */
 /* "Last logged Dec 22 · Day A" (Glenn, 29 Dec 2026: "when it was last logged as well … The 'changed' date can be dropped
    there and just moved to the dialog when you click it"). */
-const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(String(iso).slice(0, 4) !== String(new Date().getFullYear()) ? { year: "numeric" } : {}) }); /* the year when not this one (old Studio 2 sessions) */
 export const loggedWords = (last) => (last ? `Last logged ${shortDay(last.doneOn)}${last.dayName ? ` · ${last.dayName}` : ""}` : "Not logged yet");
 
 function ProgramRow({ p, picking, picked, onPick, onOpen, onArchive, onLog }) {

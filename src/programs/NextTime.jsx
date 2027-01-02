@@ -18,7 +18,7 @@ import { ConfirmDialog } from "../chrome/ConfirmDialog";
  *   onUse    (body) => PATCH the program's exercise with it
  *   onLimit  ({ text, joints }) => add a limitation for the client
  */
-const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(String(iso).slice(0, 4) !== String(new Date().getFullYear()) ? { year: "numeric" } : {}) }); /* the year when not this one (old Studio 2 sessions) */
 const KEY = (e) => `coach-next-${e.id}-${e.lastTime?.doneOn || ""}`;
 const hidden = (e) => { try { return sessionStorage.getItem(KEY(e)) === "1"; } catch { return false; } };
 

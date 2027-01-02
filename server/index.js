@@ -3365,7 +3365,7 @@ const theirClients = async (req, user) => {
 };
 app.get("/api/restore/studio2-clients", asPrimary("GET /restore/studio2-clients", async (req, res) => {
   const had = await studio2Clients.done();
-  res.json({ people: Object.keys(had.people).length, programs: had.programs || 0, measured: had.measured || 0 });
+  res.json({ people: Object.keys(had.people).length, programs: had.programs || 0, measured: had.measured || 0, logs: had.logs || 0 });
 }));
 app.post("/api/restore/studio2-clients", asPrimary("POST /restore/studio2-clients", async (req, res, user) => {
   const { file, error } = studio2Clients.readFile(req.body?.file);
@@ -3410,7 +3410,7 @@ app.post("/api/restore/studio2-clients/own-measurements", asPrimary("POST /resto
 }));
 app.post("/api/restore/studio2-clients/person", asPrimary("POST /restore/studio2-clients/person", async (req, res, user) => {
   const { oldId, clientId, programs: items, measurements: measured = [] } = req.body || {};
-  if (typeof oldId !== "string" || !Array.isArray(items) || items.some(p => !Array.isArray(p) || p[0] !== oldId || !Array.isArray(p[4]))
+  if (typeof oldId !== "string" || !Array.isArray(items) || items.some(p => !Array.isArray(p) || p[0] !== oldId || !Array.isArray(p[4]) || (p[6] != null && !Array.isArray(p[6])))
     || !Array.isArray(measured) || measured.some(m => !Array.isArray(m)))
     return res.status(400).json({ error: "That isn't one person's programs from the file.", code: "invalid" });
   const client = (await theirClients(req, user)).find(c => c.id === clientId);
