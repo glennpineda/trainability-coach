@@ -1,4 +1,5 @@
 import { dropDrafts } from "../lib/log-drafts";
+import { sendWaiting, ownerOf } from "../lib/log-outbox";
 import { clearLive } from "../lib/live-workout";
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../lib/api";
@@ -70,6 +71,8 @@ export function useAuth() {
 
   /* Ends Coach's session only; a Studio tab signed in separately stays in. */
   const logout = useCallback(async () => {
+    /* A session saved with no signal goes first, if it can; one that can't stays for them (lib/log-outbox.js). */
+    try { await sendWaiting(ownerOf(false), apiRequest); } catch { /* kept */ }
     try { await apiRequest("POST", "/auth/logout"); } finally {
       /* Where they were (the tab, the program, the client, the conversation)
          goes with them, so the next person on this tab starts at Home (Run 1, B-3). */

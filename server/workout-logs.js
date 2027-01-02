@@ -222,11 +222,27 @@ export function check(body = {}, program, names = new Map(), { was = new Map() }
   if (checked.error) return { error: checked.error };
   /* Marked as done: each exercise kept by name only, nothing about how it went. */
   const kept = checked.details.marked ? entries.map(({ peId, exerciseId, name, planned }) => ({ peId, exerciseId, name, planned, done: false, sets: null, note: "" })) : entries;
+  /* The phone's own mark for this log (src/lib/log-outbox.js): a log sent again after the connection dropped
+     mid-save is the same log, never a second one (alreadySent). */
+  const mark = typeof body.mark === "string" && /^[a-z0-9]{12,40}$/.test(body.mark) ? body.mark : "";
   return { row: {
-    programId: program.id, programName: program.name, dayId: day.id, dayName: day.name, doneOn, entries: kept, details: checked.details,
+    programId: program.id, programName: program.name, dayId: day.id, dayName: day.name, doneOn, entries: kept,
+    details: mark ? { ...checked.details, mark } : checked.details,
     appointmentId: typeof body.appointmentId === "string" ? body.appointmentId.slice(0, 64) : "",
     note: typeof body.note === "string" ? body.note.trim().slice(0, 1000) : "", units: body.units === "metric" ? "metric" : "imperial",
   } };
+}
+
+/**
+ * A log with this phone mark already kept for the client (Ideas scout, 2 Jan 2027, idea 6; Glenn: "Only the saving"):
+ * a session saved on the phone with no signal is sent by itself when the connection is back, and a send whose answer
+ * was lost on the way is sent again; the second is the same log, so it isn't kept twice. Its id, or null.
+ */
+export async function alreadySent(clientId, row) {
+  const mark = row?.details?.mark;
+  if (!mark) return null;
+  const rows = await all(`SELECT id, details FROM coach_workout_logs WHERE client_id = ? AND program_id = ? AND done_on = ?`, [clientId, row.programId, row.doneOn]);
+  return rows.find(r => parseObject(r.details).mark === mark)?.id || null;
 }
 
 /**

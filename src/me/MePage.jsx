@@ -17,6 +17,7 @@ import { Toast } from "../chrome/Toast";
 import { LogSession, SessionSummary } from "../programs/LogSession";
 import { LiveWorkout } from "../programs/LiveWorkout";
 import { dropDrafts } from "../lib/log-drafts";
+import { sendWaiting, ownerOf } from "../lib/log-outbox";
 import { clearLive } from "../lib/live-workout";
 import { labelsFor, SetsReps } from "../programs/Designer";
 import { convertText } from "../lib/units";
@@ -643,6 +644,8 @@ export function MePage() {
   }, [logFirst, me]);
   const signedOut = () => { setLogging(null); setMe(null); };
   const signOut = async () => {
+    /* A session saved with no signal goes first, if it can; one that can't stays for them (lib/log-outbox.js). */
+    try { await sendWaiting(ownerOf(true), apiRequest); } catch { /* kept */ }
     try { await apiRequest("POST", "/me/logout"); } catch { /* signed out here anyway */ }
     dropDrafts(); clearLive();
     if (me?.look) { applyLook(null); rememberLook(null); }
@@ -876,7 +879,7 @@ export function MePage() {
           onSaved={(out, d) => { setMe(out); setLogging(null); setLoggedCount(n => n + 1); setToast({ message: `${(d || logging.day)?.name || "Session"} logged.`, id: Date.now() }); }} />
       )}
       {/* Their workout on-going, back from anywhere on the page (Glenn, 30 Dec 2026). */}
-      <LiveWorkout self units={me.units} onSignedOut={signedOut} bottom="calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)) + 72px)"
+      <LiveWorkout self units={me.units} onSignedOut={signedOut} owner={me.client.id} bottom="calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)) + 72px)"
         load={async (l) => {
           const pp = me.programs.find(x => x.id === l.programId);
           if (!pp) throw Object.assign(new Error("That program isn't on your page any more."), { status: 404 });

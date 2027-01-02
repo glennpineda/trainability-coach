@@ -236,7 +236,7 @@ export function Shell({ user, onLogout, onSignedOut, chooseLook, chooseWide, onU
       </div>
       <BottomNav tabs={tabsFor(user, billy.available).map(t => (t.id === "messages" ? { ...t, count: unread, countWord: "new" } : t))} activeTab={tab} onChange={open} />
       {/* The workout on-going, from any page (Glenn, 30 Dec 2026): a card over the bottom bar back to its log. */}
-      <LiveWorkout load={(l) => apiRequest("GET", `/programs/${l.programId}`)} units={liveUnits} onSignedOut={onSignedOut}
+      <LiveWorkout load={(l) => apiRequest("GET", `/programs/${l.programId}`)} units={liveUnits} onSignedOut={onSignedOut} owner={user?.id || null}
         bottom="calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)) + 72px)" />
       </div>
     </div>

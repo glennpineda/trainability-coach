@@ -1712,6 +1712,7 @@ app.post("/api/clients/:client/sessions", asSignedIn("POST /clients/sessions", a
   if (!full) return res.status(404).json({ error: "That program is no longer there.", code: "not_found" });
   const checked = workoutLogs.check(req.body, full, await changedNames(user, req.body));
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  if (await workoutLogs.alreadySent(req.params.client, checked.row)) return res.json(await sessionsAnswer(req.params.client, user, req));
   await putOnProgram(user, full, checked.row);
   await workoutLogs.add(req.params.client, user, checked.row);
   res.json(await sessionsAnswer(req.params.client, user, req));
@@ -2017,6 +2018,7 @@ app.post("/api/me/sessions", asClient("POST /me/sessions", async (req, res, me) 
   }
   const checked = workoutLogs.check(req.body, full, names);
   if (checked.error) return res.status(400).json({ error: checked.error, code: "invalid" });
+  if (await workoutLogs.alreadySent(c.id, checked.row)) return res.json(await meAnswer(me));
   const name = `${c.first_name} ${c.last_name}`.trim();
   workoutLogs.markAsks(checked.row, "open");
   await workoutLogs.add(c.id, { id: c.trainer_id, name }, checked.row, { byClient: true });

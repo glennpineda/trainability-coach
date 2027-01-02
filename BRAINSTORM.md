@@ -183,22 +183,7 @@ _Not thought through yet._
      once, with *Also on Oura*, never counted twice. A trend gets a dashed mark where its source changed (*Garmin from
      Jan 3*), so a jump there isn't read as progress. Studio has no trackers to copy.
   **Staying relevant**
-  6. *A workout saved with no signal* (/me and the session log). End workout in a
-     basement gym keeps the session on the phone, says "Saved on this phone,
-     sends when you're back", and sends it once by itself. Why: in 164 critical
-     reviews of ten coaching apps, crashes, freezes and lost work were the top
-     complaint, 35% (https://coachway.io/articles/what-clients-say-about-coaching-apps/,
-     by a competitor, so a pointer only). Today: the log is kept as typed for a
-     day, but saving shows an error until they try again
-     (src/programs/LogSession.jsx, src/lib/log-drafts.js), and the bar says it
-     "won't go through" (src/me/MeParts.jsx). Each log needs its own mark so it
-     is never saved twice. Size M. Copy Studio's offline check-in screen (server/kiosk-offline.js: kept on the kiosk
-     with its own time, sent when back online, each checked again as it arrives). Mock-up: **Saved on this phone** on
-     the summary; the bar says a logged session is kept on the phone and sent when the connection is back; a grey
-     **Waiting to send** card where the Workout on-going card sits, with **Try now**; "Day 1: Legs sent to Alex" when
-     it goes.
-     **Ruled** (Glenn: "Only the saving"): Coach doesn't open with no signal; public/push-sw.js keeps no pages, so
-     updates are never held back.
+  6. *A workout saved with no signal*: built at 1.0.406 (NEURALBRAIN).
   7. *Chair stand*: built at 1.0.405 (NEURALBRAIN).
 
 - **The Program Store, and templates shared across the system.** (31 Dec 2026; Glenn: "In the future, we can submit

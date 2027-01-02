@@ -3615,6 +3615,37 @@ It is kept only on that phone, for a day. Saving, **Discard** and logging
 out forget it (logging out also ends a workout on-going, unsaved), since it
 can hold pain and notes on a shared phone.
 
+**Saving with no signal.** In a basement gym or anywhere without a
+connection, **End workout**, **Save the session** and **Mark it done**
+still save. The session is kept on the phone and sent by itself when the
+connection is back:
+
+1. Tap **End workout** (or **Save the session**) as usual.
+2. The summary (or a short note, with **OK**) says *Saved on this phone:
+   There's no connection, so it sends by itself when this phone is back
+   online, to Sam's sessions. Keep Coach open, or come back to it later.*
+3. Until it is sent, a grey card, *Waiting to send*, with the day and the
+   client (*Day 1: Legs · Sam*), sits where the workout on-going card does,
+   on every page. Tap **Try now** to send it straight away; with still no
+   connection it says *Still no connection. It sends by itself when it's
+   back.*
+4. When the connection is back, it goes by itself (when Coach opens, when
+   the phone comes back online, and every 30 seconds while one waits), and
+   says *Day 1: Legs sent to Sam's sessions.*
+
+Each session is sent with its own mark, so one sent twice (say the
+connection dropped just as it went) is kept once. Changing a session already
+saved doesn't wait like this: it needs the connection. If Coach turns a
+waiting session down when it arrives (say the program was deleted in the
+meantime), the card says *Couldn't send* with **Why?**, which shows why;
+tap **Discard** to let it go, or **Keep it**. Coach itself doesn't open
+without a connection: only what was saved is kept.
+
+A waiting session belongs to the account that saved it: nobody else signed
+in on that phone sees or sends it. Logging out sends it first if it can; if
+it can't, it stays for that account and goes when they sign in again. Not
+sent within 7 days, it's forgotten.
+
 **What it is used for.**
 
 - In the program, under each exercise, the last time it was logged, such
@@ -3976,8 +4007,10 @@ change them, send Casey a message.* and **Log out**. Under it:
 Tapping one of the four buttons at the bottom goes back to their page.
 
 If their phone loses its connection, a yellow bar says *No connection. A
-session logged or a message sent won't go through until it's back.* It goes
-by itself when the connection is back. If Coach can't be reached when they
+session you log is kept on this phone and sent when it's back. A message
+won't go through until then.* It goes by itself when the connection is
+back. A session they save with no connection waits on the phone and is sent
+by itself, as a trainer's does (Saving with no signal, in 5.7). If Coach can't be reached when they
 open the page, it says *Can't reach Coach* with **Try again**, rather than
 asking them to sign in again.
 

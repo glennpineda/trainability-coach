@@ -55,7 +55,7 @@ export function OfflineBar() {
     <div role="status" aria-live="polite" data-offline-bar="" className="max-w-3xl mx-auto mt-3 mx-4 flex items-center gap-2 px-3 py-2 text-sm font-semibold"
       style={{ background: "#F2C14E", color: "#2A1D00", borderRadius: 10, lineHeight: 1.3 }}>
       <WifiOff size={18} strokeWidth={2.2} aria-hidden="true" className="flex-none" />
-      <span>No connection. A session logged or a message sent won&apos;t go through until it&apos;s back.</span>
+      <span>No connection. A session you log is kept on this phone and sent when it&apos;s back. A message won&apos;t go through until then.</span>
     </div>
   );
 }

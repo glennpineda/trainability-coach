@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**A workout saved with no signal: kept on the phone, sent by itself, once** (2 Jan 2027; the ideas scout's batch of 2 Jan 2027, idea 6; Glenn, shown the mock-up: "Only the saving", then "Just build all except for 5")
+
+Build 1.0.406. Copied from Studio's check-in screen (server/kiosk-offline.js, AI-16): what is made offline is kept on the device with its own time and sent when it is back online, each taken by the server as it arrives. Glenn's ruling kept: Coach still doesn't open with no signal (public/push-sw.js keeps no pages, so updates are never held back); only saving works.
+
+- **src/lib/log-outbox.js** (new): one list in localStorage (`cx-outbox`), each item `{ owner, self, method, path, body, dayName, who, mark, at, tries, refused }`, kept 7 days (`KEEP_MS`). `owner` is `app:usr…` or `me:cli…`, so only the account that saved it sees or sends it; `setOwner`/`ownerOf` are set by the on-going card's mounts. `keep`, `drop`, `waitingFor`, `newMark` (random base-36 plus the time), `isNoSignal` (no status: fetch never got an answer), `sendWaiting(owner, apiRequest, { onSent })`: oldest first, one at a time; no signal, a 5xx, 408 or 429 stops and counts a try; a 401 stops with `signedOut`; any other 4xx is kept with the server's words in `refused` and not sent again.
+- **server/workout-logs.js**: `check` keeps `body.mark` (12–40 lowercase letters and digits) as `details.mark`; `alreadySent(clientId, row)` finds a log of that client, program and day with the same mark. **server/index.js**: POST /clients/:client/sessions and POST /me/sessions answer as saved, keeping nothing new, when `alreadySent` finds it. So a send whose answer was lost and is sent again is one log. No new column.
+- **src/programs/LogSession.jsx**: every new log carries a mark (a ref, made once per log). `save` sends as before; when the send has no answer at all, and it isn't a change to a saved log (PUT waits for the connection, as before), the log is kept with `keep`, the draft and the workout on-going are cleared, and: after End workout, the summary with **Saved on this phone** (`QueuedNote`, CloudOff icon, *There's no connection, so it sends by itself when this phone is back online, to Sam's sessions. Keep Coach open, or come back to it later.*; for their own, *when you're back online*), and no time check or tracker reading (both need the server); after Save the session or Mark it done, `QueuedDialog` with the same note and **OK**. Done/OK close the log (onClose), since nothing came back to show. If the phone won't keep it (storage refused), the old error shows.
+- **src/programs/LiveWorkout.jsx**: takes `owner` (Shell.jsx `user.id`, MePage.jsx `me.client.id`). While anything waits and no on-going card shows, a grey card in the same place (the bar's box, or the rail), *Waiting to send* / *Day 1: Legs · Sam* (or *2 sessions*), with **Try now** (*Trying…*; still nothing: *Still no connection. It sends by itself when it's back.*). Sent on opening, on `online`, and every 30 seconds while any wait; each sent says *Day 1: Legs sent to Sam's sessions.* (their own: *Day 1: Legs sent.*) and calls `onSaved` (/me refreshes its page). One turned down shows *Couldn't send* with **Why?**: a dialog with the server's words, **Discard** or **Keep it**.
+- **Logging out** (useAuth.js and MePage.jsx's sign out) first tries `sendWaiting`; what can't go stays for that account only, 7 days. Unlike drafts (forgotten on logging out, since they can hold pain on a shared phone), a saved session is the person's real work, and it is only ever shown to the account that saved it.
+- **src/me/MeParts.jsx**: /me's yellow bar now says *No connection. A session you log is kept on this phone and sent when it's back. A message won't go through until then.*
+- **MANUAL.md** 5.7 *Saving with no signal*, and 5.8's bar wording.
+
+Checks: test/log-outbox.test.mjs (3: kept per account and mark, 7 days; oldest first, no signal keeps, a refusal is kept with why and not resent, Discard; a 401 stops; owners); test/workout-log-flow.test.mjs "a log sent twice with its phone mark is kept once" (same mark once, another mark twice, a bad mark left off); build, check-ui, check-docs, npm test. In the session's Chromium on a scratch database, phone width, dark: Sam's Day 1: Legs on-going, the browser taken offline, End workout → the summary with Saved on this phone → Done → the grey Waiting to send card → back online → *Day 1: Legs sent to Sam's sessions.*, and the server held exactly one log with that mark.
+
+Files: src/lib/log-outbox.js, src/programs/LogSession.jsx, src/programs/LiveWorkout.jsx, src/Shell.jsx, src/me/MePage.jsx, src/me/MeParts.jsx, src/hooks/useAuth.js, server/workout-logs.js, server/index.js, test/log-outbox.test.mjs, test/workout-log-flow.test.mjs, MANUAL.md, NEURALBRAIN.md, CHANGELOG.md, BRAINSTORM.md, package.json, package-lock.json. BRAINSTORM: idea 6 moved out of the 2 Jan 2027 batch.
+
 **Chair stand, for older clients: the 30-second chair stand in a new Everyday strength group** (2 Jan 2027; the ideas scout's batch of 2 Jan 2027, idea 7; Glenn, shown the mock-up: "Only below average for their age", then "Just build all except for 5")
 
 Build 1.0.405. Studio has nothing like it (its only chair stand is an exercise in its library). CDC's sheet (STEADI, 2017, "Assessment: 30-Second Chair Stand", fetched from nj.gov's copy and read in the session) gives the below-average counts, checked number by number: men 60–64 <14, 65–69 <12, 70–74 <12, 75–79 <11, 80–84 <10, 85–89 <8, 90–94 <7; women <12, <11, <10, <10, <9, <8, <4.
@@ -7240,6 +7256,37 @@ It is kept only on that phone, for a day. Saving, **Discard** and logging
 out forget it (logging out also ends a workout on-going, unsaved), since it
 can hold pain and notes on a shared phone.
 
+**Saving with no signal.** In a basement gym or anywhere without a
+connection, **End workout**, **Save the session** and **Mark it done**
+still save. The session is kept on the phone and sent by itself when the
+connection is back:
+
+1. Tap **End workout** (or **Save the session**) as usual.
+2. The summary (or a short note, with **OK**) says *Saved on this phone:
+   There's no connection, so it sends by itself when this phone is back
+   online, to Sam's sessions. Keep Coach open, or come back to it later.*
+3. Until it is sent, a grey card, *Waiting to send*, with the day and the
+   client (*Day 1: Legs · Sam*), sits where the workout on-going card does,
+   on every page. Tap **Try now** to send it straight away; with still no
+   connection it says *Still no connection. It sends by itself when it's
+   back.*
+4. When the connection is back, it goes by itself (when Coach opens, when
+   the phone comes back online, and every 30 seconds while one waits), and
+   says *Day 1: Legs sent to Sam's sessions.*
+
+Each session is sent with its own mark, so one sent twice (say the
+connection dropped just as it went) is kept once. Changing a session already
+saved doesn't wait like this: it needs the connection. If Coach turns a
+waiting session down when it arrives (say the program was deleted in the
+meantime), the card says *Couldn't send* with **Why?**, which shows why;
+tap **Discard** to let it go, or **Keep it**. Coach itself doesn't open
+without a connection: only what was saved is kept.
+
+A waiting session belongs to the account that saved it: nobody else signed
+in on that phone sees or sends it. Logging out sends it first if it can; if
+it can't, it stays for that account and goes when they sign in again. Not
+sent within 7 days, it's forgotten.
+
 **What it is used for.**
 
 - In the program, under each exercise, the last time it was logged, such
@@ -7601,8 +7648,10 @@ change them, send Casey a message.* and **Log out**. Under it:
 Tapping one of the four buttons at the bottom goes back to their page.
 
 If their phone loses its connection, a yellow bar says *No connection. A
-session logged or a message sent won't go through until it's back.* It goes
-by itself when the connection is back. If Coach can't be reached when they
+session you log is kept on this phone and sent when it's back. A message
+won't go through until then.* It goes by itself when the connection is
+back. A session they save with no connection waits on the phone and is sent
+by itself, as a trainer's does (Saving with no signal, in 5.7). If Coach can't be reached when they
 open the page, it says *Can't reach Coach* with **Try again**, rather than
 asking them to sign in again.
 

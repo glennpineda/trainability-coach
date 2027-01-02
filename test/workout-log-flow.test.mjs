@@ -149,6 +149,23 @@ test("Mark it done keeps that it was done, and nothing about the exercises (Glen
   for (const e of log.entries) { assert.equal(e.done, false); assert.equal(e.sets, null); assert.equal(e.note, ""); }
 });
 
+test("a log sent twice with its phone mark is kept once (Ideas scout, 2 Jan 2027, idea 6)", async () => {
+  const body = { programId: program.id, dayId: day.id, doneOn: "2026-12-04", units: "metric", mark: "abc123def456ghi",
+    entries: day.exercises.map(e => ({ peId: e.id, done: true, sets: [{ reps: 5, weightKg: 60 }] })) };
+  const a = await call("POST", `/clients/${clientId}/sessions`, body);
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  const b = await call("POST", `/clients/${clientId}/sessions`, body);
+  assert.equal(b.status, 200);
+  const kept = b.body.sessions.filter(l => l.doneOn === "2026-12-04");
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].details.mark, "abc123def456ghi");
+  /* Another mark is another log; a mark that isn't one is left off. */
+  const c = await call("POST", `/clients/${clientId}/sessions`, { ...body, mark: "zzz999yyy888xxx" });
+  assert.equal(c.body.sessions.filter(l => l.doneOn === "2026-12-04").length, 2);
+  const d = await call("POST", `/clients/${clientId}/sessions`, { ...body, doneOn: "2026-12-05", mark: "<script>" });
+  assert.equal(d.body.sessions.find(l => l.doneOn === "2026-12-05").details.mark, undefined);
+});
+
 test("Unlink takes one out of a giant set; the rest stay together (Glenn, 30 Dec 2026)", async () => {
   const p = await call("POST", "/programs/build", { clientId, aim: "muscle", days: [{ kind: "push", minutes: 60 }], level: "intermediate", name: "Unlink" });
   const ex = p.body.days[0].exercises;

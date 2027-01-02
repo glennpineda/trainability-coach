@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, CloudOff } from "lucide-react";
 import { LogSession } from "./LogSession";
 import { Toast } from "../chrome/Toast";
 import { readLive, patchLive, onLive, OPEN_EVENT, elapsedText, resumeOnArrival, takeResume } from "../lib/live-workout";
 import { openOwnPage } from "../lib/own-page";
 import { chime } from "./RestBar";
+import { apiRequest } from "../lib/api";
+import { setOwner, waitingFor, sendWaiting, drop, CHANGE_EVENT } from "../lib/log-outbox";
 
 /**
  * The workout going on, on every page (Glenn, 30 Dec 2026: "if the user clicks to something else on the app, lets
@@ -17,6 +19,11 @@ import { chime } from "./RestBar";
  *   load(live)  the program the workout is from, as the log takes it
  *   onSaved     after it is ended from here: (out, day)
  *   bottom      how far up from the foot of the screen it sits (clear of the bottom bar)
+ *   owner       the id signed in (the trainer's, or the client's on /me), for sessions saved with no signal
+ *
+ * Sessions saved with no signal (lib/log-outbox.js; Ideas scout, 2 Jan 2027, idea 6) wait here too: a grey card,
+ * Waiting to send, where the on-going card sits, sent by themselves when the connection is back (on coming online,
+ * on opening Coach, and every 30 seconds while any wait), each told when it goes.
  */
 /* Where the bar is (Studio's useNavBox, InSession.jsx; Glenn, 2 Jan 2027: the on-going card at the bottom, never over
    the bar): along the bottom, the card sits just above it and as wide; as the rail at the bottom right, beside it,
@@ -42,13 +49,52 @@ function useNavBox() {
   return box;
 }
 
-export function LiveWorkout({ self = false, load, units = "imperial", onSaved, onSignedOut, bottom = "1rem" }) {
+export function LiveWorkout({ self = false, load, units = "imperial", onSaved, onSignedOut, bottom = "1rem", owner = null }) {
+  setOwner(self, owner);
+  const ownerKey = owner ? `${self ? "me" : "app"}:${owner}` : null;
   const [live, setLive] = useState(() => readLive());
   const nav = useNavBox();
   const [now, setNow] = useState(() => Date.now());
   const [opened, setOpened] = useState(null);       // { program, day }
   const [toast, setToast] = useState(null);
   const toastGone = useCallback(() => setToast(null), []);
+
+  /* Saved with no signal: waiting, and sent when the connection is back. */
+  const [waiting, setWaiting] = useState(() => waitingFor(ownerKey));
+  const [trying, setTrying] = useState(false);
+  const [refusedOpen, setRefusedOpen] = useState(false);
+  useEffect(() => {
+    const read = () => setWaiting(waitingFor(ownerKey));
+    read();
+    window.addEventListener(CHANGE_EVENT, read);
+    window.addEventListener("storage", read);
+    return () => { window.removeEventListener(CHANGE_EVENT, read); window.removeEventListener("storage", read); };
+  }, [ownerKey]);
+  const sendNow = useCallback(async (byHand = false) => {
+    if (!ownerKey || !waitingFor(ownerKey).some(x => !x.refused)) return;
+    if (byHand) setTrying(true);
+    const { sent, signedOut } = await sendWaiting(ownerKey, apiRequest, {
+      onSent: (item, out) => {
+        setToast({ message: item.self || !item.who ? `${item.dayName} sent.` : `${item.dayName} sent to ${item.who.split(" ")[0]}'s sessions.`, id: Date.now() });
+        onSaved?.(out, { name: item.dayName });
+      },
+    });
+    if (byHand) {
+      setTrying(false);
+      if (!sent && !signedOut) setToast({ message: "Still no connection. It sends by itself when it's back.", id: Date.now() });
+    }
+    if (signedOut) onSignedOut?.();
+  }, [ownerKey, onSaved, onSignedOut]);
+  const anyWaiting = waiting.some(x => !x.refused);
+  useEffect(() => {
+    if (!anyWaiting) return undefined;
+    sendNow();
+    const on = () => sendNow();
+    window.addEventListener("online", on);
+    const t = setInterval(on, 30000);
+    return () => { window.removeEventListener("online", on); clearInterval(t); };
+  }, [anyWaiting, sendNow]);
+  const refused = waiting.filter(x => x.refused);
 
   /* Nothing is on screen as the app opens: a log left open when the app was closed shows as the card. */
   useEffect(() => { patchLive({ open: false }); setLive(readLive()); }, []);
@@ -111,6 +157,37 @@ export function LiveWorkout({ self = false, load, units = "imperial", onSaved, o
           <span className="text-[22px] font-medium tabular-nums flex-none" data-live-card-clock="">{elapsedText(now - mine.since)}</span>
           <ChevronRight size={20} className="flex-none -ml-1" aria-hidden="true" />
         </button>
+      )}
+      {!(mine && !mine.open) && !opened && waiting.length > 0 && (() => {
+        const first = waiting[0];
+        const place = nav?.rail ? { left: 10, right: nav.right, bottom: nav.bottom } : nav ? { left: nav.left, width: nav.width, bottom: nav.bottom } : { bottom };
+        const words = waiting.length > 1 ? `${waiting.length} sessions` : `${first.dayName}${first.who && !first.self ? ` · ${first.who.split(" ")[0]}` : ""}`;
+        return (
+          <div className={`cx-live-card fixed flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left${nav ? "" : " left-0 right-0 mx-auto w-[calc(100%-20px)] max-w-md"}`}
+            style={{ ...place, zIndex: 31, background: "#5B6B78", color: "#fff", boxShadow: "0 6px 18px rgba(0,0,0,0.28)" }} data-outbox-card="" role="status">
+            <CloudOff size={18} className="flex-none" style={{ color: refused.length ? "#FFB4A8" : "#FFD27A" }} aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs" style={{ opacity: 0.9 }}>{refused.length && !anyWaiting ? "Couldn't send" : "Waiting to send"}</span>
+              <span className="block text-[15px] font-medium truncate">{words}</span>
+            </span>
+            {anyWaiting
+              ? <button type="button" className="text-sm font-medium flex-none px-1 py-1" style={{ color: "#fff" }} onClick={() => sendNow(true)} disabled={trying} aria-busy={trying} data-outbox-try="">{trying ? "Trying…" : "Try now"}</button>
+              : <button type="button" className="text-sm font-medium flex-none px-1 py-1" style={{ color: "#fff" }} onClick={() => setRefusedOpen(true)} data-outbox-why="">Why?</button>}
+          </div>
+        );
+      })()}
+      {refusedOpen && refused.length > 0 && (
+        <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="cx-outbox-title" className="cx-card w-full sm:max-w-md p-4 grid gap-3" style={{ color: "var(--ink)" }} data-outbox-refused="">
+            <h2 id="cx-outbox-title" className="cx-display text-lg">Couldn't send {refused.length === 1 ? refused[0].dayName : `${refused.length} sessions`}</h2>
+            {refused.map(x => <p key={x.mark} className="text-sm"><span className="font-medium">{x.dayName}:</span> {x.refused}</p>)}
+            <p className="text-sm" style={{ color: "var(--iron)" }}>It was saved on this phone with no connection, and Coach turned it down when it got there. Log it again if it still should be.</p>
+            <div className="cx-btn-share">
+              <button type="button" className="cx-btn-primary py-2.5 text-sm" onClick={() => { refused.forEach(x => drop(x.mark)); setRefusedOpen(false); }}>Discard</button>
+              <button type="button" className="cx-quiet py-2.5 text-sm" onClick={() => setRefusedOpen(false)}>Keep it</button>
+            </div>
+          </div>
+        </div>
       )}
       {opened && (
         <LogSession self={self} program={opened.program} day={opened.day} units={units} onSignedOut={onSignedOut}

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { SetPad, clockOf } from "./SetPad";
 import { createPortal } from "react-dom";
-import { AlertTriangle, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, Share2, Target, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, ChevronUp, CloudOff, Film, Info, Plus, Share2, Target, X } from "lucide-react";
 import { ShareWorkout } from "./ShareWorkout";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
@@ -24,6 +24,7 @@ import { sleepWords } from "../lib/oura";
 import { toneOf } from "../oura/OuraParts";
 import { exerciseChange, earlierThan } from "../lib/compare";
 import { draftKey, readDraft, writeDraft, dropDraft, dropDrafts, draftSummary, sinceWords } from "../lib/log-drafts";
+import { keep as keepToSend, newMark, isNoSignal, ownerOf } from "../lib/log-outbox";
 import { kgText as goalKg } from "../lib/goals";
 
 /**
@@ -379,6 +380,37 @@ function TimeCheck({ at, dayName }) {
   );
 }
 
+/* Kept on the phone, to go by itself (Glenn, 2 Jan 2027, of the mock-up: "Only the saving"). */
+function QueuedNote({ self, who }) {
+  return (
+    <div className="flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5" style={{ borderColor: "var(--iron-line)" }} data-summary-queued="">
+      <CloudOff size={20} className="flex-none mt-0.5" style={{ color: "var(--iron)" }} aria-hidden="true" />
+      <p className="text-sm">
+        <span className="block font-medium">Saved on this phone</span>
+        <span className="block text-xs mt-0.5" style={muted}>
+          There&apos;s no connection, so it sends by itself when {self ? "you're" : "this phone is"} back online{!self && who ? `, to ${who.split(" ")[0]}'s sessions` : ""}. Keep Coach open, or come back to it later.
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/* A session saved with Save the session or Mark it done while there's no signal: the same note, then closed. */
+function QueuedDialog({ dayName, self, who, onDone }) {
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape" || e.key === "Enter") onDone(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onDone]);
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="cx-queued-title" className="cx-card w-full sm:max-w-md p-4 grid gap-3" style={{ color: "var(--ink)" }} data-log-queued="">
+      <h2 id="cx-queued-title" className="cx-display text-lg">{dayName}</h2>
+      <QueuedNote self={self} who={who} />
+      <button type="button" autoFocus className="cx-btn-primary w-full py-2.5 text-sm" onClick={onDone}>OK</button>
+    </div>
+  );
+}
+
 function WorkoutSummary({ s, onDone }) {
   const [sharing, setSharing] = useState(false);
   const [dev, setDev] = useState(s.trackerPath ? "loading" : null);
@@ -427,6 +459,9 @@ function WorkoutSummary({ s, onDone }) {
           {vol > 0 ? tile("Lifted", `${vol.toLocaleString("en-US")} ${lb ? "lb" : "kg"}`, "reps × weight, working sets", "volume")
             : tile("Effort", s.effort ? `${s.effort} / 10` : "Not said", s.effort ? EFFORT[s.effort] : "on How it went", "effort")}
         </div>
+
+        {/* Saved with no signal (lib/log-outbox.js; Ideas scout, 2 Jan 2027, idea 6). */}
+        {s.queued && <QueuedNote self={s.self} who={s.who} />}
 
         {s.before?.length > 0 && <CompareCard s={s} mins={mins} vol={vol} />}
 
@@ -1055,6 +1090,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     return () => window.removeEventListener("keydown", key);
   });
   /* `extra` adds to the details: the time it ended (End workout), or marked (Mark it done). */
+  /* This log's own mark, sent with it (lib/log-outbox.js): a send repeated after a lost answer is the same log. */
+  const mark = useRef(null);
+  if (!mark.current) mark.current = newMark();
+  const [queued, setQueued] = useState(false);
   async function save(e, extra = {}) {
     e?.preventDefault?.();
     if (live && !extra.end) return;   // Enter in a box doesn't end the workout
@@ -1069,11 +1108,19 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         ...(!marked && r.pain && (r.pain.joints?.length || r.pain.level) ? { pain: r.pain } : {}),
       };
     });
+    const body = { programId: program.id, dayId: day.id, doneOn, note: marked ? "" : note, units, entries,
+      details: marked ? { marked: true } : { ...details, ...extra }, ...(appointmentId ? { appointmentId } : {}), ...(existing ? {} : { mark: mark.current }) };
+    const [method, path] = self ? ["POST", "/me/sessions"] : existing ? ["PUT", `/sessions/${existing.id}`] : ["POST", `/clients/${program.clientId}/sessions`];
+    let out = null, isQueued = false;
     try {
-      const body = { programId: program.id, dayId: day.id, doneOn, note: marked ? "" : note, units, entries,
-        details: marked ? { marked: true } : { ...details, ...extra }, ...(appointmentId ? { appointmentId } : {}) };
-      const out = self ? await apiRequest("POST", "/me/sessions", body)
-        : existing ? await apiRequest("PUT", `/sessions/${existing.id}`, body) : await apiRequest("POST", `/clients/${program.clientId}/sessions`, body);
+      try { out = await apiRequest(method, path, body); } catch (err) {
+        /* No signal: kept on the phone to go by itself (Ideas scout, 2 Jan 2027, idea 6). A change to a saved log isn't:
+           it waits for the connection, as before. */
+        const owner = ownerOf(self);
+        if (!isNoSignal(err) || existing || !owner) throw err;
+        if (!keepToSend({ owner, self, method, path, body, dayName: day.name, who: self ? "" : program.clientName || "" })) throw err;
+        isQueued = true;
+      }
       dropDraft(keyOf);
       clearLive(keyOf);
       if (extra.end && !marked) {
@@ -1084,10 +1131,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         const before = (day.lastSessions || []).filter(x => x.id !== existing?.id && x.doneOn <= doneOn);
         const lastOfRow = (r) => (r.e.recent || []).find(x => x.doneOn < doneOn || (!existing && x.doneOn === doneOn)) || null;
         setSummary({
-          before,
+          before, queued: isQueued,
           out, dayName: day.name, who: self ? "" : program.clientName || "", self, units, plannedMins, doneOn, logId: "",
           /* The time check is the trainer's: they change the program (TimeCheck). */
-          timeCheck: self || existing ? null : { dayId: day.id, programId: program.id },
+          timeCheck: self || existing || isQueued ? null : { dayId: day.id, programId: program.id },
           startMs, endMs: Math.max(endMs, startMs + 60000),
           total: rows.length, done: entries.filter(x => x.done).length,
           sets: work.reduce((t, w) => t + w.length, 0),
@@ -1104,9 +1151,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
               text: got.length ? entryText({ done: true, planned: r.planned, sets: got }, units) : r.change?.kind ? "Done" : "",
               change: r.change?.kind ? changeText({ ...r, done: true }) : "", pain: r.pain && (r.pain.joints?.length || r.pain.level) ? painText(r) : "" };
           }),
-          trackerPath: existing ? null : `${self ? "/me" : `/clients/${encodeURIComponent(program.clientId)}`}/tracker/session?start=${startMs}&end=${Math.max(endMs, startMs + 60000)}`,
+          trackerPath: existing || isQueued ? null : `${self ? "/me" : `/clients/${encodeURIComponent(program.clientId)}`}/tracker/session?start=${startMs}&end=${Math.max(endMs, startMs + 60000)}`,
         });
-      } else onSaved?.(out, day);
+      } else if (isQueued) setQueued(true);
+      else onSaved?.(out, day);
     } catch (err) {
       if (err.status === 401 && onSignedOut) onSignedOut();
       else setError(err.message || "That didn't save. Try again.");
@@ -1641,9 +1689,10 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   /* Sent to the page's body, as every other dialog is (ExerciseDialog). */
   return createPortal(
     <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ zIndex: 50, background: "rgba(0,0,0,0.4)" }}>
-      {summary && <WorkoutSummary s={summary} onDone={() => onSaved?.(summary.out, day)} />}
-      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start" || mode === "count" || !!summary}
-        className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ height: "92dvh", maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" || summary ? { display: "none" } : {}) }}>
+      {summary && <WorkoutSummary s={summary} onDone={() => (summary.queued ? onClose?.() : onSaved?.(summary.out, day))} />}
+      {queued && !summary && <QueuedDialog dayName={day.name} self={self} who={self ? "" : program.clientName || ""} onDone={() => onClose?.()} />}
+      <form role="dialog" aria-modal="true" aria-label={`Log ${day.name}`} onSubmit={save} hidden={mode === "start" || mode === "count" || !!summary || queued}
+        className={`cx-card w-full sm:max-w-lg flex flex-col${revealed ? " cx-log-reveal" : ""}`} style={{ height: "92dvh", maxHeight: "92dvh", color: "var(--ink)", ...(mode === "start" || mode === "count" || summary || queued ? { display: "none" } : {}) }}>
         {/* DialogShell's head (Studio's DialogHeader): the title and an × over a hairline. */}
         <div className="flex items-center justify-between gap-3 p-4 border-b flex-none" style={{ borderColor: "var(--iron-line)" }}>
           {/* Its how-to behind an (i) beside the title, Studio's Intro (its primitives.jsx; Glenn, 30 Dec 2026: "Let's put
