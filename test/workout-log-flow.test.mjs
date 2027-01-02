@@ -76,7 +76,7 @@ test("a session with every new part is kept as sent", async () => {
     programId: program.id, dayId: day.id, doneOn: "2026-12-01", units: "metric", note: "Good day",
     details: { readiness: { sleep: 4, energy: 3, soreness: 2, stress: 1 }, effort: 7, felt: "right", start: "07:00", end: "08:02" },
     entries: [
-      { peId: c.id, done: true, sets: [{ reps: 10, weightKg: 20, warmup: true }, { reps: 5, weightKg: 40 }, { reps: 5, weightKg: 40, form: true }],
+      { peId: c.id, done: true, sets: [{ reps: 10, weightKg: 20, warmup: true }, { reps: 5, weightKg: 40, feel: "up" }, { reps: 5, weightKg: 40, form: true, feel: "sideways" }],
         change: { kind: "swapped", exerciseId: to.id, reason: "busy" } },
       { peId: a.id, done: true, pain: { joints: ["knees"], level: 4 }, note: "sharp on the way down" },
       { peId: b.id, done: true, change: { kind: "range", reason: "pain", exerciseId: "ignored" } },
@@ -94,6 +94,8 @@ test("a session with every new part is kept as sent", async () => {
   assert.deepEqual(swapped.change, { kind: "swapped", reason: "busy", exerciseId: to.id, exerciseName: to.name });
   assert.equal(swapped.sets[0].warmup, true);
   assert.equal(swapped.sets[2].form, true);
+  assert.equal(swapped.sets[1].feel, "up", "how the set felt is kept");
+  assert.equal(swapped.sets[2].feel, undefined, "an answer it doesn't know isn't");
   assert.deepEqual(log.entries.find(e => e.peId === a.id).pain, { joints: ["knees"], level: 4 });
   /* "Less range" names no exercise: an id sent with it isn't kept. */
   assert.deepEqual(log.entries.find(e => e.peId === b.id).change, { kind: "range", reason: "pain" });

@@ -63,6 +63,44 @@ export const CHANGES = [
     is another exercise, so it is a swap, with Equipment busy or Not at this place as why. It stays in CHANGES so the
     logs that have it still read, and can be saved again. */
 export const CHANGE_CHOICES = CHANGES.filter(([k]) => k !== "equipment");
+/**
+ * How was the set? (Glenn, 2 Jan 2027: "When adding another set, after the first set, lets have a dialog pop up with a
+ * quick 'how was last set?' ... three one tap buttons ... This will help the trainer, and coach iq recommended the next
+ * set weight/rep etc"). Kept on the set as `feel`; the trainer sees its mark, and Coach IQ's next time reads it.
+ */
+export const FEELS = [["down", "Too heavy", "↓"], ["right", "Just right", "✓"], ["up", "Could do more", "↑"]];
+export const feelMark = (f) => (FEELS.find(([k]) => k === f) || [])[2] || "";
+export const feelWord = (f) => (FEELS.find(([k]) => k === f) || [])[1] || "";
+
+/**
+ * Where the next set starts after the answer (Coach IQ's rule, on the phone, at once): Just right, the same (Glenn:
+ * "If it's just right, maybe we can have an option to fill next set with the same values without going to the numeric
+ * pad"); Too heavy or Could do more, one weight step less or more (5 lb, 2.5 kg), or with no weight 2 reps (5 s)
+ * less or more. `set` is the log's box shape (strings). `{ patch, field, why }`: what to change on the copy of it,
+ * the box the pad opens on (null for none), and why, for the pad.
+ */
+export function feelNext({ set, feel, measure = "reps", units = "imperial", setNo = 1 }) {
+  if (feel !== "up" && feel !== "down") return { patch: {}, field: null, why: "" };
+  const dir = feel === "up" ? 1 : -1;
+  const said = `Set ${setNo} ${feel === "up" ? "could do more" : "was too heavy"}`;
+  const more = dir > 0 ? "more" : "less";
+  const w = parseFloat(String(set.weight ?? "").replace(",", "."));
+  if (Number.isFinite(w) && w > 0) {
+    const step = units === "metric" ? 2.5 : 5;
+    const unit = units === "metric" ? "kg" : "lb";
+    const to = Math.max(0, Math.round((w + dir * step) * 100) / 100);
+    return { patch: { weight: to ? String(to) : "" }, field: "weight", why: `${said}: ${step} ${unit} ${more}.` };
+  }
+  if (measure === "time") {
+    const sec = parseInt(set.seconds, 10);
+    if (sec > 0) return { patch: { seconds: String(Math.max(5, sec + dir * 5)) }, field: "amount", why: `${said}: 5 s ${more}.` };
+  } else if (measure !== "distance") {
+    const reps = parseInt(set.reps, 10);
+    if (reps > 0) return { patch: { reps: String(Math.max(1, reps + dir * 2)) }, field: "amount", why: `${said}: 2 reps ${more}.` };
+  }
+  return { patch: {}, field: "amount", why: `${said}.` };
+}
+
 /** The kinds that name the exercise that was done. */
 export const CHANGED_TO = new Set(["swapped", "easier", "harder"]);
 export const REASONS = [

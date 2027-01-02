@@ -159,6 +159,8 @@ export function check(body = {}, program, names = new Map(), { was = new Map() }
           reps, weightKg: kg === null ? null : Math.round(kg * 100) / 100,
           ...(seconds !== null ? { seconds } : {}), ...(distance !== null ? { distance: Math.round(distance * 100) / 100 } : {}),
           ...(x?.warmup ? { warmup: true } : {}), ...(x?.form ? { form: true } : {}),
+          /* How it felt (the log's How was set 1?): too heavy, just right, could do more. */
+          ...(["down", "right", "up"].includes(x?.feel) ? { feel: x.feel } : {}),
           /* Done at body weight; weightKg is then what was added to it, if anything (Glenn, 31 Dec 2026). */
           ...(x?.bodyweight ? { bodyweight: true } : {}),
           /* And their body weight then, from Measurements, for reference. */

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { SetPad, clockOf } from "./SetPad";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, Share2, Target, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, ChevronUp, Film, Info, Plus, Share2, Target, X } from "lucide-react";
 import { ShareWorkout } from "./ShareWorkout";
 import { apiRequest } from "../lib/api";
 import { todayIso } from "../lib/date";
@@ -9,7 +9,7 @@ import { ConfirmDialog, DiscardDialog } from "../chrome/ConfirmDialog";
 import { BusyWords } from "../chrome/BusyWords";
 import {
   plannedOf, setsToFill, kgFrom, shownWeight, entryText, changeText, painText, minutesBetween, MAX_SETS,
-  CHANGES, CHANGE_CHOICES, CHANGED_TO, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount, doneExerciseId,
+  CHANGES, CHANGE_CHOICES, CHANGED_TO, FEELS, feelMark, feelWord, feelNext, REASONS, PAIN_JOINTS, jointWords, READINESS, EFFORT, FELT, tickOf, plannedSetCount, doneExerciseId,
 } from "../lib/workout-log";
 import { SegRow } from "../chrome/SegRow";
 import { MoreMenu } from "../chrome/MoreMenu";
@@ -105,7 +105,7 @@ export function LogSession(props) {
 }
 
 /* A set just added: every box empty, the plan (or last time) shown faintly in them. */
-const EMPTY_SET = { reps: "", weight: "", seconds: "", distance: "", warmup: false, form: false, bw: false };
+const EMPTY_SET = { reps: "", weight: "", seconds: "", distance: "", warmup: false, form: false, bw: false, feel: "" };
 /* What the plan says for one box of a set, shown faintly: "8–12", "45", "400". */
 const planHint = (r, key) => {
   if (key === "reps") return r.planned.measure === "reps" && r.planned.reps ? String(r.planned.reps) : undefined;
@@ -465,6 +465,13 @@ function WorkoutSummary({ s, onDone }) {
                 <span className="block text-xs" style={x.text ? muted : { color: "var(--ember)" }}>{x.text || "Not done"}</span>
                 {/* Its last time, and what moved since (Glenn, 31 Dec 2026). */}
                 {x.was && <span className="block text-xs" style={muted} data-summary-was="">{colDay(x.was.doneOn)}: {x.was.text}</span>}
+                {/* How each set felt (How was set 1?), for the trainer: Set 1 ✓ · Set 2 ↑. */}
+                {(x.work || []).some(w => w.feel) && (
+                  <span className="block text-xs" style={muted} data-summary-felt=""
+                    aria-label={`How the sets felt: ${x.work.map((w, n) => (w.feel ? `set ${n + 1} ${feelWord(w.feel).toLowerCase()}` : null)).filter(Boolean).join(", ")}`}>
+                    Felt: {x.work.map((w, n) => (w.feel ? `Set ${n + 1} ${feelMark(w.feel)}` : null)).filter(Boolean).join(" · ")}
+                  </span>
+                )}
                 {x.change && <span className="block text-xs" style={{ color: "#B7791F" }}>{x.change}</span>}
                 {x.pain && <span className="block text-xs" style={{ color: "var(--ember)" }}>{x.pain}</span>}
               </div>
@@ -569,6 +576,66 @@ function MorningCard({ m }) {
    permanent change, that sends it to the trainer for approval (or any changes the trainer decides)"). What was
    changed, the exercise it was changed to, why, and the tick; Save keeps it on the exercise, Take the change off
    drops it. One already put on the program, or answered, shows that instead of the tick. */
+/* How was set 1? (Glenn, 2 Jan 2027: "When adding another set, after the first set, lets have a dialog pop up with a
+   quick 'how was last set?' (or something similar), and have three one tap buttons 'need to go down', 'just enough',
+   'can go up' ... This will help the trainer, and coach iq recommended the next set weight/rep etc"). Before Add a
+   set, for each exercise whose set before has something in it: one row of three for each (exercises done together
+   are asked in one). It answers when each is answered; Skip adds the set as before; ✕ or Escape adds nothing.
+     asks    [{ j, label, color, name, words }]; setNo, the set asked about */
+function FeelSheet({ asks, setNo, onAnswer, onSkip, onClose }) {
+  const [got, setGot] = useState({});
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [onClose]);
+  const pick = (j, f) => {
+    const next = { ...got, [j]: f };
+    setGot(next);
+    if (asks.every(a => next[a.j])) onAnswer(next);
+  };
+  const look = { down: { color: "var(--tick-part)", Icon: ArrowDown }, right: { color: "var(--accent)", Icon: Check }, up: { color: "var(--tick-done)", Icon: ArrowUp } };
+  return createPortal(
+    <div className="fixed inset-0 flex items-end sm:items-center justify-center" style={{ zIndex: 50 }}>
+      <button type="button" className="absolute inset-0 w-full h-full cursor-default" style={{ background: "rgba(0,0,0,0.55)" }} aria-label="Close" tabIndex={-1} onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-labelledby="cx-feel-title" className="cx-card relative w-full sm:max-w-md rounded-b-none sm:rounded-2xl"
+        style={{ color: "var(--ink)", paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }} data-log-feel="">
+        <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
+          <h2 id="cx-feel-title" className="cx-display text-lg">How was set {setNo}?</h2>
+          <button type="button" className="cx-icon-btn" onClick={onClose} aria-label="Close" title="Close"><X size={16} aria-hidden="true" /></button>
+        </div>
+        <div className="px-4 grid gap-3">
+          {asks.map(a => (
+            <div key={a.j} className="grid gap-1.5" role="group" aria-label={`${a.label ? `${a.label} ` : ""}${a.name}, set ${setNo}`}>
+              <div className="flex items-baseline gap-2 rounded-xl pl-3 pr-2 py-1.5 text-sm"
+                style={{ background: `color-mix(in srgb, ${a.color || "var(--accent)"} 16%, var(--paper))`, boxShadow: `inset 4px 0 0 ${a.color || "var(--accent)"}` }}>
+                <span className="font-medium min-w-0 truncate">{a.label && <span className="font-bold mr-1.5" style={{ color: a.color }}>{a.label}</span>}{a.name}</span>
+                <span className="ml-auto flex-none tabular-nums text-xs" style={{ color: "var(--iron)" }}>{a.words}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {FEELS.map(([k, words]) => {
+                  const { color, Icon } = look[k];
+                  const on = got[a.j] === k;
+                  return (
+                    <button key={k} type="button" aria-pressed={on} data-feel={k} onClick={() => pick(a.j, k)}
+                      className="min-h-[72px] rounded-xl border flex flex-col items-center justify-center gap-1 text-sm font-medium"
+                      style={on ? { borderColor: color, background: `color-mix(in srgb, ${color} 22%, var(--paper))`, color: "var(--ink)" }
+                        : { borderColor: "var(--iron-line)", background: "var(--chalk)", color: "var(--ink)" }}>
+                      <Icon size={22} strokeWidth={2.5} style={{ color }} aria-hidden="true" />{words}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <button type="button" className="cx-link text-sm justify-self-center py-2" onClick={onSkip} data-feel-skip="">Skip</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function ChangeDialog({ r, label, base, self, who, onSave, onClose }) {
   const [c, setC] = useState(() => (r.change ? { ...r.change } : null));
   useEffect(() => {
@@ -763,7 +830,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
   const toBox = (s) => ({
     reps: s.reps == null ? "" : String(s.reps), weight: shownWeight(s.weightKg, units),
     seconds: s.seconds == null ? "" : String(s.seconds), distance: s.distance == null ? "" : String(s.distance),
-    warmup: !!s.warmup, form: !!s.form, bw: !!s.bodyweight, bodyKg: s.bodyweight ? s.bodyKg ?? null : null,
+    warmup: !!s.warmup, form: !!s.form, bw: !!s.bodyweight, bodyKg: s.bodyweight ? s.bodyKg ?? null : null, feel: s.feel || "",
   });
   /* Each exercise starts with no sets (Glenn, 30 Dec 2026: "all exercises need to start empty"), the first opened. A
      session being changed shows its sets; one logged as done as planned (before 1.0.271) shows the plan's. */
@@ -894,6 +961,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     reps: n(x.reps), weightKg: kgFrom(x.weight, units),
     ...(r.planned.measure === "time" ? { seconds: n(x.seconds) } : r.planned.measure === "distance" ? { distance: n(String(x.distance).replace(",", ".")) } : {}),
     ...(x.warmup ? { warmup: true } : {}), ...(x.form ? { form: true } : {}), ...(x.bw ? { bodyweight: true } : {}),
+    ...(x.feel && !x.warmup ? { feel: x.feel } : {}),
     /* With it, their body weight then (Glenn, 31 Dec 2026: "When we save BW, and we have had a measurement, can we
        save the current weight (last weight measurement) that we have. It will be good for reference"): the one the
        set already kept, if it was saved before, or their latest from Measurements. */
@@ -1085,16 +1153,50 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
      30 Dec 2026: "When we add a set to one exercise, and it's in a group, lets add a set to other exercise(s) as
      well"). Only up to the same number of working sets, so one already ahead isn't pushed further; a set left empty
      is left out when it is saved. */
-  const addSet = (i) => {
+  /* With `feels` (How was set 1?, by row): the answer kept on the set before, and the new set from it (feelNext):
+     Just right, the same, with no pad, the new boxes glowing; Too heavy or Could do more, a step less or more, the pad
+     open on it with why. Without, as before: the pad on the new set. */
+  const addSet = (i, feels = null) => {
     const [a, b] = groupOf(i);
     const working = (r) => r.sets.filter(x => !x.warmup).length;
     const want = working(rows[i]) + 1;
-    setPad({ i, k: rows[i].sets.length, f: "amount" });
+    const adds = [];
+    for (let j = a; j <= b; j++) {
+      const r = rows[j];
+      if (r.sets.length >= MAX_SETS || (j !== i && working(r) >= want)) continue;
+      const feel = feels?.[j] || "";
+      const lastAt = r.sets.map((x, k) => (!x.warmup ? k : -1)).filter(k => k >= 0).pop() ?? -1;
+      const base = nextSet(r);
+      const to = feel ? feelNext({ set: base, feel, measure: r.planned.measure, units, setNo: working(r) }) : { patch: {}, field: null, why: "" };
+      adds.push({ j, k: r.sets.length, feel, lastAt, set: { ...base, ...to.patch, ...(to.why ? { iq: to.why } : {}) }, field: to.field });
+    }
     setRows(rs => rs.map((r, j) => {
-      if (j < a || j > b || r.sets.length >= MAX_SETS) return r;
-      if (j !== i && working(r) >= want) return r;
-      return { ...r, sets: [...r.sets, nextSet(r)] };
+      const add = adds.find(x => x.j === j);
+      if (!add) return r;
+      const sets = add.feel && add.lastAt >= 0 ? r.sets.map((x, k) => (k === add.lastAt ? { ...x, feel: add.feel } : x)) : r.sets;
+      return { ...r, sets: [...sets, add.set] };
     }));
+    const moved = adds.find(x => x.field);
+    if (feels && adds.length && adds.every(x => x.feel === "right")) { setPad(null); adds.forEach(x => flashSet(x.j, x.k)); }
+    else if (moved) setPad({ i: moved.j, k: moved.k, f: moved.field });
+    else setPad({ i, k: rows[i].sets.length, f: "amount" });
+  };
+  /* Add a set, asking How was set 1? first when a set before it has something in it (not a warm-up). */
+  const [feelAsk, setFeelAsk] = useState(null);
+  const askThenAdd = (i) => {
+    const [a, b] = groupOf(i);
+    const working = (r) => r.sets.filter(x => !x.warmup).length;
+    const want = working(rows[i]) + 1;
+    const asks = [];
+    for (let j = a; j <= b; j++) {
+      const r = rows[j];
+      if (r.sets.length >= MAX_SETS || (j !== i && working(r) >= want)) continue;
+      const last = [...r.sets].reverse().find(x => !x.warmup);
+      if (!last || String(last[amountKey(r)] ?? "").trim() === "") continue;
+      asks.push({ j, label: labels[j]?.label || "", color: groupColor[j], name: swappedTo(r) || r.e.name, words: setWords(r, last), setNo: working(r) });
+    }
+    if (!asks.length) { addSet(i); return; }
+    setFeelAsk({ i, asks, setNo: Math.max(...asks.map(x => x.setNo)) });
   };
   /* A new set starts as the last one written (Glenn, 31 Dec 2026: "When you already have a set in, and create a new
      set, copy the values from the last set and use that as the starting values for the new set"): its reps, time,
@@ -1297,7 +1399,8 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
     const w = String(x.weight ?? "").trim();
     const amount = amt ? (m === "time" ? `${amt} s` : m === "distance" ? `${amt} ${r.planned.unit || ""}`.trim() : amt) : "";
     const load = x.bw ? (w ? `BW + ${w} ${unit}` : "BW") : w ? `${w} ${unit}` : "";
-    return [amount, load].filter(Boolean).join(" × ") || "Not in yet";
+    const said = [amount, load].filter(Boolean).join(" × ") || "Not in yet";
+    return x.feel && !x.warmup ? `${said} ${feelMark(x.feel)}` : said;
   };
   const foldRow = (key, label, words, flagged, onOpen, warm) => (
     <button key={key} type="button" className="w-full min-h-[44px] rounded-lg border px-2.5 flex items-center gap-2 text-left text-sm" data-log-set-folded={label}
@@ -1399,7 +1502,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
                         /* The warm-up sets principle: 8–10 easy reps at about half the working weight. */
                         openSetAt(i, 0);
                         set(i, { sets: [{ ...w, reps: r.planned.measure === "reps" ? "10" : w.reps, weight: kg ? shownWeight(kg / 2, units) : w.weight, warmup: true, form: false }, ...r.sets] });
-                      }, () => { lastSetOpen(i); addSet(i); })}
+                      }, () => { lastSetOpen(i); askThenAdd(i); })}
                       {nextLink(i, i)}
                     </div>
                   )}
@@ -1525,7 +1628,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
           <div className="mt-2 grid gap-1.5" data-log-sets="">
             {hasWarm && setRow(-1)}
             {Array.from({ length: rounds }, (_, n) => setRow(n))}
-            {idx.some(i => rows[i].sets.length < MAX_SETS) && addRow(!idx.every(i => rows[i].sets.some(x => x.warmup)), () => { openSetAt(a, -1); addWarmup(a, b); }, () => { lastSetOpen(a); addSet(a); })}
+            {idx.some(i => rows[i].sets.length < MAX_SETS) && addRow(!idx.every(i => rows[i].sets.some(x => x.warmup)), () => { openSetAt(a, -1); addWarmup(a, b); }, () => { lastSetOpen(a); askThenAdd(a); })}
             {nextLink(a, b)}
           </div>
         )}
@@ -1727,6 +1830,12 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         <ChangeDialog r={rows[changingAt]} label={labels[changingAt]?.label} base={base} self={self} who={first}
           onSave={(c) => { set(changingAt, { change: c, changing: !!c }); setChangingAt(null); }} onClose={() => setChangingAt(null)} />
       )}
+      {feelAsk && (
+        <FeelSheet asks={feelAsk.asks} setNo={feelAsk.setNo}
+          onAnswer={(f) => { const at = feelAsk.i; setFeelAsk(null); addSet(at, f); }}
+          onSkip={() => { const at = feelAsk.i; setFeelAsk(null); addSet(at); }}
+          onClose={() => setFeelAsk(null)} />
+      )}
       {pad && rows[pad.i]?.sets[pad.k] && (() => {
         /* The log's number pad (SetPad), for the box tapped: this exercise's boxes in this set as tabs, Next through
            them and on to the same set of the next exercise in its group (2a reps, 2a weight, 2b reps...). */
@@ -1784,7 +1893,7 @@ function LogForm({ program, day, existing = null, units = "imperial", appointmen
         const before = r.sets.slice(0, k).filter(x => !x.warmup && (String(x[key] ?? "").trim() !== "" || String(x.weight ?? "").trim() !== "")).pop();
         if (before) facts.push({ label: "Earlier today", text: setText(amountOf(before), before.weight ? kgFrom(before.weight, units) : null, before.bw), use: { amount: amountOf(before), weight: before.weight || null, bw: !!before.bw } });
         if (plan && facts.length < 4 && (!was || facts.length % 2)) facts.push({ label: s.warmup ? "Warm-up" : "Plan", text: plan, use: null });
-        const why = st?.why && !s.warmup ? `Coach IQ: ${st.why}` : "";
+        const why = s.iq && !s.warmup ? `Coach IQ: ${s.iq}` : st?.why && !s.warmup ? `Coach IQ: ${st.why}` : "";
         const field = f === "weight"
           ? { key: "weight", kind: "weight", value: s.weight ?? "", unit, bw: !!s.bw, base: weightHint(r, k, s) || "" }
           : { key: "amount", kind, value: s[key] ?? "", unit: kind === "distance" ? (r.planned.unit || "") : "", base: amountHint(r, k, s) || "" };

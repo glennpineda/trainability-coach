@@ -3013,9 +3013,11 @@ it.
      2 reps (or 5 s) more;
    - the sets were done but not all at the top: the same weight, one rep
      (or 5 s) more than last time's first set, up to the top;
-   - a set or rep was missed, it hurt, or the form went: the same as last
-     time's first set; missed three times running at one weight, about 5%
-     lighter;
+   - a set or rep was missed, it hurt, the form went, or a set was **Too
+     heavy** (below): the same as last time's first set; missed three times
+     running at one weight, about 5% lighter;
+   - every set answered **Could do more** (below), with no rep missed: the
+     weight goes up, as if every set had reached the top;
    - more than two weeks away: about 10% lighter.
    If the trainer has changed the plan since, the plan's numbers count
    instead. Tap the **reps** box to put in the reps and the weight on the
@@ -3027,6 +3029,25 @@ it.
    **2**, **3**), to leave the boxes the room.
    The phone's keyboard never comes up for a set; **Add a set** opens the
    number pad on the new set's reps.
+   - **How was set 1?** From the second set on, **Add a set** first asks
+     how the set before went (not after a warm-up, or a set with nothing
+     in it). Tap one:
+     - **Just right**: the new set comes in with the same reps and weight,
+       and its boxes glow. The number pad doesn't open; tap a box to
+       change it.
+     - **Could do more**: the new set comes in 5 lb heavier (2.5 kg), and
+       the number pad opens on its weight with *Coach IQ: Set 1 could do
+       more: 5 lb more.* With no weight, 2 more reps (or 5 s more). Tap
+       **Done** to keep it, or change it first.
+     - **Too heavy**: the same, 5 lb lighter (2.5 kg), or 2 fewer reps
+       (5 s less), with *Coach IQ: Set 1 was too heavy: 5 lb less.*
+
+     **Skip** adds the set as before, and the **×** (or tapping outside it)
+     adds nothing. Exercises done together are asked in one go, a row of
+     three for each; it goes on once each has an answer. The answer shows
+     by the set once it is folded, such as *10 × 135 lb ↑*, and on
+     **Workout done** under the exercise, such as *Felt: Set 1 ↑ · Set 2
+     ✓*, so the trainer sees it. Coach IQ uses it for next time (above).
    - **The number pad.** Tapping a set's reps, time, distance or weight
      box opens a panel at the bottom of the screen, and the box being
      filled is outlined above it. The log scrolls so the exercise's card is

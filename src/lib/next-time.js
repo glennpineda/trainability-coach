@@ -79,6 +79,10 @@ const loaded = (s) => !s.bodyweight;
 const atBodyWeight = (entry) => setsDone(entry).some(s => s.bodyweight);
 const weightOf = (entry) => Math.max(0, ...setsDone(entry).filter(loaded).map(s => s.weightKg || 0)) || (atBodyWeight(entry) ? 0 : entry.planned?.weightKg || 0);
 const workingSets = (entry) => (entry.sets?.length ? entry.sets.filter(s => !s.warmup) : null);
+/* How the sets felt (the log's How was set 1?): a working set too heavy; every answered working set able to do more
+   (at least one answered, none too heavy or just right). */
+const feltHeavy = (entry) => (workingSets(entry) || []).some(s => s.feel === "down");
+const feltMore = (entry) => { const f = (workingSets(entry) || []).filter(s => s.feel); return f.length > 0 && f.every(s => s.feel === "up"); };
 
 /* Whether a logged entry reached the top of its plan, missed, or neither. */
 function howItWent(entry) {
@@ -149,8 +153,11 @@ export function nextTime({ e, goal = "general", history = [], oneRmKg = null, ha
     return { action: "hold", why: `${changeText(entry)} last time: the same again before going on.` };
   }
   if ((workingSets(entry) || []).some(s => s.form)) return { action: "hold", why: "The form broke down last time: the same weight until every set is clean." };
-
-  const went = howItWent(entry);
+  /* How each set felt (How was set 1?, in the log): one too heavy holds it; every one able to do more goes on as if
+     every set had reached the top. */
+  if (feltHeavy(entry)) return { action: "hold", why: w ? `A set was too heavy last time at ${shown(w)}: the same weight again.` : "A set was too heavy last time: the same again." };
+  const byFeel = feltMore(entry) && howItWent(entry) === "met";
+  const went = byFeel ? "top" : howItWent(entry);
   const top = measure === "time" ? topAmount(p.reps) : topReps(p.reps);
 
   /* Timed holds and bodyweight reps: a little more, then the harder version. */
@@ -158,10 +165,10 @@ export function nextTime({ e, goal = "general", history = [], oneRmKg = null, ha
     if (went === "missed") return { action: "hold", why: "Not every set was all there last time: the same again." };
     if (went !== "top") return measure === "time" ? null : { action: "hold", why: `The same again; aim for ${top ? `${top} reps` : "one more rep"} a set.` };
     if (harder && (measure !== "time" || (top || 0) >= 60)) {
-      return { action: "harder", exerciseId: harder.id, exerciseName: harder.name, why: `Every set reached ${measure === "time" ? `${top} s` : `${top} reps`}: try the harder version, ${harder.name}.` };
+      return { action: "harder", exerciseId: harder.id, exerciseName: harder.name, why: `${byFeel ? "Every set could do more" : `Every set reached ${measure === "time" ? `${top} s` : `${top} reps`}`}: try the harder version, ${harder.name}.` };
     }
-    if (measure === "time") return { action: "reps", reps: moveTime(e.reps, 5), why: `Every set reached ${top} s: about 5 s more.` };
-    return { action: "reps", reps: moveReps(e.reps, 2), why: `Every set reached ${top} reps: 2 more a set.` };
+    if (measure === "time") return { action: "reps", reps: moveTime(e.reps, 5), why: `${byFeel ? "Every set could do more" : `Every set reached ${top} s`}: about 5 s more.` };
+    return { action: "reps", reps: moveReps(e.reps, 2), why: `${byFeel ? "Every set could do more" : `Every set reached ${top} reps`}: 2 more a set.` };
   }
 
   /* A loaded lift. */
@@ -188,7 +195,7 @@ export function nextTime({ e, goal = "general", history = [], oneRmKg = null, ha
       why = `Every set reached ${top} at ${shown(w)}; their 1RM is about ${shown(est)}, so ${top} reps at about ${pct}% is`;
     } else {
       kg = w * 1.025;
-      why = `Every set reached ${top} at ${shown(w)}: go up to`;
+      why = byFeel ? `Every set could do more at ${shown(w)}: go up to` : `Every set reached ${top} at ${shown(w)}: go up to`;
     }
     kg = Math.max(kg, w + oneStep(units));
     kg = Math.min(kg, Math.max(w * MAX_JUMP, w + oneStep(units)));
@@ -238,7 +245,8 @@ export function startSet({ e, next = null, history = [], units = "imperial" }) {
   const was = entry.planned || {};
   if (String(e.reps || "") !== String(was.reps || "") || Math.abs((p.weightKg || 0) - (was.weightKg || 0)) > 0.01) return null;
   const shown = (kg) => weightText(kg, units);
-  const went = entry.pain || (workingSets(entry) || []).some(s => s.form) ? "hold" : howItWent(entry);
+  const went = entry.pain || (workingSets(entry) || []).some(s => s.form) || feltHeavy(entry) ? "hold"
+    : feltMore(entry) && howItWent(entry) === "met" ? "top" : howItWent(entry);
   const top = measure === "time" ? topAmount(p.reps) : topReps(p.reps);
   const bottom = bottomReps(p.reps);
   const bw = !!first.bodyweight;

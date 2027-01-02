@@ -118,3 +118,17 @@ test("helpers", () => {
   assert.equal(Math.round(toStep(lb(137), "imperial") * LB), 135);
   assert.equal(toStep(61.3, "metric"), 62.5);
 });
+
+test("how the sets felt: one too heavy holds; every answered set able to do more goes up before the top", () => {
+  const e = ex();
+  const felt = (...feels) => [...feels.map(f => ({ reps: 10, weightKg: lb(135), ...(f ? { feel: f } : {}) }))];
+  const heavy = nextTime({ e, goal: "muscle", today: TODAY, history: [log("2026-12-01", entry(e, felt("right", "down", null).map(s => ({ ...s, reps: 12 }))))] });
+  assert.equal(heavy.action, "hold", "even with every set at the top");
+  assert.match(heavy.why, /A set was too heavy last time at 135 lb/);
+  const more = nextTime({ e, goal: "muscle", today: TODAY, history: [log("2026-12-01", entry(e, felt("up", "up", null)))] });
+  assert.equal(more.action, "up", "10 of 8–12 on each, but both answered sets could do more; the last set isn't asked");
+  assert.match(more.why, /Every set could do more at 135 lb: go up to 140 lb/);
+  assert.equal(nextTime({ e, goal: "muscle", today: TODAY, history: [log("2026-12-01", entry(e, felt("up", "right", null)))] }).action, "hold", "not every one");
+  const missed = nextTime({ e, goal: "muscle", today: TODAY, history: [log("2026-12-01", entry(e, [{ reps: 10, weightKg: lb(135), feel: "up" }, { reps: 6, weightKg: lb(135), feel: "up" }, { reps: 5, weightKg: lb(135) }]))] });
+  assert.equal(missed.action, "hold", "a rep missed still holds");
+});

@@ -8,6 +8,8 @@ account menu; the details of any change are in `NEURALBRAIN.md`.
 
 The first version of Trainability Coach, live at trainabilitycoach.com.
 
+- How was set 1?: before the next set, Too heavy, Just right or Could do more. Just right fills the set with no number pad; the others fill in Coach IQ's step down or up. The trainer sees each answer, and next time's weight follows them.
+
 - Different equipment is no longer a change to choose: other equipment is logged as a swap to the exercise done.
 
 - A swapped exercise shows its planned name struck through, with the one done after it, on the log and the number pad.

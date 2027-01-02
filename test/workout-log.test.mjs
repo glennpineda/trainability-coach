@@ -98,3 +98,19 @@ test("Different equipment is no longer offered, but old logs with it still read"
   assert.ok(CHANGES.some(([k]) => k === "equipment"), "still known, so a log that has it can be saved again");
   assert.equal(said({ change: { kind: "equipment", reason: "time" } }), "Different equipment (short on time)");
 });
+
+test("How was set 1?: where the next set starts after each answer", async () => {
+  const { feelNext, feelMark, FEELS } = await import("../src/lib/workout-log.js");
+  assert.deepEqual(FEELS.map(([k, w]) => `${k} ${w}`), ["down Too heavy", "right Just right", "up Could do more"]);
+  assert.equal(feelMark("up"), "↑");
+  const set = { reps: "10", weight: "135", seconds: "", distance: "" };
+  assert.deepEqual(feelNext({ set, feel: "right" }), { patch: {}, field: null, why: "" }, "just right: the same, no pad");
+  assert.deepEqual(feelNext({ set, feel: "up", setNo: 1 }), { patch: { weight: "140" }, field: "weight", why: "Set 1 could do more: 5 lb more." });
+  assert.deepEqual(feelNext({ set, feel: "down", setNo: 2 }), { patch: { weight: "130" }, field: "weight", why: "Set 2 was too heavy: 5 lb less." });
+  assert.equal(feelNext({ set: { ...set, weight: "60" }, feel: "up", units: "metric" }).patch.weight, "62.5");
+  assert.equal(feelNext({ set: { ...set, weight: "2.5" }, feel: "down", units: "metric" }).patch.weight, "", "never under nothing");
+  assert.deepEqual(feelNext({ set: { ...set, weight: "" }, feel: "up" }).patch, { reps: "12" }, "no weight: 2 reps more");
+  assert.deepEqual(feelNext({ set: { ...set, weight: "", reps: "2" }, feel: "down" }).patch, { reps: "1" }, "at least one rep");
+  assert.deepEqual(feelNext({ set: { seconds: "30", weight: "" }, feel: "up", measure: "time" }), { patch: { seconds: "35" }, field: "amount", why: "Set 1 could do more: 5 s more." });
+  assert.deepEqual(feelNext({ set: { distance: "400", weight: "" }, feel: "up", measure: "distance" }).patch, {}, "a distance stays");
+});

@@ -22,6 +22,22 @@ downwards means going backwards in time.
 
 # Completed brainstorm
 
+**How was set 1? Three one-tap answers before the next set, and Coach IQ's next set from them** (2 Jan 2027; Glenn: "When adding another set, after the first set, lets have a dialog pop up with a quick "how was last set?" (or something similar), and have three one tap buttons "need to go down", "just enough", "can go up" buttons (change the wording or icon if you need to). This will help the trainer, and coach iq recommended the next set weight/rep etc", then "If it's just right, maybe we can have an option to fill next set with the same values without going to the numeric pad?", then "Build it" to the plan)
+
+Build 1.0.384.
+
+Studio has nothing like it (searched its main for a set's feel, RPE, reps in reserve); new. Coach already had the set's **Form broke down** flag, which next time reads; this sits beside it.
+
+How it was done:
+- src/lib/workout-log.js: `FEELS` (down Too heavy ↓, right Just right ✓, up Could do more ↑), `feelMark`, `feelWord`, and `feelNext({ set, feel, measure, units, setNo })`, the rule, on the phone and at once (not Claude): Just right, nothing changed and no box to open; Could do more or Too heavy, one weight step more or less (5 lb, 2.5 kg; never under nothing), or with no weight 2 reps (at least one) or 5 s (at least 5) more or less, a distance as it is; with why, "Set 1 could do more: 5 lb more."
+- src/programs/LogSession.jsx: `FeelSheet`, the sheet, over the log dimmed as the pad: **How was set N?**, each exercise asked in a band in its colour with the set before ("10 × 135 lb"), three big buttons under it (arrow down in the part-done amber, a tick in the accent, arrow up in the done green), **Skip** under them; the ✕, Escape or a tap outside closes it and adds nothing. `askThenAdd` asks before **Add a set** when the set before (not a warm-up) has its reps, time or distance in, for each exercise in a group that would get a set (the same rule as `addSet`), all in one sheet; it goes on when each has an answer. `addSet(i, feels)`: the answer goes on the set before as `feel`; the new set is `nextSet` (a copy of the set before, as already) with `feelNext`'s change, and keeps why as `iq` for the pad; every answer Just right, no pad, and the new boxes glow (`flashSet`, from the pad's Done); otherwise the pad opens on the box that moved, with *Coach IQ: …* under its facts (the pad's `why`, which took Coach IQ's start before). The folded set reads with its mark ("10 × 135 lb ↑", `setWords`), and **Workout done** (both summaries, from each exercise's `work`) has "Felt: Set 1 ↑ · Set 2 ✓" under the exercise, with the words for a screen reader. The set's `feel` is saved (`asSets`) and read back (`toBox`).
+- server/workout-logs.js: keeps `feel` when it is down, right or up; anything else is dropped.
+- src/lib/next-time.js: Coach IQ's next time: any working set Too heavy holds it ("A set was too heavy last time at 135 lb: the same weight again."); every answered working set Could do more (the last set is never asked, so only the answered ones count), with no rep missed, goes on as if every set reached the top ("Every set could do more at 135 lb: go up to 140 lb"; without weight, 2 reps or 5 s more, or the harder version). The first set's start (`startSet`) follows the same: held after Too heavy, on after all Could do more.
+
+Checks: test/workout-log.test.mjs (the answers, each rule: weight, metric, never under nothing, reps, at least one, time, a distance); test/next-time.test.mjs (too heavy holds even at the top; all could do more goes up before the top; not all holds; a missed rep still holds); test/workout-log-flow.test.mjs (the server keeps "up", drops one it doesn't know). In the running app, light and dark: set 1 10 × 135, **Add a set**, the sheet; **Could do more**, set 2 at 140 lb with the pad on its weight and the Coach IQ line; **Just right**, set 3 at 140 lb, glowing, no pad; the folded rows with ↑ and ✓; **Workout done** with the Felt line. Exercises done together: built, not on screen (Day A has none). Build, check-ui, check-docs, npm test.
+
+Files: src/lib/workout-log.js, src/lib/next-time.js, src/programs/LogSession.jsx, server/workout-logs.js, test/workout-log.test.mjs, test/next-time.test.mjs, test/workout-log-flow.test.mjs, MANUAL.md (5.7, How was set 1?, and the first set's start), CHANGELOG.md, package.json, package-lock.json.
+
 **Different equipment taken off; other equipment is a swap** (2 Jan 2027; Glenn, after being told his *Different equipment* kept Dumbbell fly's sets on Dumbbell fly: "But using a different equipment changes the exercise though? Maybe remove that and just have it under the swap instead?")
 
 Build 1.0.383.
@@ -6306,9 +6322,11 @@ it.
      2 reps (or 5 s) more;
    - the sets were done but not all at the top: the same weight, one rep
      (or 5 s) more than last time's first set, up to the top;
-   - a set or rep was missed, it hurt, or the form went: the same as last
-     time's first set; missed three times running at one weight, about 5%
-     lighter;
+   - a set or rep was missed, it hurt, the form went, or a set was **Too
+     heavy** (below): the same as last time's first set; missed three times
+     running at one weight, about 5% lighter;
+   - every set answered **Could do more** (below), with no rep missed: the
+     weight goes up, as if every set had reached the top;
    - more than two weeks away: about 10% lighter.
    If the trainer has changed the plan since, the plan's numbers count
    instead. Tap the **reps** box to put in the reps and the weight on the
@@ -6320,6 +6338,25 @@ it.
    **2**, **3**), to leave the boxes the room.
    The phone's keyboard never comes up for a set; **Add a set** opens the
    number pad on the new set's reps.
+   - **How was set 1?** From the second set on, **Add a set** first asks
+     how the set before went (not after a warm-up, or a set with nothing
+     in it). Tap one:
+     - **Just right**: the new set comes in with the same reps and weight,
+       and its boxes glow. The number pad doesn't open; tap a box to
+       change it.
+     - **Could do more**: the new set comes in 5 lb heavier (2.5 kg), and
+       the number pad opens on its weight with *Coach IQ: Set 1 could do
+       more: 5 lb more.* With no weight, 2 more reps (or 5 s more). Tap
+       **Done** to keep it, or change it first.
+     - **Too heavy**: the same, 5 lb lighter (2.5 kg), or 2 fewer reps
+       (5 s less), with *Coach IQ: Set 1 was too heavy: 5 lb less.*
+
+     **Skip** adds the set as before, and the **×** (or tapping outside it)
+     adds nothing. Exercises done together are asked in one go, a row of
+     three for each; it goes on once each has an answer. The answer shows
+     by the set once it is folded, such as *10 × 135 lb ↑*, and on
+     **Workout done** under the exercise, such as *Felt: Set 1 ↑ · Set 2
+     ✓*, so the trainer sees it. Coach IQ uses it for next time (above).
    - **The number pad.** Tapping a set's reps, time, distance or weight
      box opens a panel at the bottom of the screen, and the box being
      filled is outlined above it. The log scrolls so the exercise's card is
